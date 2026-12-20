@@ -25,7 +25,7 @@ const Gear = (() => {
   const artFile = it => { try { if (it && it.t) { const M = V2.modelOf(it), k = M ? Object.keys(V2.MODELS).find(x => V2.MODELS[x] === M) : ''; return k ? 'w_' + k : ''; } return it && V2.GEAR[it.k] ? 'g_' + it.k : ''; } catch (e) { return ''; } };
   const art = (it, sz = 40) => { css(); const f = artFile(it); return `<span class="grart r${rarOf(it)}${f ? ' pic' : ''}" style="--rc:${rarCol(rarOf(it))};width:${sz}px;height:${sz}px">${f ? `<img src="${GDIR}${f}.webp" alt="" draggable="false" decoding="async">` : ic(icon(it), Math.round(sz * .52))}${+it.lv ? `<b>+${it.lv}</b>` : ''}</span>`; };
   const gemArt = (k, sz = 36, r) => { css(); const ok = !!V2.RUNES[k]; return `<span class="grart pic${r != null ? ' r' + (+r || 0) : ''}" style="--rc:${r != null ? rarCol(+r || 0) : '#6b7280'};width:${sz}px;height:${sz}px">${ok ? `<img src="${GDIR}gem_${k}.webp" alt="" draggable="false" decoding="async">` : ic('gem', Math.round(sz * .52))}</span>`; };
-  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>`; };
+  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>${V2.curseOf(it) ? ` <span class="grtag grcut">${T('Maudit', 'Cursed')}</span>` : ''}`; };   /* 12.261.0 : les malédictions sont de retour (choix du propriétaire) */
   /* Signe d'un effet (un enchantement Maudit donne des valeurs négatives) */
   const sg = v => v < 0 ? '−' : '+', pa = v => pc(Math.abs(v));
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
@@ -56,13 +56,15 @@ const Gear = (() => {
      plus 1 par Gemme sertie sur l'arme (3 au plus) ; anneau = puissance en plus pour ces deux cartes. Les anciens bonus en % (dés) ne sont plus montrés. */
   const cardP = it => Math.max(0, Math.min(6, (it.r | 0) + Math.floor((+it.lv || 0) / 5)));
   const gemsOn = it => Math.min(3, ((it && it.runes) || []).reduce((n, e) => { const g = e && V2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0));   /* Commune +1, Rare ou mieux +2, 3 au plus */
+  /* 12.261.0 : ce que fait la malédiction d'une arme ou d'une armure dans le Puits */
+  const curseLine = it => { try { const c = V2.curseOf(it), C = c && RF.CURSES[c[0]]; if (!C) return ''; return V2.slotOf(it) === 'ring' ? T(`Maudit · ${C.n[0]} : sans effet sur un anneau, purifie-le au Sanctuaire`, `Cursed · ${C.n[1]}: no effect on a ring, purify it at the Sanctuary`) : T(`Maudit · ${C.n[0]} : +2 à la puissance de la carte, mais ${C.d[0].charAt(0).toLowerCase() + C.d[0].slice(1)}`, `Cursed · ${C.n[1]}: +2 card power, but ${C.d[1].charAt(0).toLowerCase() + C.d[1].slice(1)}`); } catch (e) { return ''; } };
   function fxLines(it) {
     try {
-      const sl = V2.slotOf(it); if (sl === 'ring') { const R = V2.ringMat(it); return R ? [T(`Porté : +${Math.round(R.p * 100)} % ${({wood: 'de bois', herb: 'd’herbes', ore: 'd’éclats de forge'})[R.k]} à chaque gain`, `Worn: +${Math.round(R.p * 100)}% ${({wood: 'wood', herb: 'herbs', ore: 'forge shards'})[R.k]} on every gain`)] : []; }
+      const sl = V2.slotOf(it); if (sl === 'ring') { const R = V2.ringMat(it); return (R ? [T(`Porté : +${Math.round(R.p * 100)} % ${({wood: 'de bois', herb: 'd’herbes', ore: 'd’éclats de forge'})[R.k]} à chaque gain`, `Worn: +${Math.round(R.p * 100)}% ${({wood: 'wood', herb: 'herbs', ore: 'forge shards'})[R.k]} on every gain`)] : []).concat(curseLine(it) ? [curseLine(it)] : []); }
       const A = RF.ARMS[sl === 'armor' ? 'armor' : it.t]; if (!A) return [];
-      const g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g);
+      const cu = curseLine(it), g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g + (cu ? 2 : 0));
       const gk = sl === 'armor' ? [] : RF.gemsOf(((it && it.runes) || []).map(e => { const q = e && V2.gemParse(e); return q ? q.k : ''; }));
-      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))].concat(gk.length ? [T(`Gemmes : la carte qui porte l’arme copie de la carte jouée à sa droite ${gk.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe`, `Gems: the card carrying the weapon copies from the card played to its right ${gk.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike`)] : []);
+      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))].concat(gk.length ? [T(`Gemmes : la carte qui porte l’arme copie de la carte jouée à sa droite ${gk.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe`, `Gems: the card carrying the weapon copies from the card played to its right ${gk.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike`)] : []).concat(cu ? [cu] : []);
     } catch (e) { return []; }
   }
   /* 12.190.0 : ce que l'amélioration suivante change (« Dégâts d’arme +8,9 % → +9,6 % ») ; les effets qui ne bougent pas ne sont pas listés */
@@ -141,7 +143,7 @@ const Gear = (() => {
   function dungeon(r) {
     if (!r || r.test || !GAME()) return [];
     const rng = Math.random, lv = heroLv(), out = [], tier = r.tier || 1;
-    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier)})   /* 12.257.0 : plus de malédiction tirée (bonus de dés retirés) */, ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
+    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier), curse: 1})   /* 12.261.0 : de nouveau des objets Maudits (malus du Puits, RF.CURSES) */, ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
     if (r.bossDown) { roll(V2.LOOT.dungeonWin); if (rng() < .35) roll(V2.LOOT.dungeonWin); }
     else if (rng() < Math.min(.6, (r.stats && r.stats.wins || 0) * .06)) roll(V2.LOOT.dungeonLoss);
     for (let k = 0; k < Math.min(3, Math.floor((r.infWins || 0) / 3)); k++) roll(V2.LOOT.endless);

@@ -121,7 +121,7 @@ const RFUI = (() => {
   function raidOpen(o) {
     if (!o) return; if (el) close(); open(true); raidCb = typeof o.onDone === 'function' ? o.onDone : null;
     const k = stored(); if (k && k.raid && k.raid.wk === o.wk && k.raid.n === o.n) { resume(); return; }
-    run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick()}); run.free = true; armSel = null;
+    run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick()}); run.free = true; armSel = null;
     run.raid = {wk: o.wk, n: o.n, name: String(o.name || ''), art: String(o.art || ''), el: o.el, broken: !!o.broken, relays: Array.isArray(o.relays) ? o.relays.slice(0, 4) : []};
     run.boss = {ante: 1, mod: null, foe: 'raid'};
     (o.deck || []).forEach(id => { if (RF.RUNES[id] && !run.runes.includes(id) && run.runes.length < RF.TUNE.slots) { run.runes.push(id); run.seen.push(id); } });
@@ -162,11 +162,14 @@ const RFUI = (() => {
   const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half', armor: 'shield'};
   const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield'], armor: ['Armure', 'Armor']};
   /* 12.256.0 : la puissance d'une carte d'équipement = rareté + niveau / 5 (0 à 6), puis, pour l'arme (l'anneau ne compte plus depuis 12.259.0), ses Gemmes serties (+1 chacune, 3 au plus) ; 8 au plus */
+  /* 12.261.0 : une arme ou une armure Maudite = +2 de puissance pour sa carte, et un malus pendant la run (RF.CURSES) */
+  const curseKey = it => { try { const c = RuneliftV2.curseOf(it); return c && RF.CURSES[c[0]] ? c[0] : ''; } catch (x) { return ''; } };
+  const cursePick = () => [armPick(), armorPick()].map(x => x && x.cu).filter(Boolean);
   const ringUp = () => 0;   /* 12.259.0, choix du propriétaire : l'anneau ne monte plus les cartes (il donne des matériaux, RuneliftV2.ringMat) */
   const gemUp = it => { try { return Math.min(3, (it.runes || []).reduce((n, e) => { const g = e && RuneliftV2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0)); } catch (x) { return 0; } };   /* Commune +1, Rare ou mieux +2 */
-  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(), gk = RF.gemsOf((it.runes || []).map(e => { const q = e && RuneliftV2.gemParse(e); return q ? q.k : ''; })); return {w: it.t, p: Math.min(8, b + g + r), b, r, ...(gk.length ? {g: gk} : {})}; } catch (x) { return null; } };
+  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(), gk = RF.gemsOf((it.runes || []).map(e => { const q = e && RuneliftV2.gemParse(e); return q ? q.k : ''; })); const cu = curseKey(it); return {w: it.t, p: Math.min(8, b + g + r + (cu ? 2 : 0)), b, r, ...(gk.length ? {g: gk} : {}), ...(cu ? {cu} : {})}; } catch (x) { return null; } };
   const armPick = () => meta().arm ? armWorn() : null;
-  const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), r = ringUp(); return {p: Math.min(8, b + r), b, g: 0, r}; } catch (x) { return null; } };
+  const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), r = ringUp(), cu = curseKey(it); return {p: Math.min(8, b + r + (cu ? 2 : 0)), b, g: 0, r, ...(cu ? {cu} : {})}; } catch (x) { return null; } };
   /* Ce que le héros de l'appli apporte à cette run, en une ligne (rien si tout est à zéro) */
   const heroLine = h => { if (!h) return ''; const L = []; if (h.hp > 0) L.push(t(`PV max +${Math.round(h.hp * 100)} %`, `Max HP +${Math.round(h.hp * 100)}%`)); if (h.ch > 0) L.push(t(`+${h.ch} point${h.ch > 1 ? 's' : ''} par carte comptée`, `+${h.ch} chip${h.ch > 1 ? 's' : ''} per scored card`)); if (h.dodge > 0) L.push(t(`Esquive ${String(Math.round(h.dodge * 1000) / 10).replace('.', ',')} %`, `Dodge ${Math.round(h.dodge * 1000) / 10}%`)); if (h.ph > 0) L.push(t(`la Parade rend ${h.ph} PV`, `Parry restores ${h.ph} HP`)); if (h.def > 0) L.push(t(`coups de l’ennemi −${Math.round(h.def * 100)} %`, `enemy hits −${Math.round(h.def * 100)}%`)); if (h.gold > 0) L.push(t(`+${h.gold} Or par combat gagné`, `+${h.gold} Gold per fight won`)); return L.length ? `<p>${ico('dumbbell', 13)} <b>${t('Ton héros', 'Your hero')}</b> · ${L.join(' · ')}</p>` : ''; };
   const heroPick = () => { try { return typeof puitsHero === 'function' ? puitsHero() : null; } catch (x) { return null; } };
@@ -174,7 +177,8 @@ const RFUI = (() => {
   const isAr = w => w === 'armor';
   /* 12.258.0 : ce que les Gemmes de l'arme font copier */
   const gemTxt = a => { const g = RF.gemsOf(a && a.g); return g.length ? ' ' + t(`Gemmes : la carte qui la porte copie de la carte jouée à sa droite ${g.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe.`, `Gems: the card carrying it copies from the card played to its right ${g.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike.`) : ''; };
-  const armTxt = a => t(...RF.ARMS[a.w].d(a.p)) + gemTxt(a);
+  const curseTxt = () => { try { const c = RF.cursesOf(run && run.curse); return c.length ? ' ' + t('Malédiction : ', 'Curse: ') + c.map(k => `${nm(RF.CURSES[k].n)} (${t(...RF.CURSES[k].d)})`).join(' ') : ''; } catch (x) { return ''; } };
+  const armTxt = a => t(...RF.ARMS[a.w].d(a.p)) + gemTxt(a) + curseTxt();
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
   /* L'effet d'écran rétro : de fines lignes par-dessus tout (jeu, fenêtres, bandeaux), allumé au départ, coupé par l'interrupteur des réglages (S.rf.crt = 0). */
@@ -1279,7 +1283,7 @@ const RFUI = (() => {
   }
   function newRun(free) {
     if (!free) { if (keysN() < 1) { note(t('Plus de Clé : une séance t’en donne une.', 'No Key left: a workout earns you one.'), 'rf-l-big', 1900); return; } tryDo(() => { RogueUI._state().keys = keysN() - 1; RogueUI._state().runs = (+RogueUI._state().runs || 0) + 1; }); }
-    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
+    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
     if (!free) tryDo(() => { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; } });
     run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {

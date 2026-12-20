@@ -44,3 +44,18 @@ test('une sorte inconnue est ignorée, le Reflet garde les Gemmes', () => {
   const r = RF.armCopy(run, c.id, run.arms[0].id);
   assert.deepStrictEqual(RF.armOf(run, r.id).g, ['crit']);
 });
+
+test('12.261.0 : malédictions de l’équipement, malus pendant la run', () => {
+  const a = RF.newRun({seed: 5, cls: 'g'}), b = RF.newRun({seed: 5, cls: 'g', curse: ['sang', 'chaines', 'zz', 'fureur']});
+  assert.deepStrictEqual(b.curse, ['sang', 'chaines']);
+  assert.strictEqual(b.hpMax, Math.round(a.hpMax * .85));
+  assert.strictEqual(RF.startFight(b).size, RF.startFight(a).size - 1);
+  const c = RF.newRun({seed: 5, cls: 'g', curse: ['fureur', 'fievre']}), fc = RF.startFight(c), fa = a.fight;
+  assert.strictEqual(fc.discards, fa.discards - 1); assert.ok(c.hp < c.hpMax);
+  const d = RF.newRun({seed: 5, cls: 'g', curse: ['ombre']}), fd = RF.startFight(d);
+  fa.sel = [fa.hand[0]]; fd.sel = [fd.hand[0]];
+  assert.ok(RF.score(d, fd).ch < RF.score(a, fa).ch);
+  const V2 = require('../runelift-v2.js');
+  Object.keys(V2.CURSE).forEach(k => assert.ok(RF.CURSES[k], k));
+  assert.strictEqual(V2.cursable({k: 'jade', r: 2, il: 3, lv: 0}), false);
+});

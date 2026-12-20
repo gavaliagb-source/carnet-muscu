@@ -536,7 +536,7 @@
   /* Rituel (Sanctuaire niv. 2) et purification (niv. 1) : coûts */
   const CURSE_COST = {soulStone: 1, herb: 15};
   const purifyCost = it => ({gold: 40 + 30 * Math.min(4, int(it && it.r)), herb: 8});
-  const cursable = it => !!(obj(it) && int(it.r) >= 1 && !curseOf(it) && slotOf(it) && (it.t || it.r != null));
+  const cursable = it => !!(obj(it) && int(it.r) >= 1 && !curseOf(it) && slotOf(it) && slotOf(it) !== 'ring' && (it.t || it.r != null));   /* 12.261.0 : pas l'anneau, il ne compte plus dans le Puits */
   function curseOf(it) { const c = obj(it) && Array.isArray(it.cu) ? it.cu : null; return c && CURSE[c[0]] ? c : null; }
   const INT_FX = ['bleed', 'poison', 'first', 'roll1', 'cdm'];
   const slotOf = it => !obj(it) ? '' : it.t ? 'weapon' : GEAR[it.k] ? GEAR[it.k].slot : '';

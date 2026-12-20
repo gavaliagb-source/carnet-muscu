@@ -366,6 +366,19 @@ const RF = (() => {
   /* Ce que les Gemmes changent pour ce choix : [{id, f, v}] (pour l'écran). */
   function gemPeek(run, f, ids = f.sel) { const M = ixOf(run), before = new Map(f.hand.map(i => [i, {...(M.get(i) || {})}])), off = gemOn(run, f, ids, M), out = [];
     f.hand.forEach(i => { const c = M.get(i), b = before.get(i); if (c) ['sc', 's', 'en', 'ed'].forEach(k => { if (c[k] !== b[k]) out.push({id: i, f: k, v: c[k]}); }); }); off(); return out; }
+  /* 12.261.0, choix du propriétaire : les malédictions restent. Une arme ou une armure Maudite donne +2 de puissance à sa carte (côté écran)
+     contre un vrai malus pendant toute la run ; la purification du Sanctuaire retire les deux. run.curse = clés, 2 au plus. */
+  const CURSES = {
+    chaines: {n: ['Chaînes du destin', 'Chains of fate'], d: ['1 carte de moins dans ta main.', '1 fewer card in your hand.']},
+    ombre: {n: ['Pacte d’ombre', 'Shadow pact'], d: ['La première carte qui compte à chaque Frappe vaut la moitié de ses points.', 'The first card scored in each Strike is worth half its chips.']},
+    sang: {n: ['Soif de sang', 'Bloodthirst'], d: ['15 % de PV max en moins.', '15% less max HP.']},
+    fureur: {n: ['Fureur aveugle', 'Blind fury'], d: ['1 Défausse de moins par combat.', '1 fewer Discard per fight.']},
+    fievre: {n: ['Fièvre noire', 'Black fever'], d: ['Tu perds 4 % de tes PV max au début de chaque combat.', 'You lose 4% of your max HP at the start of each fight.']},
+    hemo: {n: ['Hémorragie', 'Haemorrhage'], d: ['Les ennemis frappent 10 % plus fort.', 'Enemies hit 10% harder.']},
+    avarice: {n: ['Avarice', 'Greed'], d: ['3 Or de moins à chaque combat gagné.', '3 less Gold for each fight won.']}
+  };
+  const cursesOf = c => Array.isArray(c) ? c.filter((k, i) => CURSES[k] && c.indexOf(k) === i).slice(0, 2) : [];
+  const cursed = (run, k) => !!(run && Array.isArray(run.curse) && run.curse.includes(k));
   const armNew = (run, w, p, g) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))}; if (gemsOf(g).length) a.g = gemsOf(g);   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
   /* Poser l'arme wid sur la carte cid : c'est définitif. La carte d'arme quitte la main et une carte est piochée à sa place (2 pour les Dagues). */
   function armPlace(run, f, wid, cid) {
@@ -488,17 +501,17 @@ const RF = (() => {
     return d;
   }
   /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null} = {}) {
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null, curse = null} = {}) {
     if (!DECKS[deck]) deck = 'braise';
     const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
       gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0) + (deck === 'or' ? 10 : 0), ante: 1, kind: 0, runes: [], rv: {}, cons: [], vo: [], tags: [], qt: [], seen: [],
       hl: Object.fromEntries(HK.map(k => [k, {lv: 1, n: 0}])), deck: [], fight: null, shop: null, pack: null, phase: 'select', over: null, endless: false, free: !!free,
       best: 0, kills: 0, hands: 0, skips: 0, last: null, dbl: 0, invest: 0, nextSize: 0, arms: []};
-    run.forme = Math.max(0, Math.min(15, forme | 0));
+    run.forme = Math.max(0, Math.min(15, forme | 0)); run.curse = cursesOf(curse);
     /* 12.256.0 : le héros de l'appli dans le Puits, bornes fixées ici : hp = part de PV max en plus (Endurance, bénédiction de la Garde), ch = points en plus par carte comptée (Force),
        dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, Esprit) */
     { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 16)), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
-    run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme) * (1 + run.hero.hp)); run.hp = run.hpMax; run.hurt = 0;
+    run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme) * (1 + run.hero.hp) * (cursed(run, 'sang') ? .85 : 1)); run.hp = run.hpMax; run.hurt = 0;
     if (run.cls === 'gm') gain(run, 'fureur');
     if (run.cls === 'gr') { run.hl.paire.lv++; run.hl.brelan.lv++; }
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
@@ -538,6 +551,11 @@ const RF = (() => {
     const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp, el: B.el, atk: atkOf(run.ante, kind), armor: 0, burn: 0, plan: pick(run, PLANS[kind]), pi: 0}, biome: B.k, mod, shield: 0, parade: 0, pUsed: 0, hits: 0, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
       size: Math.max(3, st.size - (mod === 'poids' ? 1 : 0) + (run.nextSize | 0)), pile: shuffle(run, run.deck.map(c => c.id).concat((run.arms || []).map(a => a.id))), hand: [], sel: [], used: [], over: null, n: 0, sort: run.sort || 'r', arm: {}, rip: null};
     if (rd) { if (SK.includes(rd.el)) f.foe.el = rd.el; const rl = Array.isArray(rd.relays) ? rd.relays : []; if (rl.includes('mar')) f.hands++; if (rl.includes('poi')) f.foe.burn = RAID.burn; }   /* relais laissés par la guilde : une Frappe de plus, le boss brûle déjà */
+    /* malédictions de l'équipement porté */
+    if (cursed(run, 'chaines')) f.size = Math.max(3, f.size - 1);
+    if (cursed(run, 'fureur')) f.discards = Math.max(0, f.discards - 1);
+    if (cursed(run, 'hemo')) f.foe.atk = Math.round(f.foe.atk * 1.1);
+    if (cursed(run, 'fievre')) run.hp = Math.max(1, run.hp - Math.max(1, Math.round(run.hpMax * .04)));
     f.disc0 = f.discards; run.nextSize = 0;
     live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0.fstart) R0.fstart(run, f); });
     run.fight = f; run.phase = 'fight'; drawUp(run, f); return f;
@@ -606,7 +624,7 @@ const RF = (() => {
       const times = 1 + by.length;
       for (let t = 0; t < times; t++) {
         const src = {t: 'card', id: c.id, re: t > 0, pass: t}; if (t > 0) src.by = by[t - 1];
-        put({ch: cardChips(c) + ((run.hero && run.hero.ch) | 0)}, src);
+        put({ch: (i === 0 && t === 0 && cursed(run, 'ombre') ? Math.ceil(cardChips(c) / 2) : cardChips(c)) + ((run.hero && run.hero.ch) | 0)}, src);
         if (c.en === 'mult') put({mu: 4}, src);
         if (c.en === 'chance' && commit) { let hit = 0; if (R(run) < .2) { put({mu: 20}, {...src, luck: 1}); hit = 1; } if (R(run) < 1 / 15) { put({go: 20}, {...src, luck: 1}); hit = 1; } if (hit && live(run, f).includes('chat')) add(run, 'chat', 1); }
         if (c.ed === 'brill') put({ch: 50}, src); if (c.ed === 'holo') put({mu: 10}, src); if (c.ed === 'poly') put({xm: 1.5}, src);
@@ -721,6 +739,7 @@ const RF = (() => {
     live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0.win) extra += R0.win(run, f, out) || 0; if (run.kind === 2 && R0.boss) R0.boss(run); });
     if (run.cls === 'mr') { run.gold += 2; extra += 2; }
     if (run.hero && run.hero.gold > 0) { run.gold += run.hero.gold; extra += run.hero.gold; }
+    if (cursed(run, 'avarice')) { const lost = Math.min(3, Math.max(0, run.gold)); run.gold -= lost; extra -= lost; }
     if (run.kind === 2 && run.invest) { run.gold += 25 * run.invest; extra += 25 * run.invest; run.invest = 0; }
     out.gone.forEach(id => lose(run, id));
     if (run.cls === 's') out.heal += heal(run, 5);
@@ -956,7 +975,7 @@ const RF = (() => {
     s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', o = {}) {
-    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor, hero: o.hero}), maxAnte = o.maxAnte || TUNE.antes;
+    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor, hero: o.hero, curse: o.curse}), maxAnte = o.maxAnte || TUNE.antes;
     while (!run.over) {
       while (nextFreePack(run)) { if (packPick(run, 0) !== 'ok') skipPack(run); }
       if (o.skip && run.kind === 0) { skip(run); continue; }
@@ -966,7 +985,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, GEMS, gemsOf, gemOn, gemPeek, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, GEMS, gemsOf, gemOn, gemPeek, CURSES, cursesOf, cursed, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();
