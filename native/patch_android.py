@@ -8,7 +8,7 @@ rw(f'{A}/build.gradle', lambda s: s.replace("classpath 'com.android.tools.build:
 def app(s):
     s = s.replace("apply plugin: 'com.android.application'", "apply plugin: 'com.android.application'\napply plugin: 'org.jetbrains.kotlin.android'", 1)
     s = s.replace("    buildTypes {", "    kotlinOptions {\n        jvmTarget = JavaVersion.VERSION_21.toString()\n    }\n    buildTypes {", 1)
-    s = s.replace("dependencies {", "dependencies {\n    implementation 'androidx.work:work-runtime:2.9.1'\n    implementation 'com.google.android.gms:play-services-wearable:19.0.0'\n    implementation 'androidx.health.connect:connect-client:1.1.0'\n    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'\n    implementation 'androidx.wear:wear-remote-interactions:1.1.0'", 1)
+    s = s.replace("dependencies {", "dependencies {\n    implementation 'androidx.work:work-runtime:2.9.1'\n    implementation 'com.google.android.gms:play-services-wearable:19.0.0'\n    implementation 'androidx.health.connect:connect-client:1.1.0'\n    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'\n    implementation 'androidx.wear:wear-remote-interactions:1.1.0'\n    implementation 'androidx.concurrent:concurrent-futures:1.2.0'\n    implementation 'com.google.guava:guava:33.3.1-android'", 1)
     return s
 rw(f'{A}/app/build.gradle', app)
 PERMS = ['WRITE_NUTRITION', 'WRITE_EXERCISE', 'WRITE_ACTIVE_CALORIES_BURNED', 'READ_WEIGHT', 'READ_HEART_RATE', 'WRITE_HEART_RATE', 'WRITE_TOTAL_CALORIES_BURNED', 'READ_STEPS', 'READ_SLEEP', 'READ_RESTING_HEART_RATE', 'READ_HEART_RATE_VARIABILITY', 'READ_EXERCISE', 'READ_DISTANCE', 'READ_ACTIVE_CALORIES_BURNED']
