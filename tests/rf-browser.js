@@ -478,8 +478,11 @@ async function main() {
       const mc = async id => { const p = await st(i => { const r = document.querySelector(`#rf .rf-stage [data-cid="${i}"]`).getBoundingClientRect(); return [r.x + 12, r.y + r.height / 2]; }, id); await page.mouse.click(p[0], p[1]); await page.waitForTimeout(380); };
       const arm = () => st(() => { const s = RFUI._state(), f = s.run.fight; return [f.hand.filter(i => RF.armOf(s.run, i)).length, Object.values(f.arm).reduce((a, l) => a + l.length, 0), document.querySelectorAll('#rf .rf-stage .rf-armb').length, f.hand.length, f.sel.length, s.pop ? s.pop.t : '']; });
       assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-stage .rf-sp.rf-warm').length, document.querySelector('#rf-pilen').textContent, /carte d’arme/.test(document.querySelector('#rf-hint').textContent)]), [2, '46/54', true]);
+      /* 12.238.0 : en portrait un seul portrait de l'ennemi (le grand, fait pour le mode paysage, restait affiché depuis 12.233.0 et recevait les animations) */
+      assert.deepEqual(await st(() => [document.querySelector('#rf-fbig').offsetParent === null, document.querySelector('#rf-fart').offsetParent !== null]), [true, true]);
       await mc(AR.ws[0]);
-      assert.deepEqual(await st(() => [RFUI._state().pop.t, /Lance/.test(document.querySelector('#rf .rf-bubble').textContent), document.querySelector('#rf-bplay').disabled, document.querySelector('#rf-bdisc').disabled, /définitif/.test(document.querySelector('#rf-hint').textContent)]), ['arm', true, true, false, true]);
+      /* 12.238.0 : toucher l'arme n'ouvre plus de bulle (il faut la toucher à chaque pose) ; son effet, en court, est dans la ligne de conseil */
+      assert.deepEqual(await st(() => [RFUI._state().pop, /Lance · \+6 multi/.test(document.querySelector('#rf-hint').textContent), document.querySelector('#rf-bplay').disabled, document.querySelector('#rf-bdisc').disabled, /définitif/.test(document.querySelector('#rf-hint').textContent), document.querySelector('#rf-hint').textContent.length < 90]), [null, true, true, false, true, true]);
       await mc(AR.cs[2]); assert.deepEqual(await arm(), [1, 1, 1, 8, 0, ''], 'arme posée, une carte piochée à la place');
       await mc(AR.ws[1]); await mc(AR.cs[2]); assert.deepEqual(await arm(), [0, 2, 1, 8, 0, ''], 'deux armes sur la même carte');
       await mc(AR.cs[2]);
@@ -494,7 +497,24 @@ async function main() {
       await press('#rf [data-rf="info"]'); await press('#rf .rf-sheet [data-rf="pg"][data-d="1"]'); await page.waitForSelector('#rf .rf-sheet [data-rf="armsw"]');
       assert.equal(await st(() => S.rf.arm | 0), 0, 'éteint au départ'); await press('#rf .rf-sheet [data-rf="armsw"]'); assert.equal(await st(() => S.rf.arm), 1); await press('#rf .rf-sheet [data-rf="armsw"]'); assert.equal(await st(() => S.rf.arm), 0);
       await st(() => document.querySelector('#rf .rf-pop').click()); await page.waitForTimeout(200);
-      await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
+      /* 12.238.0 : carte d'armure. Posée sur une carte gardée, elle réduit le coup annoncé ; choisir cette carte prévient que l'armure sera perdue. */
+      await st(() => { const r = RF.newRun({seed: 79, cls: 'r', deck: 'braise', armor: {p: 0}}); RF.startFight(r); const f = r.fight, w = r.arms[0].id, all = f.hand.concat(f.pile).filter(i => i !== w); f.hand = all.slice(0, 7).concat([w]); f.pile = all.slice(7); f.foe.max = f.foe.hp = 60000; f.foe.plan = ['atk']; f.foe.atk = 20; RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(600);
+      const AM = await st(() => { const s = RFUI._state(), f = s.run.fight; return {w: s.run.arms[0].id, cs: f.hand.filter(i => !RF.armOf(s.run, i)), v: RF.intent(s.run, f).v}; });
+      assert.equal(await st(() => document.querySelectorAll('#rf .rf-stage .rf-sp.rf-war').length), 1);
+      await mc(AM.w); assert.deepEqual(await st(() => [RFUI._state().pop, /Armure · Coups de l’ennemi −15 %/.test(document.querySelector('#rf-hint').textContent), /gardes/.test(document.querySelector('#rf-hint').textContent)]), [null, true, true]);
+      await mc(AM.cs[6]);
+      assert.deepEqual(await st(() => { const s = RFUI._state(), f = s.run.fight; return [RF.armorPct(f), RF.intent(s.run, f).v, document.querySelectorAll('#rf .rf-stage .rf-armb.rf-armr').length, !!document.querySelector('#rf .rf-arc'), f.hand.length]; }), [15, Math.round(AM.v * .85), 1, true, 8]);
+      await mc(AM.cs[6]); assert.equal(await st(() => !!document.querySelector('#rf .rf-arlost')), true, 'choisir la carte armurée prévient'); await mc(AM.cs[6]);
+      await mc(AM.cs[0]); const hpA = await st(() => RFUI._state().run.hp); await press('#rf-bplay'); await page.waitForFunction(() => !RFUI._state().busy, null, {timeout: 20000}); await page.waitForTimeout(300);
+      assert.deepEqual(await st(() => { const s = RFUI._state(); return [s.run.hp, RF.armorPct(s.run.fight)]; }), [hpA - Math.round(AM.v * .85), 15]);
+      /* 12.238.0 : une Rune qui entre dans l'album est marquée nouvelle, la toucher enlève la marque */
+      await st(() => { const s = RFUI._state(); s.run.over = 'lose'; RFUI.close(); S.rf.al = [Object.keys(RF.RUNES)[0]]; S.rf.nw = S.rf.al.slice(); RFUI.open(); });
+      await page.waitForSelector('#rf .rf-albb .rf-ndot'); await press('#rf [data-rf="album"]'); await page.waitForSelector('#rf .rf-alb .rf-rune.rf-new');
+      assert.equal(await st(() => document.querySelector('#rf-nwn').textContent), '1 nouvelle'); await press('#rf .rf-alb .rf-rune.rf-new');
+      assert.deepEqual(await st(() => [S.rf.nw.length, document.querySelectorAll('#rf .rf-alb .rf-rune.rf-new').length, document.querySelector('#rf-nwn').hidden, document.querySelectorAll('#rf .rf-ndot').length]), [0, 0, true, 0]);
+      await st(() => document.querySelector('#rf .rf-pop').click()); await page.waitForTimeout(200);
+      await st(() => { RFUI.close(); });
     }
     assert.deepEqual(errors, []); assert.deepEqual(missing, []);
     console.log('Puits des Runes OK');

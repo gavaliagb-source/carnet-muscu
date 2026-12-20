@@ -326,21 +326,27 @@ const RF = (() => {
      L'arme portée devient une carte du paquet, rangée à part dans run.arms ({id, w, p}) : elle se pioche comme les autres,
      ne se joue pas seule, se pose sur une carte de la main (armPlace) et agit dans la Frappe où cette carte est jouée.
      p = puissance 0 à 6 (rareté et niveau de l'arme), n = nombre d'armes de ce type dans la Frappe. */
+  const ARMORCAP = 60;
   const ARMS = {
     spear: {n: ['Lance', 'Spear'], ic: 'swords', sc: (p, n) => ({mu: 2 + 2 * p + n}),
-      d: p => [`+${2 + 2 * p} multi, et +1 multi de plus par Lance dans la Frappe.`, `+${2 + 2 * p} mult, and +1 more mult per Spear in the Strike.`]},
+      d: p => [`+${2 + 2 * p} multi, et +1 par Lance jouée.`, `+${2 + 2 * p} mult, and +1 per Spear played.`]},
     heavy: {n: ['Arme lourde', 'Heavy weapon'], ic: 'swords', sc: (p, n) => ({ch: (25 + 10 * p) * n}),
-      d: p => [`+${25 + 10 * p} points par Arme lourde dans la Frappe. Brise la Carapace : elle devient des dégâts.`, `+${25 + 10 * p} chips per Heavy weapon in the Strike. Breaks the Carapace: it turns into damage.`]},
+      d: p => [`+${25 + 10 * p} points par Arme lourde jouée. Brise la Carapace.`, `+${25 + 10 * p} chips per Heavy weapon played. Breaks the Carapace.`]},
     daggers: {n: ['Dagues', 'Daggers'], ic: 'swords', sc: p => ({mu: 3 + 2 * p}),
-      d: p => [`Posée : tu pioches 2 cartes. +${3 + 2 * p} multi, et la Frappe ne coûte pas de Frappe. Chaque Dague en plus rend 1 Défausse.`, `When placed: draw 2 cards. +${3 + 2 * p} mult, and the Strike costs no Strike. Each extra Dagger gives back 1 Discard.`]},
+      d: p => [`Pioche 2 cartes. +${3 + 2 * p} multi. Frappe gratuite.`, `Draw 2 cards. +${3 + 2 * p} mult. Free Strike.`]},
     bow: {n: ['Arc', 'Bow'], ic: 'swords', pc: p => 3 + .5 * p,
-      d: p => [`Avant son action, l’ennemi perd ${String(3 + .5 * p).replace('.', ',')} % de sa vie par Arc dans la Frappe (50 % au plus).`, `Before it acts, the enemy loses ${3 + .5 * p}% of its health per Bow in the Strike (50% at most).`]},
+      d: p => [`L’ennemi perd ${String(3 + .5 * p).replace('.', ',')} % de sa vie par Arc joué.`, `The enemy loses ${3 + .5 * p}% of its health per Bow played.`]},
     staff: {n: ['Bâton', 'Staff'], ic: 'swords', pc: p => 15 + 5 * p,
-      d: p => [`Compte comme une carte de plus pour ta Résonance, et son effet gagne ${15 + 5 * p} %.`, `Counts as one more card for your Resonance, and its effect gains ${15 + 5 * p}%.`]},
+      d: p => [`+1 carte pour ta Résonance, effet +${15 + 5 * p} %.`, `+1 card for your Resonance, effect +${15 + 5 * p}%.`]},
     shield: {n: ['Épée et bouclier', 'Sword and shield'], ic: 'shield', pc: p => 1 + .25 * p,
-      d: p => ['Riposte : son prochain coup est bloqué et lui revient. Plus il frappe fort, plus il perd de vie (50 % au plus).', 'Riposte: its next hit is blocked and sent back. The harder it hits, the more health it loses (50% at most).']}
+      d: p => ['Riposte : son prochain coup est bloqué et renvoyé.', 'Riposte: its next hit is blocked and sent back.']}
   };
+  /* L'armure (12.238.0, idée validée par le propriétaire) : le miroir de l'arme. Elle se pose sur une carte que l'on GARDE :
+     tant que cette carte reste dans la main, chaque coup de l'ennemi est réduit ; jouée ou défaussée, l'armure est perdue pour le combat. */
+  ARMS.armor = {n: ['Armure', 'Armor'], ic: 'shield', keep: 1, pc: p => 15 + 3 * p,
+    d: p => [`Coups de l’ennemi −${15 + 3 * p} % tant que sa carte reste en main.`, `Enemy hits −${15 + 3 * p}% while its card stays in your hand.`]};
   const ARMCAP = 3, RIPK = .4;
+  const armorPct = f => { let v = 0; if (f && f.arm) Object.keys(f.arm).forEach(k => { if (f.hand.includes(+k)) f.arm[k].forEach(a => { if (a.w === 'armor') v += ARMS.armor.pc(a.p); }); }); return Math.min(ARMORCAP, v); };
   const armOf = (run, id) => (run.arms || []).find(a => a.id === id) || null;
   const armsOn = (f, cid) => (f && f.arm && f.arm[cid]) || [];
   const armsIn = (f, ids) => { const o = {}; ids.forEach(i => armsOn(f, i).forEach(a => { const g = o[a.w] = o[a.w] || {n: 0, ps: [], on: []}; g.n++; g.ps.push(a.p); g.on.push(i); })); return o; };
@@ -466,7 +472,7 @@ const RF = (() => {
     return d;
   }
   /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null} = {}) {
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null} = {}) {
     if (!DECKS[deck]) deck = 'braise';
     const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
       gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0) + (deck === 'or' ? 10 : 0), ante: 1, kind: 0, runes: [], rv: {}, cons: [], vo: [], tags: [], qt: [], seen: [],
@@ -479,7 +485,7 @@ const RF = (() => {
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
     if (deck === 'mage') { run.vo.push('cons'); run.cons.push(pick(run, Object.keys(PARCH)), pick(run, Object.keys(PARCH))); }
     if (deck === 'astres') run.vo.push('grim', 'grim2');
-    run.deck = deckOf(run, deck); if (arm && ARMS[arm.w]) armNew(run, arm.w, arm.p); rollBoss(run); return run;
+    run.deck = deckOf(run, deck); if (arm && ARMS[arm.w]) armNew(run, arm.w, arm.p); if (armor) armNew(run, 'armor', armor.p); rollBoss(run); return run;
   }
   /* Le Boss de la Profondeur et les Tags des combats sautables sont connus d'avance */
   function rollBoss(run) {
@@ -589,7 +595,7 @@ const RF = (() => {
   }
 
   /* Ce qu'une attaque de l'ennemi fait vraiment au héros (Égide, Cuirasse) */
-  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; return Math.max(0, Math.round(d)); };
+  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; return Math.max(0, Math.round(d)); };
   const rawOf = (foe, it) => Math.round(foe.atk * (it === 'flee' ? TUNE.flee : it === 'big' ? TUNE.big : 1));
   /* Ce que l'ennemi fera après la prochaine Frappe s'il est encore debout (annoncé à l'écran). Dernière Frappe : le coup dans le dos. */
   const ripOf = (run, f, raw) => Math.max(1, Math.round(f.foe.max * Math.min(.5, raw / Math.max(1, run.hpMax) * RIPK * f.rip.k)));
@@ -614,7 +620,7 @@ const RF = (() => {
       const raw = rawOf(foe, it), step = {t: it, raw}; let d = raw;
       if (f.rip) { step.rip = ripOf(run, f, raw); f.rip = null; d = 0; foe.hp = Math.max(0, foe.hp - step.rip); }
       else if (f.parade) { f.parade = 0; step.parade = 1; d = 0; }
-      else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); }
+      else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); const ap = armorPct(f); if (ap && raw > 0) step.arm = ap; }
       step.v = d; run.hp -= d; run.hurt = (run.hurt | 0) + d; if (d > 0) f.hits++;
       if (run.hp <= 0 && live(run, f).includes('os')) { lose(run, 'os'); run.hp = Math.min(10, run.hpMax); step.os = 1; }
       run.hp = Math.max(0, run.hp);
@@ -887,7 +893,7 @@ const RF = (() => {
     while (!f.over) {
       if (!f.hand.length) { retreat(run, f); break; }
       const wq = f.hand.find(i => armOf(run, i));
-      if (wq) { const b0 = botBest(run, f); if (b0.sel.length && armPlace(run, f, wq, b0.sel[0])) continue; f.hand = f.hand.filter(i => i !== wq); if (!f.hand.length) { if (f.pile.length) { drawUp(run, f); continue; } retreat(run, f); break; } continue; }
+      if (wq) { const b0 = botBest(run, f), M0 = ixOf(run), kp = armOf(run, wq).w === 'armor' ? f.hand.filter(i => M0.get(i) && !b0.sel.includes(i)).sort((x, y) => (M0.get(x).r || 0) - (M0.get(y).r || 0))[0] : null; if (b0.sel.length && armPlace(run, f, wq, kp != null ? kp : b0.sel[0])) continue; f.hand = f.hand.filter(i => i !== wq); if (!f.hand.length) { if (f.pile.length) { drawUp(run, f); continue; } retreat(run, f); break; } continue; }
       const b = botBest(run, f);
       if (b.dmg * f.hands < f.foe.hp && f.discards > 0) {
         const M = ixOf(run), cs = f.hand.map(i => M.get(i)).filter(Boolean), bs = {}, br = {}; cs.forEach(c => { (bs[c.s] = bs[c.s] || []).push(c.id); (br[c.r] = br[c.r] || []).push(c.id); });
@@ -909,7 +915,7 @@ const RF = (() => {
     s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', o = {}) {
-    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm}), maxAnte = o.maxAnte || TUNE.antes;
+    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor}), maxAnte = o.maxAnte || TUNE.antes;
     while (!run.over) {
       while (nextFreePack(run)) { if (packPick(run, 0) !== 'ok') skipPack(run); }
       if (o.skip && run.kind === 0) { skip(run); continue; }
@@ -919,7 +925,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {ARMS, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();

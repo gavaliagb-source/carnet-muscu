@@ -61,7 +61,7 @@ const RFUI = (() => {
   let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
-  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 0});
+  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 0, nw: []});
   function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); return m; } catch (e) { return M0(); } }
   const gym = () => { try { return (S.history || []).length; } catch (e) { return 0; } };
   /* La forme de la semaine : 3 PV max par séance des 7 derniers jours (5 séances au plus) */
@@ -70,7 +70,7 @@ const RFUI = (() => {
   const saveS = () => { try { save(); } catch (e) {} };
   function metaRun(r, won) {
     const m = meta(); m.ante = Math.max(m.ante, r.ante); m.dmg = Math.max(m.dmg, r.best | 0); m.lvl = Math.max(m.lvl, ...RF.HK.map(k => r.hl[k].lv));
-    (r.seen || []).forEach(id => { if (!m.al.includes(id)) m.al.push(id); });
+    (r.seen || []).forEach(id => { if (!m.al.includes(id)) { m.al.push(id); (m.nw = m.nw || []).push(id); } });
     if (won && !r.mw) { r.mw = 1; m.wins++; if (!m.dw.includes(r.deck0)) m.dw.push(r.deck0); m.st[r.deck0] = Math.max(m.st[r.deck0] == null ? -1 : m.st[r.deck0], r.stake); }
     saveS(); chalCheck();
   }
@@ -102,10 +102,13 @@ const RFUI = (() => {
   const card = id => RF.cardOf(run, id) || RF.armOf(run, id);
   /* Cartes d'arme (essai, 12.234.0) : l'arme portée dans l'appli devient une carte du paquet. p = rareté (0 à 4) + 1 par 5 niveaux d'amélioration. */
   let armSel = null;
-  const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half'};
-  const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield']};
+  const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half', armor: 'shield'};
+  const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield'], armor: ['Armure', 'Armor']};
   const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; return {w: it.t, p: Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5)))}; } catch (x) { return null; } };
   const armPick = () => meta().arm ? armWorn() : null;
+  const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; return {p: Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5)))}; } catch (x) { return null; } };
+  const armorPick = () => meta().arm ? armorWorn() : null;
+  const isAr = w => w === 'armor';
   const armTxt = a => t(...RF.ARMS[a.w].d(a.p));
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
@@ -114,7 +117,7 @@ const RFUI = (() => {
   const setCrt = () => { if (el) el.classList.toggle('rf-crt', crtOn()); };
   const prefs = part => { const sp = meta().spd || 1, on = crtOn();
     const A = `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
-        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`, B = `<button class="rf-sw${meta().arm ? ' rf-on' : ''}" data-rf="armsw" role="switch" aria-checked="${!!meta().arm}"><span><b>${t('Cartes d’arme (essai)', 'Weapon cards (trial)')}</b><small>${(w => w ? t(`Ton arme portée (${nm(RF.ARMS[w.w].n)}) devient une carte de ton paquet. Compte à la prochaine run.`, `Your equipped weapon (${nm(RF.ARMS[w.w].n)}) becomes a card in your deck. Applies from your next run.`) : t('Ton arme portée devient une carte de ton paquet. Aucune arme portée pour l’instant.', 'Your equipped weapon becomes a card in your deck. No weapon equipped right now.'))(armWorn())}</small></span><i></i></button>
+        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`, B = `<button class="rf-sw${meta().arm ? ' rf-on' : ''}" data-rf="armsw" role="switch" aria-checked="${!!meta().arm}"><span><b>${t('Cartes d’arme et d’armure (essai)', 'Weapon and armor cards (trial)')}</b><small>${((w, a) => t(`Ton arme portée (${w ? nm(RF.ARMS[w.w].n) : 'aucune'}) et ton armure portée (${a ? 'oui' : 'aucune'}) deviennent des cartes de ton paquet. Compte à la prochaine run.`, `Your equipped weapon (${w ? nm(RF.ARMS[w.w].n) : 'none'}) and armor (${a ? 'yes' : 'none'}) become cards in your deck. Applies from your next run.`))(armWorn(), armorWorn())}</small></span><i></i></button>
         <button class="rf-lnk" data-rf="dbg">${ico('list', 13)} ${t('Journal de test', 'Test log')}</button>`;
     return part === 1 ? A : part === 2 ? B : A + B; };
 
@@ -146,9 +149,10 @@ const RFUI = (() => {
 .rf-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.rf-kv i{font-style:normal;background:#1f1b27;border:1.5px solid #000;border-radius:8px;padding:4px 2px;text-align:center;font-size:11px;color:#c9c2b4;display:flex;flex-direction:column}.rf-kv i b{font:700 16px RfPix,var(--bf);color:#fff}
 .rf-vts{display:flex;flex-wrap:wrap;gap:5px}.rf-vt{width:38px;height:38px;border-radius:9px;border:2px solid #000;background:#1f1b27;padding:0;overflow:hidden;display:grid;place-items:center;color:#f9a8d4}.rf-vt img{width:100%;height:100%;object-fit:cover}.rf-vt.rf-on{box-shadow:0 0 0 2px #fde68a}
 .rf-stkd{margin-top:7px;color:#c9c2b4;font-size:12.5px}.rf-hfull.rf-hmini{padding:8px 10px}.rf-hfull .rf-heroimg{width:52px;height:78px}.rf-hfull p{font-size:13px;line-height:1.3}.rf-hfull p+p{margin-top:3px;color:#c9c2b4}
+.rf-ndot{position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid #000}.rf-alb .rf-rune.rf-new::after{content:"";position:absolute;right:-4px;top:-4px;width:13px;height:13px;border-radius:50%;background:#ef4444;border:2px solid #000;z-index:4;animation:rfNewP 1.2s ease-in-out infinite}.rf-nwn{margin-left:8px;font:700 11px RfPix,var(--bf);background:#ef4444;color:#fff;border-radius:7px;padding:2px 6px;border:1.5px solid #000;vertical-align:middle}.rf-nwn[hidden]{display:none}@keyframes rfNewP{50%{transform:scale(1.25)}}
 .rf-albb{position:relative}.rf-albb small{position:absolute;right:-4px;bottom:-5px;font:700 9.5px RfPix,var(--bf);background:#fde68a;color:#111;border-radius:6px;padding:0 3px;line-height:12px;border:1.5px solid #000}
 .rf-s-hall .rf-title{padding:0}.rf-s-hall .rf-title b{font-size:27px}.rf-s-hall .rf-back{width:44px;height:61px}.rf-s-hall .rf-top .rf-tt small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rf-fbig{display:none}
+#rf-fbig{display:none}
 .rf-la{display:none!important}.rf-colA,.rf-colB{display:contents}.rf-t2{display:none}.rf-cols{display:contents}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -161,7 +165,7 @@ const RFUI = (() => {
 .rf-slot,.rf-con.rf-void{border-radius:22%;background:rgba(0,0,0,.44);box-shadow:inset 0 2px 5px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.055)}
 .rf-slot{flex:none;width:var(--rs,46px);height:var(--rs,46px)}.rf-slot+.rf-slot{margin-left:var(--rg)}
 .rf-cons{display:flex;gap:4px;padding-left:6px;border-left:2px solid rgba(255,255,255,.07)}
-.rf-con{width:30px;border-radius:8px;border:2px solid #000;background:linear-gradient(170deg,#4c3493,#1d1438);color:#e3d9ff;display:grid;place-items:center;padding:0;box-shadow:inset 0 0 0 2px #8b6ff0,0 2px 0 rgba(0,0,0,.85)}.rf-con svg{width:17px;height:17px}.rf-con[data-rf]{touch-action:none}.rf-con.rf-lifted{opacity:.28}.rf-con.rf-pi{box-shadow:0 2px 0 rgba(0,0,0,.85)}
+.rf-con{width:30px;border-radius:8px;border:2px solid #000;background:linear-gradient(170deg,#4c3493,#1d1438);color:#e3d9ff;display:grid;place-items:center;padding:0;box-shadow:inset 0 0 0 2px #8b6ff0,0 2px 0 rgba(0,0,0,.85)}.rf-con svg{width:17px;height:17px}.rf-con[data-rf]{touch-action:none}.rf-scroll [data-rf="sitem"],.rf-scroll [data-rf="spack"],.rf-scroll [data-rf="svo"]{touch-action:none}.rf-con.rf-lifted{opacity:.28}.rf-con.rf-pi{box-shadow:0 2px 0 rgba(0,0,0,.85)}
 .rf-con.rf-g{background:linear-gradient(170deg,#0f5a70,#0d1c26);color:#cdf6ff;box-shadow:inset 0 0 0 2px #22b8d6,0 2px 0 rgba(0,0,0,.85)}.rf-con.rf-void{border:0;border-radius:8px}
 .rf-rune{width:var(--rs,52px);height:var(--rs,52px);padding:0;border:0;background:none;display:block;flex:none;color:inherit;position:relative}
 .rf-rt{display:block;width:100%;height:100%;border-radius:22%;border:2px solid #000;background:#16131b;overflow:hidden;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.85)}
@@ -413,6 +417,8 @@ const RFUI = (() => {
 .rf-lh .rf-s-fight .rf-colA>*{flex-shrink:0}.rf-lh .rf-s-fight .rf-colA>.rf-btns{flex:0 1 60px;min-height:46px}.rf-lh .rf-s-fight .rf-btn{min-height:0;font-size:14.5px}.rf-lh .rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-lh .rf-s-fight .rf-sortb div{gap:3px}
 .rf-lh .rf-s-fight .rf-av{width:30px;height:30px}.rf-lh .rf-s-fight .rf-hbw .rf-bar{height:20px}.rf-lh .rf-s-fight .rf-par{min-height:32px}
 .rf-warm .rf-cf{background:linear-gradient(165deg,#4b5563,#1f2937 55%,#111827);color:#fbbf24;border-color:#0b0d12}.rf-warm .rf-wn{font:800 1.75em/1.05 RfPix,var(--bf);letter-spacing:0;color:#fde68a;top:.3em;left:.34em}.rf-warm .rf-cc svg{fill-opacity:.2;translate:0 .3em}
+.rf-war .rf-cf{color:#93c5fd}.rf-war .rf-wn{color:#bfdbfe}.rf-armb.rf-armr{background:#1e40af}.rf-armb .rf-aba{background:#1e40af;border-radius:.5em;padding:0 .12em;display:flex;align-items:center}.rf-armb>span{display:flex;align-items:center;gap:.1em}
+.rf-ahint{color:#fde68a}.rf-ahint b{color:#fff}
 .rf-armb{position:absolute;left:-.35em;top:-1.35em;z-index:3;display:flex;align-items:center;gap:.12em;font:800 1.75em/1 RfPix,var(--bf);background:#9a3412;color:#fff;border:.14em solid #000;border-radius:.6em;padding:.16em .3em;pointer-events:none;box-shadow:0 .15em 0 rgba(0,0,0,.5)}.rf-armb svg{width:1.15em;height:1.15em}.rf-armb b{font-weight:800}
 .rf-drk .rf-dka b{color:#fbbf24}.rf-drk.rf-drg.rf-drg4{grid-template-columns:repeat(4,1fr)}.rf-drk.rf-drg4 i{gap:4px}@media (orientation:landscape) and (max-height:560px){.rf-drk.rf-drg.rf-drg4{grid-template-columns:1fr 1fr}}.rf-bpass .rf-bubble{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
@@ -421,7 +427,7 @@ const RFUI = (() => {
 
   /* ---------- Cartes ---------- */
   function faceHtml(c) {
-    if (c.w) return `<span class="rf-cf rf-wf"><span class="rf-cr rf-wn">${esc(nm(ASH[c.w]))}</span><span class="rf-cc">${icoE(AIC[c.w])}</span><span class="rf-ft"><span class="rf-badge" style="background:#9a3412">${t('Arme', 'Weapon')}</span></span><span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
+    if (c.w) return `<span class="rf-cf rf-wf"><span class="rf-cr rf-wn">${esc(nm(ASH[c.w]))}</span><span class="rf-cc">${icoE(AIC[c.w])}</span><span class="rf-ft"><span class="rf-badge" style="background:${isAr(c.w) ? '#1e40af' : '#9a3412'}">${isAr(c.w) ? t('Armure', 'Armor') : t('Arme', 'Weapon')}</span></span><span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
     const stn = c.en === 'pierre', rk = stn ? '' : RF.rankTxt(c.r, en()), face = !stn && c.r >= 11 && c.r <= 13;
     /* Un seul symbole d'élément par carte : gros au milieu d'une carte à chiffre, petit à côté de la lettre d'une figure (le portrait prend le milieu). Tout ce qui se lit est à gauche : la carte suivante de la main couvre la droite. */
     const head = stn ? '' : `<span class="rf-cr">${rk}${face ? icoE(EI[c.s]) : ''}</span>`;
@@ -430,9 +436,9 @@ const RFUI = (() => {
     const foot = (B ? `<span class="rf-badge" style="background:${B[1]}">${B[0].replace(',', t(',', '.'))}</span>` : '') + (c.pc ? `<span class="rf-pcv">+${c.pc}</span>` : '');
     return `<span class="rf-cf${stn ? ' rf-st' : ''}">${head}<span class="rf-cc">${mid}</span>${foot ? `<span class="rf-ft">${foot}</span>` : ''}${c.sc ? `<span class="rf-seal" style="background:${c.sc === 'rouge' ? '#dc2626' : '#eab308'}"></span>` : ''}<span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
   }
-  const cardCls = c => c.w ? 'rf-card rf-warm' : ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
-  const cardLab = c => c.w ? `${t('Carte d’arme', 'Weapon card')}${CL()}${nm(RF.ARMS[c.w].n)}` : c.en === 'pierre' ? t('Pierre', 'Stone') : `${RF.rankTxt(c.r, en())} ${elName(c.s)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
-  const cardCol = c => c.w ? '#fbbf24' : c.en === 'pierre' ? '#f3f4f6' : SC[c.s];
+  const cardCls = c => c.w ? 'rf-card rf-warm' + (isAr(c.w) ? ' rf-war' : '') : ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
+  const cardLab = c => c.w ? (isAr(c.w) ? t('Carte d’armure', 'Armor card') : `${t('Carte d’arme', 'Weapon card')}${CL()}${nm(RF.ARMS[c.w].n)}`) : c.en === 'pierre' ? t('Pierre', 'Stone') : `${RF.rankTxt(c.r, en())} ${elName(c.s)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
+  const cardCol = c => c.w ? (isAr(c.w) ? '#93c5fd' : '#fbbf24') : c.en === 'pierre' ? '#f3f4f6' : SC[c.s];
   /* Une carte posée dans la page (choix d'un Paquet, feuille « Ton paquet ») : le même dessin que dans la main, à n'importe quelle taille */
   function cardHtml(c, {cls = '', style = ''} = {}) { return c ? `<span class="${cardCls(c)} ${cls}" data-cid="${c.id}" style="--sc:${cardCol(c)};${style}" aria-label="${esc(cardLab(c))}">${faceHtml(c)}</span>` : ''; }
   const cardSig = c => c.w ? 'w.' + c.w + '.' + c.p : [c.r, c.s, c.en || '', c.ed || '', c.sc || '', c.pc || 0].join('.');
@@ -454,7 +460,7 @@ const RFUI = (() => {
   let HC = {};
   const setH = (id, v) => { const x = q(id); if (x && HC[id] !== v) { HC[id] = v; x.innerHTML = v; } return x; };
   const setT = (id, v) => { const x = q(id); v = String(v); if (x && HC[id] !== v) { HC[id] = v; x.textContent = v; } return x; };
-  const top = (title, sub, alt) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt${alt ? ' rf-t1' : ''}">${title}${sub ? `<small>${sub}</small>` : ''}</b>${alt ? `<b class="rf-tt rf-t2">${alt[0]}<small>${alt[1]}</small></b>` : ''}${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}${run ? '' : `<button class="rf-ib rf-albb" data-rf="album" aria-label="${t('Album des Runes', 'Rune collection')}">${ico('layout-grid', 17)}<small>${meta().al.length}</small></button><button class="rf-ib" data-rf="opts" aria-label="${t('Réglages', 'Settings')}">${ico('settings', 18)}</button>`}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
+  const top = (title, sub, alt) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt${alt ? ' rf-t1' : ''}">${title}${sub ? `<small>${sub}</small>` : ''}</b>${alt ? `<b class="rf-tt rf-t2">${alt[0]}<small>${alt[1]}</small></b>` : ''}${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}${run ? '' : `<button class="rf-ib rf-albb" data-rf="album" aria-label="${t('Album des Runes', 'Rune collection')}">${ico('layout-grid', 17)}<small>${meta().al.length}</small>${(meta().nw || []).length ? '<i class="rf-ndot"></i>' : ''}</button><button class="rf-ib" data-rf="opts" aria-label="${t('Réglages', 'Settings')}">${ico('settings', 18)}</button>`}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
   const consHtml = () => { const C = []; for (let k = 0; k < Math.max(RF.consSlots(run), run.cons.length); k++) { const id = run.cons[k]; C.push(id ? `<button class="rf-con${RF.CONS[id].kind === 'grim' ? ' rf-g' : ''}${pic('cons', id) ? ' rf-pi' : ''}" data-rf="cinfo" data-k="${k}" aria-label="${esc(nm(RF.CONS[id].n))}">${pic('cons', id) || ico(RF.CONS[id].kind === 'grim' ? 'book' : 'scroll', 20)}</button>` : '<span class="rf-con rf-void"></span>'); } return C.join(''); };
   function runesRow() {
     const n = Math.max(RF.slots(run), run.runes.length, anim && anim.runes ? anim.runes.length : 0), L = []; for (let k = 0; k < n; k++) L.push(`<span class="rf-slot" data-slot="${k}"></span>`);
@@ -512,7 +518,7 @@ const RFUI = (() => {
         const c0 = half ? Math.ceil(hv.ch / 2) : hv.ch, m0 = half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu;
         const W = RF.armsIn(f, f.sel); let ca = c0, ma = m0; Object.keys(W).forEach(w => { const A0 = RF.ARMS[w]; if (A0.sc) W[w].ps.forEach(pw => { const d = A0.sc(pw, W[w].n); ca += d.ch || 0; ma += d.mu || 0; }); });
         hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(ca); mu = fmtM(ma); dm = fmtS(Math.floor(ca * ma)); if (rs) tot = resoChip(rs);
-        Object.keys(W).forEach(w => { tot += `<span class="rf-reso rf-armc" style="--ec:#fbbf24">${ico(AIC[w], 13)}${esc(nm(RF.ARMS[w].n))}${W[w].n > 1 ? ' ×' + W[w].n : ''}</span>`; });
+        Object.keys(W).forEach(w => { tot += isAr(w) ? `<span class="rf-reso rf-armc rf-arlost" style="--ec:#fca5a5">${ico('shield', 13)}${t('Armure perdue si tu joues', 'Armor lost if you play')}</span>` : `<span class="rf-reso rf-armc" style="--ec:#fbbf24">${ico(AIC[w], 13)}${esc(nm(RF.ARMS[w].n))}${W[w].n > 1 ? ' ×' + W[w].n : ''}</span>`; });
       }
       [['#rf-ch', ch], ['#rf-mu', mu], ['#rf-dm', dm]].forEach(([id, v]) => { const x = setT(id, v); if (x) fitNum(x, v); }); setH('#rf-hn', hn); setH('#rf-tot', tot);
     }
@@ -520,7 +526,7 @@ const RFUI = (() => {
     setT('#rf-nh', `${nh} ${t(nh > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-nd', `${nd} ${t(nd > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-pilen', `${vv('pile', f.pile.length)}/${run.deck.length + (run.arms || []).length}`);
     const hh = Math.max(0, vv('hp', run.hp)), w = clamp(hh / run.hpMax * 100, 0, 100).toFixed(2) + '%', sh = vv('shield', f.shield);
     q('#rf-hbar').style.width = w; q('#rf-hghost').style.width = w; q('#rf-hb').classList.toggle('rf-low', hh <= run.hpMax * .3);
-    setH('#rf-hpn', `${ico('heart', 13)}<span>${hh}/${run.hpMax}</span>${sh > 0 ? `<span class="rf-chip rf-sh2">${ico('snowflake', 11)}${sh} %</span>` : ''}${vv('rip', f.rip ? 1 : 0) ? `<span class="rf-chip rf-sh2 rf-ripc">${ico('shield-half', 11)}${t('Riposte', 'Riposte')}</span>` : ''}`); setT('#rf-hpill', hh); setT('#rf-gold', vv('gold', run.gold));
+    setH('#rf-hpn', `${ico('heart', 13)}<span>${hh}/${run.hpMax}</span>${sh > 0 ? `<span class="rf-chip rf-sh2">${ico('snowflake', 11)}${sh} %</span>` : ''}${RF.armorPct(f) && !anim ? `<span class="rf-chip rf-sh2 rf-arc">${ico('shield', 11)}−${RF.armorPct(f)} %</span>` : ''}${vv('rip', f.rip ? 1 : 0) ? `<span class="rf-chip rf-sh2 rf-ripc">${ico('shield-half', 11)}${t('Riposte', 'Riposte')}</span>` : ''}`); setT('#rf-hpill', hh); setT('#rf-gold', vv('gold', run.gold));
     const on = !!vv('parade', f.parade), pb = q('#rf-par'); pb.classList.toggle('rf-on', on); pb.disabled = (!!vv('pUsed', f.pUsed) && !on) || !!A || busy; setT('#rf-part', on ? t('Prête', 'Ready') : t('Parade', 'Parry'));
     const can = RF.canPlay(run, f); q('#rf-bplay').disabled = !can.ok || !!A || busy; q('#rf-bdisc').disabled = !((f.sel.length || armSel != null) && f.discards > 0) || !!A || busy;
     el.querySelectorAll('.rf-sortb button').forEach(b => b.classList.toggle('rf-on', b.dataset.by === f.sort));
@@ -528,10 +534,10 @@ const RFUI = (() => {
     let hint = '';
     if (!A && !busy) {
       const why = f.sel.length && !can.ok ? (can.why === 'psyche' ? t('La Psyché : joue 5 cartes.', 'The Psyche: play 5 cards.') : can.why === 'oeil' ? t('L’Œil : cette main a déjà été jouée.', 'The Eye: this hand was already played.') : can.why === 'bouche' ? t('La Bouche : rejoue la même sorte de main.', 'The Mouth: play the same hand type again.') : '') : '';
-      if (armSel != null) hint = `<span style="color:#fde68a;font-weight:700">${t('Touche la carte qui portera ton arme. C’est définitif.', 'Tap the card that will carry your weapon. It is final.')}</span>`;
+      if (armSel != null) { const aS = RF.armOf(run, armSel); hint = `<span class="rf-ahint"><b>${esc(nm(RF.ARMS[aS.w].n))}</b> · ${esc(armTxt(aS))}<br>${isAr(aS.w) ? t('Touche une carte que tu gardes. C’est définitif.', 'Tap a card you keep. It is final.') : t('Touche la carte qui la portera. C’est définitif.', 'Tap the card that will carry it. It is final.')}</span>`; }
       else if (why) hint = `<span style="color:#fca5a5;font-weight:700">${why}</span>`;
       else if (RF.stuck(run, f)) hint = `<span>${t('Aucune main jouable.', 'No playable hand.')}</span><button class="rf-btn rf-sm rf-red" data-rf="retreat">${ico('footprints', 15)} ${t('Fuir le combat', 'Flee the fight')}</button>`;
-      else if (!f.sel.length && f.hand.some(i => RF.armOf(run, i))) hint = `<span>${t('Ta carte d’arme est là : touche-la, puis touche la carte qui la portera.', 'Your weapon card is here: tap it, then tap the card that will carry it.')}</span>`;
+      else if (!f.sel.length && f.hand.some(i => RF.armOf(run, i))) hint = `<span>${f.hand.some(i => isAr((RF.armOf(run, i) || {}).w)) ? t('Ta carte d’armure est là : touche-la, puis touche une carte que tu vas garder.', 'Your armor card is here: tap it, then tap a card you will keep.') : t('Ta carte d’arme est là : touche-la, puis touche la carte qui la portera.', 'Your weapon card is here: tap it, then tap the card that will carry it.')}</span>`;
       else if (!f.sel.length && f.n === 0 && run.kills === 0) hint = `<span>${t('Touche jusqu’à 5 cartes, puis Frappe. 3 cartes du même élément : une Résonance.', 'Tap up to 5 cards, then Strike. 3 cards of one element: a Resonance.')}</span>`;
     }
     setH('#rf-hint', hint);
@@ -729,7 +735,7 @@ const RFUI = (() => {
   function popHtml() {
     if (!pop) return '';
     if (pop.t === 'arm') { const a = RF.armOf(run, pop.id); if (!a) return '';
-      return bubble('#rf-hand', esc(nm(RF.ARMS[a.w].n)), rich(armTxt(a)) + `<small>${t('Pose-la sur une carte : c’est définitif, et tu pioches à la place. Elle agit quand cette carte est jouée.', 'Place it on a card: it is final, and you draw a replacement. It acts when that card is played.')}</small>`, badge(t('Carte d’arme', 'Weapon card'), '#9a3412'), '').replace('rf-pop rf-bub', 'rf-pop rf-bub rf-bpass'); }
+      return bubble('#rf-hand', esc(nm(RF.ARMS[a.w].n)), rich(armTxt(a)) + `<small>${isAr(a.w) ? t('Pose-la sur une carte que tu gardes : c’est définitif, et tu pioches à la place. Si tu joues ou défausses cette carte, l’armure est perdue pour le combat.', 'Place it on a card you keep: it is final, and you draw a replacement. If you play or discard that card, the armor is lost for this fight.') : t('Pose-la sur une carte : c’est définitif, et tu pioches à la place. Elle agit quand cette carte est jouée.', 'Place it on a card: it is final, and you draw a replacement. It acts when that card is played.')}</small>`, isAr(a.w) ? badge(t('Carte d’armure', 'Armor card'), '#1e40af') : badge(t('Carte d’arme', 'Weapon card'), '#9a3412'), '').replace('rf-pop rf-bub', 'rf-pop rf-bub rf-bpass'); }
     if (pop.t === 'rune') { const id = pop.id, k = run.runes.indexOf(id); if (k < 0) return ''; const R0 = RF.RUNES[id], why = offTxt(id, k), cp = copyOf(id, k);
       return bubble(`.rf-stage .rf-sp.rf-rune[data-rid='${id}']`, esc(nm(R0.n)), rich(t(...R0.d(run))) + (cp ? `<small>${t('Elle copie en ce moment', 'Right now it copies')}${CL()}${esc(nm(RF.RUNES[cp].n))}</small>` : ''), badge(nm(RF.RAR[R0.r].n), RF.RAR[R0.r].col),
         `<button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button>`,
@@ -752,8 +758,8 @@ const RFUI = (() => {
       const row = (lab, cs) => { if (!cs.length) return ''; const st = cs.length > 1 ? Math.min(cw + 3, (wS - cw) / (cs.length - 1)) : cw; return `<div class="rf-drow">${lab}<div class="rf-dfan" style="--cw:${cw}px;--st:${st.toFixed(1)}px">${cs.map(c => cardHtml(c, {cls: gone(c), style: `--cw:${cw}px`})).join('')}</div></div>`; };
       const left = cs => pile ? `${cs.filter(c => pile.includes(c.id)).length}/${cs.length}` : cs.length, stones = run.deck.filter(c => c.en === 'pierre'), arms = run.arms || [];
       const live = c => !pile || pile.includes(c.id), num = run.deck.filter(c => c.en !== 'pierre'), cntR = r => num.filter(c => c.r === r && live(c)).length, grp = (lab, fn) => `<i><b>${lab}</b>${num.filter(c => fn(c) && live(c)).length}</i>`;
-      const stat = `<p class="rf-dkn"><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><div class="rf-drk">${[14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(r => { const n = cntR(r); return `<i class="${n ? '' : 'rf-z'}"><b>${RF.rankTxt(r, en())}</b>${n}</i>`; }).join('')}</div><div class="rf-drk rf-drg${(run.arms || []).length ? ' rf-drg4' : ''}">${grp(t('As', 'Aces'), c => c.r === 14)}${grp(t('Figures', 'Faces'), c => c.r >= 11 && c.r <= 13)}${grp(t('Nombres', 'Numbers'), c => c.r <= 10)}${(run.arms || []).length ? `<i class="rf-dka"><b>${esc(nm(ASH[run.arms[0].w]))}</b>${run.arms.filter(a => !pile || pile.includes(a.id)).length}</i>` : ''}</div>`;
-      return sheet(`<div class="rf-dk2"><div class="rf-dkl"><h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length + (run.arms || []).length}</h2>${stat}${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher : les comptes sont ce qu’il reste, les cartes sombres sont déjà sorties.`, `${pile.length} cards left to draw: counts show what remains, dark cards are already out.`)}</p>` : ''}</div><div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${(sp => row(`<i style="color:${arms.length ? '#fbbf24' : '#cbd5e1'}">${ico(arms.length ? AIC[arms[0].w] : 'gem', 17)}<span>${left(sp)}</span></i>`, sp))(arms.concat(stones))}</div></div>`); }
+      const stat = `<p class="rf-dkn"><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><div class="rf-drk">${[14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(r => { const n = cntR(r); return `<i class="${n ? '' : 'rf-z'}"><b>${RF.rankTxt(r, en())}</b>${n}</i>`; }).join('')}</div><div class="rf-drk rf-drg${(run.arms || []).length ? ' rf-drg4' : ''}">${grp(t('As', 'Aces'), c => c.r === 14)}${grp(t('Figures', 'Faces'), c => c.r >= 11 && c.r <= 13)}${grp(t('Nombres', 'Numbers'), c => c.r <= 10)}${(run.arms || []).length ? `<i class="rf-dka"><b>${[...new Set(run.arms.map(a => a.w))].map(w => esc(nm(ASH[w]))).join(' + ')}</b>${run.arms.filter(a => !pile || pile.includes(a.id)).length}</i>` : ''}</div>`;
+      return sheet(`<div class="rf-dk2"><div class="rf-dkl"><h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length + (run.arms || []).length}</h2>${stat}${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher : les comptes sont ce qu’il reste, les cartes sombres sont déjà sorties.`, `${pile.length} cards left to draw: counts show what remains, dark cards are already out.`)}</p>` : ''}</div><div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${(sp => row(`<i style="color:${arms.length ? (isAr(arms[0].w) ? '#93c5fd' : '#fbbf24') : '#cbd5e1'}">${ico(arms.length ? AIC[arms[0].w] : 'gem', 17)}<span>${left(sp)}</span></i>`, sp))(arms.concat(stones))}</div></div>`); }
     if (pop.t === 'info') { const st = RF.stats(run), vs = run.vo.includes(pop.v) ? pop.v : run.vo[0];
       const p1 = `<p><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><p>${t('Mise', 'Stake')} <b>${esc(nm(RF.STAKES[run.stake].n))}</b> · ${t('Classe', 'Class')} <b>${esc(nm(RF.CLASSES[run.cls].n))}</b> (${esc(nm(RF.CLASSES[run.cls].d))})</p>
         <div class="rf-kv"><i><b>${run.hp}/${run.hpMax}</b>${t('PV', 'HP')}</i><i><b>${st.hands}</b>${t('Frappes', 'Strikes')}</i><i><b>${st.discards}</b>${t('Défausses', 'Discards')}</i><i><b>${st.size}</b>${t('cartes en main', 'cards in hand')}</i><i><b>${st.slots}</b>${t('places de Rune', 'Rune slots')}</i><i><b>${st.icap}</b>${t('Or d’intérêts max', 'max interest')}</i></div>
@@ -767,8 +773,8 @@ const RFUI = (() => {
       `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="dbgc">${ico('copy', 15)} ${t('Copier', 'Copy')}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
     if (pop.t === 'quit') return sheet(`<h2>${t('Abandonner la run ?', 'Give up this run?')}</h2><p>${t('La run s’arrête ici. Tes records et ton album sont gardés.', 'The run ends here. Your records and collection are kept.')}</p>`, `<button class="rf-btn rf-red" data-rf="quit2">${t('Oui, abandonner', 'Yes, give up')}</button>`);
     if (pop.t === 'album') { const m = meta(), ids = Object.keys(RF.RUNES), LK = lockedIds();
-      return sheet(`<h2>${t('Album des Runes', 'Rune collection')} · ${m.al.length}/${ids.length}</h2><div class="rf-adet" id="rf-adet">${albumDet(pop.id)}</div>${['c', 'u', 'r', 'l'].map(r => { const L = ids.filter(id => RF.RUNES[id].r === r);
-        return `<h4 style="color:${RF.RAR[r].col}">${esc(nm(RF.RAR[r].n))} · ${L.filter(id => m.al.includes(id)).length}/${L.length}</h4><div class="rf-alb">${L.map(id => m.al.includes(id) ? runeTile(id, {act: 'alr', plain: 1, cls: pop.id === id ? 'rf-on' : ''}) : `<button class="rf-rune rf-unk${pop.id === id ? ' rf-on' : ''}" data-rf="alr" data-rid="${id}" aria-label="${t('Rune inconnue', 'Unknown Rune')}"><span class="rf-rt">${ico(LK.includes(id) ? 'lock' : 'circle-help', 18)}</span></button>`).join('')}</div>`; }).join('')}`); }
+      return sheet(`<h2>${t('Album des Runes', 'Rune collection')} · ${m.al.length}/${ids.length}<small class="rf-nwn" id="rf-nwn"${(m.nw || []).length ? '' : ' hidden'}>${(m.nw || []).length} ${t((m.nw || []).length > 1 ? 'nouvelles' : 'nouvelle', 'new')}</small></h2><div class="rf-adet" id="rf-adet">${albumDet(pop.id)}</div>${['c', 'u', 'r', 'l'].map(r => { const L = ids.filter(id => RF.RUNES[id].r === r);
+        return `<h4 style="color:${RF.RAR[r].col}">${esc(nm(RF.RAR[r].n))} · ${L.filter(id => m.al.includes(id)).length}/${L.length}</h4><div class="rf-alb">${L.map(id => m.al.includes(id) ? runeTile(id, {act: 'alr', plain: 1, cls: (pop.id === id ? 'rf-on' : '') + ((m.nw || []).includes(id) ? ' rf-new' : '')}) : `<button class="rf-rune rf-unk${pop.id === id ? ' rf-on' : ''}" data-rf="alr" data-rid="${id}" aria-label="${t('Rune inconnue', 'Unknown Rune')}"><span class="rf-rt">${ico(LK.includes(id) ? 'lock' : 'circle-help', 18)}</span></button>`).join('')}</div>`; }).join('')}`); }
     if (pop.t === 'intent') { const li = (k, fr, e2) => `<p>${ico(INT[k][0], 14)} <b>${esc(nm(INT[k][1]))}</b> · ${t(fr, e2)}</p>`;
       const i1 = `<p>${t('La case à droite de sa vie annonce ce qu’il fera après ta prochaine Frappe, s’il est encore debout. Défausser ne le fait pas agir.', 'The box next to its health shows what it will do after your next Strike, if it is still standing. Discarding does not make it act.')}</p>${run && run.fight ? `<p>${elChip(run.fight.foe.el, t('Son élément :', 'Its element:'))} ${t('il résiste à ses Résonances.', 'it resists its Resonances.')} ${elChip(RF.weakOf(run.fight.foe.el), t('Sa faiblesse :', 'Its weakness:'), 'rf-wk')} ${t('sa Résonance multiplie ta Frappe.', 'its Resonance multiplies your Strike.')}</p>` : ''}`, i2 = `${li('atk', 'il te fait ce nombre de dégâts.', 'it deals this much damage to you.')}${li('charge', 'il ne fait rien ce tour-ci, puis frappe 2,5 fois plus fort.', 'it does nothing this turn, then hits 2.5 times harder.')}${li('big', 'le coup chargé : pare-le ou tue-le avant.', 'the charged blow: parry it or kill it first.')}${li('guard', 'ta prochaine Frappe perd ce nombre de dégâts (la Foudre la traverse).', 'your next Strike loses this much damage (Storm goes through).')}${li('rage', 'son attaque monte de 30 % pour le reste du combat.', 'its attack rises by 30% for the rest of the fight.')}${li('flee', 'ta dernière Frappe : s’il survit, il te frappe 3 fois plus fort et tu fuis sans Or.', 'your last Strike: if it survives, it hits you 3 times harder and you flee with no Gold.')}`, i3 = `<p class="rf-dimt">${t('Le Rempart (Givre) et la Parade bloquent ses attaques. La Brûlure (Feu) le blesse juste avant qu’il agisse : s’il en meurt, il ne frappe pas.', 'Bulwark (Frost) and the Parry block its attacks. Burn (Fire) hurts it right before it acts: if that kills it, it does not strike.')}</p>`;
       return land() ? pager(t('Ce que fait l’ennemi', 'What the enemy does'), [i1 + i3, i2]) : sheet(`<h2>${t('Ce que fait l’ennemi', 'What the enemy does')}</h2>${i1}${i2}${i3}`); }
@@ -904,7 +910,8 @@ const RFUI = (() => {
   function armMark(e, L) {
     const sg = L.map(a => a.w).join(','), old = e.querySelector('.rf-armb'); if ((e.dataset.am || '') === sg && (!sg || old)) return;
     e.dataset.am = sg; if (old) old.remove(); if (!sg) return;
-    const sp = document.createElement('span'); sp.className = 'rf-armb'; sp.innerHTML = icoE(AIC[L[0].w]) + (L.length > 1 ? `<b>×${L.length}</b>` : ''); e.appendChild(sp);
+    const Wp = L.filter(a => !isAr(a.w)), Ar = L.filter(a => isAr(a.w)), bit = (l, cls) => l.length ? `<span class="${cls}">${icoE(AIC[l[0].w])}${l.length > 1 ? `<b>×${l.length}</b>` : ''}</span>` : '';
+    const sp = document.createElement('span'); sp.className = 'rf-armb' + (Wp.length ? '' : ' rf-armr'); sp.innerHTML = bit(Wp, 'rf-abw') + bit(Ar, 'rf-aba'); e.appendChild(sp);
   }
   function syncHand() {
     const hz = q('#rf-hand'), f = run && run.fight;
@@ -1059,6 +1066,7 @@ const RFUI = (() => {
     if (st.t === 'flee') { note(t('À bout de souffle : il te frappe dans le dos', 'Out of breath: it hits you in the back'), 'rf-l-x', 1300); await W8(450); }
     kickCls(art, 'rf-lunge', 520); sfx('enemy'); await W8(250);
     await FX.shoot(fa.cx, fa.cy + 22, hero.cx, hero.cy, ['#ef4444', '#fca5a5', '#7f1d1d'], st.t === 'atk' ? 210 : 270); if (!el) return;
+    if (st.arm && !st.parade && !st.rip) elLab(hero.cx, hero.y - 34, `${t('Armure', 'Armor')} −${st.arm} %`, '#93c5fd');
     if (st.rip) { V.rip = 0; elLab(hero.cx, hero.y - 16, t('Riposte !', 'Riposte!'), '#fbbf24'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#fbbf24'], {spread: 170}); sfx('clang'); await FX.shoot(hero.cx, hero.cy, fa.cx, fa.cy, ['#fbbf24', '#fff', '#f97316'], 210); if (!el) return; V.fhp = Math.max(0, V.fhp - st.rip); FX.label(fa.cx + 60, fa.cy, '−' + fmtB(st.rip), 'rf-l-dm', {ms: 900, dy: -38}); kickCls(art, 'rf-hit', 430); sfx('impact'); }
     else if (st.parade) { V.parade = 0; V.pUsed = 1; elLab(hero.cx, hero.y - 16, t('Paré !', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
     else {
@@ -1145,7 +1153,7 @@ const RFUI = (() => {
     const names = L.map(id => nm(RF.RUNES[id].n)).join(', ');
     note(t(`${nm(RF.MODS[f.mod].n)} : ${names} sans effet`, `${nm(RF.MODS[f.mod].n)}: ${names} disabled`), 'rf-l-x', 2600); sfx('drop');
   }
-  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3, arm: armPick()}); armSel = null; run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
+  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3, arm: armPick(), armor: armorPick()}); armSel = null; run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {
     run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
     if (run.phase === 'shop' && !run.shop) run.shop = RF.newShop(run);
@@ -1253,7 +1261,7 @@ const RFUI = (() => {
   function shopMove(d, p) {
     if (!d.on) {
       const far = Math.hypot(p.x - d.x0, p.y - d.y0);
-      if (d.mouse) { if (far >= 9) shopLift(d, p); } else if (far > 10) { clearTimeout(lpT); drag = null; }   /* le doigt est parti avant la fin de l'appui : c'est un défilement */
+      if (far >= 9) { clearTimeout(lpT); shopLift(d, p); }   /* 12.238.0 : au doigt aussi l'article part dès qu'on le tire, sans appui d'abord (la boutique ne défile plus depuis 12.231.0) */
       if (!d.on) return;
     }
     d.far = Math.max(d.far, Math.hypot(p.x - d.x0, p.y - d.y0));
@@ -1383,7 +1391,7 @@ const RFUI = (() => {
     if (a === 'spd') { meta().spd = +b.dataset.v; saveS(); setSpeed(); sfx('tick'); drawPop(); return; }
     if (a === 'armsw') { const on = !meta().arm; meta().arm = on ? 1 : 0; saveS(); sfx('tick'); b.classList.toggle('rf-on', on); b.setAttribute('aria-checked', on); return; }
     if (a === 'crt') { const on = !crtOn(); meta().crt = on ? 1 : 0; saveS(); setCrt(); sfx('tick'); b.classList.toggle('rf-on', on); b.setAttribute('aria-checked', on); return; }
-    if (a === 'alr' && pop) { pop.id = b.dataset.rid; sfx('tick'); const d = q('#rf-adet'); if (d) d.innerHTML = albumDet(pop.id); el.querySelectorAll('.rf-alb .rf-rune').forEach(x => x.classList.toggle('rf-on', x.dataset.rid === pop.id)); return; }
+    if (a === 'alr' && pop) { pop.id = b.dataset.rid; sfx('tick'); const mN = meta(); if ((mN.nw || []).includes(pop.id)) { mN.nw = mN.nw.filter(x => x !== pop.id); saveS(); b.classList.remove('rf-new'); const nn = q('#rf-nwn'); if (nn) { nn.hidden = !mN.nw.length; nn.textContent = `${mN.nw.length} ${t(mN.nw.length > 1 ? 'nouvelles' : 'nouvelle', 'new')}`; } if (!mN.nw.length) el.querySelectorAll('.rf-ndot').forEach(x => x.remove()); } const d = q('#rf-adet'); if (d) d.innerHTML = albumDet(pop.id); el.querySelectorAll('.rf-alb .rf-rune').forEach(x => x.classList.toggle('rf-on', x.dataset.rid === pop.id)); return; }
     if (!run) {
       const keep = () => { const dk = q('.rf-decks'), sl = dk ? dk.scrollLeft : 0; draw(); const d2 = q('.rf-decks'); if (d2) d2.scrollLeft = sl; };
       if (a === 'dk') { const d = b.dataset.d; if (RF.unlocked(d, metaFor())) { pick.deck = d; pick.stake = Math.min(pick.stake, stakeMax(d)); sfx('tick'); keep(); } else { note(lockTxt(d), 'rf-l-x'); sfx('drop'); } return; }
@@ -1414,7 +1422,7 @@ const RFUI = (() => {
       const f = run.fight;
       if (a === 'card' && f.hand.includes(+b.dataset.cid)) {
         const id = +b.dataset.cid;
-        if (RF.armOf(run, id)) { armSel = armSel === id ? null : id; sfx('card', 5); FX.juice('c:' + id, .1, 3); syncHand(); fightSync(); if (armSel != null) openPop({t: 'arm', id}); return; }
+        if (RF.armOf(run, id)) { armSel = armSel === id ? null : id; sfx('card', 5); FX.juice('c:' + id, .1, 3); syncHand(); fightSync(); return; }
         if (armSel != null) { placeArm(id); return; }
       }
       if (a === 'card') { const id = +b.dataset.cid; if (!f.hand.includes(id)) return; const was = f.sel.includes(id); if (RF.toggle(run, f, id)) { sfx('card', was ? 0 : 4 + f.sel.length); FX.juice('c:' + id, .1, 3); } else { FX.juice('c:' + id, .05, 10); sfx('drop'); } syncHand(); fightSync(); return; }
@@ -1423,7 +1431,7 @@ const RFUI = (() => {
       if (a === 'disc') {
         if (armSel != null && f.discards > 0 && f.hand.includes(armSel) && !f.sel.includes(armSel)) f.sel.push(armSel); armSel = null;
         const lost = f.sel.some(i => RF.armsOn(f, i).length);
-        if (f.sel.length && f.discards > 0 && RF.discard(run, f)) { if (lost) note(t('L’arme part avec la carte', 'The weapon goes with the card'), 'rf-l-x', 1300); store(); fightSync(); syncHand(); } return; }
+        if (f.sel.length && f.discards > 0 && RF.discard(run, f)) { if (lost) note(t('Ce que la carte portait part avec elle', 'What the card carried goes with it'), 'rf-l-x', 1300); store(); fightSync(); syncHand(); } return; }
       if (a === 'parade') { if (RF.parade(run, f)) { sfx(f.parade ? 'shield' : 'tick'); const r = FX.rect(q('#rf-av')); if (f.parade && r) FX.burst(r.cx, r.cy, 12, ['#7dd3fc', '#fff'], {spread: 80}); store(); fightSync(); } return; }
       if (a === 'retreat') { doRetreat(); return; }
     }

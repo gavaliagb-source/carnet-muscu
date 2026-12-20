@@ -374,3 +374,20 @@ test('carte d’arme et Parchemin Reflet : la carte de gauche devient celle de d
   run = RF.newRun({seed: 9, cls: 'r', arm: {w: 'bow', p: 1}}); run.pack = {k: 'pp', opts: ['p_mort'], hand: [run.arms[0].id, run.deck[0].id], sel: [run.arms[0].id, run.deck[0].id]};
   assert.equal(RF.packPick(run, 0), 'ok'); assert.equal(run.arms.length, 0); assert.equal(run.deck.length, 53);
 });
+test('carte d’armure : protège tant que sa carte reste dans la main, perdue si la carte est jouée ou défaussée', () => {
+  const r0 = RF.newRun({seed: 7, cls: 'r', arm: {w: 'spear', p: 1}, armor: {p: 2}}); assert.deepEqual(r0.arms.map(a => a.w), ['spear', 'armor']); assert.equal(RF.startFight(r0).pile.length + 8, 54, 'le paquet de 54 cartes');
+  let s = armRig('armor', 2, DK()); const raw = RF.intent(s.run, s.f).raw, full = RF.intent(s.run, s.f).v; assert.equal(RF.armorPct(s.f), 0);
+  RF.armPlace(s.run, s.f, s.ws[0], 1140); assert.equal(RF.armorPct(s.f), 15); assert.equal(RF.intent(s.run, s.f).v, Math.round(full * .85));
+  RF.armPlace(s.run, s.f, s.ws[1], 1141); assert.equal(RF.armorPct(s.f), 30); assert.equal(s.f.hand.length, 8);
+  /* une autre carte est jouée : les deux armures restent en main et amortissent le coup */
+  const hp0 = s.run.hp; s.f.sel = [1092]; let res = RF.play(s.run, s.f), st = res.foe.steps.find(x => x.t === 'atk');
+  assert.equal(st.arm, 30); assert.equal(st.v, Math.round(raw * .7)); assert.equal(s.run.hp, hp0 - st.v); assert.equal(RF.armorPct(s.f), 30, 'toujours là au tour suivant');
+  /* défausser une carte armurée, puis jouer l'autre : plus de protection, et le coup qui suit n'est pas amorti */
+  s.f.sel = [1140]; RF.discard(s.run, s.f); assert.equal(RF.armorPct(s.f), 15);
+  s.f.sel = [1141]; res = RF.play(s.run, s.f); st = res.foe.steps.find(x => x.t === 'atk'); assert.equal(st.arm, undefined); assert.equal(st.v, raw); assert.equal(RF.armorPct(s.f), 0);
+  /* plafond de 60 %, même avec beaucoup de copies ; une arme et une armure peuvent partager une carte */
+  s = armRig('armor', 5, DK(), {p: 6}); s.ws.forEach(w => RF.armPlace(s.run, s.f, w, s.f.hand.find(i => !RF.armOf(s.run, i)))); assert.equal(RF.armorPct(s.f), RF.ARMORCAP); assert.equal(RF.ARMORCAP, 60);
+  s = armRig('spear', 1, DK()); const ar = RF.armNew(s.run, 'armor', 0).id; s.f.hand.push(ar); RF.armPlace(s.run, s.f, s.ws[0], 1140); RF.armPlace(s.run, s.f, ar, 1140);
+  assert.deepEqual(RF.armsOn(s.f, 1140).map(a => a.w), ['spear', 'armor']); s.f.sel = [1140, 1141]; assert.equal(RF.score(s.run, s.f).mu, 2 + 3, 'la Lance compte seule : une Lance');
+  assert.equal(RF.canPlay(s.run, s.f, [ar]).ok, false);
+});
