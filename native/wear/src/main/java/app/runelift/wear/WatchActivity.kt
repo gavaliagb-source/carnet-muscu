@@ -672,7 +672,7 @@ class WatchActivity : Activity() {
                     paint()
                 }
             }
-            val value = tp("", 0.090f, Color.WHITE, true).apply { isSingleLine = true }
+            val value = tp("", 0.115f, Color.WHITE, true).apply { isSingleLine = true }
             fun refresh() {
                 val shown = if (f == 1) WS.num(WS.r(e, s)) else if (WS.hasW(e, s)) WS.num(WS.w(e, s)) else WS.t("PDC", "BW")
                 value.text = shown
@@ -719,41 +719,22 @@ class WatchActivity : Activity() {
         }
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.34f).toInt(), (W * 0.17f).toInt()).apply {
+            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.35f).toInt(), (W * 0.235f).toInt()).apply {
                 marginStart = (W * 0.012f).toInt()
                 marginEnd = (W * 0.012f).toInt()
             })
         }, lp(-2, -2, 0.02f))
 
-        val selectedLabel = if (field == 0) weightLabel else repsLabel
-        col.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            fun adjust(direction: Int): View {
-                val label = if (field == 0) {
-                    if (direction < 0) WS.t("Diminuer la charge", "Decrease weight") else WS.t("Augmenter la charge", "Increase weight")
-                } else {
-                    if (direction < 0) WS.t("Diminuer les reps", "Decrease reps") else WS.t("Augmenter les reps", "Increase reps")
-                }
-                return action(if (direction < 0) "−" else "+", label, CARD, Color.WHITE, 0.085f) {
-                    WS.adjust(e, s, field, direction.toDouble())
-                }
-            }
-            val b = (W * 0.18f).toInt()
-            val height = (W * 0.155f).toInt()
-            addView(adjust(-1), LinearLayout.LayoutParams(b, height))
-            val prev = set.optString("p").takeIf { it.isNotEmpty() }
-            addView(tp(prev?.let { WS.t("Précédent\n", "Previous\n") + it } ?: selectedLabel, 0.041f, if (prev != null) Color.WHITE else MUTED).apply {
-                maxLines = 3; ellipsize = TextUtils.TruncateAt.END
-                if (prev != null) {
-                    /* Un toucher : la série reprend la charge et les répétitions de la dernière fois. */
-                    contentDescription = WS.t("Copier la dernière fois", "Copy last time")
-                    background = bg(BG, 14f, CARD)
-                    isClickable = true
-                    setOnClickListener { v -> if (WS.copyPrev(e, s)) v.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
-                }
-            }, LinearLayout.LayoutParams((W * 0.29f).toInt(), height))
-            addView(adjust(1), LinearLayout.LayoutParams(b, height))
-        }, lp(-2, -2, 0.014f))
+        /* Plus de boutons − et + : on glisse le doigt sur un chiffre (ou on tourne la lunette) pour le changer. */
+        val prev = set.optString("p").takeIf { it.isNotEmpty() }
+        if (prev != null) col.addView(tp(WS.t("Précédent · ", "Previous · ") + prev, 0.045f, Color.WHITE).apply {
+            isSingleLine = true; ellipsize = TextUtils.TruncateAt.END
+            /* Un toucher : la série reprend la charge et les répétitions de la dernière fois. */
+            contentDescription = WS.t("Copier la dernière fois", "Copy last time")
+            background = bg(BG, 40f, CARD)
+            isClickable = true
+            setOnClickListener { v -> if (WS.copyPrev(e, s)) v.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+        }, lp((W * 0.60f).toInt(), (W * 0.115f).toInt(), 0.018f))
 
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
@@ -766,7 +747,7 @@ class WatchActivity : Activity() {
                 LinearLayout.LayoutParams((W * 0.31f).toInt(), height))
             addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
                 LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
-        }, lp(-2, -2, 0.012f))
+        }, lp(-2, -2, 0.02f))
     }
 
     /* ---------- Abandonner : demande de confirmation ---------- */
