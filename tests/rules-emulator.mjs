@@ -50,6 +50,28 @@ await t('modération : ses fiches', ok(getDocs(query(collection(C, 'exos'), wher
 await t('refus : modération sans accès aux sauvegardes', no(getDoc(doc(C, 'private', 'alice')))); await t('modération : joueurs bannis', ok(getDocs(query(collection(C, 'mod'), where('ban', '==', true), limit(40)))));
 await t('débannir', ok(setDoc(doc(C, 'mod', 'alice'), {ban: false, n: 0, why: '', ts: serverTimestamp()}))); await t('débanni : republie', ok(both(A, 'm_retour-ok', X('alice'), img('alice'))));
 await t('effacer sa photo', ok(deleteDoc(I(A, 'm_retour-ok')))); await t('refus : effacer la fiche d’un autre', no(deleteDoc(E(B, 'm_retour-ok')))); await t('effacer sa fiche', ok(deleteDoc(E(A, 'm_retour-ok'))));
+/* 12.251.0 : limites de taille sur ce que tout joueur connecté peut écrire (boîte de réception, rapports de bug, signalements, pseudos) */
+{ const day2 = Math.floor(Date.now() / 864e5) * 864e5, to = n => doc(D, 'inbox', 'bob', 'm', 'dave_' + day2 + '_' + n), big = 'x'.repeat(5000), iso = new Date().toISOString();
+  await t('message : demande d’ami', ok(setDoc(to(0), {from: 'dave', type: 'req', name: 'Dave', t: iso, h: 'dave.d'})));
+  await t('message : défi', ok(setDoc(to(1), {from: 'dave', type: 'ch', name: 'Dave', t: iso, id: 'mb1x2y3zabcde', k: 'vol'})));
+  await t('message : invitation de guilde', ok(setDoc(to(2), {from: 'dave', type: 'gi', name: 'Dave', t: iso, gid: 'ABC123', gn: 'Les Loups du Nord'})));
+  await t('message : partage', ok(setDoc(to(3), {from: 'dave', type: 'sh', name: 'Dave', t: iso, id: 'Ab12Cd34', k: 'r', n: 'Push du lundi'})));
+  await t('message : séance commencée, encouragement', ok(Promise.all([setDoc(to(4), {from: 'dave', type: 'go', name: 'Dave', t: iso, rn: 'Jambes'}), setDoc(to(5), {from: 'dave', type: 'cheer', name: 'Dave', t: iso, e: '🔥'})])));
+  await t('refus message : champ inconnu', no(setDoc(to(6), {from: 'dave', type: 'req', name: 'Dave', t: iso, z: 'x'})));
+  await t('refus message : champ énorme', no(setDoc(to(6), {from: 'dave', type: 'sh', name: 'Dave', t: iso, id: 'Ab12Cd34', k: 'r', n: big})));
+  await t('refus message : identifiant énorme', no(setDoc(to(6), {from: 'dave', type: 'ch', name: 'Dave', t: iso, id: big, k: 'vol'})));
+  await t('refus message : nom trop long', no(setDoc(to(6), {from: 'dave', type: 'req', name: 'N'.repeat(61), t: iso})));
+  await t('refus message : texte à la place d’une date énorme', no(setDoc(to(6), {from: 'dave', type: 'req', name: 'Dave', t: big})));
+  const bug = (o = {}) => ({m: 'TypeError: x is undefined', s: 'at f (index.html:1:2)', l: '12:34', v: '12.251.0', w: 'train', a: 0, p: 'web', ua: 'Mozilla/5.0', t: iso, u: 'dave12', ...o});
+  await t('rapport de bug', ok(setDoc(doc(D, 'bugs', 'b1'), bug()))); await t('rapport de bug : pile longue (1 500)', ok(setDoc(doc(D, 'bugs', 'b2'), bug({s: 's'.repeat(1500), ua: 'u'.repeat(160), m: 'm'.repeat(300)}))));
+  await t('refus bug : pile énorme', no(setDoc(doc(D, 'bugs', 'b3'), bug({s: big})))); await t('refus bug : champ inconnu', no(setDoc(doc(D, 'bugs', 'b3'), bug({z: big}))));
+  await t('refus bug : navigateur énorme', no(setDoc(doc(D, 'bugs', 'b3'), bug({ua: big})))); await t('refus bug : sans compte', no(setDoc(doc(Z, 'bugs', 'b3'), bug())));
+  const rp = (o = {}) => ({by: 'dave', who: 'bob', why: 'harc', ctx: 'chat', txt: 'un message', n: 'Bo', t: iso, v: '12.251.0', ...o});
+  await t('signalement d’un joueur', ok(setDoc(doc(D, 'reports', 'r1'), rp()))); await t('signalement d’une réponse de l’IA', ok(setDoc(doc(D, 'reports', 'r2'), rp({who: 'ia', why: 'ia_autre', ctx: 'coach', n: 'Réponse de l’IA'}))));
+  await t('refus signalement : contexte énorme', no(setDoc(doc(D, 'reports', 'r3'), rp({ctx: big})))); await t('refus signalement : nom énorme', no(setDoc(doc(D, 'reports', 'r3'), rp({n: big}))));
+  await t('pseudo', ok(setDoc(doc(D, 'handles', 'dave.d'), {uid: 'dave', n: 'Dave', nl: 'dave', l: 12}))); await t('pseudo : mise à jour', ok(setDoc(doc(D, 'handles', 'dave.d'), {uid: 'dave', n: 'David', nl: 'david', l: 13})));
+  await t('refus pseudo : champ inconnu', no(setDoc(doc(D, 'handles', 'dave.e'), {uid: 'dave', n: 'Dave', nl: 'dave', l: 12, z: big}))); await t('refus pseudo : nom énorme', no(setDoc(doc(D, 'handles', 'dave.e'), {uid: 'dave', n: big, nl: 'dave', l: 12})));
+  await t('refus pseudo : gonfler le sien', no(setDoc(doc(D, 'handles', 'dave.d'), {uid: 'dave', n: 'Dave', nl: big, l: 12}))); await t('refus pseudo : celui d’un autre', no(setDoc(doc(B, 'handles', 'dave.d'), {uid: 'bob', n: 'Bo', nl: 'bo', l: 1}))); }
 /* Menus des restos partagés (12.155.0) */
 const RS = (by, o = {}) => ({n: 'Poutine (Grand)', ch: 'mcd', s: 'mcdonalds.com', per: {k: 1730, p: 43, c: 225, f: 74}, q: ['poutine'], by, ts: serverTimestamp(), rp: [], ...o}), RD = (db, id) => doc(db, 'resto', id);
 await t('resto : partager une fiche', ok(setDoc(RD(B, 'mcd-poutine-grand'), RS('bob'))));

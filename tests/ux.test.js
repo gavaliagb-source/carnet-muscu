@@ -148,8 +148,8 @@ test('Gage accompli respecte les règles inbox déployées et ne peut pas écras
   const date = new Date('2026-12-02T10:00:00Z');
   const payload = call.inboxPayload('authenticated-user', '🏋️'.repeat(42),
     {type: 'gage', id: 'challenge-id', from: 'someone-else', name: 'evil', ref: 1, arbitrary: true}, date);
-  assert.match(rules, /d\(\)\.from == request\.auth\.uid && d\(\)\.keys\(\)\.size\(\) <= 16/);
-  assert.match(rules, /str\(d\(\)\.type, 10\).*str\(d\(\)\.name, 60\)/);
+  assert.match(rules, /d\(\)\.from == request\.auth\.uid\s+&& d\(\)\.keys\(\)\.hasOnly\(\['from','type','name','t','id','k','e','gid','gn','rn','h','n','ref'\]\)/); /* 12.251.0 : liste fermée */
+  assert.match(rules, /str\(d\(\)\.type, 10\) && optStr\('name', 60\)/);
   assert.equal(payload.from, 'authenticated-user');
   assert.equal(payload.type, 'gage');
   assert.ok(payload.type.length <= 10);
@@ -166,7 +166,7 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.250-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.251-beta');
   /* 12.166.0 : la page porte sa version (meta rl-page) : sinon une page en cache plus vieille que les scripts n'est pas vue */
   assert.equal(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/<meta name="rl-page" content="([^"]+)">/)[1], APP_VERSION);
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
@@ -222,4 +222,14 @@ test('12.149.1 : chaque partie de l’épaule est lue à part (côté, avant, ar
   assert.equal(D('Développé Incliné (Barre)', 'Barbell Incline Bench Press', ['pectorals'], ['delts']), 'front');
   assert.equal(D('Extension triceps', 'Cable High Pulley Overhead Tricep Extension', ['triceps'], ['delts']), 'front');
   assert.equal(D('Shrug (Haltère)', 'Dumbbell Shrug', ['traps'], ['delts']), '');
+});
+
+test('12.251.0 : plus aucune boîte du téléphone pour écrire un nom ou une valeur (askText)', () => {
+  const fs = require('node:fs'), root = join(__dirname, '..');
+  for (const f of fs.readdirSync(root).filter(x => /\.(js|html)$/.test(x) && !/^(runelift|sw)\./.test(x) || x === 'index.html')) {
+    const t = fs.readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.equal((t.match(/(^|[^.\w])prompt\(T\(|window\.prompt\(/g) || []).length, 0, f + ' : utiliser askText() au lieu de prompt()');
+  }
+  assert.match(source, /function askText\(msg, def, o = \{\}\) \{/);
+  assert.ok((source.match(/askText\(T\(/g) || []).length >= 10, 'les dix saisies passent par askText');
 });

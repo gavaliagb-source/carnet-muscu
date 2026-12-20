@@ -17,6 +17,8 @@ service cloud.firestore {
     function old() { return resource.data; }
     function num(x) { return x is int || x is float; }
     function str(x, n) { return x is string && x.size() <= n; }
+    // 12.251.0 : champ facultatif, mais jamais plus long que n (plus aucun champ libre dans ce que tout joueur peut écrire chez les autres)
+    function optStr(f, n) { return !(f in d()) || str(d()[f], n); }
     // Horodatage serveur : le client écrit ts = serverTimestamp(), et on exige un écart minimum avec l'écriture précédente
     function freshTs(sec) {
       return d().ts == request.time
@@ -60,9 +62,13 @@ service cloud.firestore {
     // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
     // 12.127.0 : 10 messages par jour au plus d'un joueur à un autre (identifiant imposé : <expéditeur>_<minuit UTC en ms>_<0 à 9>)
     match /inbox/{uid}/m/{mid} {
-      allow create: if free() && d().from == request.auth.uid && d().keys().size() <= 16
+      // 12.251.0 : seulement les champs que l'appli envoie (inboxPayload), chacun court : un message pèse quelques centaines d'octets au plus
+      allow create: if free() && d().from == request.auth.uid
+        && d().keys().hasOnly(['from','type','name','t','id','k','e','gid','gn','rn','h','n','ref'])
         && mid.matches(request.auth.uid + '_' + string(request.time.date().toMillis()) + '_[0-9]')
-        && str(d().type, 10) && (!('name' in d()) || str(d().name, 60))
+        && str(d().type, 10) && optStr('name', 60) && (!('t' in d()) || str(d().t, 40) || num(d().t))
+        && optStr('id', 80) && optStr('k', 40) && optStr('e', 40) && optStr('gid', 40) && optStr('gn', 60)
+        && optStr('rn', 60) && optStr('h', 30) && optStr('n', 80)
         && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'));
       allow read, delete: if isMe(uid);
       allow update: if false;
@@ -83,8 +89,13 @@ service cloud.firestore {
     }
     match /handles/{h} {
       allow read: if signedIn();
-      allow create: if free() && d().uid == request.auth.uid && h.matches('^[a-z0-9._]{3,20}$');
-      allow update: if free() && old().uid == request.auth.uid && d().uid == request.auth.uid;
+      // 12.251.0 : seulement uid, nom (n, nl) et niveau (l), bornés
+      function handleOk() {
+        return d().uid == request.auth.uid && d().keys().hasOnly(['uid','n','nl','l'])
+          && optStr('n', 100) && optStr('nl', 200) && (!('l' in d()) || num(d().l));
+      }
+      allow create: if free() && handleOk() && h.matches('^[a-z0-9._]{3,20}$');
+      allow update: if free() && old().uid == request.auth.uid && handleOk();
       allow delete: if signedIn() && old().uid == request.auth.uid;
     }
 
@@ -238,11 +249,15 @@ service cloud.firestore {
     match /reports/{id} {
       allow read, delete: if admin();
       allow create: if free() && d().by == request.auth.uid
-        && d().keys().hasOnly(['by','who','why','ctx','txt','n','t','v']) && str(d().who, 140) && str(d().txt, 300);
+        && d().keys().hasOnly(['by','who','why','ctx','txt','n','t','v']) && str(d().who, 140) && str(d().txt, 300)
+        && optStr('why', 20) && optStr('ctx', 40) && optStr('n', 60) && optStr('t', 40) && optStr('v', 20);
     }
     match /bugs/{id} {
       allow read, delete: if admin();
-      allow create: if signedIn() && d().keys().size() <= 12 && str(d().m, 300);
+      // 12.251.0 : seulement les champs du rapport (bugCatch, bugNote), chacun borné : un rapport pèse 2,5 ko au plus
+      allow create: if signedIn() && d().keys().hasOnly(['m','s','l','v','w','a','p','ua','t','u']) && str(d().m, 300)
+        && optStr('s', 1600) && optStr('l', 30) && optStr('v', 20) && optStr('w', 40) && optStr('p', 20)
+        && optStr('ua', 200) && optStr('t', 40) && optStr('u', 10) && (!('a' in d()) || num(d().a));
     }
 
     // ---------- Base commune d'aliments (12.117.0, consensus en 12.127.0) : un document par code-barres, valeurs pour 100 g ----------

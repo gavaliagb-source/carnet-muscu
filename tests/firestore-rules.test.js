@@ -61,3 +61,25 @@ test('publication automatique : workflow et firebase.json', () => {
   assert.match(wf, /secrets\.FIREBASE_SA/); assert.match(wf, /deploy --only firestore:rules --project carnet-muscu-d4a6a/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '../firebase.json'), 'utf8')).firestore.rules, 'firestore.rules');
 });
+
+test('12.251.0 : plus aucun champ libre dans ce que tout joueur peut écrire (boîte, bugs, signalements, pseudos)', () => {
+  const keysOf = b => { const m = b.match(/keys\(\)\.hasOnly\(\[([^\]]+)\]\)/); assert.ok(m, 'liste de champs fermée'); return m[1].split(',').map(x => x.trim().replace(/'/g, '')); };
+  /* Boîte de réception : chaque champ qu'inboxPayload peut envoyer est permis par la règle, et borné */
+  const inb = block('match /inbox/{uid}/m/{mid}'), ik = keysOf(inb);
+  assert.doesNotMatch(inb, /keys\(\)\.size\(\) <= 16/);
+  const fm = code.match(/function inboxPayload\([^{]*\{\s*const fields = (\{[\s\S]*?\});/); assert.ok(fm, 'inboxPayload');
+  const sent = new Set(['from', 'type', 'name', 't', 'ref']); for (const k of fm[1].match(/'([a-z]+)'/g)) sent.add(k.replace(/'/g, ''));
+  for (const k of sent) { assert.ok(ik.includes(k), 'champ de message permis par la règle : ' + k); if (!['from', 'type', 'ref', 't'].includes(k)) assert.match(inb, new RegExp("optStr\\('" + k + "', \\d+\\)"), 'champ borné : ' + k); }
+  for (const k of ik) assert.ok(sent.has(k), 'règle sans champ en trop : ' + k);
+  /* Rapports de bug : les champs de bugCatch et bugNote (+ u ajouté à l'envoi) */
+  const bg = block('match /bugs/{id}'), bk = keysOf(bg);
+  const pushes = code.match(/BUG\.q\.push\(\{[\s\S]*?\}\);/g); assert.equal(pushes.length, 2);
+  for (const p of pushes) for (const k of p.replace(/\?[^,]*:[^,]*,/g, ',').match(/(?:\{|, |\n\s*)([a-z]+)(?=[:,])/g).map(x => x.replace(/[^a-z]/g, ''))) assert.ok(bk.includes(k), 'champ de rapport permis : ' + k);
+  assert.match(code, /collection\('bugs'\)\.add\(\{\.\.\.x, u: u\.uid\.slice\(0, 6\)\}\)/); assert.ok(bk.includes('u'));
+  assert.match(code, /\.stack\) \|\| ''\)\.slice\(0, 1500\)/); assert.match(bg, /optStr\('s', 1600\)/); assert.match(bg, /optStr\('ua', 200\)/);
+  /* Signalements et pseudos */
+  const rp = block('match /reports/{id}'); for (const k of ['why', 'ctx', 'n', 't', 'v']) assert.match(rp, new RegExp("optStr\\('" + k + "', \\d+\\)"), k);
+  const hd = block('match /handles/{h}'); assert.deepEqual(keysOf(hd), ['uid', 'n', 'nl', 'l']);
+  assert.equal((code.match(/collection\('handles'\)\.doc\(h\)\.set\(\{uid: u\.uid, n: nm, nl: norm\(nm\), l: myLvlSafe\(\)\}\)|t\.set\(r, \{uid: u\.uid, n: nm, nl: norm\(nm\), l: myLvlSafe\(\)\}\)/g) || []).length, 2, 'les deux écritures de pseudo');
+  assert.match(hd, /allow update: if free\(\) && old\(\)\.uid == request\.auth\.uid && handleOk\(\);/);
+});
