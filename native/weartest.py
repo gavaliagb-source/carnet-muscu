@@ -158,6 +158,14 @@ sh(f'pm grant {PKG} android.permission.ACTIVITY_RECOGNITION')
 sh('am broadcast -a whs.USE_SYNTHETIC_PROVIDERS com.google.android.wearable.healthservices')
 sh('logcat -c')
 sh(f'am force-stop {PKG}')
+# Séances menées par le téléphone : étirements, pause, minuteur (répétitions), chronomètre
+for k, txt in (('st', 'Suivant'), ('pz', 'Reprendre'), ('tm', 'Fait'), ('ch', 'Tour')):
+    sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_rb {k}')
+    time.sleep(5); wait_app(20); shot('suivi_' + k); expect_text(txt)
+# Lien que le téléphone lance pour ouvrir la montre toute seule
+sh(f'am force-stop {PKG}'); r = sh('am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d runelift://montre/ouvrir')
+log('lien montre :', ' '.join(r.split())[:160]); time.sleep(4); wait_app(20); shot('lien_ouvre_la_montre')
+sh(f'am force-stop {PKG}')
 sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity --ez rl_cardio true --es rl_k walk')
 time.sleep(8); wait_app(20); shot('cardio_tapis')
 log(sh('am broadcast -a whs.synthetic.user.START_WALKING com.google.android.wearable.healthservices').strip()[:120])

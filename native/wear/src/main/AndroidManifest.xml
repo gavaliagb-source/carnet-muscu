@@ -32,6 +32,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Lien ouvert par le téléphone (RemoteActivityHelper) quand une séance démarre : la montre s'ouvre toute seule. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="runelift" android:host="montre" />
+            </intent-filter>
         </activity>
 
         <service android:name=".WatchListener" android:exported="true">

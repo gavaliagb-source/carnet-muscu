@@ -137,6 +137,7 @@ class WatchActivity : Activity() {
         super.onCreate(savedInstanceState)
         WS.init(this)
         if (intent?.getBooleanExtra("rl_demo", false) == true) { demoMode = true; WS.demo(this) }
+        intent?.getStringExtra("rl_rb")?.let { demoMode = true; WS.demoRb(this, it) }
         if (intent?.getBooleanExtra("rl_cardio", false) == true) { demoMode = true; WS.demoCardio(this, intent?.getStringExtra("rl_k") ?: "walk") }
         fromTile(intent)
         scroll = LockScroll(this).apply { setBackgroundColor(BG); isVerticalScrollBarEnabled = false; isFocusable = true; isFocusableInTouchMode = true }
@@ -281,6 +282,7 @@ class WatchActivity : Activity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        try { getSystemService(android.app.NotificationManager::class.java).cancel(5) } catch (e: Exception) {}   // la notification « Séance lancée » ne sert plus une fois l'appli ouverte
         WS.onUi(uiCb)
         WS.load(this)
         WS.send(this, JSONObject().put("a", "hello"))
@@ -307,7 +309,7 @@ class WatchActivity : Activity() {
 
     private fun paintLight() {
         if (WS.on() != lastOn) { paint(); return }
-        if (!WS.on()) return
+        if (!WS.on()) { rbTick(); return }
         WS.cl()?.let { clUpdate(it) }
         tvClock?.let { set(it, clock(WS.elapsedMs())) }
         tvHr?.let { set(it, hrPrefix + hrLine()) }
@@ -330,7 +332,7 @@ class WatchActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!WS.on()) {
             if (breathEnd > now) { val t = (now - breathT0) % 10000; halo.pages(0, 0); halo.ring(if (t < 4000) t / 4000f else 1f - (t - 4000) / 6000f, ACC) }
-            else { halo.ring(-1f, ACC); halo.pages(if (detail == null) 3 else 0, home) }
+            else { halo.ring(-1f, ACC); halo.pages(if (detail == null && WS.rb() == null) 3 else 0, home) }
             return
         }
         halo.pages(0, 0)
@@ -370,7 +372,7 @@ class WatchActivity : Activity() {
         val resting = on && WS.restEnd > now
         if (!resting || c == null) peek = false
         if (!on && detail == "#breath" && breathEnd <= 0) detail = null
-        if ((on && WS.awake()) || breathEnd > 0) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if ((on && WS.awake()) || breathEnd > 0 || (!on && WS.rb() != null && WS.awake())) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake()).joinToString("#")
         if (ns == sig) { paintLight(); return }
@@ -385,7 +387,7 @@ class WatchActivity : Activity() {
         if (compact) col.post {
             if (sig == ns) scroll.locked = col.height <= scroll.height
         }
-        if (!on) { if (detail != null) routineDetail(detail!!) else idle(); return }
+        if (!on) { val rb = WS.rb(); if (rb == null) rbKey = ""; if (rb != null && detail == null) rbView(rb) else if (detail != null) routineDetail(detail!!) else idle(); return }
         if (askAb) { col.gravity = Gravity.CENTER; abandonView(); return }
         if (swapFor >= 0) { swapView(swapFor); return }
         val cl = WS.cl()
@@ -609,7 +611,43 @@ class WatchActivity : Activity() {
             addView(tp(WS.t("Passer", "Skip"), 0.055f, ON_ACC, true).apply { background = bg(ACC, 40f); gravity = Gravity.CENTER; isClickable = true
                 setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.restSkip(this@WatchActivity) } }, LinearLayout.LayoutParams((W * 0.30f).toInt(), bh).apply { leftMargin = (W * 0.025f).toInt() })
         }, lp(-2, -2, 0.04f))
-        if (WS.phoneMode()) col.addView(pill(WS.t("Chrono sur le téléphone", "Timer on phone"), CARD, Color.WHITE, 11f, 6f) { WS.bigTimer(this) }, lp(-2, -2, 0.02f))
+        /* « Chrono sur le téléphone » est dans Options : ici il sortait de l'écran rond. */
+    }
+
+    /* ---------- Séance du téléphone hors musculation : étirements, minuteur d'intervalles, méditation, chronomètre ----------
+       Le téléphone mène ; la montre montre l'étape et le temps (compté ici, à partir de l'heure de fin reçue), vibre à chaque changement, et envoie Pause et Suivant. */
+    private var rbKey = ""
+    private fun rbClock(rb: JSONObject): String {
+        val x = rb.optString("x", ""); if (x.isNotEmpty()) return x
+        val now = System.currentTimeMillis()
+        if (rb.has("l")) return clock(rb.optLong("l") * 1000L)
+        val e = rb.optLong("e", 0L); if (e > 0L) return clock((e - now).coerceAtLeast(0L) + 999)
+        val t0 = rb.optLong("t0", 0L); return if (t0 > 0L) clock((now - t0).coerceAtLeast(0L)) else ""
+    }
+    private fun rbTick() { val rb = WS.rb() ?: return; tvBig?.let { set(it, rbClock(rb)) } }
+    private fun rbView(rb: JSONObject) {
+        val sw = resources.displayMetrics.widthPixels; val shh = resources.displayMetrics.heightPixels
+        col.gravity = Gravity.CENTER; col.setPadding((sw * 0.07).toInt(), (shh * 0.05).toInt(), (sw * 0.07).toInt(), (shh * 0.05).toInt()); scroll.locked = true
+        val k = rb.optString("k"); val paused = rb.optInt("p", 0) == 1
+        val key = k + "|" + rb.optString("n") + "|" + rb.optString("s")
+        if (rbKey.isNotEmpty() && rbKey != key) WS.buzz(this, longArrayOf(0, 180, 120, 180))   // nouvelle étape
+        rbKey = key
+        val title = when (k) { "st" -> WS.t("Étirements", "Stretching"); "tm" -> WS.t("Minuteur", "Timer"); "md" -> WS.t("Méditation", "Meditation"); else -> WS.t("Chronomètre", "Stopwatch") }
+        col.addView(tp(title + (if (paused) WS.t(" · en pause", " · paused") else ""), 0.05f, MUTED, true), lp(-2, -2, 0f))
+        tvBig = tp(rbClock(rb), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
+        val n = rb.optString("n"); val s = rb.optString("s")
+        if (k != "ch" && n.isNotEmpty()) col.addView(tp(n, 0.058f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, lp((W * 0.74f).toInt(), -2, 0.015f))
+        if (s.isNotEmpty()) col.addView(tp(s, 0.048f, MUTED, true), lp(-2, -2, 0.01f))
+        val bh = (W * 0.15f).toInt()
+        val reps = rb.optString("x", "").isNotEmpty()
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            val main = if (reps) WS.t("Fait", "Done") else if (paused) WS.t("Reprendre", "Resume") else WS.t("Pause", "Pause")
+            addView(tp(main, 0.055f, ON_ACC, true).apply { background = bg(ACC, 40f); gravity = Gravity.CENTER; isClickable = true
+                setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.rbCmd(this@WatchActivity, "pause") } }, LinearLayout.LayoutParams((W * 0.34f).toInt(), bh).apply { rightMargin = (W * 0.025f).toInt() })
+            if (rb.optInt("nx", 0) == 1) addView(tp(if (k == "ch") WS.t("Tour", "Lap") else WS.t("Suivant", "Next"), 0.055f, Color.WHITE, true).apply { background = bg(CARD, 40f); gravity = Gravity.CENTER; isClickable = true
+                setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.rbCmd(this@WatchActivity, "next") } }, LinearLayout.LayoutParams((W * 0.30f).toInt(), bh).apply { leftMargin = (W * 0.025f).toInt() })
+        }, lp(-2, -2, 0.04f))
     }
 
     private fun allDone() {
@@ -810,6 +848,7 @@ class WatchActivity : Activity() {
             add(pill(WS.t("Exercice suivant", "Next exercise"), CARD, Color.WHITE, 13f, 9f) { move(1); page = 1; paint() }, 6f)
         }
         add(pill(if (armed("fin")) WS.t("Confirmer : terminer", "Confirm: finish") else WS.t("Terminer l'entraînement", "Finish workout"), ACC, ON_ACC, 13f, 10f) { confirmOr("fin") { WS.finish(this) } }, 14f)
+        if (WS.phoneMode()) add(pill(WS.t("Grand chrono sur le téléphone", "Big timer on phone"), CARD, Color.WHITE, 13f, 9f) { WS.bigTimer(this) }, 14f)
         add(pill(WS.t("Écran allumé : ", "Screen on: ") + if (WS.awake()) WS.t("oui", "yes") else WS.t("non", "no"), CARD, Color.WHITE, 13f, 9f) { WS.awakeTog() }, 14f)
         add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; top() }, 6f)
     }

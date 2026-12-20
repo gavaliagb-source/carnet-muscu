@@ -59,6 +59,19 @@ object WS {
         update(o.toString())
     }
 
+    /* Test émulateur : séance d'étirements, minuteur ou chronomètre menée « par le téléphone ». */
+    fun demoRb(ctx: Context, k: String) {
+        init(ctx); local = null; saveLocal()
+        val now = System.currentTimeMillis()
+        val rb = when (k) {
+            "tm" -> JSONObject().put("k", "tm").put("n", "Burpees").put("s", "2/8 · Tabata").put("p", 0).put("nx", 1).put("x", "12 réps")
+            "ch" -> JSONObject().put("k", "ch").put("n", "").put("s", "Tour 3").put("p", 0).put("nx", 1).put("t0", now - 754000)
+            "pz" -> JSONObject().put("k", "st").put("n", "Étirement des ischio-jambiers debout").put("s", "Côté droit · 3/9").put("p", 1).put("nx", 1).put("l", 17)
+            else -> JSONObject().put("k", "st").put("n", "Étirement des ischio-jambiers debout").put("s", "Côté gauche · 3/9").put("p", 0).put("nx", 1).put("e", now + 42000)
+        }
+        update(JSONObject(Demo.JSON).put("on", 0).put("rb", rb).toString())
+    }
+
     /* À appeler au démarrage de chaque composant : récupère la séance locale et le dernier état du téléphone. */
     fun init(ctx: Context) {
         if (app != null) return
@@ -223,6 +236,9 @@ object WS {
     fun startMs(): Long = try { java.time.Instant.parse(st?.optString("st")).toEpochMilli() } catch (e: Exception) { System.currentTimeMillis() }
     /* Séance cardio en direct lancée depuis le téléphone (null sinon) */
     fun cl(): JSONObject? = if (local == null) phone?.optJSONObject("cl") else null
+    /* Séance du téléphone hors musculation (étirements, minuteur d'intervalles, méditation, chronomètre) : la montre la suit. */
+    fun rb(): JSONObject? = if (local == null && !phoneOn()) phone?.optJSONObject("rb") else null
+    fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c)) }
     fun clPause(ctx: Context) { send(ctx, JSONObject().put("a", "clpause")) }
     fun clFinish(ctx: Context) { send(ctx, JSONObject().put("a", "clfinish")) }
     fun elapsedMs(): Long = System.currentTimeMillis() - startMs()

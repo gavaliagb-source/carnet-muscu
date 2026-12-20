@@ -101,6 +101,27 @@ class RLWearPlugin : Plugin() {
         }.start()
     }
 
+    /* Ouvre l'appli sur la montre quand une séance démarre sur le téléphone (comme Hevy).
+       La voie prévue par Wear OS : RemoteActivityHelper lance un lien que l'appli montre sait ouvrir (runelift://montre).
+       En plus, un message « open » : la montre tente l'ouverture directe et garde sa notification en secours. */
+    @PluginMethod
+    fun open(call: PluginCall) {
+        call.resolve()
+        try {
+            val ctx = context.applicationContext
+            val link = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                .setData(android.net.Uri.parse("runelift://montre/ouvrir"))
+            val helper = androidx.wear.remote.interactions.RemoteActivityHelper(ctx, java.util.concurrent.Executors.newSingleThreadExecutor())
+            Wearable.getNodeClient(ctx).connectedNodes.addOnSuccessListener { nodes ->
+                for (n in nodes) {
+                    try { helper.startRemoteActivity(link, n.id) } catch (e: Exception) {}
+                    try { Wearable.getMessageClient(ctx).sendMessage(n.id, "/rl/open", "{\"a\":\"open\"}".toByteArray(Charsets.UTF_8)) } catch (e: Exception) {}
+                }
+            }
+        } catch (e: Exception) {}
+    }
+
     @PluginMethod
     fun status(call: PluginCall) {
         try {

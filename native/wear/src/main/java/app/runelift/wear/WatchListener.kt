@@ -21,15 +21,15 @@ class WatchListener : WearableListenerService() {
             val path = ev.dataItem.uri.path ?: continue
             if (path.startsWith("/rl/img/")) { Img.received(this, ev.dataItem); continue }
             if (path != "/rl/state") continue
-            val wasOn = WS.on()
+            val wasOn = WS.on(); val wasRb = WS.rb() != null
             WS.update(DataMapItem.fromDataItem(ev.dataItem).dataMap.getString("j") ?: "{}")
             RLTile.refresh(this)
-            if (!wasOn && WS.on() && !WatchActivity.visible) notifyStart()
+            if (((!wasOn && WS.on()) || (!wasRb && WS.rb() != null)) && !WatchActivity.visible) { openNow(); notifyStart() }
             if (WS.on() && HrService.idle && checkSelfPermission(android.Manifest.permission.BODY_SENSORS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { // relancé à la série suivante
                 HrService.idle = false; try { startForegroundService(Intent(this, HrService::class.java)) } catch (e: Exception) {} }
             if (!WS.on()) {
                 try { stopService(Intent(this, HrService::class.java)) } catch (e: Exception) {}
-                try { getSystemService(NotificationManager::class.java).cancel(5) } catch (e: Exception) {}
+                if (WS.rb() == null) try { getSystemService(NotificationManager::class.java).cancel(5) } catch (e: Exception) {}
             }
         }
     }
@@ -39,6 +39,12 @@ class WatchListener : WearableListenerService() {
         if (!e.path.startsWith("/rl/")) return
         val a = try { JSONObject(String(e.data, Charsets.UTF_8)).optString("a") } catch (x: Exception) { "" }
         if (a == "nophone") { WS.noPhone(this); RLTile.refresh(this) }
+        if (a == "open" && !WatchActivity.visible) openNow()
+    }
+
+    /* Tente d'ouvrir l'appli tout de suite. Si la montre refuse une ouverture en arrière-plan, rien ne se passe : le lien du téléphone et la notification restent. */
+    private fun openNow() {
+        try { startActivity(Intent(this, WatchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
     }
 
     private fun notifyStart() {
@@ -49,7 +55,7 @@ class WatchListener : WearableListenerService() {
             val n = NotificationCompat.Builder(this, "rl_start")
                 .setSmallIcon(R.drawable.ic_ongoing)
                 .setContentTitle("Runelift")
-                .setContentText(WS.t("Séance lancée · touche pour ouvrir", "Workout started · tap to open"))
+                .setContentText(WS.t("Séance lancée · touche pour ouvrir", "Session started · tap to open"))
                 .setContentIntent(pi)
                 .setFullScreenIntent(pi, true) // ouvre l'appli tout seule, comme Hevy (sinon : la notification)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
