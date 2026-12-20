@@ -24,6 +24,8 @@ const RogueSfx = (() => {
     pop(t, n = 0) { const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('triangle', f, f * 1.06, t, .085, .34, .002); osc('sine', f * 2, f * 2.02, t, .06, .13, .002); nz(t, .012, 'highpass', 7000, 0, 1, .12, .001); },
     /* Rune multiplicative : même note, avec une octave brillante en plus */
     mult(t, n = 0) { S_.pop(t, n); const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('sine', f * 3, f * 3.4, t + .015, .12, .12, .002); },
+    /* Puits des Runes (12.244.0) : le total se verrouille, un coup sourd et court */
+    lock(t) { osc('sine', 170, 46, t, .24, .85, .003); osc('triangle', 96, 60, t, .16, .4, .002); nz(t, .05, 'lowpass', 900, 0, 1, .3, .001); },
     retrigger(t, n = 0) { const k = Math.min(9, n); S_.pop(t, 9 + k); S_.pop(t + .07, 12 + k); },
     /* Tu encaisses : un coup mat et un grognement grave */
     hurt(t) { osc('sawtooth', 96, 48, t, .24, .32, .004); osc('sine', 140, 50, t, .2, .7, .003); hit(t, .9); },
