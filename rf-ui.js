@@ -1339,7 +1339,8 @@ const RFUI = (() => {
      si c'est sur le même objet, elle se ferme seulement (bubWas). */
   const popKey = o => o ? o.t + ':' + (o.id != null ? o.id : o.k) : '';
   let bubWas = '', bubAt = 0;
-  function bubOff(ev) { if (!pop || !el.querySelector('.rf-pop.rf-bub') || (ev.target.closest && ev.target.closest('.rf-bubble'))) return; bubWas = popKey(pop); bubAt = Date.now(); popWhy = 'un toucher ailleurs'; pop = null; drawPop(); }
+  /* 12.241.0 : toucher la bulle elle-même la ferme aussi (demande du propriétaire) ; seuls ses boutons la gardent ouverte. Le clic qui suit ce toucher est ignoré : il ne doit rien déclencher sous la bulle. */
+  function bubOff(ev) { if (!pop || !el.querySelector('.rf-pop.rf-bub')) return; const inB = ev.target.closest && ev.target.closest('.rf-bubble'); if (inB && ev.target.closest('button')) return; if (inB) noClick = Date.now(); bubWas = inB ? '' : popKey(pop); bubAt = Date.now(); popWhy = 'un toucher ailleurs'; pop = null; drawPop(); }
   function openPop(o) { if (bubWas && bubWas === popKey(o) && Date.now() - bubAt < 700) { bubWas = ''; return; } bubWas = ''; pop = o; drawPop(); }
   let drag = null, noClick = 0, lpT = 0, downRf = '', downAt = 0, rzAt = 0;
   /* Copie impossible (pas de presse-papiers) : on sélectionne le journal pour que le joueur le copie lui-même */
