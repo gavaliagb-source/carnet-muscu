@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.259.0">
+<meta name="rl-page" content="12.260.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11264,7 +11264,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Anneaux : l’anneau que tu portes te donne maintenant plus d’un matériau à chaque gain (séance, cardio, coffre, Donjon, quête) : bois (cuivre, rubis, grenat), herbes (jade, émeraude) ou éclats de forge (argent, onyx, saphir), de +10 % pour un anneau Commun à +50 % pour un Légendaire.', 'En échange, l’anneau ne monte plus la puissance de tes cartes d’arme et d’armure dans le Puits des Runes, pour que le Donjon ne devienne pas trop facile.'], en: ['Rings: the ring you wear now gives you more of one material on every gain (workout, cardio, chest, Dungeon, quest): wood (copper, ruby, garnet), herbs (jade, emerald) or forge shards (silver, onyx, sapphire), from +10% for a Common ring to +50% for a Legendary one.', 'In return, the ring no longer raises the power of your weapon and armor cards in the Well of Runes, so the Dungeon does not get too easy.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Montre : les étirements, le minuteur d’intervalles, la méditation et le chronomètre lancés sur le téléphone s’affichent maintenant sur la montre (étape, temps, vibration à chaque changement, Pause et Suivant).', 'Montre : elle s’ouvre toute seule quand tu démarres une séance sur le téléphone (demande le nouvel APK et la nouvelle appli montre).', 'Montre : le bouton du grand chrono ne dépasse plus de l’écran de repos, il est dans Options.'], en: ['Watch: stretching, the interval timer, meditation and the stopwatch started on the phone now show on the watch (step, time, a buzz at each change, Pause and Next).', 'Watch: it opens by itself when you start a session on the phone (needs the new APK and the new watch app).', 'Watch: the big timer button no longer sticks out of the rest screen, it now lives in Options.']},
+  {v: '12.259.0', display: 'v12.259-beta', d: '2026-12-20', fr: ['Anneaux : l’anneau que tu portes te donne maintenant plus d’un matériau à chaque gain (séance, cardio, coffre, Donjon, quête) : bois (cuivre, rubis, grenat), herbes (jade, émeraude) ou éclats de forge (argent, onyx, saphir), de +10 % pour un anneau Commun à +50 % pour un Légendaire.', 'En échange, l’anneau ne monte plus la puissance de tes cartes d’arme et d’armure dans le Puits des Runes, pour que le Donjon ne devienne pas trop facile.'], en: ['Rings: the ring you wear now gives you more of one material on every gain (workout, cardio, chest, Dungeon, quest): wood (copper, ruby, garnet), herbs (jade, emerald) or forge shards (silver, onyx, sapphire), from +10% for a Common ring to +50% for a Legendary one.', 'In return, the ring no longer raises the power of your weapon and armor cards in the Well of Runes, so the Dungeon does not get too easy.']},
   {v: '12.258.0', display: 'v12.258-beta', d: '2026-12-20', fr: ['Puits des Runes : chaque sorte de Gemme sertie dans ton arme a maintenant son rôle. La carte qui porte ton arme copie, le temps de la Frappe, une chose de la carte jouée juste à sa droite : Gemme de saignement = son sceau, de brûlure = son élément, de vampirisme = son matériau, de critique = son édition.', 'Elle ne perd jamais ce qu’elle porte déjà, et les Gemmes ajoutent toujours de la puissance à la carte d’arme. C’est écrit sur la carte d’arme, sur l’arme et à l’Atelier.'], en: ['Well of Runes: each kind of Gem set in your weapon now has its own role. The card carrying your weapon copies, for that Strike, one thing from the card played just to its right: Bleed Gem = its seal, Burn = its element, Vampirism = its material, Crit = its edition.', 'It never loses what it already has, and Gems still add power to the weapon card. This is written on the weapon card, on the weapon and at the Workshop.']},
   {v: '12.257.0', display: 'v12.257-beta', d: '2026-12-20', fr: ['Butin du Donjon et du raid : plus d’objet « Maudit ». Les malédictions étaient des bonus de dés et il n’y avait plus moyen de les retirer.'], en: ['Dungeon and raid loot: no more Cursed items. Curses were dice bonuses and there was no way left to remove them.']},
   {v: '12.256.0', display: 'v12.256-beta', d: '2026-12-20', fr: ['Grand ménage du mode Aventure : tout ce qui servait aux dés a maintenant un rôle dans le Puits des Runes, ou a été retiré de l’écran.', 'Ton héros compte dans le Puits : la Force ajoute des points à chaque carte comptée, l’Endurance de la vie, l’Agilité une chance d’esquiver, l’Esprit fait que la Parade de ton familier te soigne.', 'Ton équipement est décrit par ce qu’il fait dans le Puits : arme et armure sont des cartes, de puissance 0 à 8. Chaque Gemme sertie et ton anneau montent cette puissance.', 'Chaque éveil de ton familier renforce sa Parade : elle te rend plus de PV.', 'Les talents écrits pour les dés ont un nouvel effet dans le Puits. Les bénédictions de la Garde et de Fortune y comptent.', 'Retirés de l’écran : la Charge, les enchantements, les malédictions et le Cercle rituel du Sanctuaire.'], en: ['A big clean-up of Adventure mode: everything that was made for dice now has a role in the Rune Well, or is gone from the screen.', 'Your hero counts in the Well: Strength adds chips to every scored card, Endurance adds health, Agility a chance to dodge, and Spirit makes your familiar’s Parry heal you.', 'Your gear is described by what it does in the Well: weapon and armor are cards, with power 0 to 8. Each set Gem and your ring raise that power.', 'Each awakening of your familiar strengthens its Parry: it restores more HP.', 'Talents written for dice have a new effect in the Well. The Guard and Fortune blessings count there.', 'Gone from the screen: Load, enchantments, curses and the Sanctuary’s Ritual circle.']},
@@ -13601,6 +13602,59 @@ function wearPrev(e, x, si) {
 }
 /* Montre : superset (étiquette) et exercice fait un côté à la fois (court repos entre les côtés). */
 function wearExtra(e) { const o = {}; try { if (e.ss) o.ss = String(e.ss).slice(0, 3); if (uniOn(e)) { o.un = 1; o.ur = uniRest(e.name); } } catch (er) {} return o; }
+/* Montre : séance hors musculation menée par le téléphone (12.260.0). Une seule à la fois : étirements, minuteur, méditation, chronomètre.
+   e = heure de fin, t0 = départ d'un temps qui monte, l = secondes figées (pause), x = texte à la place du temps (répétitions), nx = bouton Suivant. */
+let wearChrT = 0, wearRbLast = null, wearRbOn = null;
+function wearRb() {
+  try {
+    const now = Date.now(), cut = (x, n) => String(x || '').slice(0, n);
+    if (stp && !stp.done) {
+      const st = stp.steps[stp.i], fr = stp.rt.free, reps = stp.phase === 'reps', pz = stp.paused != null && !reps, sd = sideTxt(st.side);
+      const pos = fr ? (fr.n ? `${st.set}/${fr.n}` : `${T('Tour', 'Round')} ${st.set}`) : `${st.k + 1}/${stp.rt.items.length}`;
+      const o = {k: 'st', n: cut(fr ? T('Étirement libre', 'Free stretch') : stName(st.it), 40), s: cut((stp.phase === 'prep' ? T('Prépare-toi', 'Get ready') : sd || T('Tiens', 'Hold')) + ' · ' + pos, 40), p: pz ? 1 : 0, nx: 1};
+      if (reps) o.x = `${+st.it.reps || 10} ${T('rép.', 'reps')}`; else if (pz) o.l = Math.ceil(stp.paused / 1000); else o.e = stp.end;
+      return o;
+    }
+    if (tmp && !tmp.done) {
+      const ph = tmp.seq[tmp.i], pz = tmp.paused != null && !ph.reps;
+      const o = {k: 'tm', n: cut(ph.n, 40), s: cut((ph.r ? `${ph.r}${tmp.t.inf ? '' : '/' + ph.R}` : `${tmp.i + 1}/${tmp.seq.length}`) + ' · ' + tmN(tmp.t), 40), p: pz ? 1 : 0, nx: 1};
+      if (ph.reps) o.x = `${ph.reps} ${T('réps', 'reps')}`; else if (pz) o.l = Math.ceil(tmp.paused / 1000); else o.e = tmp.end;
+      return o;
+    }
+    if (medp && !medp.done) {
+      const el = medEl(), prep = !!medp.prep, run = prep ? !!medp.prep.t : !!medp.run, o = {k: 'md', n: cut(medp.name, 40), s: prep ? T('Prépare-toi', 'Get ready') : '', p: run ? 0 : 1, nx: 0};
+      if (prep) { if (run) o.e = now + medPrepLeft(); else o.l = Math.ceil(medPrepLeft() / 1000); }
+      else if (medp.dur) { if (run) o.e = now + Math.max(0, medp.dur - el); else o.l = Math.ceil(Math.max(0, medp.dur - el) / 1000); }
+      else if (run) o.t0 = now - el; else o.l = Math.floor(el / 1000);
+      return o;
+    }
+    if (chr.start) wearChrT = now;
+    if (chr.start || (chr.acc && now - wearChrT < 120000)) {
+      const o = {k: 'ch', n: '', s: chr.laps.length ? `${T('Tour', 'Lap')} ${chr.laps.length + 1}` : '', p: chr.start ? 0 : 1, nx: chr.start ? 1 : 0};
+      if (chr.start) o.t0 = chr.start - chr.acc; else o.l = Math.floor(chrNow() / 1000);
+      return o;
+    }
+  } catch (e) {}
+  return null;
+}
+/* Deux fois par seconde : n'envoie que si l'étape, la pause ou l'heure de fin a vraiment changé. */
+function wearRbTick() {
+  if (!WR() || wearNodes === 0 || S.active) { wearRbLast = null; return; }
+  const o = wearRb(), a = wearRbLast, sg = x => x ? [x.k, x.n, x.s, x.p, x.nx, x.x || '', x.l == null ? '' : x.l].join('|') : '';
+  if (sg(o) === sg(a) && (!o || (Math.abs((o.e || 0) - (a.e || 0)) < 1500 && Math.abs((o.t0 || 0) - (a.t0 || 0)) < 1500))) return;
+  wearRbLast = o; wearPush(true, 1);
+}
+setInterval(wearRbTick, 500);
+function wearRbCmd(d) {
+  const k = String(d.k || ''), o = wearRb(); if (!o || o.k !== k) return;
+  if (d.c === 'pause') rbAct('pause', k);
+  else if (d.c === 'next') {
+    if (k === 'st') stNextStep();
+    else if (k === 'tm') { if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); }
+    else if (k === 'ch') fakeAct('chr-lap', {});
+    updRunbars();
+  }
+}
 function wearState() {
   const A = S.active, lang = isEN() ? 'en' : 'fr', acc = wearAcc();
   if (!A) {
@@ -13617,21 +13671,26 @@ function wearState() {
 }
 /* Montre : l'état n'est recalculé que si une montre est jumelée, quand l'appli ne fait rien, et seulement s'il a pu changer
    (avant : après chaque affichage, ce qui bloquait le téléphone juste après un changement d'onglet). */
-let wearNodes = -1, wearNodesT = 0, wearKey = '';
+let wearNodes = -1, wearNodesT = 0, wearKey = '', wearIdle = null;
 const ric = (f, o) => window.requestIdleCallback ? window.requestIdleCallback(f, o) : setTimeout(f, 50);
 function wearNodesChk() { if (!WR() || Date.now() - wearNodesT < 60000) return; wearNodesT = Date.now(); WR().status().then(r => { const was = wearNodes; wearNodes = +(r && r.nodes) || 0; wearNo(r); if ((was > 0) !== (wearNodes > 0) && cur().v === 'cardio') render(); }, e => { wearNodes = 0; wearNo(e); }); }
-function wearPush(force) {
+function wearPush(force, fast) {
   if (!WR()) return; clearTimeout(wearT); wearNodesChk();
   if (!force && wearNodes === 0) return; // aucune montre : rien à préparer
   const A = S.active, key = A ? '' : [S.routines.length, strHash(JSON.stringify(S.routines)), S.history.length, S.settings.lang, U(), getComputedStyle(document.documentElement).getPropertyValue('--accent'), dkey(new Date())].join('|');
   if (!force && !A && key === wearKey) return; // rien n'a changé depuis le dernier envoi
   wearT = setTimeout(() => ric(() => {
     const W = WR(); if (!W) return;
-    wearKey = key; const o = wearState(), j = JSON.stringify(o); if (!force && j === wearLast) return; wearLast = j; W.setState({json: j}).catch(() => {});
+    wearKey = key; let o;
+    if (!S.active && wearIdle && wearIdle.k === key) o = wearIdle.o; else { o = wearState(); wearIdle = S.active ? null : {k: key, o}; }
+    const rb = S.active ? null : wearRb(); if (rb) o = {...o, rb};
+    const j = JSON.stringify(o); if (!force && j === wearLast) return; wearLast = j; W.setState({json: j}).catch(() => {});
+    /* Une séance vient de démarrer sur le téléphone : la montre s'ouvre toute seule (pas au premier envoi après l'ouverture de l'appli). */
+    { const on = o.on ? 'w' + o.id : rb ? rb.k : ''; if (on && wearRbOn !== null && on !== wearRbOn && W.open) { try { W.open().catch(() => {}); } catch (e) {} } wearRbOn = on; }
     try { const U2 = new Set(), k = i => i && U2.add(WEAR_IMG + i + '.jpg'), ex = e => { k(e.i); (e.alt || []).forEach(a => k(a.i)); };
       (o.ex || []).forEach(ex); (o.rts || []).forEach(r => (r.ex || []).forEach(ex)); (o.mine || []).forEach(m => k(m.i));
       const nu = [...U2].filter(u => !wearImgs.has(u)); if (nu.length && W.sendImages) { nu.forEach(u => wearImgs.add(u)); W.sendImages({urls: nu}).catch(() => {}); } } catch (e) {}
-  }, {timeout: 2000}), 400);
+  }, {timeout: fast ? 300 : 2000}), fast ? 0 : 400);
 }
 function fakeAct(act, ds) { const x = document.createElement('button'); x.dataset.act = act; Object.entries(ds || {}).forEach(([k, v]) => x.dataset[k] = String(v)); x.style.display = 'none'; document.body.appendChild(x); try { x.click(); } finally { x.remove(); } }
 function hrLiveTxt() { return wearBpm && Date.now() - wearBpmT < 20000 ? `<span style="color:#ef5a6f;font-weight:700">${IC('heart', '♥', 13)} ${wearBpm}</span>` : ''; }
@@ -13647,6 +13706,7 @@ function wearCmd(d) {
     if (!A) { const k = CL_NAMES[d.k] ? String(d.k) : 'run'; clStart(k, +d.gps === 1 && CL_GPSK.includes(k)); if (S.active && S.active.cl) { S.active.cl.t0 = Math.min(Date.now(), t); S.active.start = new Date(S.active.cl.t0).toISOString(); save(); } toast(T('Cardio lancé depuis ta montre', 'Cardio started from your watch')); }
     wearPush(true); return; }
   if (d.a === 'start-cancel') { if (A && +d.t && A.wst === +d.t && !A.exercises.some(e => e.sets.some(x => x.done))) { S.active = null; save(); stopTimer(); setRoot('train'); render(); } wearPush(true); return; }
+  if (d.a === 'rb') { if (!A) wearRbCmd(d); wearPush(true, 1); return; }
   if (d.a === 'hello' || !A) { wearPush(true); return; }
   const yes = f => { const c0 = window.confirm; window.confirm = () => true; try { f(); } finally { window.confirm = c0; } };
   if (d.a === 'cancel') { yes(() => fakeAct('cancel-workout', {})); if (!S.active) clStop(); wearPush(true); return; }

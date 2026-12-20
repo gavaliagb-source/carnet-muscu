@@ -43,3 +43,9 @@
 - Un côté à la fois et supersets : la page envoie `ss`, `un`, `ur` par exercice (`wearExtra`), `h` par série à moitié faite, `ssm` / `rss` ; la montre valide en deux (`WS.done` : `halfP` en attendant le téléphone, `h` en séance montre seule), affiche « Côté 1 / Côté 2 » sur le bouton, et en superset passe à l'exercice suivant du groupe avec le même calcul de repos que `case 'done'` d'`index.html` (à garder pareils).
 - Options : « Écran allumé » (`WS.awake`, gardé sur la montre) ; les actions qui effacent n'ont pas de rouge : contour, croix, confirmation (`danger`).
 - Essai : `native/weartest.py` (`[test-montre]` dans le message de commit), captures sur la branche `captures-montre`. La lunette n'est pas testable sur l'émulateur (`input rotaryencoder` inconnu).
+
+## Montre : séances hors musculation et ouverture automatique (12.260.0)
+- Web : `wearRb()` → champ `rb` de l'état (voir CLAUDE.md, « Montre, séances hors musculation ») ; commandes `rb` → `wearRbCmd`. Le chronomètre en pause n'est montré que 2 minutes (sinon la montre resterait bloquée dessus).
+- Montre (branche `android`) : `WS.rb()` (ignoré pendant une séance de muscu), écran `rbView` de `WatchActivity.kt` (temps compté sur la montre à partir de `e` / `t0`, vibration quand `k|n|s` change), `WS.rbCmd`. Démo d'émulateur : option `rl_rb` (`st`, `pz`, `tm`, `ch`).
+- Ouverture : `RLWearPlugin.open` (téléphone) lance `runelift://montre/ouvrir` par `RemoteActivityHelper` (dépendance `wear-remote-interactions` dans `patch_android.py`) et envoie `/rl/open` ; `WatchListener.openNow` tente l'ouverture directe ; la notification plein écran reste le secours. Jamais vérifié sur une vraie montre : selon le modèle, Wear OS peut refuser l'ouverture et ne montrer que la notification.
+- Écran de repos : plus de bouton « Chrono sur le téléphone » (il sortait de l'écran rond) ; « Grand chrono sur le téléphone » est dans Options.
