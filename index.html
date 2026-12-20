@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.263.0">
+<meta name="rl-page" content="12.264.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11264,7 +11264,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['La Charge est de retour, avec un rôle dans le Puits des Runes. C’est le poids de ton arme, de ton armure et de ton anneau contre ta capacité (Force et Endurance). Léger ou Équilibré : aucun malus. Lourd : 1 Défausse de moins par combat. Surchargé : 1 Défausse de moins et 1 carte de moins dans ta main.', 'Ta Charge est affichée dans Équipement, le poids est écrit sur chaque objet, et la fiche d’un objet dit quelle Charge tu aurais en le portant.'], en: ['Load is back, with a role in the Well of Runes. It is the weight of your weapon, armor and ring against your capacity (Strength and Endurance). Light or Balanced: no drawback. Heavy: 1 fewer Discard per fight. Overloaded: 1 fewer Discard and 1 fewer card in your hand.', 'Your Load is shown in Equipment, weight is written on each item, and an item’s sheet tells you what Load you would have wearing it.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Montre : deux nouvelles pages dans le menu, Étirements et Minuteurs (avec le chronomètre). Tu choisis sur la montre, la séance se lance sur le téléphone et la montre la suit.', 'Montre : la vibration de changement d’étape arrive maintenant même quand l’écran de la montre est éteint ou que l’appli n’est pas affichée (demande la nouvelle appli montre).'], en: ['Watch: two new pages in the menu, Stretching and Timers (with the stopwatch). You pick on the watch, the session starts on the phone and the watch follows it.', 'Watch: the buzz at each new step now comes through even when the watch screen is off or the app is not showing (needs the new watch app).']},
+  {v: '12.263.0', display: 'v12.263-beta', d: '2026-12-20', fr: ['La Charge est de retour, avec un rôle dans le Puits des Runes. C’est le poids de ton arme, de ton armure et de ton anneau contre ta capacité (Force et Endurance). Léger ou Équilibré : aucun malus. Lourd : 1 Défausse de moins par combat. Surchargé : 1 Défausse de moins et 1 carte de moins dans ta main.', 'Ta Charge est affichée dans Équipement, le poids est écrit sur chaque objet, et la fiche d’un objet dit quelle Charge tu aurais en le portant.'], en: ['Load is back, with a role in the Well of Runes. It is the weight of your weapon, armor and ring against your capacity (Strength and Endurance). Light or Balanced: no drawback. Heavy: 1 fewer Discard per fight. Overloaded: 1 fewer Discard and 1 fewer card in your hand.', 'Your Load is shown in Equipment, weight is written on each item, and an item’s sheet tells you what Load you would have wearing it.']},
   {v: '12.262.0', display: 'v12.262-beta', d: '2026-12-20', fr: ['Méditations guidées : le rythme est refait. Les phrases s’enchaînent normalement, sans vide après chaque virgule, et la voix laisse une pause de quelques secondes seulement aux moments de respirer. Les durées affichées sont maintenant les vraies : environ 3, 4, 5 ou 7 minutes.'], en: ['Guided meditations: the pacing is redone. Sentences now flow normally, with no gap after every comma, and the voice only pauses for a few seconds when it is time to breathe. The durations shown are now the real ones: about 3, 4, 5 or 7 minutes.']},
   {v: '12.261.0', display: 'v12.261-beta', d: '2026-12-20', fr: ['Les malédictions sont de retour, avec un vrai rôle dans le Puits des Runes. Une arme ou une armure Maudite donne +2 à la puissance de sa carte, contre un malus pendant toute la run : une carte de moins dans ta main, la première carte de chaque Frappe qui vaut la moitié, moins de PV, une Défausse de moins, des ennemis qui frappent plus fort, moins d’Or…', 'Le butin du Donjon peut de nouveau être Maudit, et le Cercle rituel du Sanctuaire est rouvert : la purification retire la malédiction, le rituel en pose une. Chaque malédiction est écrite sur l’objet.'], en: ['Curses are back, with a real role in the Well of Runes. A Cursed weapon or armor gives +2 power to its card, against a drawback for the whole run: one fewer card in your hand, the first card of each Strike worth half, less HP, one fewer Discard, enemies hitting harder, less Gold…', 'Dungeon loot can be Cursed again, and the Sanctuary’s Ritual circle is open again: purification removes the curse, the ritual adds one. Each curse is written on the item.']},
   {v: '12.260.0', display: 'v12.260-beta', d: '2026-12-20', fr: ['Montre : les étirements, le minuteur d’intervalles, la méditation et le chronomètre lancés sur le téléphone s’affichent maintenant sur la montre (étape, temps, vibration à chaque changement, Pause et Suivant).', 'Montre : elle s’ouvre toute seule quand tu démarres une séance sur le téléphone (demande le nouvel APK et la nouvelle appli montre).', 'Montre : le bouton du grand chrono ne dépasse plus de l’écran de repos, il est dans Options.'], en: ['Watch: stretching, the interval timer, meditation and the stopwatch started on the phone now show on the watch (step, time, a buzz at each change, Pause and Next).', 'Watch: it opens by itself when you start a session on the phone (needs the new APK and the new watch app).', 'Watch: the big timer button no longer sticks out of the rest screen, it now lives in Options.']},
@@ -13644,6 +13645,24 @@ function wearRb() {
   return null;
 }
 /* Deux fois par seconde : n'envoie que si l'étape, la pause ou l'heure de fin a vraiment changé. */
+/* Listes pour les pages Étirements et Minuteurs de la montre : les routines du joueur d'abord, 14 au plus, noms courts. */
+function wearLists() {
+  try {
+    const nm = x => String(Array.isArray(x.n) ? T(x.n[0], x.n[1] || x.n[0]) : x.n || '').slice(0, 36);
+    return {sts: [...(S.stretches || []), ...ST_PRESETS].filter(r => r.items && r.items.length).slice(0, 14).map(r => ({id: r.id, n: nm(r), c: r.items.length})),
+      tms: tmAll().slice(0, 14).map(t => ({id: t.id, n: nm(t)}))};
+  } catch (e) { return {}; }
+}
+/* Séance lancée depuis une page de la montre : seulement si rien d'autre ne tourne (pas de question à poser sur le téléphone). */
+function wearRbStart(d) {
+  const t = +d.t || Date.now(); if (Date.now() - t > 600000 || S.active || wearRb()) return;
+  const id = String(d.id || '');
+  if (d.k === 'st') { if (S.syncStretch) return; startStretch(id); }
+  else if (d.k === 'tm') startTimerRun(id);
+  else if (d.k === 'ch') { if (!chr.start) chrTog(); }
+  else return;
+  toast(T('Lancé depuis ta montre', 'Started from your watch'));
+}
 function wearRbTick() {
   if (!WR() || wearNodes === 0 || S.active) { wearRbLast = null; return; }
   const o = wearRb(), a = wearRbLast, sg = x => x ? [x.k, x.n, x.s, x.p, x.nx, x.x || '', x.l == null ? '' : x.l].join('|') : '';
@@ -13683,12 +13702,12 @@ function wearNodesChk() { if (!WR() || Date.now() - wearNodesT < 60000) return; 
 function wearPush(force, fast) {
   if (!WR()) return; clearTimeout(wearT); wearNodesChk();
   if (!force && wearNodes === 0) return; // aucune montre : rien à préparer
-  const A = S.active, key = A ? '' : [S.routines.length, strHash(JSON.stringify(S.routines)), S.history.length, S.settings.lang, U(), getComputedStyle(document.documentElement).getPropertyValue('--accent'), dkey(new Date())].join('|');
+  const A = S.active, key = A ? '' : [S.routines.length, strHash(JSON.stringify(S.routines)), (S.stretches || []).length, (S.timers || []).length, S.history.length, S.settings.lang, U(), getComputedStyle(document.documentElement).getPropertyValue('--accent'), dkey(new Date())].join('|');
   if (!force && !A && key === wearKey) return; // rien n'a changé depuis le dernier envoi
   wearT = setTimeout(() => ric(() => {
     const W = WR(); if (!W) return;
     wearKey = key; let o;
-    if (!S.active && wearIdle && wearIdle.k === key) o = wearIdle.o; else { o = wearState(); wearIdle = S.active ? null : {k: key, o}; }
+    if (!S.active && wearIdle && wearIdle.k === key) o = wearIdle.o; else { o = wearState(); if (!S.active) o = {...o, ...wearLists()}; wearIdle = S.active ? null : {k: key, o}; }
     const rb = S.active ? null : wearRb(); if (rb) o = {...o, rb};
     const j = JSON.stringify(o); if (!force && j === wearLast) return; wearLast = j; W.setState({json: j}).catch(() => {});
     /* Une séance vient de démarrer sur le téléphone : la montre s'ouvre toute seule (pas au premier envoi après l'ouverture de l'appli). */
@@ -13712,6 +13731,7 @@ function wearCmd(d) {
     if (!A) { const k = CL_NAMES[d.k] ? String(d.k) : 'run'; clStart(k, +d.gps === 1 && CL_GPSK.includes(k)); if (S.active && S.active.cl) { S.active.cl.t0 = Math.min(Date.now(), t); S.active.start = new Date(S.active.cl.t0).toISOString(); save(); } toast(T('Cardio lancé depuis ta montre', 'Cardio started from your watch')); }
     wearPush(true); return; }
   if (d.a === 'start-cancel') { if (A && +d.t && A.wst === +d.t && !A.exercises.some(e => e.sets.some(x => x.done))) { S.active = null; save(); stopTimer(); setRoot('train'); render(); } wearPush(true); return; }
+  if (d.a === 'rbstart') { wearRbStart(d); wearRbLast = null; wearPush(true, 1); return; }
   if (d.a === 'rb') { if (!A) wearRbCmd(d); wearPush(true, 1); return; }
   if (d.a === 'hello' || !A) { wearPush(true); return; }
   const yes = f => { const c0 = window.confirm; window.confirm = () => true; try { f(); } finally { window.confirm = c0; } };
