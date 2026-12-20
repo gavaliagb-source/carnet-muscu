@@ -147,6 +147,9 @@ class WatchActivity : Activity() {
             setPadding((w * 0.14).toInt(), (w * 0.17).toInt(), (w * 0.14).toInt(), (w * 0.30).toInt())
             minimumHeight = resources.displayMetrics.heightPixels
         }
+        /* Écran rond : ce qui arrive en haut ou en bas d'une liste s'efface en douceur au lieu d'être coupé par le bord. */
+        scroll.isVerticalFadingEdgeEnabled = true
+        scroll.setFadingEdgeLength((resources.displayMetrics.heightPixels * 0.2f).toInt())
         scroll.addView(col)
         halo = Halo(this)
         setContentView(android.widget.FrameLayout(this).apply {
@@ -420,13 +423,14 @@ class WatchActivity : Activity() {
         labels.forEachIndexed { i, label ->
             val target = i + first
             val selected = page == target
-            val tab = action(label, label, if (selected) CARD else BG, if (selected) ACC else MUTED, 0.048f) {
+            val tab = action(label, label, if (selected) CARD else BG, if (selected) ACC else MUTED, 0.044f) {
                 if (page != target) showPage(target)
             }
             tab.isSelected = selected
-            bar.addView(tab, LinearLayout.LayoutParams(0, (W * 0.16f).toInt(), 1f))
+            bar.addView(tab, LinearLayout.LayoutParams(0, (W * 0.125f).toInt(), 1f))
         }
-        col.addView(bar, lp((W * (if (cardio) 0.56f else 0.72f)).toInt(), -2))
+        /* Barre étroite : tout en haut d'un écran rond, il n'y a que 60 % de la largeur. */
+        col.addView(bar, lp((W * (if (cardio) 0.46f else 0.60f)).toInt(), -2))
     }
 
     /* ---------- Cardio en direct (lancé depuis le téléphone) ---------- */
@@ -717,7 +721,7 @@ class WatchActivity : Activity() {
         }
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.34f).toInt(), (W * 0.19f).toInt()).apply {
+            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.34f).toInt(), (W * 0.17f).toInt()).apply {
                 marginStart = (W * 0.012f).toInt()
                 marginEnd = (W * 0.012f).toInt()
             })
@@ -736,8 +740,8 @@ class WatchActivity : Activity() {
                     WS.adjust(e, s, field, direction.toDouble())
                 }
             }
-            val b = (W * 0.19f).toInt()
-            val height = (W * 0.18f).toInt()
+            val b = (W * 0.18f).toInt()
+            val height = (W * 0.155f).toInt()
             addView(adjust(-1), LinearLayout.LayoutParams(b, height))
             val prev = set.optString("p").takeIf { it.isNotEmpty() }
             addView(tp(prev?.let { WS.t("Précédent\n", "Previous\n") + it } ?: selectedLabel, 0.041f, if (prev != null) Color.WHITE else MUTED).apply {
@@ -755,13 +759,13 @@ class WatchActivity : Activity() {
 
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            val side = (W * 0.145f).toInt()
-            val height = (W * 0.155f).toInt()
+            val side = (W * 0.13f).toInt()
+            val height = (W * 0.14f).toInt()
             addView(action("‹", WS.t("Série précédente", "Previous set"), CARD, Color.WHITE, 0.090f) { move(-1) },
                 LinearLayout.LayoutParams(side, height).apply { marginEnd = (W * 0.013f).toInt() })
             val doneLabel = WS.t("Valider", "Log set")
             addView(action(doneLabel, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; peek = false; WS.buzz(this@WatchActivity, longArrayOf(0, 45)); WS.done(this@WatchActivity, e, s) },
-                LinearLayout.LayoutParams((W * 0.33f).toInt(), height))
+                LinearLayout.LayoutParams((W * 0.31f).toInt(), height))
             addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
                 LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
         }, lp(-2, -2, 0.012f))
