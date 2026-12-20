@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.255.0">
+<meta name="rl-page" content="12.256.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2221,7 +2221,6 @@ window.rlInstall = function (v) {
 <script src="rogue-music.js"></script>
 <script src="fam-voice.js"></script>
 <script src="rogue-ui.js"></script>
-<script src="arena-engine.js"></script>
 <script src="rf-engine.js"></script>
 <script src="rf-icons.js"></script>
 <script src="rf-fx.js"></script>
@@ -3046,7 +3045,7 @@ function tapKey(t) {
   const d = c.dataset; return c.tagName + '|' + (d.act || d.tab || d.ar || Object.keys(d)[0] || '') + '|' + (c.id || '');
 }
 function tapCtx() {
-  let a = ''; try { if (typeof RFUI === 'object' && document.getElementById('rf')) { const s = RFUI._state(), r = s.run; a = s.screen + ':' + (r ? r.ante + ':' + r.kind + ':' + (r.over || '') : ''); } } catch (e) {}   /* 12.254.0 : le Donjon est le Puits des Runes */
+  let a = ''; try { if (typeof RFUI === 'object' && document.getElementById('rf')) { const s = RFUI._state(), r = s.run; a = s.screen + ':' + (r ? r.ante + ':' + r.kind + ':' + (r.over || '') : ''); } } catch (e) {}   /* 12.255.0 : le Donjon est le Puits des Runes */
   /* la fenêtre du dessus, reconnue par son titre (ou son texte) sans les chiffres : une fenêtre qui se redessine à chaque + reste « la même » */
   const m = modals.length ? modals[modals.length - 1] : null, sh = m && m.firstChild, h = sh && sh.querySelector ? sh.querySelector('h1,h2,h3') : null;
   const sig = sh ? (sh.id || '') + ':' + String((h ? h.textContent : sh.textContent) || '').replace(/[\d\s]+/g, '').slice(0, 40) : '';
@@ -8037,7 +8036,7 @@ const pclParts = k => k && k.length === 2 ? k.split('') : [k];
 const PCL_LV = [[0, ['Novice', 'Novice']], [80, ['Apprenti', 'Apprentice']], [250, ['Aguerri', 'Seasoned']], [600, ['Vétéran', 'Veteran']], [1200, ['Maître', 'Master']], [2400, ['Grand maître', 'Grandmaster']]]; // points de maîtrise
 const pclName = k => { const x = PCL[k]; return x ? T(x[1][0], x[1][1]) : ''; };
 const pclDesc = k => { const x = PCL[k]; return x ? T(x[2][0], x[2][1]) : ''; };
-/* 12.254.0 : le trait de classe au Donjon et au raid = l'effet de la classe dans le Puits des Runes (RF.CLASSES) ; les dés de l'Arène sont retirés */
+/* 12.255.0 : le trait de classe au Donjon et au raid = l'effet de la classe dans le Puits des Runes (RF.CLASSES) ; les dés de l'Arène sont retirés */
 function pclSkill(k) {
   try { const c = RF.CLASSES[k]; if (!c) return null; return {n: T(c.n[0], c.n[1]), d: T(c.d[0], c.d[1])}; } catch (e) { return null; }
 }
@@ -8082,7 +8081,7 @@ const clsMode = () => S.pcl && S.pcl.mode === 'fix' && PCL[S.pcl.k] ? 'fix' : 'a
    Tu choisis ta classe de départ : elle fixe tes attributs de départ. Chaque niveau donne 1 point à placer où tu veux.
    Les armes (tes records) montent avec tes attributs selon leur affinité (lettres S à E), et ta bête avec ton Esprit.
    Les bonus baissent après 20 puis 40 points (paliers). */
-const ATTR = {f: ['Force', 'Strength', 'g', 'Dégâts des armes lourdes et de l’épée et bouclier, et capacité de charge.', 'Damage of heavy weapons and sword and shield, and load capacity.'], e: ['Endurance', 'Endurance', 'r', 'Vie au Donjon, capacité de charge, +1 énergie de raid stockable à 20 et à 40 points, et dégâts de la lance et de l’épée et bouclier.', 'Health in the Dungeon, load capacity, +1 storable raid energy at 20 and at 40 points, and damage of the spear and sword and shield.'], d: ['Agilité', 'Agility', 'm', 'Esquive (les coups ennemis te font moins mal), et dégâts des dagues, de l’arc et de la lance.', 'Dodge (enemy hits hurt you less), and damage of daggers, bows and spears.'], s: ['Esprit', 'Spirit', 's', 'Force de ton familier (ses dés et ses PV), et dégâts du bâton.', 'Your familiar’s strength (its dice and HP), and staff damage.']};
+const ATTR = {f: ['Force', 'Strength', 'g', 'Points en plus pour chaque carte comptée dans le Puits.', 'Extra chips for each scored card in the Well.'], e: ['Endurance', 'Endurance', 'r', 'Vie au Donjon et au raid, et +1 énergie de raid stockable à 20 et à 40 points.', 'Health in the Dungeon and the raid, and +1 storable raid energy at 20 and at 40 points.'], d: ['Agilité', 'Agility', 'm', 'Esquive : une chance d’éviter en entier une attaque de l’ennemi.', 'Dodge: a chance to fully avoid an enemy attack.'], s: ['Esprit', 'Spirit', 's', 'La Parade de ton familier te rend plus de PV.', 'Your familiar’s Parry restores more HP.']};
 const ATTR_K = ['f', 'e', 'd', 's'], ATTR_C = {g: 'f', r: 'e', m: 'd', s: 's'}, ATTR_NB = {f: 'e', e: 'd', d: 's', s: 'd'};
 const EVO_LV = 20;
 /* Déblocages progressifs : chaque système arrive quand le joueur est prêt */
@@ -8181,7 +8180,7 @@ const attrV = k => { const A = attrSt(); return A.cls ? clsBase(A.cls)[k] + attr
 const attrEv = v => Math.min(v, 20) + Math.max(0, Math.min(v, 40) - 20) * .5 + Math.max(0, v - 40) * .25; // paliers
 /* Phase 3.6 (12.31.0) : les attributs ne servent plus qu'au combat (plus de bonus d'XP ni de coffres) ; Discipline devient Agilité */
 /* 12.131.0 : ce que les attributs donnent vraiment : Agilité → Esquive (dégâts subis réduits), Esprit → familier, Endurance → énergie de raid stockable à 20 et 40 points */
-const attrB = {dodge: () => Math.min(.08, attrEv(attrV('d')) * .002), fam: () => Math.min(.25, attrEv(attrV('s')) * .01), hp: () => Math.min(.1, attrEv(attrV('e')) * .003), nrg: () => (attrV('e') >= 40 ? 2 : attrV('e') >= 20 ? 1 : 0)}; /* 12.157.0 : Endurance → vie max (les ennemis ne la suivent pas) */
+const attrB = {str: () => Math.min(5, Math.floor(attrEv(attrV('f')) / 8)) /* 12.256.0 : Force → points par carte comptée dans le Puits */, dodge: () => Math.min(.08, attrEv(attrV('d')) * .002), fam: () => Math.min(.25, attrEv(attrV('s')) * .01), hp: () => Math.min(.1, attrEv(attrV('e')) * .003), nrg: () => (attrV('e') >= 40 ? 2 : attrV('e') >= 20 ? 1 : 0)}; /* 12.157.0 : Endurance → vie max (les ennemis ne la suivent pas) */
 /* Attributs, Charge et talents de classe → Donjon et raid (mêmes leviers que l'équipement ; lu par gearOf() d'arena-ui.js) */
 function heroFx() {
   if (!GAME()) return null;
@@ -8189,6 +8188,22 @@ function heroFx() {
   try { const ld = Gear.load(); if (ld && Gear.LOAD_NUM[ld.tier]) L.push(Gear.LOAD_NUM[ld.tier]); } catch (e) {}
   ctSelected().forEach(o => L.push(o[4] || {}));
   return RuneliftV2.addFx(...L);
+}
+/* 12.256.0 : le héros dans le Puits des Runes (lu par rf-ui.js au départ d'une run ou d'une expédition ; bornes dans RF.newRun) :
+   Endurance et bénédiction de la Garde → PV max, Force → points par carte comptée, Agilité → Esquive, éveil du familier et Esprit → PV rendus par la Parade */
+function puitsHero() {
+  if (!GAME()) return null;
+  let garde = 0, ph = 0; try { garde = RuneliftV2.blessOn(S) === 'garde' ? .1 : 0; } catch (e) {}
+  try { const c = compOn() ? compOf() : null; if (c && c.sp && c.st >= 0) ph = Math.round((2 + 2 * Math.min(3, c.st)) * (1 + attrB.fam())); } catch (e) {}
+  let has = 0; try { has = compOn() && compOf().sp ? 1 : 0; } catch (e) {}
+  /* talents de combat et titre de combat : leurs effets passent par Gear.puits (même conversion que leur texte) */
+  let X = {ch: 0, def: 0, hp: 0, dodge: 0, fam: 0, ph: 0, gold: 0}; try { const L = [RuneliftV2.ctFx(ctCombat(), attrLvl())]; const ti = combatTitle(); if (ti && ti.fx) L.push(ti.fx); X = Gear.puits(RuneliftV2.addFx(...L)); } catch (e) {}
+  const famUp = 1 + X.fam;
+  return {hp: attrB.hp() + garde + ctB('hp') + X.hp, ch: attrB.str() + ctB('ch') + X.ch, dodge: attrB.dodge() + X.dodge, ph: has ? Math.round(ph * famUp) + ctB('ph') + X.ph : 0, def: ctB('def') + X.def, gold: ctB('gold') + X.gold, garde: garde > 0};
+}
+/* Ce que fait un familier dans le Puits, en une phrase (Refuge, fiche du familier) : la Parade, et les PV qu'elle rend selon son stade (0 bébé à 3 doré) et l'Esprit du héros */
+function famPuits(sp) {
+  try { const st = Math.max(0, Math.min(3, compOfSp(sp).st)), n = Math.round((2 + 2 * st) * (1 + attrB.fam())); return T(`Parade : bloque une attaque par combat et te rend ${n} PV.`, `Parry: blocks one attack per fight and restores ${n} HP.`); } catch (e) { return ''; }
 }
 /* Bonus de raid : talents de classe (raid, nrg, posture) et Endurance ; lus par r11After et r11Energy (guild.js) */
 function heroRaid() { if (!GAME()) return {dmg: 0, nrg: 0, posture: 0}; return {dmg: ctB('raid'), nrg: ctB('nrg') + attrB.nrg(), posture: ctB('posture')}; }
@@ -8288,12 +8303,11 @@ function attrOpen(keep, list) {
 }
 function attrOpen0(A, cur, left, dt) {
   const det = !!S.settings.atDet, base = clsBase(cur), e = eqCur();
-  /* 12.31.0 : effets de combat de chaque attribut, calculés comme au Donjon */
-  const evA = k => attrEv(attrV(k)), wT = e && e.item ? e.item.t : '', wSc = k => (RuneliftV2.WSCALE[wT] || []).includes(k), capN = RuneliftV2.capOf(attrV('f'), attrV('e')), wPc = k => `+${dec1(evA(k) * .2 / Math.max(1, (RuneliftV2.WSCALE[wT] || []).length) / 1.5)} %`, dg = k => wSc(k) ? T(` · fait frapper ton arme (Épées ${wPc(k)} au Donjon, encore plus au raid)`, ` · powers your weapon (Swords ${wPc(k)} in the Dungeon, even more in the raid)`) : '';
-  const eff = {f: () => T(`Capacité de charge ${capN}`, `Load capacity ${capN}`) + dg('f'),
-    e: () => T(`+${dec1(attrB.hp() * 100)} % de vie au Donjon · capacité ${capN} · ${attrB.nrg() ? `+${attrB.nrg()} énergie de raid stockable` : 'énergie de raid +1 à 20 points'}`, `+${dec1(attrB.hp() * 100)}% health in the Dungeon · capacity ${capN} · ${attrB.nrg() ? `+${attrB.nrg()} storable raid energy` : 'raid energy +1 at 20 points'}`) + dg('e'),
-    d: () => T(`Esquive ${(attrB.dodge() * 100).toFixed(1).replace('.', ',')} % : les coups ennemis te font moins mal`, `Dodge ${(attrB.dodge() * 100).toFixed(1)}%: enemy hits hurt you less`) + dg('d'),
-    s: () => T(`Familier +${Math.round(attrB.fam() * 100)} % (ses dés et ses PV)`, `Familiar +${Math.round(attrB.fam() * 100)}% (its dice and HP)`) + dg('s')};
+  /* 12.256.0 : effets de chaque attribut dans le Puits des Runes (mêmes calculs que puitsHero) */
+  const eff = {f: () => T(`+${attrB.str()} point${attrB.str() > 1 ? 's' : ''} par carte comptée dans le Puits (5 au plus)`, `+${attrB.str()} chip${attrB.str() === 1 ? '' : 's'} per scored card in the Well (5 at most)`),
+    e: () => T(`+${dec1(attrB.hp() * 100)} % de vie au Donjon et au raid · ${attrB.nrg() ? `+${attrB.nrg()} énergie de raid stockable` : 'énergie de raid +1 à 20 points'}`, `+${dec1(attrB.hp() * 100)}% health in the Dungeon and the raid · ${attrB.nrg() ? `+${attrB.nrg()} storable raid energy` : 'raid energy +1 at 20 points'}`),
+    d: () => T(`Esquive ${(attrB.dodge() * 100).toFixed(1).replace('.', ',')} % : chance d’esquiver une attaque`, `Dodge ${(attrB.dodge() * 100).toFixed(1)}%: chance to dodge an attack`),
+    s: () => T(`La Parade de ton familier te rend +${Math.round(attrB.fam() * 100)} % de PV`, `Your familiar’s Parry restores +${Math.round(attrB.fam() * 100)}% HP`)};
   const row = k => { const v = attrV(k), a = ATTR[k], cap = v >= 40 ? T('palier 40 : bonus ÷ 4', 'cap 40: bonus ÷ 4') : v >= 20 ? T('palier 20 : bonus ÷ 2', 'cap 20: bonus ÷ 2') : ''; return `<div class="atrow"><span style="flex:1;min-width:0"><b>${esc(T(a[0], a[1]))}</b>${det ? ` <span class="small muted">${base[k]}${attrPl(k) ? ` + ${attrPl(k)}` : ''}</span><br><span class="small muted">${esc(T(a[3], a[4]))}</span>` : ''}<br><span class="small" style="color:var(--accent)">${eff[k]()}</span>${cap && det ? ` <span class="small" style="color:#facc15">· ${cap}</span>` : ''}</span><b class="atv">${v}${atD[k] ? `<span class="small" style="color:var(--accent);display:block;text-align:center">+${atD[k]}</span>` : ''}</b>${A.pm !== 'auto' ? `<button class="btn sm" data-act="at-d" data-k="${k}" ${atD[k] > 0 ? '' : 'disabled'} aria-label="−">−</button><button class="btn sm primary" data-act="at-u" data-k="${k}" ${left > 0 ? '' : 'disabled'} aria-label="+">+</button>` : ''}</div>`; };
   const sb = stBase(cur), sX = sb ? stState(sb) : null, sN = sb ? STORY[sb][1].length : 0;
   modal(`<div class="row between"><h2 style="margin:0">${T('Arbre du héros', 'Hero tree')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
@@ -8732,8 +8746,7 @@ function compInfo() {
     </div><div class="cpfbody">
     ${compEvolutionTrack(k, D)}
     ${bondHtml(k.h, bondDay().n, k)}
-    ${(() => { try { const sk = RuneliftV2.famSkill(k.sp, RuneliftV2.famOf(S, k.sp)); if (!sk) return ''; const kind = {damage: T('Frappe l’ennemi', 'Strikes the enemy'), heal: T('Te soigne', 'Heals you'), break: T('Brise la Garde', 'Breaks Guard')}[sk.kind];
-      return `<section><div class="cpfhead"><h3>${T('Compétence au Donjon', 'Dungeon skill')}</h3></div><p class="small" style="margin:4px 0 0"><b>${esc(T(...sk.n))}</b> · ${esc(kind)}${sk.pow > 1 ? ` (×${String(sk.pow).replace('.', isEN() ? '.' : ',')})` : ''}<br><span class="muted">${esc(Gear.fxText(sk.fx).join(' · '))}</span></p></section>`; } catch (e) { return ''; } })()}
+    ${(() => { try { const tx = famPuits(k.sp); return tx ? `<section><div class="cpfhead"><h3>${T('Au Donjon et au raid', 'In the Dungeon and the raid')}</h3></div><p class="small" style="margin:4px 0 0">${esc(tx)}</p></section>` : ''; } catch (e) { return ''; } })()}
     ${compReady(k.L) ? `<button class="btn block chbtn" style="--cc:#eab308;margin-bottom:12px" data-act="comp-choose">${T('Un œuf t\'attend : choisis ton familier', 'An egg is waiting: choose your familiar')}</button>` : ''}
     ${others.length ? `<label class="small muted">${T('Mes compagnons', 'My companions')}</label><div class="cpown">${others.map(s => { const o = compOfSp(s); return `<div class="cpo" style="--cc:${o.col}"><img src="${o.img}" alt=""><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><span class="small muted">${ic('heart', 11)} ${esc(T(BOND[bondLv(o.h)][1][0], BOND[bondLv(o.h)][1][1]))} · ${o.h}</span></span><button class="btn sm" data-act="comp-act" data-k="${s}">${T('Le prendre', 'Take along')}</button></div>`; }).join('')}</div>
       <p class="small muted" style="margin:6px 0 12px">${T('Seul ton compagnon actif gagne des cœurs. Chacun garde les siens quand tu changes.', 'Only your active companion earns hearts. Each one keeps its own when you switch.')}</p>` : ''}
@@ -11251,7 +11264,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Le raid de guilde se joue maintenant dans le Puits des Runes : deux combats avec une boutique après chacun, puis le boss de la guilde. Sa barre de vie est une cible : plus tu la vides, plus ta guilde avance.', 'Ton deck de raid se choisit parmi les Runes de ton album du Puits. Le boss a une faiblesse d’élément chaque semaine.', 'L’Arène aux dés est retirée : il n’y a plus de dés nulle part dans le jeu.', 'Le bouton « Règles du raid » ne faisait plus rien : il ouvre les nouvelles règles.'], en: ['The guild raid is now played in the Rune Well: two fights with a shop after each one, then the guild boss. Its health bar is a target: the more you empty it, the further your guild gets.', 'Your raid deck is picked from the Runes in your Well album. The boss has an element weakness each week.', 'The dice Arena is gone: there are no dice left anywhere in the game.', 'The Raid rules button did nothing: it now opens the new rules.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Grand ménage du mode Aventure : tout ce qui servait aux dés a maintenant un rôle dans le Puits des Runes, ou a été retiré de l’écran.', 'Ton héros compte dans le Puits : la Force ajoute des points à chaque carte comptée, l’Endurance de la vie, l’Agilité une chance d’esquiver, l’Esprit fait que la Parade de ton familier te soigne.', 'Ton équipement est décrit par ce qu’il fait dans le Puits : arme et armure sont des cartes, de puissance 0 à 8. Chaque Gemme sertie et ton anneau montent cette puissance.', 'Chaque éveil de ton familier renforce sa Parade : elle te rend plus de PV.', 'Les talents écrits pour les dés ont un nouvel effet dans le Puits. Les bénédictions de la Garde et de Fortune y comptent.', 'Retirés de l’écran : la Charge, les enchantements, les malédictions et le Cercle rituel du Sanctuaire.'], en: ['A big clean-up of Adventure mode: everything that was made for dice now has a role in the Rune Well, or is gone from the screen.', 'Your hero counts in the Well: Strength adds chips to every scored card, Endurance adds health, Agility a chance to dodge, and Spirit makes your familiar’s Parry heal you.', 'Your gear is described by what it does in the Well: weapon and armor are cards, with power 0 to 8. Each set Gem and your ring raise that power.', 'Each awakening of your familiar strengthens its Parry: it restores more HP.', 'Talents written for dice have a new effect in the Well. The Guard and Fortune blessings count there.', 'Gone from the screen: Load, enchantments, curses and the Sanctuary’s Ritual circle.']},
+  {v: '12.255.0', display: 'v12.255-beta', d: '2026-12-20', fr: ['Le raid de guilde se joue maintenant dans le Puits des Runes : deux combats avec une boutique après chacun, puis le boss de la guilde. Sa barre de vie est une cible : plus tu la vides, plus ta guilde avance.', 'Ton deck de raid se choisit parmi les Runes de ton album du Puits. Le boss a une faiblesse d’élément chaque semaine.', 'L’Arène aux dés est retirée : il n’y a plus de dés nulle part dans le jeu.', 'Le bouton « Règles du raid » ne faisait plus rien : il ouvre les nouvelles règles.'], en: ['The guild raid is now played in the Rune Well: two fights with a shop after each one, then the guild boss. Its health bar is a target: the more you empty it, the further your guild gets.', 'Your raid deck is picked from the Runes in your Well album. The boss has an element weakness each week.', 'The dice Arena is gone: there are no dice left anywhere in the game.', 'The Raid rules button did nothing: it now opens the new rules.']},
   {v: '12.254.0', display: 'v12.254-beta', d: '2026-12-20', fr: ['Montre (nouvelle version de l’appli Android à installer) : un exercice fait un côté à la fois (split squat, fentes, un bras) se valide maintenant en deux, « Côté 1 » puis « Côté 2 », avec le court repos entre les deux.', 'Montre : en superset, elle passe seule à l’autre exercice après chaque série, avec le bon repos, et « Superset A » est écrit à l’écran. Ça marche aussi en séance « montre seule ».', 'Montre : plus de boutons − et + sur l’écran de série (on glisse le doigt sur le chiffre ou on tourne la lunette), et plus rien ne dépasse de l’écran rond.'], en: ['Watch (install the new Android app version): an exercise done one side at a time (split squat, lunges, one arm) is now logged in two taps, “Side 1” then “Side 2”, with the short rest in between.', 'Watch: in a superset it moves to the other exercise by itself after each set, with the right rest, and “Superset A” is shown on screen. This also works in a watch-only workout.', 'Watch: no more − and + buttons on the set screen (slide your finger on the number or turn the bezel), and nothing spills past the round screen anymore.']},
   {v: '12.253.0', display: 'v12.253-beta', d: '2026-12-20', fr: ['Le Donjon, c’est maintenant le Puits des Runes : un duel aux cartes, 8 Profondeurs, des Runes à combiner. Le bouton Donjon du Village l’ouvre.', 'Une run coûte 1 Clé et paie à la fin : Or, matériaux, butin, Essence de boss si tu vaincs le Puits. Les quêtes de jeu et la maîtrise de classe comptent.', 'Ton arme et ton armure portées deviennent des cartes de ton paquet. Ta Potion de soin du Donjon est bue après un combat fini sous la moitié de ta vie.', 'Le raid de guilde se joue encore aux dés pour l’instant ; il passe au Puits à la prochaine étape. Le Défi du jour est retiré.'], en: ['The Dungeon is now the Rune Well: a card duel, 8 Depths, Runes to combine. The Dungeon button in the Village opens it.', 'A run costs 1 Key and pays at the end: Gold, materials, loot, and Boss Essence if you beat the Well. Game quests and class mastery count.', 'Your equipped weapon and armor become cards in your deck. Your Dungeon healing potion is drunk after a fight you finish below half health.', 'The guild raid still uses dice for now; it moves to the Well in the next step. The Daily Challenge is gone.']},
   {v: '12.252.0', display: 'v12.252-beta', d: '2026-12-20', fr: ['Écrire un nom (dossier, routine, thème) ou une valeur de minuteur se fait maintenant dans une fenêtre de l’appli, plus dans la boîte grise du téléphone. La touche Entrée valide.', 'Sécurité : les messages entre joueurs, les signalements et les rapports de bug ont maintenant une taille maximale côté serveur.'], en: ['Typing a name (folder, routine, theme) or a timer value now happens in an in-app window instead of the phone’s grey box. The Enter key confirms.', 'Security: messages between players, reports and bug reports now have a maximum size on the server.']},
@@ -16055,7 +16069,12 @@ const calendarWeekKey = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.
 const wkKey = calendarWeekKey;
 /* ---------- Arbre de talents de classe : 5 paliers (niveaux 10, 20, 30, 40, 50), 1 choix sur 2 par palier, modifiable quand tu veux ---------- */
 const CT_LV = [10, 20, 30, 40, 50];
-const ctOpts = (k, i) => RaidTalents.choices(k, i).map(([id, fr, en, descFr, descEn, passive = {}]) => [fr, en, descFr, descEn, passive, id]);
+/* 12.256.0 : les talents écrits pour les dés (Épées, Boucliers, Soins, Poison, Relance, bonus d'arme) prennent un effet du Puits des Runes, lu par puitsHero :
+   dmg, wp, poison → ch (+1 point par carte comptée) ; parry → def (coups de l'ennemi −3 %) ; heal → ph (la Parade rend 2 PV de plus) ; roll1 → gold (+1 Or par combat gagné).
+   Les autres (PV max, Or de fin de run, familier, raid, énergie, Posture) gardent leur texte et leur effet. */
+const CT_PUITS = {dmg: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'], wp: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'], poison: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'],
+  parry: [{def: .03}, 'Les coups de l’ennemi te font 3 % de dégâts en moins.', 'Enemy hits deal 3% less damage to you.'], heal: [{ph: 2}, 'Ta Parade te rend 2 PV de plus.', 'Your Parry restores 2 more HP.'], roll1: [{gold: 1}, '+1 Or à chaque combat gagné dans le Puits.', '+1 Gold for each fight won in the Well.']};
+const ctOpts = (k, i) => RaidTalents.choices(k, i).map(([id, fr, en, descFr, descEn, passive = {}]) => { const m = CT_PUITS[Object.keys(passive)[0]]; return m ? [fr, en, m[1], m[2], m[0], id] : [fr, en, descFr, descEn, passive, id]; });
 const ctMig = () => { if (S.ctalV === 2) return; if (S.ctal) Object.keys(S.ctal).forEach(k => { if (Array.isArray(S.ctal[k])) S.ctal[k].unshift(null); }); S.ctalV = 2; }; // 9.149 : nouveau palier au niveau 10 en tête
 const ctPick = k => { ctMig(); return ((S.ctal = S.ctal || {})[k] = S.ctal[k] || []); };
 const ctHot = () => { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const P = (S.ctal || {})[k] || [], lv = attrLvl(); return CT_LV.filter((L, i) => lv >= L && P[i] == null).length; };

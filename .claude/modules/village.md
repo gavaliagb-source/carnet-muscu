@@ -153,3 +153,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Noms en double retirés : effets Légendaires Fougue (ex-Élan), Égide (ex-Rempart), Coup de grâce (ex-Exécution) ; branche de talents de combat Forteresse (ex-Rempart).
 - **12.190.0 : Enclume** : `Gear.fxUp(it)` = effets qui changent au niveau suivant (avant → après), aussi dans la fiche d'un objet.
 - **12.190.0 : appui long** sur un bâtiment de la carte (`.vlhit`, `.vlpin`, 450 ms, annulé si le doigt bouge de 10 px) → `buildSheet(id)` ; le clic du relâchement est avalé.
+
+## 12.256.0 : les bâtiments servent le Puits
+- Forge : arme et armure = cartes du Puits (Établi et Enclume le disent, `Gear.fxUp` : la puissance monte tous les 5 niveaux). Atelier des Gemmes : une Gemme sertie = +1 de puissance à la carte d'arme (+2 Rare ou mieux, 3 au plus), toutes sortes confondues. Sanctuaire : Pierres d'âme et bénédictions (Garde et Fortune comptent dans le Puits) ; le Cercle rituel est retiré de `POSTS`. Refuge : chaque éveil renforce la Parade. Monument : raid dans le Puits. Alchimiste : Potion de soin du Donjon bue dans le Puits.

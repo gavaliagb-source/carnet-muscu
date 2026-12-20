@@ -155,7 +155,7 @@ async function r11Submit(wk, dmg, x = {}) {
    L'énergie est prise au départ ; l'état entre deux vagues est gardé dans r11S().ex (run du moteur, sans carte). Guildes seulement. */
 /* 12.102.0 : l'expédition se joue dans l'Arène (le nouveau Donjon) : 4 combats avec une Rune ou une face à gagner après chacun, puis le boss de raid. Runes du deck = Runes débloquées au Donjon. */
 /* 12.194.0 : les Runes légendaires (t 'l') se gagnent pendant une run, jamais dans le deck du raid */
-/* 12.254.0 : l'expédition se joue dans le Puits des Runes. Deck = Runes de ton album du Puits (S.rf.al), sauf les légendaires. */
+/* 12.255.0 : l'expédition se joue dans le Puits des Runes. Deck = Runes de ton album du Puits (S.rf.al), sauf les légendaires. */
 const r11Pool = () => { try { return ((S.rf && S.rf.al) || []).filter(id => RF.RUNES[id] && RF.RUNES[id].r !== 'l'); } catch (e) { return []; } };
 const r11RName = id => { try { return RogueUI.runeName(id); } catch (e) { return id; } };
 const R11_EL = {f: ['Feu', 'Fire'], g: ['Givre', 'Frost'], e: ['Foudre', 'Lightning'], o: ['Ombre', 'Shadow']};
@@ -252,7 +252,7 @@ function raidTacRefund() {
   let gold = 0; for (const [id, item] of Object.entries(RaidFamiliars.items)) { const n = +((S.inv || {})[id]) || 0; if (n > 0) { gold += n * (+item.price || 50); S.inv[id] = 0; } }
   R.tac = 1; if (gold) { goldAdd('r52tac', gold); notice(T(`Les consommables de l’ancien raid sont retirés : +${gold} Or remboursés.`, `The old raid consumables are retired: +${gold} Gold refunded.`)); } save();
 }
-/* 12.254.0 : les règles du raid (le bouton « Règles » ne faisait plus rien depuis le retrait de l'ancien raid) */
+/* 12.255.0 : les règles du raid (le bouton « Règles » ne faisait plus rien depuis le retrait de l'ancien raid) */
 function r11RulesOpen() {
   const li = (fr, en) => `<li>${T(fr, en)}</li>`;
   modal(`<div class="row between"><h2 style="margin:0">${T('Règles du raid', 'Raid rules')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>

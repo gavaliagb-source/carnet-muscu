@@ -121,28 +121,15 @@ test('12.37.1 : le cardio seul donne de l’énergie (1 dès 20 min, 2 dès 45 m
 });
 
 /* 12.55.0 : Expédition de raid */
-const A = require('../arena-engine.js');
-test('12.102.0 : expédition dans l’Arène, 4 combats puis le boss de raid, dégâts comptés', () => {
+test('dégâts d’une expédition : faiblesse, plafonds, Posture brisée (anciennes entrées hit et psn encore acceptées)', () => {
   assert.ok(['ble', 'hit'].includes(RD.weakOf('2026-W50')));
   assert.equal(RD.total({hit: 600, psn: 400, weak: 'psn'}), Math.round(600 * .8 + 400 * 1.6), 'faible au Poison');
   assert.equal(RD.total({hit: 600, psn: 400, weak: 'hit'}), Math.round(600 * 1.25 + 400 * .7), 'faible aux coups');
   assert.equal(RD.total({hit: 99999, psn: 0, weak: 'hit'}), RD.ASSAULT_CAP); assert.equal(RD.total({hit: 99999, psn: 0, weak: 'hit', broken: true}), RD.BROKEN_CAP);
   assert.equal(RD.total({hit: 1000, psn: 0, weak: 'hit', broken: true}), Math.round(1250 * RD.BREAK_MUL)); assert.equal(RD.total(null), 0);
-  const st = A.playerStats({level: 20, endurance: 10, weaponBonus: .2, power: 30, familiar: 'damage', famPow: 1.3});
-  let run = A.newRun({stats: st, seed: 77, raid: {boss: 'colosse', relays: ['poi', 'mar', 'ble'], broken: true, weak: 'psn'}, deck: ['tranchant', 'garde', 'nimporte'], tier: 7});
-  assert.deepEqual([run.tier, run.raid.relays, run.runes, A.stagesOf(run)], [0, ['poi', 'mar'], ['tranchant', 'garde'], 5]);
-  /* tomber avant le boss : rien */
-  { const c = A.startFight(run); c.over = 'lose'; const end = A.finish(run, c); assert.deepEqual([end.over, end.raidOut.hit + end.raidOut.psn], ['lose', 0]); }
-  /* les 4 combats se gagnent comme au Donjon, avec une récompense après chacun */
-  for (let k = 0; k < 4; k++) { const c = A.startFight(run); assert.ok(!c.raid && c.foes.length >= 2); c.over = 'win'; run = A.finish(run, c); assert.ok(run.pending && !run.over); run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1); }
-  let c = A.startFight(run); assert.deepEqual([c.foes.length, c.foes[0].id, c.raid.turns, c.foes[0].psn > 0, c.raid.mark], [1, 'colosse', A.RAID.turns, true, true]);
-  for (let n = 0; n < A.RAID.turns && !c.over; n++) c = A.botTurn(c);
-  assert.ok(c.over === 'time' || c.over === 'lose'); assert.ok(c.raid.hit > 0 && c.raid.psn > 0, 'coups et Poison comptés à part');
-  const end = A.finish(run, c); assert.equal(end.over, 'raid'); assert.deepEqual([end.raidOut.hit, end.raidOut.psn, end.raidOut.broken, end.raidOut.weak], [c.raid.hit, c.raid.psn, true, 'psn']);
-  assert.ok(end.raidOut.left.every(k => RD.RELAYS.includes(k)) && RD.total(end.raidOut) > 0 && RD.total(end.raidOut) <= RD.BROKEN_CAP);
 });
 
-test('12.254.0 : expédition jouée dans le Puits : dégâts déjà à l’échelle du raid (rf), plafonds et Posture brisée gardés', () => {
+test('12.255.0 : expédition jouée dans le Puits : dégâts déjà à l’échelle du raid (rf), plafonds et Posture brisée gardés', () => {
   assert.equal(RD.total({rf: 1200, weak: 'hit'}), 1200); assert.equal(RD.total({rf: 1200, weak: 'psn'}), 1200, 'la faiblesse des dés ne joue plus');
   assert.equal(RD.total({rf: 99999}), RD.ASSAULT_CAP); assert.equal(RD.total({rf: 2000, broken: true}), Math.round(2000 * RD.BREAK_MUL)); assert.equal(RD.total({rf: 99999, broken: true}), RD.BROKEN_CAP);
   assert.equal(RD.total({rf: 0}), 0); assert.equal(RD.total({rf: -5}), 0);

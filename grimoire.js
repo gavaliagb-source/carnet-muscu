@@ -79,22 +79,20 @@ const Grimoire = (() => {
   const title = () => `${T('Grimoire', 'Grimoire')} · ${T(...NAME[curPg()])}`;
 
   /* 12.192.0 : ce que donne un attribut, en vrais chiffres, avant → après les points en attente. Appelé dans withPreview ; mêmes calculs que le Donjon. */
-  const AW = {f: ['armes lourdes, épée et bouclier', 'heavy weapons, sword and shield'], e: ['lance, épée et bouclier', 'spear, sword and shield'], d: ['dagues, arc et lance', 'daggers, bow and spear'], s: ['bâton', 'staff']};
+  /* 12.256.0 : mêmes calculs que le Puits des Runes (puitsHero d'index.html) : Force → points par carte comptée, Endurance → vie max et énergie de raid, Agilité → Esquive, Esprit → PV rendus par la Parade */
   function fxVals(a) {
-    const V = RuneliftV2, e = eqCur(), wt = e && e.item ? e.item.t : '', ld = Gear.load();
-    return {dodge: attrB.dodge() * 100, fam: attrB.fam() * 100, hp: attrB.hp() * 100, nrg: attrB.nrg(), cap: ld.cap, w: ld.w, tier: Gear.loadName(ld), arm: ArenaEngine.weaponMul(RogueUI._sheet()) * 100, mine: (V.WSCALE[wt] || []).includes(a), name: e ? e.name : ''};
+    let ph = 0, has = 0; try { const c = compOn() ? compOf() : null; if (c && c.sp && c.st >= 0) { has = 1; ph = Math.round((2 + 2 * Math.min(3, c.st)) * (1 + attrB.fam())); } } catch (e) {}
+    return {dodge: attrB.dodge() * 100, fam: attrB.fam() * 100, hp: attrB.hp() * 100, nrg: attrB.nrg(), str: attrB.str(), ph, has};
   }
   function fxAt(a, d) { const A = attrSt(), p = +A.p[a] || 0; A.p[a] = p + d; RC = {}; try { return fxVals(a); } finally { A.p[a] = p; RC = {}; } }
   function fxLines(a) {
     const d = atD[a] || 0, n = fxAt(a, 0), o = d ? fxAt(a, -d) : n, pc = (v, s) => (v > 0 ? s : '') + dec1(v) + (isEN() ? '%' : ' %'), L = [];
-    const add = (name, b, c, sub) => L.push([name, b, c, sub || '']);
-    if (a === 'd') add(T('Dégâts que tu reçois', 'Damage you take'), pc(o.dodge, '−'), pc(n.dodge, '−'), T('Au Donjon et au raid', 'In the Dungeon and the raid'));
-    if (a === 's') add(T('Force de ton familier', 'Your familiar’s strength'), pc(o.fam, '+'), pc(n.fam, '+'), T('Ses dés et ses points de vie', 'Its dice and health'));
-    if (a === 'e') add(T('Ta vie', 'Your health'), pc(o.hp, '+'), pc(n.hp, '+'), T('Au Donjon et au raid', 'In the Dungeon and the raid'));
-    if (a === 'e' || a === 'f') add(T('Poids que tu peux porter', 'Weight you can carry'), String(o.cap), String(n.cap), T(`Ton équipement pèse ${n.w} : ${n.tier}`, `Your gear weighs ${n.w}: ${n.tier}`));
-    if (n.mine) { let k = 0; for (let i = 1; i <= 30 && !k; i++) if (fxAt(a, i).arm > n.arm + .01) k = i;
-      add(T('Dégâts de ton arme', 'Your weapon’s damage'), pc(o.arm, '+'), pc(n.arm, '+'), n.name + (k > 1 ? T(` · monte encore dans ${k} points`, ` · goes up again in ${k} points`) : k ? T(' · monte au prochain point', ' · goes up with the next point') : T(' · au maximum', ' · at the maximum'))); }
-    else add(T('Dégâts de ton arme', 'Your weapon’s damage'), '', T('Aucun effet', 'No effect'), T(`Cet attribut aide seulement : ${AW[a][0]}`, `This attribute only helps: ${AW[a][1]}`));
+    const add = (name, b, c, sub) => L.push([name, b, c, sub || '']), W = T('Au Donjon et au raid', 'In the Dungeon and the raid');
+    const next = (key, cap) => { if (n[key] >= cap) return T(' · au maximum', ' · at the maximum'); let k = 0; for (let i = 1; i <= 40 && !k; i++) if (fxAt(a, i)[key] > n[key] + .001) k = i; return k > 1 ? T(` · monte dans ${k} points`, ` · goes up in ${k} points`) : k ? T(' · monte au prochain point', ' · goes up with the next point') : ''; };
+    if (a === 'f') add(T('Points par carte comptée', 'Chips per scored card'), '+' + o.str, '+' + n.str, W + next('str', 5));
+    if (a === 'd') add(T('Chance d’esquiver une attaque', 'Chance to dodge an attack'), pc(o.dodge, ''), pc(n.dodge, ''), W + next('dodge', 8));
+    if (a === 's') add(T('PV rendus par la Parade', 'HP restored by Parry'), '+' + o.ph, '+' + n.ph, n.has ? T('Ton familier pare une attaque par combat ; son éveil compte aussi', 'Your familiar parries one attack per fight; its awakening counts too') : T('Il te faut un familier', 'You need a familiar'));
+    if (a === 'e') add(T('Ta vie', 'Your health'), pc(o.hp, '+'), pc(n.hp, '+'), W + next('hp', 10));
     if (a === 'e') add(T('Énergie de raid en réserve', 'Stored raid energy'), '+' + o.nrg, '+' + n.nrg, n.nrg >= 2 ? T('Au maximum', 'At the maximum') : n.nrg ? T('+2 à 40 points', '+2 at 40 points') : T('+1 à 20 points, +2 à 40 points', '+1 at 20 points, +2 at 40 points'));
     return L;
   }

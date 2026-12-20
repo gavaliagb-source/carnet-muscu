@@ -20,9 +20,9 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       const v0 = await p.evaluate(() => attrV('d'));
       for (let i = 1; i <= 3; i++) { await up.click(); assert.ok((await sh.innerText()).includes((lang === 'fr' ? 'Points à placer : ' : 'Points to place: ') + (tot - i)), 'un point de moins à chaque +'); }
       assert.equal((await sh.locator('.grctl b').innerText()).replace(/\s+/g, ' '), `${v0} → ${v0 + 3}`);
-      assert.match(await sh.locator('.grfx .up').first().innerText(), lang === 'fr' ? /Dégâts que tu reçois[\s\S]*−[\d,]+ % → −[\d,]+ %/ : /Damage you take[\s\S]*−[\d.]+% → −[\d.]+%/); await shot('agilite');
-      /* Le chiffre affiché est celui que le Donjon utilise */
-      await sh.locator('[data-act="at-ok"]').click(); const d = await p.evaluate(() => attrB.dodge() * 100); assert.ok((await sh.locator('.grfx').innerText()).includes('−' + (lang === 'fr' ? String(Math.round(d * 10) / 10).replace('.', ',') : Math.round(d * 10) / 10)));
+      assert.match(await sh.locator('.grfx .up').first().innerText(), lang === 'fr' ? /Chance d’esquiver une attaque[\s\S]*[\d,]+ % → [\d,]+ %/ : /Chance to dodge an attack[\s\S]*[\d.]+% → [\d.]+%/); await shot('agilite');
+      /* Le chiffre affiché est celui que le Puits utilise (12.256.0 : Esquive) */
+      await sh.locator('[data-act="at-ok"]').click(); const d = await p.evaluate(() => attrB.dodge() * 100); assert.ok((await sh.locator('.grfx').innerText()).includes(String(lang === 'fr' ? String(Math.round(d * 10) / 10).replace('.', ',') : Math.round(d * 10) / 10)));
       /* Tous les points peuvent être mis d'un coup (avant, le + s'arrêtait à la moitié) */
       let n = 0; while (n < 200 && await up.isEnabled()) { await up.click(); n++; } assert.equal(n, tot - 3); await sh.locator('[data-act="grm-cancel"]').click();
       for (const k of ['e', 'f', 's']) { await p.evaluate(() => closeAll()); await open(k); await up.click(); await sh.locator('.grfx').waitFor(); assert.equal(await p.evaluate(() => { const e = [...document.querySelectorAll('.grsheet')].pop(); return e.scrollWidth <= e.clientWidth && [...e.querySelectorAll('.grfx>div')].every(x => x.scrollWidth <= x.clientWidth); }), true); await shot(k); await sh.locator('[data-act="grm-cancel"]').click(); }

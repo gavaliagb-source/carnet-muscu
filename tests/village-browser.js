@@ -315,10 +315,10 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.equal(await page.evaluate(() => S.inv.equipped.weapon), other);
     assert.equal(await page.locator('#gearit').count(), 0, 'la fiche se ferme, l’écran Équipement reste');
     assert.match(await page.locator('#gear').textContent(), /Porté.*Coffre \(\d+\/\d+ cases\)/s);
-    assert.match(await page.locator('#gear .grload').textContent(), /Charge : (Léger|Équilibré|Lourd|Surchargé)\d+ \/ \d+ \(\d+ %\)/);
-    /* Fiche du Donjon : l'arme de butin équipée donne sa compétence et ses effets ; butin de fin de run */
-    const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; const p = RogueUI._sheet(), g = ArenaEngine.gearFx({weapon: {t: 'staff', r: 3, gems: []}}, 0); return [g.face && g.face.k, p.baseDmg >= 20]; }); /* 12.102.0 : au Donjon (Arène), le Bâton donne une face Poison */
-    assert.deepEqual(dj, ['psn', true]);
+    assert.equal(await page.locator('#gear .grload').count(), 0, '12.256.0 : la Charge (bonus de dés) n’est plus montrée');
+    /* 12.256.0 : l'arme portée est une carte du Puits (sa fiche le dit) ; butin de fin de run */
+    const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; return Gear.fxLines(S.inv.weapons[id]); });
+    assert.match(dj.join(' '), /Carte du Puits · puissance 3.*Résonance/);
     const loot = await page.evaluate(() => { const n0 = RuneliftV2.itemsOf(S).length; const a = Gear.dungeon({bossDown: true, tier: 3, stats: {wins: 9}}); const t = Gear.dungeon({bossDown: true, test: true, stats: {wins: 9}}); return [a.length >= 1, t.length, RuneliftV2.itemsOf(S).length - n0 === a.filter(x => x.id).length]; });
     assert.deepEqual(loot, [true, 0, true]);
     await page.evaluate(() => closeAll());
@@ -379,19 +379,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#vlst [data-act="vl-bless"][data-id="forge"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
     assert.match(await page.locator('#vlst').textContent(), /Active · 2\d h|Active · 23 h/);
-    /* Sanctuaire (3.2) : rituel des malédictions puis purification */
-    const cid = await page.evaluate(() => { S.mats.soulStone = 3; S.mats.herb = 200; S.gold = 2000; const id = RuneliftV2.itemsOf(S).find(x => RuneliftV2.cursable(x.it)).id; save(); return id; });
-    await st(page, 'sanctuary', 'ritual');
-    await page.locator(`#vlst [data-act="vl-curse"][data-id="${cid}"]`).click();
-    await page.locator('[data-askc="1"]').click();
-    await page.waitForFunction(id => RuneliftV2.curseOf(RuneliftV2.itemsOf(S).find(x => x.id === id).it), cid);
-    assert.equal(await page.evaluate(() => S.mats.soulStone), 2);
-    await page.locator('#gearit .grcu').waitFor();
-    await page.evaluate(() => closeAll());
-    await st(page, 'sanctuary', 'ritual');
-    await page.locator(`#vlst [data-act="vl-purify"][data-id="${cid}"]`).click();
-    await page.locator('[data-askc="1"]').click();
-    await page.waitForFunction(id => !RuneliftV2.curseOf(RuneliftV2.itemsOf(S).find(x => x.id === id).it), cid);
+    /* 12.256.0 : le Cercle rituel (malédictions, bonus de dés) est retiré du Sanctuaire */
+    assert.equal(await page.evaluate(() => { closeAll(); Village.open('sanctuary'); return document.querySelectorAll('#app [data-k="ritual"]').length; }), 0);
     /* Refuge : changer de familier */
     await st(page, 'refuge', 'familiars');
     await page.locator('#vlst [data-act="vl-fam"][data-k="panda"]').click();

@@ -33,26 +33,44 @@ const Gear = (() => {
   /* Effets lisibles (mêmes chiffres que ceux appliqués au combat) : d'un objet, ou d'une partie de ses effets */
   /* 12.131.0 : une ligne par famille, avec ce que le Donjon applique vraiment (arena-engine.js gearFx) : critique (½), Garde ignorée (⅒) et
      1er coup critique (3 %) comptent dans les Épées et Fauchages ; Bouclier de départ dans les Boucliers ; Saignement dans le Poison. */
+  /* 12.256.0 : les effets d'un talent ou d'un titre (écrits pour les dés) ramenés à ce que le Puits des Runes applique vraiment (lu aussi par puitsHero d'index.html) :
+     attaque (dmg, critique, bonus d'arme, poison…) → points par carte comptée (1 par tranche de 5 %) ; défense (Boucliers, Soins) → coups de l'ennemi en moins (un tiers) ;
+     Relance → Or par combat gagné ; PV max, Esquive, familier et Or de fin de run gardent leur sens. */
+  function puits(f) {
+    f = f || {}; const v = k => +f[k] || 0, atk = v('dmg') + v('wb') + v('crit') * .5 + v('brk') * .1 + (f.first ? .03 : 0) + (v('poison') + v('bleed')) / 100;
+    return {ch: Math.max(0, Math.round(atk / .05)) + (f.cdm ? 1 : 0) + (v('ch') | 0), def: Math.max(0, (v('parry') + v('shield0') + v('heal')) / 3) + v('def'), hp: v('hp'), dodge: v('dodge'), fam: v('fam'), ph: v('ph') | 0, gold: Math.max(0, Math.round(v('roll1'))) + (v('gold') | 0), pay: v('pay')};
+  }
   function fxText(f) {
-    const out = [], v = k => +f[k] || 0, line = (fr, en, x) => out.push(T(`${fr} ${sg(x)}${pa(x)} %`, `${en} ${sg(x)}${pa(x)}%`));
-    if (v('wb')) line('Dégâts d’arme', 'Weapon damage', v('wb'));
-    const atk = v('dmg') + v('crit') * .5 + v('brk') * .1 + (f.first ? .03 : 0); if (Math.abs(atk) >= .0005) line('Épées et Fauchages', 'Swords and Cleaves', atk);
-    const def = v('parry') + v('shield0'); if (Math.abs(def) >= .0005) line('Boucliers', 'Shields', def);
-    if (v('heal')) line('Soins', 'Heals', v('heal'));
-    const psn = v('poison') + v('bleed'); if (psn) out.push(T(`Poison ${sg(psn)}${Math.abs(Math.round(psn))} %`, `Poison ${sg(psn)}${Math.abs(Math.round(psn))}%`));
-    if (v('hp')) line('PV max', 'Max HP', v('hp'));
-    if (v('dodge')) out.push(T(`Esquive ${pc(v('dodge'))} % (les coups ennemis te font moins mal)`, `Dodge ${pc(v('dodge'))}% (enemy hits hurt you less)`));
-    if (v('fam')) line('Familier', 'Familiar', v('fam'));
-    if (v('roll1')) out.push(T(`${sg(v('roll1'))}${Math.abs(Math.round(v('roll1')))} Relance au 1er tour de chaque combat`, `${sg(v('roll1'))}${Math.abs(Math.round(v('roll1')))} Reroll on turn 1 of each fight`));
-    if (f.cdm) out.push(T('La face de ton arme gagne 1 point', 'Your weapon face gains 1 point'));
-    if (v('pay')) out.push(T(`Or de fin de run du Donjon +${pc(v('pay'))} %`, `Gold at the end of a Dungeon run +${pc(v('pay'))}%`));
+    const P = puits(f), out = [];
+    if (P.ch) out.push(T(`+${P.ch} point${P.ch > 1 ? 's' : ''} par carte comptée`, `+${P.ch} chip${P.ch > 1 ? 's' : ''} per scored card`));
+    if (P.def >= .0005) out.push(T(`Coups de l’ennemi −${pc(P.def)} %`, `Enemy hits −${pc(P.def)}%`));
+    if (P.hp) out.push(T(`PV max ${sg(P.hp)}${pa(P.hp)} %`, `Max HP ${sg(P.hp)}${pa(P.hp)}%`));
+    if (P.dodge) out.push(T(`Esquive ${pc(P.dodge)} %`, `Dodge ${pc(P.dodge)}%`));
+    if (P.fam) out.push(T(`PV rendus par la Parade +${pa(P.fam)} %`, `HP restored by Parry +${pa(P.fam)}%`));
+    if (P.ph) out.push(T(`La Parade rend ${P.ph} PV de plus`, `Parry restores ${P.ph} more HP`));
+    if (P.gold) out.push(T(`+${P.gold} Or par combat gagné`, `+${P.gold} Gold per fight won`));
+    if (P.pay) out.push(T(`Or de fin de run du Donjon +${pc(P.pay)} %`, `Gold at the end of a Dungeon run +${pc(P.pay)}%`));
     return out;
   }
-  const fxLines = it => fxText(V2.itemFx(it));
+  /* 12.256.0 : ce qu'un objet fait dans le Puits des Runes (le seul combat du jeu). Arme et armure = une carte de ton paquet, de puissance rareté + niveau / 5,
+     plus 1 par Gemme sertie sur l'arme (3 au plus) ; anneau = puissance en plus pour ces deux cartes. Les anciens bonus en % (dés) ne sont plus montrés. */
+  const cardP = it => Math.max(0, Math.min(6, (it.r | 0) + Math.floor((+it.lv || 0) / 5)));
+  const gemsOn = it => Math.min(3, ((it && it.runes) || []).reduce((n, e) => { const g = e && V2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0));   /* Commune +1, Rare ou mieux +2, 3 au plus */
+  function fxLines(it) {
+    try {
+      const sl = V2.slotOf(it); if (sl === 'ring') { const n = 1 + ((it.r | 0) >= 3 ? 1 : 0); return [T(`Dans le Puits : +${n} à la puissance de tes cartes d’arme et d’armure`, `In the Well: +${n} power to your weapon and armor cards`)]; }
+      const A = RF.ARMS[sl === 'armor' ? 'armor' : it.t]; if (!A) return [];
+      const g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g);
+      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))];
+    } catch (e) { return []; }
+  }
   /* 12.190.0 : ce que l'amélioration suivante change (« Dégâts d’arme +8,9 % → +9,6 % ») ; les effets qui ne bougent pas ne sont pas listés */
   const fxUp = it => {
-    const cut = s => /^(.*?)([+−]?[\d.,]+ ?%)(.*)$/.exec(s), A = new Map(fxLines(it).map(s => [(cut(s) || [])[1] || s, s]));
-    return fxLines({...it, lv: (+it.lv || 0) + 1}).map(s => { const m = cut(s), a = A.get(m ? m[1] : s); if (a === s) return ''; const o = a && cut(a); return o && m ? `${m[1]}${o[2]} → ${m[2]}` : s; }).filter(Boolean);
+    try { const sl = V2.slotOf(it); if (sl === 'ring') return [T('Un anneau ne change pas en montant de niveau : seule sa rareté compte', 'A ring does not change with levels: only its rarity counts')];
+      const lv = +it.lv || 0, p = cardP(it), p1 = cardP({...it, lv: lv + 1}), A = RF.ARMS[sl === 'armor' ? 'armor' : it.t], g = sl === 'armor' ? 0 : gemsOn(it);
+      if (p1 > p) return [T(`Puissance de la carte ${p + g} → ${p1 + g}`, `Card power ${p + g} → ${p1 + g}`), A ? T(...A.d(Math.min(8, p1 + g))) : ''].filter(Boolean);
+      const nx = (Math.floor(lv / 5) + 1) * 5; return [nx <= 10 && p < 6 ? T(`Puissance de la carte ${p + g} : elle monte au niveau +${nx}`, `Card power ${p + g}: it goes up at level +${nx}`) : T(`Puissance de la carte ${p + g} : au maximum pour cette rareté`, `Card power ${p + g}: at the maximum for this rarity`)];
+    } catch (e) { return []; }
   };
   /* Phase 3.4 : nom d'une Gemme selon sa rareté (Commune, Rare, Épique, Légendaire) */
   const GEM_RN = {0: ['Commune', 'Common'], 2: ['Rare', 'Rare'], 3: ['Épique', 'Epic'], 4: ['Légendaire', 'Legendary']};
@@ -79,6 +97,7 @@ const Gear = (() => {
   };
   const loadName = L => T(...L.t.n);
   function loadBox() {
+    return '';   /* 12.256.0 : la Charge agissait sur les dés (Relances, Boucliers, Épées) : plus montrée */
     const L = load();
     return `<div class="grload" style="--lc:${LOAD_C[L.tier]}"><div class="grlt"><b>${T('Charge', 'Load')} : ${esc(loadName(L))}</b><span>${L.w} / ${L.cap} (${L.pct} %)</span></div>
       <div class="grlbar"><i style="width:${Math.min(100, L.pct)}%"></i><s style="left:40%"></s><s style="left:70%"></s></div>
@@ -86,7 +105,7 @@ const Gear = (() => {
   }
   const WCLASS = {l: ['Légère', 'Light'], m: ['Moyenne', 'Medium'], h: ['Lourde', 'Heavy']};
   const typeLine = it => { const M = V2.modelOf(it), sl = V2.slotOf(it), kind = it.t ? T(...V2.WTYPE[it.t].g) : sl === 'armor' && M && WCLASS[M.wt] ? `${T(...SLOT_N.armor)} ${T(...WCLASS[M.wt]).toLowerCase()}` : T(...SLOT_N[sl]);
-    return `${kind} · ${T(`poids ${V2.weightOf(it)}`, `weight ${V2.weightOf(it)}`)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };
+    return `${kind} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };   /* 12.256.0 : le poids (Charge) n'est plus montré */
   /* Arme de butin équipée, sous la forme qu'attendent le raid et la fiche du héros (eqCur) */
   function eqLoot(id) {
     const it = I().weapons[id]; if (!it || !V2.WTYPE[it.t]) return null;
@@ -167,16 +186,14 @@ const Gear = (() => {
     const F = V2.fx(S), on = isWorn(id), cur = worn(x.slot), lv = +x.it.lv || 0, cap = Math.min(10, F.forgeCap);
     const up = V2.upCost(lv, F.forgeDisc), canUp = lv < cap && Object.entries(up).every(([k, n]) => (k === 'gold' ? goldN() : matN(k)) >= n);
     const L0 = load(), L1 = on ? L0 : load({[x.slot]: x.it});
-    const lchg = !on ? `<p class="small grp0 grlnext" style="--lc:${LOAD_C[L1.tier]}">${T('Charge avec cet objet', 'Load with this item')} : <b>${esc(loadName(L1))}</b> (${L1.pct} %)${L1.tier !== L0.tier ? ` · ${T(`au lieu de ${loadName(L0)}`, `instead of ${loadName(L0)}`)}` : ''}</p>` : '';
+    const lchg = '';   /* 12.256.0 : Charge retirée de l'écran */
     const cmp = !on && cur ? `<div class="grcmp"><small>${T('À la place de', 'Instead of')} : <b>${esc(fullName(cur.it))}</b> ${tag(cur.it)}</small><small>${esc(fxLines(cur.it).join(' · ') || '—')}</small></div>` : '';
     const rec = F.recycle ? V2.recycleMats(x.it, F.recycle) : null, recTxt = rec ? Object.entries(rec).map(([k, n]) => `${n} ${esc(matName(k, n))}`).join(', ') : '';
     const W = x.it.t ? V2.WTYPE[x.it.t] : null;
     return `<div class="grhd">${art(x.it, 48)}<h2>${esc(name(x.it))}${lv ? ` +${lv}` : ''}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       <p class="grp0">${tag(x.it)} <span class="small muted">${esc(typeLine(x.it))}</span></p>
-      ${W ? `<p class="small muted grp0">${esc(T(...W.d))}</p>` : ''}
       <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
-      ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
-        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}${(x.it.runes || []).length ? ' · ' + esc(x.it.runes.map(e => { const g = V2.gemParse(e); return g ? gemName(g.k, g.r) : ''; }).filter(Boolean).join(', ')) : ''}</span></div></div>`; })()}
+      ${''/* 12.256.0 : modèle, enchantements, effet légendaire et malédiction étaient des bonus de dés : plus montrés */}
       ${lchg}${cmp}
       ${lv < Math.min(10, F.forgeCap || 0) ? `<div class="grpart grnext"><small>${T(`Si tu l’améliores à +${lv + 1}`, `If you upgrade it to +${lv + 1}`)}</small><span>${esc(fxUp(x.it).join(' · '))}</span></div>` : ''}
       <div class="grbtns">
@@ -316,8 +333,7 @@ const Gear = (() => {
   /* Ce que fait une potion ou une Gemme, en une phrase (fiche et fenêtre « Coffre plein ») */
   function stkFx(key) {
     const k = key.slice(2), g = key[0] === 'r' ? V2.gemParse(k) : null;
-    const ru = (() => { try { const R = ArenaEngine.RUNES[ArenaEngine.GEM_RUNE[g.k]]; return R ? T(`Rune ${T(...R.name)} au départ de chaque run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), et `, `${T(...R.name)} Rune at the start of each run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), and `) : ''; } catch (e) { return ''; } })();
-    return g ? ru + fxText(V2.RUNE_FX[g.k](Math.max(1, V2.fx(S).runePow) * V2.GEM_M[g.r])).join(' · ') + T('. Se sertit sur ton arme à l’Atelier des Gemmes.', '. Set it on your weapon at the Gem Workshop.') : potDs(k);
+    return g ? T('Sertie sur ton arme : +1 à la puissance de ta carte d’arme dans le Puits (+2 si elle est Rare ou mieux, 3 au plus). Se sertit à l’Atelier des Gemmes.', 'Set on your weapon: +1 power to your weapon card in the Well (+2 if Rare or better, 3 at most). Set it at the Gem Workshop.') : potDs(k);
   }
   /* Fiche d'une potion ou d'une Gemme : effet, utiliser, vendre */
   function stackHtml(key) {
@@ -450,5 +466,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {STACK, space, fits, take, fullTxt, SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, LOAD_NUM, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxUp, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
+  return {puits, STACK, space, fits, take, fullTxt, SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, LOAD_NUM, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxUp, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
 })();

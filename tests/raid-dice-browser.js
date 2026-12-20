@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
-/* Raid de guilde. Énergie tirée des séances ; depuis 12.254.0 l'expédition se joue dans le Puits des Runes (deux combats, puis le boss de raid),
+/* Raid de guilde. Énergie tirée des séances ; depuis 12.255.0 l'expédition se joue dans le Puits des Runes (deux combats, puis le boss de raid),
    sans toucher à la run du Donjon en cours ; dégâts envoyés par une transaction Firestore simulée. */
 async function main() {
   const browser = await chromium.launch({headless: true});

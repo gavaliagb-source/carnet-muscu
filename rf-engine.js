@@ -350,7 +350,7 @@ const RF = (() => {
   const armOf = (run, id) => (run.arms || []).find(a => a.id === id) || null;
   const armsOn = (f, cid) => (f && f.arm && f.arm[cid]) || [];
   const armsIn = (f, ids) => { const o = {}; ids.forEach(i => armsOn(f, i).forEach(a => { const g = o[a.w] = o[a.w] || {n: 0, ps: [], on: []}; g.n++; g.ps.push(a.p); g.on.push(i); })); return o; };
-  const armNew = (run, w, p) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(6, p | 0))}; (run.arms = run.arms || []).push(a); return a; };
+  const armNew = (run, w, p) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))};   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
   /* Poser l'arme wid sur la carte cid : c'est définitif. La carte d'arme quitte la main et une carte est piochée à sa place (2 pour les Dagues). */
   function armPlace(run, f, wid, cid) {
     if (!f || f.over) return null; const a = armOf(run, wid);
@@ -472,14 +472,17 @@ const RF = (() => {
     return d;
   }
   /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null} = {}) {
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null} = {}) {
     if (!DECKS[deck]) deck = 'braise';
     const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
       gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0) + (deck === 'or' ? 10 : 0), ante: 1, kind: 0, runes: [], rv: {}, cons: [], vo: [], tags: [], qt: [], seen: [],
       hl: Object.fromEntries(HK.map(k => [k, {lv: 1, n: 0}])), deck: [], fight: null, shop: null, pack: null, phase: 'select', over: null, endless: false, free: !!free,
       best: 0, kills: 0, hands: 0, skips: 0, last: null, dbl: 0, invest: 0, nextSize: 0, arms: []};
     run.forme = Math.max(0, Math.min(15, forme | 0));
-    run.hpMax = TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme; run.hp = run.hpMax; run.hurt = 0;
+    /* 12.256.0 : le héros de l'appli dans le Puits, bornes fixées ici : hp = part de PV max en plus (Endurance, bénédiction de la Garde), ch = points en plus par carte comptée (Force),
+       dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, Esprit) */
+    { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 16)), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
+    run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme) * (1 + run.hero.hp)); run.hp = run.hpMax; run.hurt = 0;
     if (run.cls === 'gm') gain(run, 'fureur');
     if (run.cls === 'gr') { run.hl.paire.lv++; run.hl.brelan.lv++; }
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
@@ -496,7 +499,9 @@ const RF = (() => {
   }
   /* Les 3 combats de la Profondeur, pour l'écran de choix */
   function blinds(run) { const B = run.boss, el = biome(run.ante).el; const L = [0, 1, 2].map(k => ({el, weak: weakOf(el), atk: atkOf(run.ante, k), kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); if (run.raid && run.ante === 1) { const re = SK.includes(run.raid.el) ? run.raid.el : el; Object.assign(L[2], {hp: RAID.hp, el: re, weak: weakOf(re), mod: null, pay: 0}); } return L; }
-  /* ---------- 12.254.0 : Expédition de raid. Une run courte (Profondeur 1 : petit ennemi, gros ennemi, boutiques), puis le boss de la guilde à la place du Boss.
+  /* Noms et images des ennemis (12.256.0 : repris d'arena-engine.js, retiré avec l'Arène aux dés ; images dans assets/dungeon/) */
+  const FOES = {acolyte: {name: ['Acolyte du Vide', 'Void acolyte'], art: 'enemy_neant_acolyte_c'}, alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], art: 'elite_alchimiste_c'}, araignee: {name: ['Araignée runique', 'Runic spider'], art: 'mob_araignee_c'}, archonte: {name: ['Archonte du Néant', 'Void archon'], art: 'boss_neant_archonte_c'}, automate: {name: ['Automate rouillé', 'Rusted automaton'], art: 'enemy_forge_automate_c'}, blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], art: 'boss_givre_blizzard_c'}, chaines: {name: ['Maître des chaînes', 'Chain master'], art: 'enemy_forge_chaines_c'}, chevalier: {name: ['Chevalier d’obsidienne', 'Obsidian knight'], art: 'elite_chevalier_c'}, colosse: {name: ['Colosse de la Forge', 'Forge colossus'], art: 'boss_colosse_c'}, creux: {name: ['Chevalier creux', 'Hollow knight'], art: 'enemy_neant_creux_c'}, devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], art: 'boss_devoreur_c'}, diablotin: {name: ['Diablotin de braise', 'Ember imp'], art: 'enemy_forge_diablotin_c'}, eclat: {name: ['Éclat Mnémonique', 'Mnemonic shard'], art: 'enemy_neant_eclat_c'}, esprit_glace: {name: ['Esprit de glace', 'Ice wisp'], art: 'enemy_givre_esprit_c'}, forgeron: {name: ['Forgeron des Cendres', 'Ash smith'], art: 'enemy_forge_forgeron_c'}, fossoyeur: {name: ['Fossoyeur', 'Gravedigger'], art: 'elite_fossoyeur_c'}, garde_os: {name: ['Garde d’os', 'Bone guard'], art: 'mob_garde_os_c'}, gardien_astral: {name: ['Gardien Astral', 'Astral guardian'], art: 'enemy_neant_gardien_c'}, givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], art: 'boss_givrefer_c'}, golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], art: 'enemy_forge_golem_c'}, harpie: {name: ['Harpie de givre', 'Frost harpy'], art: 'enemy_givre_harpie_c'}, hydre: {name: ['Hydre des brumes', 'Mist hydra'], art: 'elite_hydre_c'}, ignis: {name: ['Maître-Fondeur Ignis', 'Master Smelter Ignis'], art: 'boss_forge_ignis_c'}, leviathan: {name: ['Léviathan du Vide', 'Void leviathan'], art: 'boss_neant_leviathan_c'}, loup: {name: ['Loup des cendres', 'Ash wolf'], art: 'mob_loup_c'}, medusa: {name: ['Méduse Pétrifiante', 'Petrifying Medusa'], art: 'boss_medusa_c'}, molosse: {name: ['Molosse de lave', 'Lava hound'], art: 'enemy_forge_molosse_c'}, nuee: {name: ['Nuée runique', 'Rune bats'], art: 'mob_nuee_c'}, oeil: {name: ['Œil du Vide', 'Void eye'], art: 'enemy_neant_oeil_c'}, ombre: {name: ['Ombre rampante', 'Creeping shade'], art: 'enemy_neant_ombre_c'}, oracle: {name: ['Oracle du Néant', 'Void oracle'], art: 'enemy_neant_oracle_c'}, pyromancien: {name: ['Pyromancien de Cendre', 'Ash pyromancer'], art: 'enemy_forge_pyromancien_c'}, rat: {name: ['Rat des cryptes', 'Crypt rat'], art: 'mob_rat_c'}, reine_givre: {name: ['Reine du Givre Éternel', 'Queen of Eternal Frost'], art: 'boss_givre_reine_c'}, revenant: {name: ['Revenant du Givre', 'Frost revenant'], art: 'enemy_givre_revenant_c'}, sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], art: 'enemy_givre_sentinelle_c'}, sorciere: {name: ['Sorcière du blizzard', 'Blizzard witch'], art: 'enemy_givre_sorciere_c'}, spectre: {name: ['Spectre affamé', 'Starving specter'], art: 'mob_spectre_c'}, stalker: {name: ['Stalker Boréal', 'Boreal stalker'], art: 'enemy_givre_stalker_c'}, titan_enclume: {name: ['Titan de l’Enclume', 'Anvil titan'], art: 'boss_forge_titan_c'}, yeti: {name: ['Yéti des cryptes', 'Crypt yeti'], art: 'enemy_givre_yeti_c'}};
+  /* ---------- 12.255.0 : Expédition de raid. Une run courte (Profondeur 1 : petit ennemi, gros ennemi, boutiques), puis le boss de la guilde à la place du Boss.
      Sa barre de vie est une cible : la vider = le maximum de dégâts pour la guilde. À bout de Frappes (ou à terre), l'expédition s'arrête et compte ce qui a été fait.
      raidDmg ramène les dégâts du Puits (qui montent très vite) à l'échelle du raid (0 à 4 000) : chaque doublement vaut 330 (réglé sur 600 expéditions du robot : médiane 1 000 à 1 400, comme l'ancien raid). ---------- */
   const RAID = {hp: 300000, base: 300, step: 330, cap: 4000, burn: 60};
@@ -583,7 +588,7 @@ const RF = (() => {
       const times = 1 + by.length;
       for (let t = 0; t < times; t++) {
         const src = {t: 'card', id: c.id, re: t > 0, pass: t}; if (t > 0) src.by = by[t - 1];
-        put({ch: cardChips(c)}, src);
+        put({ch: cardChips(c) + ((run.hero && run.hero.ch) | 0)}, src);
         if (c.en === 'mult') put({mu: 4}, src);
         if (c.en === 'chance' && commit) { let hit = 0; if (R(run) < .2) { put({mu: 20}, {...src, luck: 1}); hit = 1; } if (R(run) < 1 / 15) { put({go: 20}, {...src, luck: 1}); hit = 1; } if (hit && live(run, f).includes('chat')) add(run, 'chat', 1); }
         if (c.ed === 'brill') put({ch: 50}, src); if (c.ed === 'holo') put({mu: 10}, src); if (c.ed === 'poly') put({xm: 1.5}, src);
@@ -609,7 +614,7 @@ const RF = (() => {
   }
 
   /* Ce qu'une attaque de l'ennemi fait vraiment au héros (Égide, Cuirasse) */
-  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; return Math.max(0, Math.round(d)); };
+  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; if (run.hero && run.hero.def > 0) d *= 1 - run.hero.def; return Math.max(0, Math.round(d)); };
   const rawOf = (foe, it) => Math.round(foe.atk * (it === 'flee' ? TUNE.flee : it === 'big' ? TUNE.big : 1));
   /* Ce que l'ennemi fera après la prochaine Frappe s'il est encore debout (annoncé à l'écran). Dernière Frappe : le coup dans le dos. */
   const ripOf = (run, f, raw) => Math.max(1, Math.round(f.foe.max * Math.min(.5, raw / Math.max(1, run.hpMax) * RIPK * f.rip.k)));
@@ -633,7 +638,8 @@ const RF = (() => {
     else {
       const raw = rawOf(foe, it), step = {t: it, raw}; let d = raw;
       if (f.rip) { step.rip = ripOf(run, f, raw); f.rip = null; d = 0; foe.hp = Math.max(0, foe.hp - step.rip); }
-      else if (f.parade) { f.parade = 0; step.parade = 1; d = 0; }
+      else if (f.parade) { f.parade = 0; step.parade = 1; d = 0; if (run.hero && run.hero.ph > 0) step.heal = heal(run, run.hero.ph); }
+      else if (run.hero && run.hero.dodge > 0 && raw > 0 && R(run) < run.hero.dodge) { step.dodge = 1; d = 0; }
       else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); const ap = armorPct(f); if (ap && raw > 0) step.arm = ap; }
       step.v = d; run.hp -= d; run.hurt = (run.hurt | 0) + d; if (d > 0) f.hits++;
       if (run.hp <= 0 && live(run, f).includes('os')) { lose(run, 'os'); run.hp = Math.min(10, run.hpMax); step.os = 1; }
@@ -696,6 +702,7 @@ const RF = (() => {
     f.hand.map(i => cardOf(run, i)).forEach(c => { if (c && c.en === 'or') { run.gold += 3; extra += 3; } });
     live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0.win) extra += R0.win(run, f, out) || 0; if (run.kind === 2 && R0.boss) R0.boss(run); });
     if (run.cls === 'mr') { run.gold += 2; extra += 2; }
+    if (run.hero && run.hero.gold > 0) { run.gold += run.hero.gold; extra += run.hero.gold; }
     if (run.kind === 2 && run.invest) { run.gold += 25 * run.invest; extra += 25 * run.invest; run.invest = 0; }
     out.gone.forEach(id => lose(run, id));
     if (run.cls === 's') out.heal += heal(run, 5);
@@ -931,7 +938,7 @@ const RF = (() => {
     s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', o = {}) {
-    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor}), maxAnte = o.maxAnte || TUNE.antes;
+    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor, hero: o.hero}), maxAnte = o.maxAnte || TUNE.antes;
     while (!run.over) {
       while (nextFreePack(run)) { if (packPick(run, 0) !== 'ok') skipPack(run); }
       if (o.skip && run.kind === 0) { skip(run); continue; }
@@ -941,7 +948,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();

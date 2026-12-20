@@ -10,7 +10,7 @@ const RFUI = (() => {
   const FX = RFFX;
   const t = (fr, en) => T(fr, en), nm = n => t(n[0], n[1]), en = () => { try { return isEN(); } catch (e) { return false; } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const KEY0 = 'runelift-rf', KEYR = 'runelift-rf-raid'; let KEY = KEY0;   /* 12.254.0 : l'expédition de raid a sa propre place, la run du Donjon reste intacte */
+  const KEY0 = 'runelift-rf', KEYR = 'runelift-rf-raid'; let KEY = KEY0;   /* 12.255.0 : l'expédition de raid a sa propre place, la run du Donjon reste intacte */
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   /* le deux-points : avec une espace avant en français, collé en anglais */
   const CL = () => t(' : ', ': ');
@@ -44,8 +44,8 @@ const RFUI = (() => {
   const tagTxt = id => { const R0 = RF.RUNES[id]; if (!run || !R0.tag) return ''; const T0 = R0.tag(run); return T0[0] + (T0[0] === '×' ? fmtM(T0[1]) : fmtS(T0[1])); };
   const runeTile = (id, o = {}) => { const R0 = RF.RUNES[id], v = o.plain ? '' : tagTxt(id), tg = o.act ? 'button' : 'span'; return `<${tg} class="rf-rune rf-r-${R0.r} ${o.cls || ''}"${o.act ? ` data-rf="${o.act}"` : ''} data-rid="${id}"${o.k != null ? ` data-k="${o.k}"` : ''} style="--rc:${RF.RAR[R0.r].col}${o.sz ? ';--rs:' + o.sz + 'px' : ''}" aria-label="${esc(nm(R0.n))}"><span class="rf-rt">${runeArt(id)}${v ? `<span class="rf-rv">${v}</span>` : ''}</span><span class="rf-lk">${ico('lock', 16)}</span></${tg}>`; };
   const DIR = 'assets/dungeon/';
-  const foeName = id => { if (id === 'raid') return run && run.raid ? run.raid.name : t('Boss de raid', 'Raid boss'); try { const d = ArenaEngine.FOE_INFO[id]; return d ? nm(d.name) : id; } catch (e) { return id; } };
-  const foeArt = id => { if (id === 'raid') return run && run.raid ? run.raid.art : ''; try { return DIR + ArenaEngine.FOE_INFO[id].art + '.webp'; } catch (e) { return ''; } };
+  const foeName = id => { if (id === 'raid') return run && run.raid ? run.raid.name : t('Boss de raid', 'Raid boss'); try { const d = RF.FOES[id]; return d ? nm(d.name) : id; } catch (e) { return id; } };
+  const foeArt = id => { if (id === 'raid') return run && run.raid ? run.raid.art : ''; try { return DIR + RF.FOES[id].art + '.webp'; } catch (e) { return ''; } };
   const sfx = (k, a, b) => { try { RogueSfx.play(k, a, b); } catch (e) {} };
   const music = k => { try { RogueMusic.play(k); } catch (e) {} };
   const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
@@ -85,7 +85,7 @@ const RFUI = (() => {
     if (!run || run.free) return;
     const k = 1 + PAY.tier * (run.stake || 0), full = !!run.mw || run.over === 'win' || !!run.endless;
     if (!run.paid && (run.over || full)) {
-      const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
+      const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), fort = (tryDo(() => RuneliftV2.blessOn(S) === 'fortune') ? 1.25 : 1) * (1 + Math.min(.3, +tryDo(() => ctB('pay')) || 0)) /* bénédiction de Fortune (+25 %) et talents « Or de fin de run » */, gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k * fort), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
       run.paid = {gold, mats, ess: full ? 1 : 0, loot: [], wins};
       tryDo(() => ['ore', 'wood', 'herb'].forEach(m => matAdd(m, mats))); if (full) tryDo(() => matAdd('bossEss', 1));
       tryDo(() => { run.paid.loot = Gear.dungeon({tier: (run.stake || 0) + 1, bossDown: full, stats: {wins: w10}, infWins: 0}).map(x => ({it: x.it, sold: x.sold || 0, wait: x.wait || 0})); });
@@ -109,7 +109,7 @@ const RFUI = (() => {
   }
   /* Potion de soin du Donjon : bue après le premier combat fini sous la moitié de la vie */
   function potionSip() { if (!run || !run.potion || run.over || !(run.hp > 0) || run.hp >= run.hpMax / 2) return; const big = run.potion === 2, h0 = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * (big ? 1 : .35))); run.potion = 0; store(); setTimeout(() => { if (el) { note(t(`${big ? 'Grande potion' : 'Potion de soin'} : +${run.hp - h0} PV`, `${big ? 'Great potion' : 'Healing potion'}: +${run.hp - h0} HP`), 'rf-l-big', 1700); sfx('heal'); } }, 500); }
-  /* ---------- 12.254.0 : Expédition de raid dans le Puits (appelée par guild.js : r11Next). Run courte gardée dans KEYR ; à la fin, raidDone rend les dégâts à la guilde (onDone), une seule fois. ---------- */
+  /* ---------- 12.255.0 : Expédition de raid dans le Puits (appelée par guild.js : r11Next). Run courte gardée dans KEYR ; à la fin, raidDone rend les dégâts à la guilde (onDone), une seule fois. ---------- */
   let raidCb = null;
   const raidKept = () => { try { const r = JSON.parse(localStorage.getItem(KEYR) || 'null'); return r && r.v === 4 && r.raid && !r.over ? r.raid.wk + '|' + r.raid.n : ''; } catch (e) { return ''; } };
   const raidDrop = () => { try { localStorage.removeItem(KEYR); } catch (e) {} };
@@ -121,7 +121,7 @@ const RFUI = (() => {
   function raidOpen(o) {
     if (!o) return; if (el) close(); open(true); raidCb = typeof o.onDone === 'function' ? o.onDone : null;
     const k = stored(); if (k && k.raid && k.raid.wk === o.wk && k.raid.n === o.n) { resume(); return; }
-    run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick()}); run.free = true; armSel = null;
+    run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick()}); run.free = true; armSel = null;
     run.raid = {wk: o.wk, n: o.n, name: String(o.name || ''), art: String(o.art || ''), el: o.el, broken: !!o.broken, relays: Array.isArray(o.relays) ? o.relays.slice(0, 4) : []};
     run.boss = {ante: 1, mod: null, foe: 'raid'};
     (o.deck || []).forEach(id => { if (RF.RUNES[id] && !run.runes.includes(id) && run.runes.length < RF.TUNE.slots) { run.runes.push(id); run.seen.push(id); } });
@@ -161,9 +161,15 @@ const RFUI = (() => {
   let armSel = null;
   const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half', armor: 'shield'};
   const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield'], armor: ['Armure', 'Armor']};
-  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; return {w: it.t, p: Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5)))}; } catch (x) { return null; } };
+  /* 12.256.0 : la puissance d'une carte d'équipement = rareté + niveau / 5 (0 à 6), puis l'anneau porté (+1, +2 s'il est Épique ou mieux) et, pour l'arme, ses Gemmes serties (+1 chacune, 3 au plus) ; 8 au plus */
+  const ringUp = () => { try { const I = S.inv, it = I && I.rings && I.rings[I.equipped && I.equipped.ring]; return it ? 1 + ((it.r | 0) >= 3 ? 1 : 0) : 0; } catch (x) { return 0; } };
+  const gemUp = it => { try { return Math.min(3, (it.runes || []).reduce((n, e) => { const g = e && RuneliftV2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0)); } catch (x) { return 0; } };   /* Commune +1, Rare ou mieux +2 */
+  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(); return {w: it.t, p: Math.min(8, b + g + r), b, g, r}; } catch (x) { return null; } };
   const armPick = () => meta().arm ? armWorn() : null;
-  const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; return {p: Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5)))}; } catch (x) { return null; } };
+  const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), r = ringUp(); return {p: Math.min(8, b + r), b, g: 0, r}; } catch (x) { return null; } };
+  /* Ce que le héros de l'appli apporte à cette run, en une ligne (rien si tout est à zéro) */
+  const heroLine = h => { if (!h) return ''; const L = []; if (h.hp > 0) L.push(t(`PV max +${Math.round(h.hp * 100)} %`, `Max HP +${Math.round(h.hp * 100)}%`)); if (h.ch > 0) L.push(t(`+${h.ch} point${h.ch > 1 ? 's' : ''} par carte comptée`, `+${h.ch} chip${h.ch > 1 ? 's' : ''} per scored card`)); if (h.dodge > 0) L.push(t(`Esquive ${String(Math.round(h.dodge * 1000) / 10).replace('.', ',')} %`, `Dodge ${Math.round(h.dodge * 1000) / 10}%`)); if (h.ph > 0) L.push(t(`la Parade rend ${h.ph} PV`, `Parry restores ${h.ph} HP`)); if (h.def > 0) L.push(t(`coups de l’ennemi −${Math.round(h.def * 100)} %`, `enemy hits −${Math.round(h.def * 100)}%`)); if (h.gold > 0) L.push(t(`+${h.gold} Or par combat gagné`, `+${h.gold} Gold per fight won`)); return L.length ? `<p>${ico('dumbbell', 13)} <b>${t('Ton héros', 'Your hero')}</b> · ${L.join(' · ')}</p>` : ''; };
+  const heroPick = () => { try { return typeof puitsHero === 'function' ? puitsHero() : null; } catch (x) { return null; } };
   const armorPick = () => meta().arm ? armorWorn() : null;
   const isAr = w => w === 'armor';
   const armTxt = a => t(...RF.ARMS[a.w].d(a.p));
@@ -871,6 +877,7 @@ const RFUI = (() => {
       return land() ? pager(t('Ce que fait l’ennemi', 'What the enemy does'), [i1 + i3, i2]) : sheet(`<h2>${t('Ce que fait l’ennemi', 'What the enemy does')}</h2>${i1}${i2}${i3}`); }
     if (pop.t === 'hero') { const F = fam(), f = run.fight;
       return sheet(`<h2>${t('Ton héros', 'Your hero')}</h2><p><b>${esc(nm(RF.CLASSES[run.cls].n))}</b> · ${esc(nm(RF.CLASSES[run.cls].d))}</p><p>${ico('heart', 13)} ${run.hp}/${run.hpMax} ${t('PV', 'HP')}${run.forme ? ' · ' + t(`+${run.forme} grâce à tes séances de la semaine`, `+${run.forme} from this week’s sessions`) : ''}</p>
+        ${heroLine(run.hero)}
         <p>${ico('shield', 13)} <b>${t('Parade', 'Parry')}</b> · ${F ? t(`${esc(F.name)} bloque en entier la prochaine attaque. Une fois par combat.`, `${esc(F.name)} fully blocks the next attack. Once per fight.`) : t('Bloque en entier la prochaine attaque. Une fois par combat.', 'Fully blocks the next attack. Once per fight.')} ${f && f.pUsed && !f.parade ? t('Déjà utilisée dans ce combat.', 'Already used this fight.') : ''}</p>
         <p class="rf-dimt">${t('À 0 PV, la run est finie. Tu te soignes au Feu de camp de la boutique, en battant un Boss, et avec la Résonance d’Ombre.', 'At 0 HP the run is over. You heal at the shop’s Campfire, by beating a Boss, and with Shadow Resonance.')}</p>`); }
     if (pop.t === 'raid') return sheet(`<h2>${t('Expédition de raid', 'Raid expedition')}</h2><p><b>${esc(run.raid.name)}</b> · ${t('faible à', 'weak to')} <b>${esc(elName(RF.weakOf(run.raid.el)))}</b></p><p>${t('Deux combats pour préparer ton paquet et tes Runes, avec une boutique après chacun. Puis le boss de la guilde.', 'Two fights to build your deck and Runes, with a shop after each. Then the guild boss.')}</p><p>${t('Sa barre de vie est une cible : chaque Frappe compte pour ta guilde, et la vider donne le maximum. À bout de Frappes, l’expédition s’arrête et tes dégâts partent à la guilde.', 'Its health bar is a target: every Strike counts for your guild, and emptying it gives the maximum. Out of Strikes, the expedition ends and your damage goes to the guild.')}</p>${run.raid.broken ? `<p style="color:#fde68a">${t('Posture brisée : tes dégâts comptent 1,5 fois.', 'Posture broken: your damage counts 1.5 times.')}</p>` : ''}`);
@@ -1181,7 +1188,8 @@ const RFUI = (() => {
     await FX.shoot(fa.cx, fa.cy + 22, hero.cx, hero.cy, ['#ef4444', '#fca5a5', '#7f1d1d'], st.t === 'atk' ? 210 : 270); if (!el) return;
     if (st.arm && !st.parade && !st.rip) elLab(hero.cx, hero.y - 34, `${t('Armure', 'Armor')} −${st.arm} %`, '#93c5fd');
     if (st.rip) { V.rip = 0; elLab(hero.cx, hero.y - 16, t('Riposte !', 'Riposte!'), '#fbbf24'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#fbbf24'], {spread: 170}); sfx('clang'); await FX.shoot(hero.cx, hero.cy, fa.cx, fa.cy, ['#fbbf24', '#fff', '#f97316'], 210); if (!el) return; V.fhp = Math.max(0, V.fhp - st.rip); FX.label(fa.cx + 60, fa.cy, '−' + fmtB(st.rip), 'rf-l-dm', {ms: 900, dy: -38}); kickCls(art, 'rf-hit', 430); sfx('impact'); }
-    else if (st.parade) { V.parade = 0; V.pUsed = 1; elLab(hero.cx, hero.y - 16, t('Paré !', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
+    else if (st.dodge) { elLab(hero.cx, hero.y - 16, t('Esquivé !', 'Dodged!'), '#a7f3d0'); FX.burst(hero.cx, hero.cy, 18, ['#fff', '#a7f3d0'], {spread: 150}); sfx('slide'); }
+    else if (st.parade) { V.parade = 0; V.pUsed = 1; if (st.heal > 0) { V.hp = Math.min(run.hpMax, V.hp + st.heal); FX.label(hero.cx + 40, hero.y - 34, `+${st.heal} ${t('PV', 'HP')}`, 'rf-l-hl'); } elLab(hero.cx, hero.y - 16, t('Paré !', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
     else {
       if (st.block) { V.shield = 0; elLab(hero.cx - 50, hero.y - 16, `${t('Rempart', 'Bulwark')} −${st.block}`, '#7dd3fc'); }
       if (st.v > 0) { V.hp = Math.max(0, V.hp - st.v); FX.label(hero.cx + 30, hero.y - 22, '−' + st.v, 'rf-l-hu', {ms: 1000, dy: -34}); FX.flash('#ef4444'); FX.shake(1 + Math.min(4, st.v / 8)); FX.burst(hero.cx, hero.cy, 16, ['#ef4444', '#fca5a5'], {w: hero.w * .5, spread: 110}); sfx('hurt'); buzz(st.t === 'atk' ? 15 : [25, 30, 25]); }
@@ -1269,7 +1277,7 @@ const RFUI = (() => {
   }
   function newRun(free) {
     if (!free) { if (keysN() < 1) { note(t('Plus de Clé : une séance t’en donne une.', 'No Key left: a workout earns you one.'), 'rf-l-big', 1900); return; } tryDo(() => { RogueUI._state().keys = keysN() - 1; RogueUI._state().runs = (+RogueUI._state().runs || 0) + 1; }); }
-    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
+    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
     if (!free) tryDo(() => { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; } });
     run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {

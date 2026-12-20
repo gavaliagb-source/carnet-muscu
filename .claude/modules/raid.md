@@ -1,6 +1,6 @@
 # Raid de guilde
 
-## 12.254.0 : l'expédition se joue dans le Puits des Runes
+## 12.255.0 : l'expédition se joue dans le Puits des Runes
 - `guild.js` appelle `RFUI.raidOpen({wk, n, seed, name, art, el, relays, broken, deck, onDone})` ; à la fin le Puits appelle `onDone({rf, broken, left, weak}, reached)` = `r11After`, puis `RaidDice.total` (entrée `rf` : dégâts déjà à l'échelle du raid) et `r11Submit` (transaction et règles Firestore inchangées).
 - Expédition = run courte du Puits (`run.raid`, sauvegarde `runelift-rf-raid`, sans Clé ni récompense de run) : petit ennemi, gros ennemi, boutiques, puis le boss de guilde (`foe.id = 'raid'`, 300 000 PV = cible, élément `r11El(semaine)`). `RF.raidDmg(d)` = 330 × log2(1 + d / 300), plafond 4 000. Relais reçus : `mar` = +1 Frappe, `poi` = le boss brûle déjà ; relais laissés : `mar` (encore debout à la fin), `poi` (le boss brûle encore).
 - Deck : `r11Pool()` = Runes de l'album du Puits (`S.rf.al`) sauf légendaires, `RaidDice.DECK_MAX`.

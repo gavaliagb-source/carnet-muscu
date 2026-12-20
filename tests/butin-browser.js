@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
-/* 12.191.0 : « Coffre plein » : voir ce que fait un objet avant de le vendre (la fin de run de l'Arène est retirée avec elle, 12.254.0).
+/* 12.191.0 : « Coffre plein » : voir ce que fait un objet avant de le vendre (la fin de run de l'Arène est retirée avec elle, 12.255.0).
    Usage : node tests/butin-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
 (async () => {
@@ -20,9 +20,9 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       /* Coffre plein : le butin en attente dit ce qu'il fait ; toucher un objet ne le vend pas */
       await p.evaluate(() => { const I = S.inv; for (let k = 0; k < 20 && Gear.space().free > 0; k++) I.armors['b' + k] = {...I.armors.a0}; save(); Gear.give({t: 'daggers', s: 0, r: 3, il: 40, lv: 0}, ['', '']); });
       await p.waitForSelector('#cfofr', {timeout: 15000});
-      const txt = await p.locator('#cfofr .cfnew').first().innerText(); assert.match(txt, lang === 'fr' ? /Dégâts d’arme \+[\s\S]*Tu portes[\s\S]*Dégâts d’arme \+/ : /Weapon damage \+[\s\S]*You wear[\s\S]*Weapon damage \+/); await shot('plein');
+      const txt = await p.locator('#cfofr .cfnew').first().innerText(); assert.match(txt, lang === 'fr' ? /Carte du Puits[\s\S]*Tu portes[\s\S]*Carte du Puits/ : /Well card[\s\S]*You wear[\s\S]*Well card/); await shot('plein');
       const n0 = await p.evaluate(() => [RuneliftV2.itemsOf(S).length, S.gold || 0]);
-      await p.locator('#cfofr [data-act="gr-ofpick"][data-k^="g:"]').first().click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /PV max \+/ : /Max HP \+/); assert.deepEqual(await p.evaluate(() => [RuneliftV2.itemsOf(S).length, S.gold || 0]), n0, 'rien de vendu'); await shot('choisi');
+      await p.locator('#cfofr [data-act="gr-ofpick"][data-k^="g:"]').first().click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /Carte du Puits/ : /Well card/); assert.deepEqual(await p.evaluate(() => [RuneliftV2.itemsOf(S).length, S.gold || 0]), n0, 'rien de vendu'); await shot('choisi');
       await p.locator('#cfofr [data-act="gr-ofpick"][data-k="p:luck"]').click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /\+1 au dé/ : /\+1 to the dice/); assert.equal(await p.locator('#cfofr .cfi.on').count(), 1);
       assert.equal(await p.evaluate(() => { const e = document.querySelector('#cfofr'); return e.scrollWidth <= e.clientWidth; }), true);
       const s = p.locator('#cfofr [data-act="gr-ofsell"]'); assert.equal(await s.count(), 1); await s.click(); await p.waitForFunction(() => !document.querySelector('#cfofr'));

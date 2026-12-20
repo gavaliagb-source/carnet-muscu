@@ -31,7 +31,7 @@ async function main() {
     const shot = process.env.SHOT, snap = async n => { if (shot) await page.screenshot({path: `${shot}-${n}.png`}); };
     await page.goto(process.argv[2] || 'http://localhost:8770/');
     await page.waitForFunction(() => typeof RFUI === 'object' && typeof RFFX === 'object' && typeof render === 'function');
-    await st(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.arena = S.arena || {}; S.arena.seen = 1; S.rf = Object.assign(S.rf && typeof S.rf === 'object' ? S.rf : {}, {a2: 1, arm: 0}); /* cartes d'équipement éteintes pour ce test : elles ont leur bloc */ setRoot('village'); render(); RogueUI.open(); });
+    await st(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.arena = S.arena || {}; S.arena.seen = 1; S.rf = Object.assign(S.rf && typeof S.rf === 'object' ? S.rf : {}, {a2: 1, arm: 0}); /* cartes d'équipement éteintes pour ce test : elles ont leur bloc */ window.__ph = puitsHero; puitsHero = () => null; /* 12.256.0 : héros de l'appli neutre ici (PV fixes), vérifié dans le bloc des Clés */ setRoot('village'); render(); RogueUI.open(); });
     /* 12.253.0 : le bouton Donjon ouvre le Puits tout de suite ; les parties de ce test sont des essais (mode test), sauf le bloc des Clés à la fin */
     await page.waitForSelector('#rf');
     assert.equal(await page.locator('#arena').count(), 0, 'l’Arène se ferme');
@@ -430,7 +430,7 @@ async function main() {
       await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; r.kind = 1; RF.startFight(r); r.fight.over = 'win'; r.gold = 30; RF.next(r); r.shop.packs = [{k: 'pr', p: 6}, {k: 'pp', p: 4}]; RFUI._set(r, 'shop'); });
       await page.waitForSelector('#rf .rf-scroll [data-rf="spack"]'); await page.waitForTimeout(300);
       const shop = await st(() => { const B = s0 => [...document.querySelectorAll('#rf ' + s0)].map(e => e.getBoundingClientRect()), pr = B('.rf-shop .rf-it[data-rf="spack"] .rf-price'), it = B('.rf-it[data-rf="sitem"]'), tip = document.querySelector('#rf .rf-tip').getBoundingClientRect(), R0 = RFUI._state().run;
-        return {prix: Math.abs(pr[0].bottom - pr[1].bottom) < 1.5 && Math.abs(pr[0].top - pr[1].top) < 1.5, lignes: [...document.querySelectorAll('#rf .rf-shop .rf-it[data-rf="spack"] b')].map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) || 1)).join(), astuce: tip.top - Math.max(...it.map(r => r.bottom)) >= 10, ensuite: document.querySelector('#rf .rf-nextc h3').textContent === 'Ensuite : ' + ArenaEngine.FOE_INFO[R0.boss.foe].name[0] + ' · Boss', cache: getComputedStyle(document.querySelector('#rf .rf-card2.rf-la')).display,
+        return {prix: Math.abs(pr[0].bottom - pr[1].bottom) < 1.5 && Math.abs(pr[0].top - pr[1].top) < 1.5, lignes: [...document.querySelectorAll('#rf .rf-shop .rf-it[data-rf="spack"] b')].map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) || 1)).join(), astuce: tip.top - Math.max(...it.map(r => r.bottom)) >= 10, ensuite: document.querySelector('#rf .rf-nextc h3').textContent === 'Ensuite : ' + RF.FOES[R0.boss.foe].name[0] + ' · Boss', cache: getComputedStyle(document.querySelector('#rf .rf-card2.rf-la')).display,
           tient: (e => e.scrollHeight <= e.clientHeight + 1)(document.querySelector('#rf .rf-scroll')), ordre: [...document.querySelectorAll('#rf .rf-sgrid > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none').sort((u, v) => { const a = u.getBoundingClientRect(), b = v.getBoundingClientRect(); return Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left; }).map(e => e.querySelector('h3') ? e.querySelector('h3').textContent.split(' ')[0] : 'Feu').join()}; });
       assert.deepEqual(shop, {prix: true, lignes: shop.lignes, astuce: true, ensuite: true, cache: 'none', tient: true, ordre: 'À,Paquets,Bon,Feu,Ensuite'}, JSON.stringify(shop));
       await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
@@ -523,12 +523,13 @@ async function main() {
     }
     /* 12.253.0 : le Puits est le Donjon : 1 Clé par run, récompenses à la fin, pas d'essai hors du mode test, cartes d'équipement allumées pour un nouveau joueur */
     {
-      await st(() => { RFUI.close(); try { localStorage.removeItem('runelift-rf'); } catch (e) {} S.settings.lab = false; S.rogue.keys = 2; S.inv.dsoin = 1; S.inv.gsoin = 0; delete S.rf.a2; S.rf.arm = 0; setRoot('village'); render(); RogueUI.open(); });
+      await st(() => { RFUI.close(); puitsHero = window.__ph; try { localStorage.removeItem('runelift-rf'); } catch (e) {} S.settings.lab = false; S.rogue.keys = 2; S.inv.dsoin = 1; S.inv.gsoin = 0; delete S.rf.a2; S.rf.arm = 0; setRoot('village'); render(); RogueUI.open(); });
       await page.waitForSelector('#rf [data-rf="new"]');
       assert.deepEqual(await st(() => [document.querySelectorAll('#rf [data-rf="newfree"]').length, document.querySelector('#rf [data-rf="new"]').disabled, /2 Clés/.test(document.getElementById('rf').textContent), S.rf.arm]), [0, false, true, 1]);
       const g0 = await st(() => [S.gold, S.mats.ore]);
       await page.click('#rf [data-rf="new"]'); await page.waitForTimeout(500);
       assert.deepEqual(await st(() => { const r = RFUI._state().run; return [S.rogue.keys, !!r.free, typeof r.rid, r.potion, S.inv.dsoin]; }), [1, false, 'string', 1, 0], 'une Clé et la Potion de soin sont prises au départ');
+      assert.deepEqual(await st(() => { const r = RFUI._state().run, h = puitsHero(); return [r.hero.hp === Math.min(.3, h.hp), r.hero.ch === Math.min(8, h.ch), r.hero.ph === Math.min(16, h.ph), r.hpMax === Math.round((100 + r.forme + (r.cls === 's' ? 25 : 0)) * (1 + r.hero.hp))]; }), [true, true, true, true], 'le héros de l’appli compte dans le Puits (Endurance, Force, familier)');
       await st(() => { const p = document.querySelector('#rf .rf-pop'); if (p) p.click(); }); await page.waitForTimeout(200);
       assert.equal(await st(() => RogueUI.status().run), 1, 'le bouton du Village voit la run en cours');
       await st(() => { RFUI._state().run.kills = 12; }); await press('#rf [data-rf="info"]'); await press('#rf .rf-sheet [data-rf="pg"][data-d="1"]'); await press('#rf .rf-sheet [data-rf="quit"]'); await press('#rf [data-rf="quit2"]'); await page.waitForSelector('#rf .rf-paid');

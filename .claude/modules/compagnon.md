@@ -62,3 +62,4 @@
 
 ## Lutin des poussières (12.125.0)
 - 3e familier secret (`COMP.lutin`, `egg: 1`, `ok: 0`, images `fam/lutin-*.webp`, sans `pup` : pas de marionnette ni de clignement), trouvé au grenier de la Maison (voir `village.md`). Voix `COMP_VOICE.lutin`, pouvoir au Donjon `FAM_SKILL.lutin` (soin, +3 % de soins). Gardé par la remise à zéro comme les autres secrets.
+- **12.256.0** : au combat (Puits des Runes) le familier actif est la Parade ; elle rend (2 + 2 × stade) PV, plus l'Esprit du héros (`famPuits(sp)`, `puitsHero().ph`). Les compétences de dés (`RuneliftV2.famSkill`, `famCombat`) ne sont plus montrées ni lues.
