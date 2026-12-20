@@ -31,9 +31,8 @@ async function main() {
     const shot = process.env.SHOT, snap = async n => { if (shot) await page.screenshot({path: `${shot}-${n}.png`}); };
     await page.goto(process.argv[2] || 'http://localhost:8770/');
     await page.waitForFunction(() => typeof RFUI === 'object' && typeof RFFX === 'object' && typeof ArenaUI === 'object' && typeof render === 'function');
-    await st(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.arena = S.arena || {}; S.arena.seen = 1; setRoot('village'); render(); RogueUI.open(); });
-    await st(() => { const p = document.querySelector('#arena .ar-popin [data-ar="unpop"]'); if (p) p.click(); });
-    await page.click('#arena [data-ar="rf"]');
+    await st(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.arena = S.arena || {}; S.arena.seen = 1; S.rf = Object.assign(S.rf && typeof S.rf === 'object' ? S.rf : {}, {a2: 1, arm: 0}); /* cartes d'équipement éteintes pour ce test : elles ont leur bloc */ setRoot('village'); render(); RogueUI.open(); });
+    /* 12.253.0 : le bouton Donjon ouvre le Puits tout de suite ; les parties de ce test sont des essais (mode test), sauf le bloc des Clés à la fin */
     await page.waitForSelector('#rf');
     assert.equal(await page.locator('#arena').count(), 0, 'l’Arène se ferme');
     await snap('hall');
@@ -58,7 +57,7 @@ async function main() {
     await st(() => { const d = new Date().toISOString().slice(0, 10); S.history = Array.from({length: 6}, (x, k) => ({id: 'h' + k, date: d, exercises: []})); RFUI._draw(); });
     await page.click('#rf [data-rf="dk"][data-d="givre"]'); assert.equal(await page.locator('#rf .rf-dk.rf-on[data-d="givre"]').count(), 1, 'Paquet de Givre ouvert par 5 séances');
     await page.click('#rf [data-rf="dk"][data-d="braise"]');
-    await page.click('#rf [data-rf="new"]');
+    await page.click('#rf [data-rf="newfree"]');
     /* première run : le duel expliqué en 4 lignes, une seule fois */
     assert.equal(await st(() => RFUI._state().pop.t), 'tut'); await page.click('#rf .rf-sheet [data-rf="popx"]'); assert.equal(await st(() => S.rf.tut), 1);
     assert.deepEqual(await st(() => { const r = RFUI._state().run; return [RFUI._state().screen, r.hp, r.hpMax, r.forme, document.querySelectorAll('#rf .rf-bl').length, !!document.querySelector('#rf [data-rf="skip"]')]; }), ['select', 115, 115, 15, 3, true]);
@@ -521,6 +520,26 @@ async function main() {
       assert.deepEqual(await st(() => [S.rf.nw.length, document.querySelectorAll('#rf .rf-alb .rf-rune.rf-new').length, document.querySelector('#rf-nwn').hidden, document.querySelectorAll('#rf .rf-ndot').length]), [0, 0, true, 0]);
       await st(() => document.querySelector('#rf .rf-pop').click()); await page.waitForTimeout(200);
       await st(() => { RFUI.close(); });
+    }
+    /* 12.253.0 : le Puits est le Donjon : 1 Clé par run, récompenses à la fin, pas d'essai hors du mode test, cartes d'équipement allumées pour un nouveau joueur */
+    {
+      await st(() => { RFUI.close(); try { localStorage.removeItem('runelift-rf'); } catch (e) {} S.settings.lab = false; S.rogue.keys = 2; S.inv.dsoin = 1; S.inv.gsoin = 0; delete S.rf.a2; S.rf.arm = 0; setRoot('village'); render(); RogueUI.open(); });
+      await page.waitForSelector('#rf [data-rf="new"]');
+      assert.deepEqual(await st(() => [document.querySelectorAll('#rf [data-rf="newfree"]').length, document.querySelector('#rf [data-rf="new"]').disabled, /2 Clés/.test(document.getElementById('rf').textContent), S.rf.arm]), [0, false, true, 1]);
+      const g0 = await st(() => [S.gold, S.mats.ore]);
+      await page.click('#rf [data-rf="new"]'); await page.waitForTimeout(500);
+      assert.deepEqual(await st(() => { const r = RFUI._state().run; return [S.rogue.keys, !!r.free, typeof r.rid, r.potion, S.inv.dsoin]; }), [1, false, 'string', 1, 0], 'une Clé et la Potion de soin sont prises au départ');
+      await st(() => { const p = document.querySelector('#rf .rf-pop'); if (p) p.click(); }); await page.waitForTimeout(200);
+      assert.equal(await st(() => RogueUI.status().run), 1, 'le bouton du Village voit la run en cours');
+      await st(() => { RFUI._state().run.kills = 12; }); await press('#rf [data-rf="info"]'); await press('#rf .rf-sheet [data-rf="pg"][data-d="1"]'); await press('#rf .rf-sheet [data-rf="quit"]'); await press('#rf [data-rf="quit2"]'); await page.waitForSelector('#rf .rf-paid');
+      const paid = await st(() => { const r = RFUI._state().run; return [r.paid.gold, r.paid.mats, r.paid.ess, r.paid.back, S.inv.dsoin, RogueUI.status().run]; });
+      assert.deepEqual(paid, [25, 3, 0, 'dsoin', 1, 0], '12 combats sur 24 = 25 Or, 3 de chaque matériau, potion rendue');
+      assert.deepEqual(await st(g => [S.gold - g[0] >= 25, S.mats.ore - g[1] >= 3], g0), [true, true], 'Or et matériaux versés (une quête de jeu peut s’y ajouter)');
+      /* « Rejouer » prend la dernière Clé ; ensuite le bouton est éteint */
+      await press('#rf [data-rf="again"]'); await page.waitForTimeout(400); assert.equal(await st(() => S.rogue.keys), 0);
+      await st(() => { const p = document.querySelector('#rf .rf-pop'); if (p) p.click(); RFUI._state().run.over = 'lose'; RFUI.close(); try { localStorage.removeItem('runelift-rf'); } catch (e) {} RogueUI.open(); }); await page.waitForSelector('#rf [data-rf="new"]');
+      assert.deepEqual(await st(() => [document.querySelector('#rf [data-rf="new"]').disabled, /Plus de Clé/.test(document.getElementById('rf').textContent)]), [true, true]);
+      await st(() => { RFUI.close(); S.settings.lab = true; });
     }
     assert.deepEqual(errors, []); assert.deepEqual(missing, []);
     console.log('Puits des Runes OK');

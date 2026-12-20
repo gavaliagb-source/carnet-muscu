@@ -63,8 +63,8 @@ const RFUI = (() => {
   let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
-  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 0, nw: []});
-  function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); return m; } catch (e) { return M0(); } }
+  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 1, a2: 1, nw: []});
+  function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; if (!m.a2) { m.a2 = 1; m.arm = 1; } Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); /* 12.253.0 : le Puits est le Donjon, les cartes d'arme et d'armure sont allumées pour tous (une fois ; l'interrupteur reste) */ return m; } catch (e) { return M0(); } }
   const gym = () => { try { return (S.history || []).length; } catch (e) { return 0; } };
   /* La forme de la semaine : 3 PV max par séance des 7 derniers jours (5 séances au plus) */
   const week = () => { try { const lim = Date.now() - 7 * 864e5; return Math.min(5, (S.history || []).filter(h => h && h.date && +new Date(h.date) >= lim).length); } catch (e) { return 0; } };
@@ -74,8 +74,41 @@ const RFUI = (() => {
     const m = meta(); m.ante = Math.max(m.ante, r.ante); m.dmg = Math.max(m.dmg, r.best | 0); m.lvl = Math.max(m.lvl, ...RF.HK.map(k => r.hl[k].lv));
     (r.seen || []).forEach(id => { if (!m.al.includes(id)) { m.al.push(id); (m.nw = m.nw || []).push(id); } });
     if (won && !r.mw) { r.mw = 1; m.wins++; if (!m.dw.includes(r.deck0)) m.dw.push(r.deck0); m.st[r.deck0] = Math.max(m.st[r.deck0] == null ? -1 : m.st[r.deck0], r.stake); }
-    saveS(); chalCheck();
+    tryDo(payRun); saveS(); chalCheck();
   }
+  /* ---------- 12.253.0 : le Puits est le Donjon : 1 Clé par run, récompenses à la fin (mêmes règles que l'Arène : Or, matériaux, Essence de boss, butin, quêtes, maîtrise) ---------- */
+  const labOn = () => { try { return !!S.settings.lab; } catch (e) { return false; } };
+  const keysN = () => { try { return Math.max(0, +RogueUI._state().keys || 0); } catch (e) { return 0; } };
+  const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150, tier: .1, fights: 24};
+  const tryDo = f => { try { return f(); } catch (e) { return null; } };
+  function payRun() {
+    if (!run || run.free) return;
+    const k = 1 + PAY.tier * (run.stake || 0), full = !!run.mw || run.over === 'win' || !!run.endless;
+    if (!run.paid && (run.over || full)) {
+      const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
+      run.paid = {gold, mats, ess: full ? 1 : 0, loot: [], wins};
+      tryDo(() => ['ore', 'wood', 'herb'].forEach(m => matAdd(m, mats))); if (full) tryDo(() => matAdd('bossEss', 1));
+      tryDo(() => { run.paid.loot = Gear.dungeon({tier: (run.stake || 0) + 1, bossDown: full, stats: {wins: w10}, infWins: 0}).map(x => ({it: x.it, sold: x.sold || 0, wait: x.wait || 0})); });
+      tryDo(() => { gqTick('run', 1); gqTick('win', wins); gqTick('floor', wins + (full ? 0 : 1)); }); tryDo(() => pclWin(w10 * 2 + (full ? 20 : 0)));
+      tryDo(() => { if (gold) giveGold('rogue', 'rf' + run.rid, gold); else save(); });
+    }
+    if (run.paid && run.over && run.potion) tryDo(() => { const pk = run.potion === 2 ? 'gsoin' : 'dsoin'; run.potion = 0; run.paid.back = pk; Gear.take({key: 'p:' + pk, nm: t(INV[pk].n[0], INV[pk].n[1]), pic: invImg(pk, 46), add: () => { S.inv[pk] = (+S.inv[pk] || 0) + 1; save(); }}); });
+    if (run.paid && run.endless && run.over === 'lose' && !run.paid.inf) {
+      const inf = Math.max(0, (run.ante | 0) - RF.TUNE.antes), gold = Math.max(0, Math.min(Math.round(PAY.cap * k) - run.paid.gold, Math.round(inf * PAY.infinite * k)));
+      run.paid.inf = {n: inf, gold, loot: []};
+      tryDo(() => { run.paid.inf.loot = Gear.dungeon({tier: (run.stake || 0) + 1, bossDown: false, stats: {wins: 0}, infWins: inf}).map(x => ({it: x.it, sold: x.sold || 0, wait: x.wait || 0})); });
+      tryDo(() => { gqTick('win', Math.max(0, (run.kills | 0) - run.paid.wins)); }); tryDo(() => pclWin(inf * 2));
+      tryDo(() => { if (gold) giveGold('rogue', 'rf' + run.rid + 'i', gold); else save(); });
+    }
+  }
+  const lootLine = L => (L || []).map(x => { try { return `<b>${esc(Gear.name(x.it))}</b>` + (x.wait ? ` (${t('Coffre plein : à prendre en vendant un objet', 'Chest full: take it by selling an item')})` : x.sold ? ` (${t('sac plein : vendu', 'bag full: sold')} ${x.sold})` : '') + ` · ${esc(Gear.rarName(Gear.rarOf(x.it)))}`; } catch (e) { return ''; } }).filter(Boolean);
+  function paidHtml() {
+    const P = run && run.paid; if (!P) return run && run.free ? `<div class="rf-card2"><p>${t('Partie d’essai : sans Clé ni récompense.', 'Trial run: no Key, no rewards.')}</p></div>` : '';
+    const gold = P.gold + (P.inf ? P.inf.gold : 0), loot = lootLine(P.loot).concat(lootLine(P.inf && P.inf.loot));
+    return `<div class="rf-card2 rf-paid"><h3>${t('Récompenses', 'Rewards')}</h3><p>${ico('coins', 13)} <b>+${gold}</b> ${t('Or', 'Gold')} · <b>+${P.mats}</b> ${t('de chaque matériau', 'of each material')}${P.ess ? ` · <b>+1</b> ${t('Essence de boss', 'Boss Essence')}` : ''}</p>${loot.map(x => `<p>${ico('swords', 13)} ${x}</p>`).join('')}${P.back ? `<p>${ico('heart', 13)} ${t('Ta potion de soin n’a pas servi : elle retourne dans ton Coffre.', 'Your healing potion went unused: it goes back to your Chest.')}</p>` : ''}</div>`;
+  }
+  /* Potion de soin du Donjon : bue après le premier combat fini sous la moitié de la vie */
+  function potionSip() { if (!run || !run.potion || run.over || !(run.hp > 0) || run.hp >= run.hpMax / 2) return; const big = run.potion === 2, h0 = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * (big ? 1 : .35))); run.potion = 0; store(); setTimeout(() => { if (el) { note(t(`${big ? 'Grande potion' : 'Potion de soin'} : +${run.hp - h0} PV`, `${big ? 'Great potion' : 'Healing potion'}: +${run.hp - h0} HP`), 'rf-l-big', 1700); sfx('heal'); } }, 500); }
   const stakeMax = d => { const s = meta().st[d]; return Math.min(RF.STAKES.length - 1, s == null ? 0 : s + 1); };
   const unlockedNow = () => Object.keys(RF.DECKS).filter(d => RF.unlocked(d, metaFor()));
   /* Défis (12.232.0) : Runes encore bloquées = défi pas réussi et Rune jamais obtenue (ce qui était déjà dans l'album reste débloqué) */
@@ -119,7 +152,7 @@ const RFUI = (() => {
   const setCrt = () => { if (el) el.classList.toggle('rf-crt', crtOn()); };
   const prefs = part => { const sp = meta().spd || 1, on = crtOn();
     const A = `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
-        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`, B = `<button class="rf-sw${meta().arm ? ' rf-on' : ''}" data-rf="armsw" role="switch" aria-checked="${!!meta().arm}"><span><b>${t('Cartes d’arme et d’armure (essai)', 'Weapon and armor cards (trial)')}</b><small>${((w, a) => t(`Ton arme portée (${w ? nm(RF.ARMS[w.w].n) : 'aucune'}) et ton armure portée (${a ? 'oui' : 'aucune'}) deviennent des cartes de ton paquet. Compte à la prochaine run.`, `Your equipped weapon (${w ? nm(RF.ARMS[w.w].n) : 'none'}) and armor (${a ? 'yes' : 'none'}) become cards in your deck. Applies from your next run.`))(armWorn(), armorWorn())}</small></span><i></i></button>
+        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`, B = `<button class="rf-sw${meta().arm ? ' rf-on' : ''}" data-rf="armsw" role="switch" aria-checked="${!!meta().arm}"><span><b>${t('Cartes d’arme et d’armure', 'Weapon and armor cards')}</b><small>${((w, a) => t(`Ton arme portée (${w ? nm(RF.ARMS[w.w].n) : 'aucune'}) et ton armure portée (${a ? 'oui' : 'aucune'}) deviennent des cartes de ton paquet. Compte à la prochaine run.`, `Your equipped weapon (${w ? nm(RF.ARMS[w.w].n) : 'none'}) and armor (${a ? 'yes' : 'none'}) become cards in your deck. Applies from your next run.`))(armWorn(), armorWorn())}</small></span><i></i></button>
         <button class="rf-lnk" data-rf="dbg">${ico('list', 13)} ${t('Journal de test', 'Test log')}</button>`;
     return part === 1 ? A : part === 2 ? B : A + B; };
 
@@ -375,7 +408,7 @@ const RFUI = (() => {
 .rf-colA .rf-info{justify-content:flex-start}.rf-colA .rf-biome{justify-content:flex-start}
 .rf-s-win .rf-colB,.rf-s-fail .rf-colB,.rf-s-end .rf-colB{overflow-y:auto}
 .rf-s-hall .rf-top{flex-wrap:wrap;row-gap:4px}.rf-s-hall .rf-top .rf-tt{order:3;flex:1 1 100%}.rf-s-hall .rf-top .rf-ib[data-rf="opts"]{margin-left:0}.rf-s-hall .rf-top .rf-ib[data-rf="help"]{order:0}
-.rf-s-hall .rf-title{display:none}.rf-s-hall .rf-colA .rf-btns,.rf-s-shop .rf-colA .rf-btns,.rf-s-end .rf-colA .rf-btns{flex-direction:column}
+.rf-s-hall .rf-colA .rf-btns.rf-two{flex-direction:row}.rf-s-hall .rf-colA .rf-btns.rf-two .rf-btn:first-child{flex:0 0 78px}.rf-s-hall .rf-colA .rf-btns.rf-two .rf-btn:last-child{flex:1}.rf-s-hall .rf-title{display:none}.rf-s-hall .rf-colA .rf-btns,.rf-s-shop .rf-colA .rf-btns,.rf-s-end .rf-colA .rf-btns{flex-direction:column}
 .rf-s-hall .rf-colA .rf-btn,.rf-s-shop .rf-colA .rf-btn,.rf-s-end .rf-colA .rf-btn{flex:none;min-height:50px}.rf-s-pack .rf-colA .rf-btn{min-height:50px}
 .rf-s-pack .rf-colA .rf-pdet{flex:1;min-height:0;overflow-y:auto;justify-content:flex-start;touch-action:pan-y}.rf-s-pack .rf-colA>.rf-btns{margin-top:0}.rf-s-win .rf-colA .rf-btn,.rf-s-fail .rf-colA .rf-btn{min-height:54px}
 .rf-sgrid{grid-template-columns:minmax(0,var(--ni,3fr)) minmax(0,2fr) minmax(0,1fr);grid-template-areas:"a p v" "f f f";gap:6px}.rf-sgrid.rf-novo{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"a p" "f f"}.rf-sgrid .rf-card2{padding:7px 8px}.rf-sgrid .rf-card2 h3{font-size:12.5px;margin-bottom:3px}.rf-sgrid .rf-tip{display:none}.rf-sgrid .rf-it .rf-pk,.rf-sgrid .rf-it .rf-rune{--rs:44px;width:44px;height:44px}.rf-sgrid .rf-it{padding:12px 3px 5px;gap:3px}.rf-sgrid .rf-it b{font-size:11.5px}.rf-sgrid .rf-it em{display:none}.rf-sgrid #rf-rest{padding:5px 9px}.rf-sgrid #rf-rest .rf-pk{width:38px;height:38px}
@@ -694,7 +727,8 @@ const RFUI = (() => {
     const stats = `<div><b>${m.ante || '–'}</b><small>${t('Profondeur record', 'Best depth')}</small></div><div><b>${m.dmg ? fmtS(m.dmg) : '–'}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${m.wins}</b><small>${t(m.wins > 1 ? 'runs gagnées' : 'run gagnée', m.wins === 1 ? 'run won' : 'runs won')}</small></div>`;
     /* Téléphone tenu de côté : les records et un résumé du héros remplissent la colonne de gauche (blocs « rf-la », cachés en portrait) ; leurs versions de la liste sont alors cachées */
     const mini = `<div class="rf-card2 rf-la rf-hmini" data-col="a"><div class="rf-line">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div><p><b>${esc(nm(C.n))}</b> · ${esc(nm(C.d))}</p><p>${ico('dumbbell', 12)} +${wk * 3} ${t('PV max', 'max HP')} · ${t(`${wk} séance${wk > 1 ? 's' : ''} en 7 jours`, `${wk} session${wk === 1 ? '' : 's'} in 7 days`)}</p><p>${ico('paw-print', 12)} ${F ? t(`${esc(F.name)} pare une attaque par combat.`, `${esc(F.name)} parries one attack per fight.`) : t('Ta Parade bloque une attaque par combat.', 'Your Parry blocks one attack per fight.')}</p></div></div></div>`;
-    return `${top(t('Le Puits des Runes', 'The Rune Well'), t('Mode test : sans Clé ni récompense', 'Test mode: no Key, no rewards'))}
+    const kn = keysN(), kTxt = t(`${kn} Clé${kn > 1 ? 's' : ''}`, `${kn} Key${kn === 1 ? '' : 's'}`), trial = labOn() ? `<button class="rf-btn" data-rf="newfree">${t('Essai', 'Trial')}</button>` : '';
+    return `${top(t('Le Puits des Runes', 'The Rune Well'), kn ? t(`${kTxt} · 1 Clé par run`, `${kTxt} · 1 Key per run`) : t('Plus de Clé : une séance t’en donne une', 'No Key left: a workout earns you one'))}
       <div class="rf-stats rf-la" data-col="a">${stats}</div>${mini}
       <div class="rf-scroll">
       <div class="rf-title"><b>${t('Le Puits des Runes', 'The Rune Well')}</b></div>
@@ -703,7 +737,7 @@ const RFUI = (() => {
         <h3 style="margin-top:4px">${t('Mise', 'Stake')}${CL()}${esc(nm(RF.STAKES[pick.stake].n))}</h3><div class="rf-seg rf-seg3">${stakes}</div><p class="rf-stkd">${esc(RF.STAKES.slice(1, pick.stake + 1).map(x => nm(x.d)).join(' ') || nm(RF.STAKES[0].d))} ${pick.stake < RF.STAKES.length - 1 ? t('Gagne avec ce paquet pour ouvrir la mise suivante.', 'Win with this deck to open the next stake.') : ''}</p></div>
       ${mini.replace('rf-card2 rf-la rf-hmini" data-col="a"', 'rf-card2 rf-hmini rf-hfull"')}
       </div>
-      <div class="rf-btns">${k ? `<button class="rf-btn" data-rf="new">${t('Nouvelle run', 'New run')}</button><button class="rf-btn rf-red" data-rf="resume">${t('Reprendre', 'Resume')} · ${t('Prof.', 'Depth')} ${k.ante}</button>` : `<button class="rf-btn rf-red" data-rf="new">${t('Descendre', 'Descend')}</button>`}</div>`;
+      <div class="rf-btns${!k && trial ? ' rf-two' : ''}">${k ? `<button class="rf-btn" data-rf="new"${kn ? '' : ' disabled'}>${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button><button class="rf-btn rf-red" data-rf="resume">${t('Reprendre', 'Resume')} · ${t('Prof.', 'Depth')} ${k.ante}</button>` : `${trial}<button class="rf-btn rf-red" data-rf="new"${kn ? '' : ' disabled'}>${t('Descendre', 'Descend')} · ${t('1 Clé', '1 Key')}</button>`}</div>`;
   }
   function endHtml() {
     const w = run.over === 'win', fresh = unl0 ? unlockedNow().filter(d => !unl0.includes(d)) : [];
@@ -711,10 +745,11 @@ const RFUI = (() => {
       ${run.runes.length ? runesRow() : ''}
       <div class="rf-title" data-col="a"><b>${w ? t('Le Puits est vaincu', 'The Well is conquered') : t('Tu es tombé', 'You fell')}</b><small>${w ? t('Les 8 Profondeurs sont à toi.', 'All 8 Depths are yours.') : t(`Profondeur ${run.ante}, ${KIND(run.kind).toLowerCase()}.`, `Depth ${run.ante}, ${KIND(run.kind).toLowerCase()}.`)}</small></div>
       <div class="rf-stats"><div><b>${fmtS(run.best)}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${run.kills}</b><small>${t('ennemis vaincus', 'enemies slain')}</small></div><div><b>${fmt(run.hurt || 0)}</b><small>${t('dégâts encaissés', 'damage taken')}</small></div></div>
+      ${paidHtml()}
       ${w ? `<div class="rf-card2"><p style="color:#fde68a">${t('Mise suivante débloquée pour ce paquet.', 'Next stake unlocked for this deck.')}</p></div>` : ''}
       ${fresh.length ? `<div class="rf-card2"><h3>${t('Débloqué', 'Unlocked')}</h3>${fresh.map(d => `<p>${ico('layers', 13)} <b>${esc(nm(RF.DECKS[d].n))}</b> · ${esc(nm(RF.DECKS[d].d))}</p>`).join('')}</div>` : ''}
       <div class="rf-grow"></div>
-      <div class="rf-btns">${w ? `<button class="rf-btn" data-rf="hall">${t('Terminer', 'Finish')}</button><button class="rf-btn rf-red" data-rf="endless">${t('Mode infini', 'Endless')}</button>` : `<button class="rf-btn" data-rf="hall">${t('Quitter', 'Leave')}</button><button class="rf-btn rf-red" data-rf="again">${t('Rejouer', 'Play again')}</button>`}</div>`;
+      <div class="rf-btns">${w ? `<button class="rf-btn" data-rf="hall">${t('Terminer', 'Finish')}</button><button class="rf-btn rf-red" data-rf="endless">${t('Mode infini', 'Endless')}</button>` : `<button class="rf-btn" data-rf="hall">${t('Quitter', 'Leave')}</button><button class="rf-btn rf-red" data-rf="again">${t('Rejouer', 'Play again')}${run.free ? '' : ` · ${t('1 Clé', '1 Key')}`}</button>`}</div>`;
   }
 
   /* ---------- Fenêtres du bas : le contenu défile, les boutons restent en bas ---------- */
@@ -808,6 +843,7 @@ const RFUI = (() => {
       return sheet(`<h2>${t('Ton héros', 'Your hero')}</h2><p><b>${esc(nm(RF.CLASSES[run.cls].n))}</b> · ${esc(nm(RF.CLASSES[run.cls].d))}</p><p>${ico('heart', 13)} ${run.hp}/${run.hpMax} ${t('PV', 'HP')}${run.forme ? ' · ' + t(`+${run.forme} grâce à tes séances de la semaine`, `+${run.forme} from this week’s sessions`) : ''}</p>
         <p>${ico('shield', 13)} <b>${t('Parade', 'Parry')}</b> · ${F ? t(`${esc(F.name)} bloque en entier la prochaine attaque. Une fois par combat.`, `${esc(F.name)} fully blocks the next attack. Once per fight.`) : t('Bloque en entier la prochaine attaque. Une fois par combat.', 'Fully blocks the next attack. Once per fight.')} ${f && f.pUsed && !f.parade ? t('Déjà utilisée dans ce combat.', 'Already used this fight.') : ''}</p>
         <p class="rf-dimt">${t('À 0 PV, la run est finie. Tu te soignes au Feu de camp de la boutique, en battant un Boss, et avec la Résonance d’Ombre.', 'At 0 HP the run is over. You heal at the shop’s Campfire, by beating a Boss, and with Shadow Resonance.')}</p>`); }
+    if (pop.t === 'drop') return sheet(`<h2>${t('Abandonner la run en cours ?', 'Give up the current run?')}</h2><p>${t('Une nouvelle run coûte 1 Clé. Celle en cours s’arrête ici et te paie ce qu’elle a gagné.', 'A new run costs 1 Key. The current one ends here and pays what it earned.')}</p>`, `<button class="rf-btn rf-red" data-rf="dropok">${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button>`);
     if (pop.t === 'tut') { const li = (k, c, fr, e2) => `<div class="rf-row"><span class="rf-pk" style="--pa:${c};--pb:#111;width:44px;height:44px">${ico(k, 22)}</span><div><p>${t(fr, e2)}</p></div></div>`;
       return `<div class="rf-pop" data-rf="popx"><div class="rf-sheet" data-rf="stay"><div class="rf-shb"><h2>${t('Le duel en 4 lignes', 'The duel in 4 lines')}</h2>
         ${li('sword', '#2563eb', '<b>Frappe</b> avec une main de poker : points × multi = tes dégâts.', '<b>Strike</b> with a poker hand: chips × mult = your damage.')}
@@ -1152,7 +1188,7 @@ const RFUI = (() => {
     endBusy(); metaRun(run, false); store(); screen = 'end'; music('calm'); draw();
   }
   /* Le butin : chaque ligne arrive avec son tintement, puis on encaisse (l'Or du haut ne monte qu'à ce moment) */
-  function enterWin() { const p = run.last || {}; view = {gold: run.gold - payTotal(p), hp: run.hp - (p.heal || 0)}; screen = 'win'; sfx('win'); music('camp'); draw(); tally(); }
+  function enterWin() { potionSip(); const p = run.last || {}; view = {gold: run.gold - payTotal(p), hp: run.hp - (p.heal || 0)}; screen = 'win'; sfx('win'); music('camp'); draw(); tally(); }
   async function tally() {
     const me = el, rows = [...el.querySelectorAll('#rf-tally .rf-tr')]; tallyOn = true; let n = 0;
     await W8(380);
@@ -1199,7 +1235,11 @@ const RFUI = (() => {
     const names = L.map(id => nm(RF.RUNES[id].n)).join(', ');
     note(t(`${nm(RF.MODS[f.mod].n)} : ${names} sans effet`, `${nm(RF.MODS[f.mod].n)}: ${names} disabled`), 'rf-l-x', 2600); sfx('drop');
   }
-  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3, arm: armPick(), armor: armorPick()}); armSel = null; run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
+  function newRun(free) {
+    if (!free) { if (keysN() < 1) { note(t('Plus de Clé : une séance t’en donne une.', 'No Key left: a workout earns you one.'), 'rf-l-big', 1900); return; } tryDo(() => { RogueUI._state().keys = keysN() - 1; RogueUI._state().runs = (+RogueUI._state().runs || 0) + 1; }); }
+    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
+    if (!free) tryDo(() => { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; } });
+    run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {
     run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
     if (run.phase === 'shop' && !run.shop) run.shop = RF.newShop(run);
@@ -1443,12 +1483,13 @@ const RFUI = (() => {
       const keep = () => { const dk = q('.rf-decks'), sl = dk ? dk.scrollLeft : 0; draw(); const d2 = q('.rf-decks'); if (d2) d2.scrollLeft = sl; };
       if (a === 'dk') { const d = b.dataset.d; if (RF.unlocked(d, metaFor())) { pick.deck = d; pick.stake = Math.min(pick.stake, stakeMax(d)); sfx('tick'); keep(); } else { note(lockTxt(d), 'rf-l-x'); sfx('drop'); } return; }
       if (a === 'stk') { pick.stake = +b.dataset.s; sfx('tick'); keep(); return; }
-      if (a === 'new') { newRun(); return; }
+      if (a === 'new' || a === 'newfree') { if (a === 'new' && stored() && !stored().over && !stored().free && !stored().paid) { openPop({t: 'drop'}); return; } newRun(a === 'newfree'); return; }
+      if (a === 'dropok') { pop = null; const o = stored(); if (o) { run = o; run.over = 'lose'; metaRun(run, false); run = null; try { localStorage.removeItem(KEY); } catch (e) {} } newRun(false); return; }
       if (a === 'resume') { resume(); return; }
       return;
     }
     if (a === 'hall') { if (run.over) { try { localStorage.removeItem(KEY); } catch (e) {} } run = null; screen = 'hall'; view = null; pop = null; music('calm'); draw(); return; }
-    if (a === 'again') { try { localStorage.removeItem(KEY); } catch (e) {} pick.deck = run.deck0; pick.stake = run.stake; newRun(); return; }
+    if (a === 'again') { try { localStorage.removeItem(KEY); } catch (e) {} pick.deck = run.deck0; pick.stake = run.stake; const fr = !!run.free; if (!fr && keysN() < 1) { run = null; screen = 'hall'; view = null; pop = null; music('calm'); draw(); return; } newRun(fr); return; }
     if (a === 'info') { show({t: 'info'}); return; }
     if (a === 'hands') { show({t: 'hands'}); return; }
     if (a === 'deck') { show({t: 'deck'}); return; }

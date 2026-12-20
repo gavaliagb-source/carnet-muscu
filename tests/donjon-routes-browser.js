@@ -20,7 +20,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/', SHOTS = process.argv[3
     const see = k => page.locator(`#arena .ar-scene .ar-dz[data-k="${k}"]`).click();
     const ok = () => page.locator('#arena .ar-btns .ar-btn.primary').click();
     const det = () => page.locator('#arena .ar-det').innerText();
-    await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; RogueUI.open(); const p = document.querySelector('#arena .ar-popin [data-ar="unpop"]'); if (p) p.click(); });
+    await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; (RogueUI._state(), ArenaUI.open()); const p = document.querySelector('#arena .ar-popin [data-ar="unpop"]'); if (p) p.click(); });
     /* 1. après le combat 1 et sa Rune : trois portes */
     await page.evaluate(() => { const A = ArenaEngine; let run = A.newRun({stats: A.playerStats({level: 20, familiar: 'damage'}), seed: 11, unlocked: A.BASE_RUNES}); run.free = 1;
       const c = A.startFight(run); c.over = 'win'; run = A.finish(run, c); ArenaUI._set(run); });

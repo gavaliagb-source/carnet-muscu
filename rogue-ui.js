@@ -45,8 +45,8 @@ const RogueUI = (() => {
     return true;
   }
 
-  /* Run gardée par l'Arène sur cet appareil : numéro du combat en cours, 0 s'il n'y en a pas */
-  const kept = () => { try { const x = JSON.parse(localStorage.getItem('runelift-arena') || 'null'); return x && x.run && !x.run.over && typeof x.run.stage === 'number' ? x.run.stage + 1 : 0; } catch (e) { return 0; } };
+  /* 12.253.0 : le Donjon est le Puits des Runes. Run gardée par le Puits sur cet appareil : sa Profondeur, 0 s'il n'y en a pas */
+  const kept = () => { try { const x = JSON.parse(localStorage.getItem('runelift-rf') || 'null'); return x && !x.over && x.ante ? x.ante | 0 : 0; } catch (e) { return 0; } };
   const status = () => { try { const G = st(), lvl = hunter().lvl; return {lock: lvl < UNLOCK_LV ? UNLOCK_LV : 0, run: kept(), keys: +G.keys || 0}; } catch (e) { return {lock: 0, run: 0, keys: 0}; } };
   /* Défi du jour : ce que la guilde voit, seulement une tentative terminée aujourd'hui */
   const dailyPub = () => { try { const d = st().daily, day = dkey(new Date()); return d && d.d === day ? {d: d.d, f: Math.max(0, Math.min(200, d.f | 0)), h: Math.max(0, Math.round(+d.h || 0)), w: d.w ? 1 : 0} : null; } catch (e) { return null; } };
@@ -54,14 +54,14 @@ const RogueUI = (() => {
   function summary() {
     try {
       if (!GAME()) return '';
-      const d = status(), n = ArenaEngine.STAGES;
-      const line = d.lock ? t(`Se débloque au niveau ${d.lock}`, `Unlocks at level ${d.lock}`) : d.run ? t(`Run en cours · combat ${d.run}`, `Run in progress · fight ${d.run}`) : t(`${d.keys} Clé${d.keys > 1 ? 's' : ''} · ${n} combats, deux Boss, des Runes à combiner`, `${d.keys} Key${d.keys === 1 ? '' : 's'} · ${n} fights, two Bosses, Runes to combine`);
+      const d = status();
+      const line = d.lock ? t(`Se débloque au niveau ${d.lock}`, `Unlocks at level ${d.lock}`) : d.run ? t(`Run en cours · Profondeur ${d.run}`, `Run in progress · Depth ${d.run}`) : t(`${d.keys} Clé${d.keys > 1 ? 's' : ''} · le Puits des Runes : 8 Profondeurs, des cartes et des Runes à combiner`, `${d.keys} Key${d.keys === 1 ? '' : 's'} · the Rune Well: 8 Depths, cards and Runes to combine`);
       return `<div class="card sysw gwin gsum2 grogue" data-act="rogue" role="button"><div class="ghd"><span class="sysh gsh">[ ${t('DONJON', 'DUNGEON')} ]</span><small></small><span class="chev">${CHEV}</span></div>
         <div class="row" style="gap:12px;align-items:center">${sTile('gem', '#c084fc', 22)}<small class="muted" style="flex:1">${line}</small></div></div>`;
     } catch (e) { return ''; }
   }
-  function open() { try { if (status().lock) { toast(t(`Le Donjon s’ouvre au niveau ${UNLOCK_LV}.`, `The Dungeon unlocks at level ${UNLOCK_LV}.`)); return; } st(); ArenaUI.open(); } catch (e) { console.warn('donjon', e); } }
-  const close = () => { try { ArenaUI.close(); } catch (e) {} };
+  function open() { try { if (status().lock) { toast(t(`Le Donjon s’ouvre au niveau ${UNLOCK_LV}.`, `The Dungeon unlocks at level ${UNLOCK_LV}.`)); return; } st(); RFUI.open(); } catch (e) { console.warn('donjon', e); } }
+  const close = () => { try { RFUI.close(); } catch (e) {} try { ArenaUI.close(); } catch (e) {} };
   const runeInfo = id => { try { const r = ArenaEngine.RUNES[id]; return r ? t(r.desc[0], r.desc[1]) : ''; } catch (e) { return ''; } };
   return {status, summary, open, close, onWorkout, onActivity, dailyPub, runeInfo, raidOn: () => { try { return ArenaUI.raidOn(); } catch (e) { return false; } }, KEY_MAX, _state: st, _sheet: () => sheet()};
 })();
