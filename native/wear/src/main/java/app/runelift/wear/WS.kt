@@ -239,7 +239,7 @@ object WS {
     fun cl(): JSONObject? = if (local == null) phone?.optJSONObject("cl") else null
     /* Séance du téléphone hors musculation (étirements, minuteur d'intervalles, méditation, chronomètre) : la montre la suit. */
     fun rb(): JSONObject? = if (local == null && !phoneOn()) phone?.optJSONObject("rb") else null
-    fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c)) }
+    fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c).put("t", System.currentTimeMillis())) }
     fun clPause(ctx: Context) { send(ctx, JSONObject().put("a", "clpause")) }
     fun clFinish(ctx: Context) { send(ctx, JSONObject().put("a", "clfinish")) }
     fun elapsedMs(): Long = System.currentTimeMillis() - startMs()
