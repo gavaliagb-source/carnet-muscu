@@ -399,8 +399,13 @@ class WatchActivity : Activity() {
 
     private fun showPage(next: Int) {
         page = next
+        top()
+    }
+    /* Nouvel écran : toujours en haut, même si un bouton gardait le focus plus bas. */
+    private fun top() {
         scroll.scrollTo(0, 0)
         paint()
+        col.post { scroll.scrollTo(0, 0) }
     }
 
     private fun tabs(center: String, cardio: Boolean = false) {
@@ -445,7 +450,7 @@ class WatchActivity : Activity() {
         val paused = c.optLong("pat") > 0
         col.addView(pill(if (paused) WS.t("Reprendre", "Resume") else "Pause", CARD, Color.WHITE, 15f, 10f) { WS.clPause(this) }, lp(-2, -2, 0.03f))
         col.addView(pill(if (armed("clfin")) WS.t("Confirmer", "Confirm") else WS.t("Terminer", "Finish"), ACC, ON_ACC, 15f, 10f) { confirmOr("clfin") { WS.clFinish(this) } }, lp(-2, -2, 0.025f))
-        col.addView(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; paint() }, lp(-2, -2, 0.025f))
+        col.addView(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; top() }, lp(-2, -2, 0.025f))
     }
     private fun clUpdate(c: org.json.JSONObject) {
         val ms = clMs(c); val now = System.currentTimeMillis()
@@ -484,7 +489,7 @@ class WatchActivity : Activity() {
             setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); detail = r.optString("id"); scroll.scrollTo(0, 0); paint() }
             if (today) addView(tv(WS.t("Aujourd'hui", "Today"), 11f, ACC, true))
             addView(tv(r.optString("n"), 14f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-            addView(tv(WS.t("${r.optJSONArray("ex")?.length() ?: 0} exercices", "${r.optJSONArray("ex")?.length() ?: 0} exercises"), 11f, MUTED))
+            addView(tv((r.optJSONArray("ex")?.length() ?: 0).let { n -> if (n == 1) WS.t("1 exercice", "1 exercise") else WS.t("$n exercices", "$n exercises") }, 11f, MUTED))
         }
     }
     /* Page 1 de l'accueil : la routine du jour (sinon la première) et l'accès à toutes les routines. */
@@ -573,7 +578,7 @@ class WatchActivity : Activity() {
             add(box, 7f)
         }
         add(pill(if (armed("fin")) WS.t("Confirmer : terminer", "Confirm: finish") else WS.t("Terminer l'entraînement", "Finish workout"), ACC, ON_ACC, 13f, 9f) { confirmOr("fin") { WS.finish(this) } }, 12f)
-        add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; paint() }, 6f)
+        add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; top() }, 6f)
     }
 
     /* ---------- Page 1 : série en cours ---------- */
@@ -817,6 +822,6 @@ class WatchActivity : Activity() {
         }
         add(pill(if (armed("fin")) WS.t("Confirmer : terminer", "Confirm: finish") else WS.t("Terminer l'entraînement", "Finish workout"), ACC, ON_ACC, 13f, 10f) { confirmOr("fin") { WS.finish(this) } }, 14f)
         add(pill(WS.t("Écran allumé : ", "Screen on: ") + if (WS.awake()) WS.t("oui", "yes") else WS.t("non", "no"), CARD, Color.WHITE, 13f, 9f) { WS.awakeTog() }, 14f)
-        add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; paint() }, 6f)
+        add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; top() }, 6f)
     }
 }

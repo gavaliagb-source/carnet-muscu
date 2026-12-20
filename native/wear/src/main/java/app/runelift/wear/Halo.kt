@@ -57,6 +57,10 @@ class Halo(ctx: Context) : View(ctx) {
             p.style = Paint.Style.FILL; p.color = Color.WHITE
             val gap = w * 0.05f; val r = w * 0.011f; val y = h * 0.945f
             val x0 = w / 2 - gap * (dots - 1) / 2
+            /* Fond sombre : les points restent lisibles par-dessus une liste qui défile. */
+            p.color = Color.parseColor("#101214"); p.alpha = 235
+            c.drawRoundRect(x0 - gap, y - r * 3.2f, x0 + gap * dots, y + r * 3.2f, r * 3.2f, r * 3.2f, p)
+            p.color = Color.WHITE
             for (i in 0 until dots) { p.alpha = if (i == dot) 255 else 80; c.drawCircle(x0 + gap * i, y, if (i == dot) r * 1.35f else r, p) }
         }
     }
