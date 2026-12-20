@@ -1,6 +1,7 @@
 # Infra, tests, site vitrine
 
 ## 12.248.0 : tour complet du 19 décembre
+- **Fenêtres selon la date** : une fenêtre qui s'ouvre seule selon le jour (annonce d'événement `evAnnounce`, avertissement santé `hlthNote`) ne doit jamais s'ouvrir pendant un test automatisé (`navigator.webdriver`), sinon toute la vérification GitHub casse le jour où l'événement commence (arrivé le 20 décembre 2026 avec « Le festin du géant »). Pour la tester : drapeau `window.evTest` / `window.hlthTest` et horloge fixée (`page.clock.install`), voir `tests/event-browser.js`.
 - **Touchers rapides** (`index.html`, avant `go()`) : `tapKey(cible)` = le bouton sous le doigt, `tapCtx()` = l'écran (pile, vue, fenêtre du dessus par son titre sans chiffres, `#ob`, visite, coffre, écran du Donjon). Un 2e toucher au même endroit (28 px, 350 ms, `e.timeStamp`) est ignoré si l'écran ou le bouton a changé ; même bouton (− / +) et ← / × : jamais bloqués. Coupée sous `navigator.webdriver` sauf `window.rlTapOn` (`tests/taps-browser.js`). Le Puits des Runes garde sa propre garde.
 - Un bouton qu'on touche plusieurs fois de suite ne doit pas bouger : pas de hauteur de fenêtre qui change au 1er toucher (grimoire : boutons Annuler / Graver toujours là, grisés).
 - `norm()` et `exToken()` gardent leur résultat (`NORM_C`, `TOK_C`, 6 000 textes au plus) : ne jamais les rendre dépendants de l'état.

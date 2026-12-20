@@ -6791,7 +6791,7 @@ const evGold = e => Math.round((+(e.q && e.q.xp) || 0) / 10); // quête d'évén
 /* Annonce d'un événement : une fenêtre la première fois que tu ouvres l'appli pendant l'événement */
 function evAnnounce() {
   if (S.active) return; // pas de fenêtre pendant une séance
-  if (!GAME() || modals.length || S.active) return;
+  if (!GAME() || modals.length || S.active || (navigator.webdriver && !window.evTest)) return; /* tests automatisés : pas de fenêtre surprise selon la date (12.248.1) */
   const e = evNow(); if (!e) return; S.evSeen = S.evSeen || {}; if (S.evSeen[e.id]) return;
   const end = new Date(+e.b - 1).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'});
   const fmt = v => e.q.k === 'vol' ? `${Math.round(U() === 'kg' ? v : v * 2.20462).toLocaleString(LOC())} ${U()}` : e.q.k === 'car' ? `${v} min` : v.toLocaleString(LOC());
