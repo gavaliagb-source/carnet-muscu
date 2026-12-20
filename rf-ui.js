@@ -428,11 +428,10 @@ const RFUI = (() => {
 .rf-card.rf-su .rf-cc>svg{display:none}
 .rf-card.rf-su .rf-art{top:29%;bottom:8%;left:12%;right:12%;border-width:.2em;box-shadow:0 0 0 .1em #000}
 .rf-card.rf-su .rf-ft{bottom:.75em;left:.7em}.rf-card.rf-su .rf-seal{top:4.3em;left:.75em;right:auto}
-.rf-card.rf-su.rf-e-bonus{--tint:linear-gradient(165deg,rgba(96,165,250,.5),rgba(37,99,235,.38))}.rf-card.rf-su.rf-e-mult{--tint:linear-gradient(165deg,rgba(252,129,129,.5),rgba(220,38,38,.4))}
-.rf-card.rf-su.rf-e-verre{--tint:linear-gradient(135deg,rgba(255,255,255,.55),rgba(160,215,255,.22) 46%,rgba(255,255,255,.5) 56%,rgba(170,215,245,.28))}.rf-card.rf-su.rf-e-acier{--tint:linear-gradient(160deg,rgba(226,232,240,.6),rgba(100,116,139,.42) 50%,rgba(203,213,225,.55))}
-.rf-card.rf-su.rf-e-or{--tint:linear-gradient(160deg,rgba(255,232,130,.62),rgba(214,158,46,.48) 50%,rgba(251,224,138,.56))}.rf-card.rf-su.rf-e-chance{--tint:linear-gradient(165deg,rgba(134,239,172,.48),rgba(22,163,74,.4))}
-.rf-card.rf-su.rf-d-holo{--tint:linear-gradient(125deg,rgba(255,120,190,.5),rgba(120,235,255,.5),rgba(255,240,130,.5))}.rf-card.rf-su.rf-d-poly{--tint:linear-gradient(60deg,rgba(255,90,90,.52),rgba(90,235,130,.52),rgba(100,130,255,.52))}.rf-card.rf-su.rf-d-brill{--tint:linear-gradient(165deg,rgba(255,255,255,.34),rgba(200,220,255,.16))}
-.rf-card.rf-su.rf-e-verre .rf-cf,.rf-card.rf-su.rf-e-acier .rf-cf,.rf-card.rf-su.rf-e-or .rf-cf{color:#fff}
+/* 12.243.0 : une amélioration ou une édition ne recouvre plus la carte (le propriétaire trouvait la teinte laide) : un liseré de couleur au bord, l'image reste entière. */
+.rf-card.rf-su.rf-e-bonus{--ring:#3b82f6}.rf-card.rf-su.rf-e-mult{--ring:#ef4444}.rf-card.rf-su.rf-e-verre{--ring:#a5e3ff}.rf-card.rf-su.rf-e-acier{--ring:#d5dbe3}.rf-card.rf-su.rf-e-or{--ring:#fbbf24}.rf-card.rf-su.rf-e-chance{--ring:#22c55e}
+.rf-card.rf-su.rf-d-holo{--ring:#f0abfc}.rf-card.rf-su.rf-d-poly{--ring:#a3e635}.rf-card.rf-su.rf-d-brill{--ring:#ffffff}
+.rf-card.rf-su[class*="rf-e-"] .rf-cf::before,.rf-card.rf-su[class*="rf-d-"] .rf-cf::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 .2em var(--ring),inset 0 0 .9em color-mix(in srgb,var(--ring) 55%,transparent)}
 .rf-card.rf-wim .rf-cf,.rf-card.rf-stn .rf-cf{background:#17131c var(--ci) center/cover no-repeat;border-color:#0b0906;border-width:.14em;border-radius:.55em}
 .rf-card.rf-wim .rf-cc>svg,.rf-card.rf-stn .rf-cc>svg{display:none}
 .rf-card.rf-wim .rf-wn{top:.62em;left:.7em;font-size:1.55em;color:#fff3c4;text-shadow:0 .08em 0 #000,0 0 .35em #000,.06em 0 0 #000,-.06em 0 0 #000}.rf-card.rf-wim.rf-war .rf-wn{color:#dbeafe}
