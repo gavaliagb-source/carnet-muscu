@@ -233,7 +233,10 @@ async function main() {
     assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-deck .rf-card').length, document.querySelectorAll('#rf .rf-deck .rf-drow').length]), [52, 4]);
     /* un seul symbole d'élément par carte, dans le paquet comme dans la main : au milieu d'une carte à chiffre, à côté de la lettre d'une figure (12.219.0) */
     assert.deepEqual(await st(() => { const all = [...document.querySelectorAll('#rf .rf-deck .rf-card'), ...document.querySelectorAll('#rf .rf-stage .rf-card')], n = (c, s) => c.querySelectorAll(s + ' svg').length;
-      return [all.every(c => n(c, '.rf-cr') + n(c, '.rf-cc') === 1), all.filter(c => c.querySelector('.rf-art')).every(c => n(c, '.rf-cr') === 1 && n(c, '.rf-cc') === 0), all.filter(c => c.querySelector('.rf-art')).length >= 8, document.querySelectorAll('#rf .rf-cr2').length]; }), [true, true, true, 0]);
+      return [all.every(c => n(c, '.rf-cr') + n(c, '.rf-cc') === 1), all.filter(c => c.classList.contains('rf-fc')).every(c => n(c, '.rf-cr') === 1 && n(c, '.rf-cc') === 0), all.filter(c => c.classList.contains('rf-fc')).length >= 8, document.querySelectorAll('#rf .rf-cr2').length]; }), [true, true, true, 0]);
+    /* 12.240.0 : cartes dessinées. Une carte à chiffre porte l'image de son élément, une figure sa propre carte entière, et aucune image ne manque (liste « missing » en fin de test). */
+    assert.deepEqual(await st(() => { const bg = c => getComputedStyle(c.querySelector('.rf-cf')).backgroundImage, all = [...document.querySelectorAll('#rf .rf-deck .rf-card')], fc = all.filter(c => c.classList.contains('rf-fc')), nb = all.filter(c => !c.classList.contains('rf-fc'));
+      return [nb.every(c => /cards\/[fgeo]\.webp/.test(bg(c))), fc.length >= 8, fc.every(c => /cards\/[fgeo]_1[123]\.webp/.test(bg(c))), new Set(fc.map(bg)).size >= 8]; }), [true, true, true, true]);
     await snap('deck'); await page.click('#rf .rf-sheet [data-rf="popx"]');
     /* Le Voleur : la Rune de droite est bloquée ; sa tuile porte un cadenas et sa fenêtre dit pourquoi. Plus de flèches : les Runes se glissent */
     await st(() => { const r = RFUI._state().run; r.fight.mod = 'voleur'; RFUI._draw(); });
@@ -478,6 +481,7 @@ async function main() {
       const mc = async id => { const p = await st(i => { const r = document.querySelector(`#rf .rf-stage [data-cid="${i}"]`).getBoundingClientRect(); return [r.x + 12, r.y + r.height / 2]; }, id); await page.mouse.click(p[0], p[1]); await page.waitForTimeout(380); };
       const arm = () => st(() => { const s = RFUI._state(), f = s.run.fight; return [f.hand.filter(i => RF.armOf(s.run, i)).length, Object.values(f.arm).reduce((a, l) => a + l.length, 0), document.querySelectorAll('#rf .rf-stage .rf-armb').length, f.hand.length, f.sel.length, s.pop ? s.pop.t : '']; });
       assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-stage .rf-sp.rf-warm').length, document.querySelector('#rf-pilen').textContent, /carte d’arme/.test(document.querySelector('#rf-hint').textContent)]), [2, '46/54', true]);
+      assert.ok(await st(() => /cards\/w_spear\.webp/.test(getComputedStyle(document.querySelector('#rf .rf-stage .rf-sp.rf-warm .rf-cf')).backgroundImage)), 'la carte d’arme a son image');
       /* 12.238.0 : en portrait un seul portrait de l'ennemi (le grand, fait pour le mode paysage, restait affiché depuis 12.233.0 et recevait les animations) */
       assert.deepEqual(await st(() => [document.querySelector('#rf-fbig').offsetParent === null, document.querySelector('#rf-fart').offsetParent !== null]), [true, true]);
       await mc(AR.ws[0]);

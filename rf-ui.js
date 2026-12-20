@@ -421,6 +421,24 @@ const RFUI = (() => {
 .rf-ahint{color:#fde68a}.rf-ahint b{color:#fff}
 .rf-armb{position:absolute;left:-.35em;top:-1.35em;z-index:3;display:flex;align-items:center;gap:.12em;font:800 1.75em/1 RfPix,var(--bf);background:#9a3412;color:#fff;border:.14em solid #000;border-radius:.6em;padding:.16em .3em;pointer-events:none;box-shadow:0 .15em 0 rgba(0,0,0,.5)}.rf-armb svg{width:1.15em;height:1.15em}.rf-armb b{font-weight:800}
 .rf-drk .rf-dka b{color:#fbbf24}.rf-drk.rf-drg.rf-drg4{grid-template-columns:repeat(4,1fr)}.rf-drk.rf-drg4 i{gap:4px}@media (orientation:landscape) and (max-height:560px){.rf-drk.rf-drg.rf-drg4{grid-template-columns:1fr 1fr}}.rf-bpass .rf-bubble{pointer-events:none}
+/* 12.240.0 : les cartes dessinées (images du propriétaire, assets/rf/cards/) : le fond porte le cadre et le symbole de l'élément, le jeu n'écrit que la valeur. Une amélioration ou une édition est une teinte par-dessus l'image. */
+.rf-su-f{--ci:url(assets/rf/cards/f.webp);--rk:#ffb07a}.rf-su-g{--ci:url(assets/rf/cards/g.webp);--rk:#a9defb}.rf-su-e{--ci:url(assets/rf/cards/e.webp);--rk:#ffe07a}.rf-su-o{--ci:url(assets/rf/cards/o.webp);--rk:#d3b6ff}
+.rf-card.rf-su .rf-cf{background-color:#17131c;background-image:var(--tint,linear-gradient(transparent,transparent)),var(--ci);background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#0b0906;border-width:.14em;border-radius:.55em;color:var(--rk)}
+.rf-card.rf-su .rf-cr{top:.5em;left:.62em;font-size:3em;text-shadow:0 .07em 0 #000,0 0 .3em rgba(0,0,0,.9),.05em 0 0 #000,-.05em 0 0 #000}
+.rf-card.rf-su .rf-cc>svg{display:none}
+.rf-card.rf-su .rf-art{top:29%;bottom:8%;left:12%;right:12%;border-width:.2em;box-shadow:0 0 0 .1em #000}
+.rf-card.rf-su .rf-ft{bottom:.75em;left:.7em}.rf-card.rf-su .rf-seal{top:4.3em;left:.75em;right:auto}
+.rf-card.rf-su.rf-e-bonus{--tint:linear-gradient(165deg,rgba(96,165,250,.5),rgba(37,99,235,.38))}.rf-card.rf-su.rf-e-mult{--tint:linear-gradient(165deg,rgba(252,129,129,.5),rgba(220,38,38,.4))}
+.rf-card.rf-su.rf-e-verre{--tint:linear-gradient(135deg,rgba(255,255,255,.55),rgba(160,215,255,.22) 46%,rgba(255,255,255,.5) 56%,rgba(170,215,245,.28))}.rf-card.rf-su.rf-e-acier{--tint:linear-gradient(160deg,rgba(226,232,240,.6),rgba(100,116,139,.42) 50%,rgba(203,213,225,.55))}
+.rf-card.rf-su.rf-e-or{--tint:linear-gradient(160deg,rgba(255,232,130,.62),rgba(214,158,46,.48) 50%,rgba(251,224,138,.56))}.rf-card.rf-su.rf-e-chance{--tint:linear-gradient(165deg,rgba(134,239,172,.48),rgba(22,163,74,.4))}
+.rf-card.rf-su.rf-d-holo{--tint:linear-gradient(125deg,rgba(255,120,190,.5),rgba(120,235,255,.5),rgba(255,240,130,.5))}.rf-card.rf-su.rf-d-poly{--tint:linear-gradient(60deg,rgba(255,90,90,.52),rgba(90,235,130,.52),rgba(100,130,255,.52))}.rf-card.rf-su.rf-d-brill{--tint:linear-gradient(165deg,rgba(255,255,255,.34),rgba(200,220,255,.16))}
+.rf-card.rf-su.rf-e-verre .rf-cf,.rf-card.rf-su.rf-e-acier .rf-cf,.rf-card.rf-su.rf-e-or .rf-cf{color:#fff}
+.rf-card.rf-wim .rf-cf,.rf-card.rf-stn .rf-cf{background:#17131c var(--ci) center/cover no-repeat;border-color:#0b0906;border-width:.14em;border-radius:.55em}
+.rf-card.rf-wim .rf-cc>svg,.rf-card.rf-stn .rf-cc>svg{display:none}
+.rf-card.rf-wim .rf-wn{top:.62em;left:.7em;font-size:1.55em;color:#fff3c4;text-shadow:0 .08em 0 #000,0 0 .35em #000,.06em 0 0 #000,-.06em 0 0 #000}.rf-card.rf-wim.rf-war .rf-wn{color:#dbeafe}
+.rf-card.rf-wim .rf-ft,.rf-card.rf-stn .rf-ft{bottom:.75em;left:.6em}
+.rf-card.rf-fc .rf-cr{color:#fff;font-size:2.7em;top:.55em;left:.6em}.rf-card.rf-fc .rf-cr svg{color:var(--rk);filter:drop-shadow(0 .06em 0 #000)}
+.rf-cbk{background:#17131c url(assets/rf/cards/back.webp) center/cover no-repeat;border-color:#0b0906;border-width:.14em;border-radius:.55em}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
@@ -431,21 +449,23 @@ const RFUI = (() => {
     const stn = c.en === 'pierre', rk = stn ? '' : RF.rankTxt(c.r, en()), face = !stn && c.r >= 11 && c.r <= 13;
     /* Un seul symbole d'élément par carte : gros au milieu d'une carte à chiffre, petit à côté de la lettre d'une figure (le portrait prend le milieu). Tout ce qui se lit est à gauche : la carte suivante de la main couvre la droite. */
     const head = stn ? '' : `<span class="rf-cr">${rk}${face ? icoE(EI[c.s]) : ''}</span>`;
-    const mid = stn ? icoE('gem') : face ? `<span class="rf-art" style="background-image:url(assets/rf/face_${c.s}_${c.r}.webp)"></span>` : icoE(EI[c.s]);
+    const mid = stn ? icoE('gem') : face ? '' : icoE(EI[c.s]);
     const B = {bonus: ['+30', '#2563eb'], mult: ['+4', '#dc2626'], verre: ['×2', '#0e7490'], acier: ['×1,5', '#475569'], or: ['+3', '#a16207'], chance: ['?', '#15803d'], pierre: ['+50', '#111827']}[c.en];
     const foot = (B ? `<span class="rf-badge" style="background:${B[1]}">${B[0].replace(',', t(',', '.'))}</span>` : '') + (c.pc ? `<span class="rf-pcv">+${c.pc}</span>` : '');
     return `<span class="rf-cf${stn ? ' rf-st' : ''}">${head}<span class="rf-cc">${mid}</span>${foot ? `<span class="rf-ft">${foot}</span>` : ''}${c.sc ? `<span class="rf-seal" style="background:${c.sc === 'rouge' ? '#dc2626' : '#eab308'}"></span>` : ''}<span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
   }
-  const cardCls = c => c.w ? 'rf-card rf-warm' + (isAr(c.w) ? ' rf-war' : '') : ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
+  const cardCls = c => c.w ? 'rf-card rf-warm rf-wim' + (isAr(c.w) ? ' rf-war' : '') : ['rf-card', c.en === 'pierre' ? 'rf-stn' : 'rf-su rf-su-' + c.s + (c.r >= 11 && c.r <= 13 ? ' rf-fc' : ''), c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
   const cardLab = c => c.w ? (isAr(c.w) ? t('Carte d’armure', 'Armor card') : `${t('Carte d’arme', 'Weapon card')}${CL()}${nm(RF.ARMS[c.w].n)}`) : c.en === 'pierre' ? t('Pierre', 'Stone') : `${RF.rankTxt(c.r, en())} ${elName(c.s)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
   const cardCol = c => c.w ? (isAr(c.w) ? '#93c5fd' : '#fbbf24') : c.en === 'pierre' ? '#f3f4f6' : SC[c.s];
   /* Une carte posée dans la page (choix d'un Paquet, feuille « Ton paquet ») : le même dessin que dans la main, à n'importe quelle taille */
-  function cardHtml(c, {cls = '', style = ''} = {}) { return c ? `<span class="${cardCls(c)} ${cls}" data-cid="${c.id}" style="--sc:${cardCol(c)};${style}" aria-label="${esc(cardLab(c))}">${faceHtml(c)}</span>` : ''; }
+  /* Carte entière dessinée (12.240.0) : figures, équipement et pierre ont leur propre image ; les cartes à chiffre prennent celle de leur élément par la classe rf-su-<s> */
+  const cardImg = c => c.w ? `url(assets/rf/cards/w_${c.w}.webp)` : c.en === 'pierre' ? 'url(assets/rf/cards/stone.webp)' : c.r >= 11 && c.r <= 13 ? `url(assets/rf/cards/${c.s}_${c.r}.webp)` : '';
+  function cardHtml(c, {cls = '', style = ''} = {}) { return c ? `<span class="${cardCls(c)} ${cls}" data-cid="${c.id}" style="--sc:${cardCol(c)};${cardImg(c) ? '--ci:' + cardImg(c) + ';' : ''}${style}" aria-label="${esc(cardLab(c))}">${faceHtml(c)}</span>` : ''; }
   const cardSig = c => c.w ? 'w.' + c.w + '.' + c.p : [c.r, c.s, c.en || '', c.ed || '', c.sc || '', c.pc || 0].join('.');
   /* Une carte-sprite (main, table, Paquet de Parchemins) */
   function paint(b, c) {
     const keep = ['rf-sp', 'rf-sel', 'rf-down', 'rf-dim', 'rf-dead', 'rf-held'].filter(k => b.classList.contains(k));
-    b.className = cardCls(c) + ' rf-hc ' + keep.join(' '); b.dataset.sg = cardSig(c); b.style.setProperty('--sc', cardCol(c)); b.setAttribute('aria-label', cardLab(c)); b.innerHTML = faceHtml(c);
+    b.className = cardCls(c) + ' rf-hc ' + keep.join(' '); b.dataset.sg = cardSig(c); b.style.setProperty('--sc', cardCol(c)); if (cardImg(c)) b.style.setProperty('--ci', cardImg(c)); else b.style.removeProperty('--ci'); b.setAttribute('aria-label', cardLab(c)); b.innerHTML = faceHtml(c);
   }
   function cardEl(c, zone) { const b = document.createElement('button'); b.dataset.rf = zone === 'p' ? 'pcard' : 'card'; b.dataset.cid = c.id; b.dataset.zone = zone; paint(b, c); return b; }
   function cardDesc(c) {
