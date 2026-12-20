@@ -10,7 +10,7 @@ const RFUI = (() => {
   const FX = RFFX;
   const t = (fr, en) => T(fr, en), nm = n => t(n[0], n[1]), en = () => { try { return isEN(); } catch (e) { return false; } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const KEY = 'runelift-rf';
+  const KEY0 = 'runelift-rf', KEYR = 'runelift-rf-raid'; let KEY = KEY0;   /* 12.254.0 : l'expédition de raid a sa propre place, la run du Donjon reste intacte */
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   /* le deux-points : avec une espace avant en français, collé en anglais */
   const CL = () => t(' : ', ': ');
@@ -44,8 +44,8 @@ const RFUI = (() => {
   const tagTxt = id => { const R0 = RF.RUNES[id]; if (!run || !R0.tag) return ''; const T0 = R0.tag(run); return T0[0] + (T0[0] === '×' ? fmtM(T0[1]) : fmtS(T0[1])); };
   const runeTile = (id, o = {}) => { const R0 = RF.RUNES[id], v = o.plain ? '' : tagTxt(id), tg = o.act ? 'button' : 'span'; return `<${tg} class="rf-rune rf-r-${R0.r} ${o.cls || ''}"${o.act ? ` data-rf="${o.act}"` : ''} data-rid="${id}"${o.k != null ? ` data-k="${o.k}"` : ''} style="--rc:${RF.RAR[R0.r].col}${o.sz ? ';--rs:' + o.sz + 'px' : ''}" aria-label="${esc(nm(R0.n))}"><span class="rf-rt">${runeArt(id)}${v ? `<span class="rf-rv">${v}</span>` : ''}</span><span class="rf-lk">${ico('lock', 16)}</span></${tg}>`; };
   const DIR = 'assets/dungeon/';
-  const foeName = id => { try { const d = ArenaEngine.FOE_INFO[id]; return d ? nm(d.name) : id; } catch (e) { return id; } };
-  const foeArt = id => { try { return DIR + ArenaEngine.FOE_INFO[id].art + '.webp'; } catch (e) { return ''; } };
+  const foeName = id => { if (id === 'raid') return run && run.raid ? run.raid.name : t('Boss de raid', 'Raid boss'); try { const d = ArenaEngine.FOE_INFO[id]; return d ? nm(d.name) : id; } catch (e) { return id; } };
+  const foeArt = id => { if (id === 'raid') return run && run.raid ? run.raid.art : ''; try { return DIR + ArenaEngine.FOE_INFO[id].art + '.webp'; } catch (e) { return ''; } };
   const sfx = (k, a, b) => { try { RogueSfx.play(k, a, b); } catch (e) {} };
   const music = k => { try { RogueMusic.play(k); } catch (e) {} };
   const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
@@ -74,7 +74,7 @@ const RFUI = (() => {
     const m = meta(); m.ante = Math.max(m.ante, r.ante); m.dmg = Math.max(m.dmg, r.best | 0); m.lvl = Math.max(m.lvl, ...RF.HK.map(k => r.hl[k].lv));
     (r.seen || []).forEach(id => { if (!m.al.includes(id)) { m.al.push(id); (m.nw = m.nw || []).push(id); } });
     if (won && !r.mw) { r.mw = 1; m.wins++; if (!m.dw.includes(r.deck0)) m.dw.push(r.deck0); m.st[r.deck0] = Math.max(m.st[r.deck0] == null ? -1 : m.st[r.deck0], r.stake); }
-    tryDo(payRun); saveS(); chalCheck();
+    tryDo(payRun); tryDo(raidDone); saveS(); chalCheck();
   }
   /* ---------- 12.253.0 : le Puits est le Donjon : 1 Clé par run, récompenses à la fin (mêmes règles que l'Arène : Or, matériaux, Essence de boss, butin, quêtes, maîtrise) ---------- */
   const labOn = () => { try { return !!S.settings.lab; } catch (e) { return false; } };
@@ -109,6 +109,28 @@ const RFUI = (() => {
   }
   /* Potion de soin du Donjon : bue après le premier combat fini sous la moitié de la vie */
   function potionSip() { if (!run || !run.potion || run.over || !(run.hp > 0) || run.hp >= run.hpMax / 2) return; const big = run.potion === 2, h0 = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * (big ? 1 : .35))); run.potion = 0; store(); setTimeout(() => { if (el) { note(t(`${big ? 'Grande potion' : 'Potion de soin'} : +${run.hp - h0} PV`, `${big ? 'Great potion' : 'Healing potion'}: +${run.hp - h0} HP`), 'rf-l-big', 1700); sfx('heal'); } }, 500); }
+  /* ---------- 12.254.0 : Expédition de raid dans le Puits (appelée par guild.js : r11Next). Run courte gardée dans KEYR ; à la fin, raidDone rend les dégâts à la guilde (onDone), une seule fois. ---------- */
+  let raidCb = null;
+  const raidKept = () => { try { const r = JSON.parse(localStorage.getItem(KEYR) || 'null'); return r && r.v === 4 && r.raid && !r.over ? r.raid.wk + '|' + r.raid.n : ''; } catch (e) { return ''; } };
+  const raidDrop = () => { try { localStorage.removeItem(KEYR); } catch (e) {} };
+  const raidLive = () => !!(el && run && run.raid && !run.over);
+  function raidDone() {
+    if (!run || !run.raid || !run.over || run.raid.sent) return; const o = RF.raidOut(run); run.raid.sent = 1; run.raid.res = o;
+    const out = {rf: o.rf, broken: !!run.raid.broken, left: o.left, weak: 'hit'}; let d = 0; try { d = raidCb ? raidCb(out, o.reached) : 0; } catch (e) { console.warn('raid', e); } run.raid.dmg = d | 0;
+  }
+  function raidOpen(o) {
+    if (!o) return; if (el) close(); open(true); raidCb = typeof o.onDone === 'function' ? o.onDone : null;
+    const k = stored(); if (k && k.raid && k.raid.wk === o.wk && k.raid.n === o.n) { resume(); return; }
+    run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick()}); run.free = true; armSel = null;
+    run.raid = {wk: o.wk, n: o.n, name: String(o.name || ''), art: String(o.art || ''), el: o.el, broken: !!o.broken, relays: Array.isArray(o.relays) ? o.relays.slice(0, 4) : []};
+    run.boss = {ante: 1, mod: null, foe: 'raid'};
+    (o.deck || []).forEach(id => { if (RF.RUNES[id] && !run.runes.includes(id) && run.runes.length < RF.TUNE.slots) { run.runes.push(id); run.seen.push(id); } });
+    run.lk = lockedIds(); pop = {t: 'raid'}; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect();
+  }
+  function raidHtml() {
+    const R = run.raid, o = R.res || RF.raidOut(run);
+    return `<div class="rf-card2 rf-paid"><h3>${t('Pour ta guilde', 'For your guild')}</h3>${o.reached ? `<p>${ico('swords', 13)} <b>${fmt(R.dmg || 0)}</b> ${t('dégâts au boss de raid', 'damage to the raid boss')}${o.kill ? ' · ' + t('barre vidée : le maximum', 'bar emptied: the maximum') : ''}</p>${o.left.length ? `<p>${ico('flame', 13)} ${t('Relais laissés à la guilde', 'Relays left for the guild')}${CL()}${o.left.map(k => k === 'mar' ? t('une Frappe de plus', 'one more Strike') : t('le boss brûle déjà', 'the boss already burns')).join(', ')}</p>` : ''}` : `<p>${t('Tu es tombé avant le boss : aucun dégât cette fois.', 'You fell before the boss: no damage this time.')}</p>`}</div>`;
+  }
   const stakeMax = d => { const s = meta().st[d]; return Math.min(RF.STAKES.length - 1, s == null ? 0 : s + 1); };
   const unlockedNow = () => Object.keys(RF.DECKS).filter(d => RF.unlocked(d, metaFor()));
   /* Défis (12.232.0) : Runes encore bloquées = défi pas réussi et Rune jamais obtenue (ce qui était déjà dans l'album reste débloqué) */
@@ -126,7 +148,7 @@ const RFUI = (() => {
   /* Le portrait du héros de l'appli (classe et apparence choisies), s'il est dessiné */
   const heroArt = k => { try { const a = typeof pclArt === 'function' ? pclArt(k || cls()) : ''; return a ? 'hero/' + a + '.webp' : ''; } catch (e) { return ''; } };
   const KIND = k => [t('Petit ennemi', 'Small foe'), t('Gros ennemi', 'Big foe'), t('Boss', 'Boss')][k];
-  const depth = () => `${t('Prof.', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`;
+  const depth = () => run.raid ? t('Raid', 'Raid') : `${t('Prof.', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`;
   const where = () => `${depth()} · ${KIND(run.kind)}`;
   const q = s => el && el.querySelector(s);
   /* Journal de test (12.229.0) : les 60 derniers événements des fenêtres (ouverte, fermée et par quoi, toucher ignoré, écran qui change de taille), gardés sur l'appareil seulement
@@ -617,7 +639,7 @@ const RFUI = (() => {
       </div>`;
     };
     const cur = L[run.kind], tg = cur.tag ? RF.TAGS[cur.tag] : null;
-    return `${top(`${t('Profondeur', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`, esc(nm(B.n)))}
+    return `${run.raid ? top(t('Expédition de raid', 'Raid expedition'), esc(run.raid.name)) : top(`${t('Profondeur', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`, esc(nm(B.n)))}
       ${runesRow()}
       <div class="rf-biome" data-col="a">${elChip(B.el, t('Ennemis :', 'Enemies:'))}${elChip(RF.weakOf(B.el), t('Faiblesse :', 'Weakness:'), 'rf-wk')}</div>
       <div class="rf-blinds">${L.map(card3).join('')}</div>
@@ -740,6 +762,14 @@ const RFUI = (() => {
       <div class="rf-btns${!k && trial ? ' rf-two' : ''}">${k ? `<button class="rf-btn" data-rf="new"${kn ? '' : ' disabled'}>${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button><button class="rf-btn rf-red" data-rf="resume">${t('Reprendre', 'Resume')} · ${t('Prof.', 'Depth')} ${k.ante}</button>` : `${trial}<button class="rf-btn rf-red" data-rf="new"${kn ? '' : ' disabled'}>${t('Descendre', 'Descend')} · ${t('1 Clé', '1 Key')}</button>`}</div>`;
   }
   function endHtml() {
+    if (run.raid) { const o = run.raid.res || RF.raidOut(run);
+      return `${top(t('Expédition terminée', 'Expedition complete'), esc(run.raid.name))}
+      ${run.runes.length ? runesRow() : ''}
+      <div class="rf-title" data-col="a"><b>${o.kill ? t('Le boss vacille', 'The boss staggers') : o.reached ? t('Tu as frappé le boss', 'You hit the boss') : t('Tu es tombé', 'You fell')}</b><small>${esc(run.raid.name)}</small></div>
+      <div class="rf-stats"><div><b>${fmtS(run.best)}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${fmtS(o.raw)}</b><small>${t('dégâts dans le Puits', 'damage in the Well')}</small></div><div><b>${fmt(run.raid.dmg || 0)}</b><small>${t('dégâts de raid', 'raid damage')}</small></div></div>
+      ${raidHtml()}
+      <div class="rf-grow"></div>
+      <div class="rf-btns"><button class="rf-btn rf-red" data-rf="raidx">${t('Terminer', 'Finish')}</button></div>`; }
     const w = run.over === 'win', fresh = unl0 ? unlockedNow().filter(d => !unl0.includes(d)) : [];
     return `${top(w ? t('Victoire', 'Victory') : t('Fin de la run', 'Run over'), where())}
       ${run.runes.length ? runesRow() : ''}
@@ -843,6 +873,7 @@ const RFUI = (() => {
       return sheet(`<h2>${t('Ton héros', 'Your hero')}</h2><p><b>${esc(nm(RF.CLASSES[run.cls].n))}</b> · ${esc(nm(RF.CLASSES[run.cls].d))}</p><p>${ico('heart', 13)} ${run.hp}/${run.hpMax} ${t('PV', 'HP')}${run.forme ? ' · ' + t(`+${run.forme} grâce à tes séances de la semaine`, `+${run.forme} from this week’s sessions`) : ''}</p>
         <p>${ico('shield', 13)} <b>${t('Parade', 'Parry')}</b> · ${F ? t(`${esc(F.name)} bloque en entier la prochaine attaque. Une fois par combat.`, `${esc(F.name)} fully blocks the next attack. Once per fight.`) : t('Bloque en entier la prochaine attaque. Une fois par combat.', 'Fully blocks the next attack. Once per fight.')} ${f && f.pUsed && !f.parade ? t('Déjà utilisée dans ce combat.', 'Already used this fight.') : ''}</p>
         <p class="rf-dimt">${t('À 0 PV, la run est finie. Tu te soignes au Feu de camp de la boutique, en battant un Boss, et avec la Résonance d’Ombre.', 'At 0 HP the run is over. You heal at the shop’s Campfire, by beating a Boss, and with Shadow Resonance.')}</p>`); }
+    if (pop.t === 'raid') return sheet(`<h2>${t('Expédition de raid', 'Raid expedition')}</h2><p><b>${esc(run.raid.name)}</b> · ${t('faible à', 'weak to')} <b>${esc(elName(RF.weakOf(run.raid.el)))}</b></p><p>${t('Deux combats pour préparer ton paquet et tes Runes, avec une boutique après chacun. Puis le boss de la guilde.', 'Two fights to build your deck and Runes, with a shop after each. Then the guild boss.')}</p><p>${t('Sa barre de vie est une cible : chaque Frappe compte pour ta guilde, et la vider donne le maximum. À bout de Frappes, l’expédition s’arrête et tes dégâts partent à la guilde.', 'Its health bar is a target: every Strike counts for your guild, and emptying it gives the maximum. Out of Strikes, the expedition ends and your damage goes to the guild.')}</p>${run.raid.broken ? `<p style="color:#fde68a">${t('Posture brisée : tes dégâts comptent 1,5 fois.', 'Posture broken: your damage counts 1.5 times.')}</p>` : ''}`);
     if (pop.t === 'drop') return sheet(`<h2>${t('Abandonner la run en cours ?', 'Give up the current run?')}</h2><p>${t('Une nouvelle run coûte 1 Clé. Celle en cours s’arrête ici et te paie ce qu’elle a gagné.', 'A new run costs 1 Key. The current one ends here and pays what it earned.')}</p>`, `<button class="rf-btn rf-red" data-rf="dropok">${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button>`);
     if (pop.t === 'tut') { const li = (k, c, fr, e2) => `<div class="rf-row"><span class="rf-pk" style="--pa:${c};--pb:#111;width:44px;height:44px">${ico(k, 22)}</span><div><p>${t(fr, e2)}</p></div></div>`;
       return `<div class="rf-pop" data-rf="popx"><div class="rf-sheet" data-rf="stay"><div class="rf-shb"><h2>${t('Le duel en 4 lignes', 'The duel in 4 lines')}</h2>
@@ -1168,7 +1199,7 @@ const RFUI = (() => {
     if (!ok()) return;
     if (res.win) { await slay(me); return; }
     if (res.dead) { await die(me); return; }
-    if (res.fail) { endBusy(); metaRun(run, false); store(); screen = 'fail'; draw(); return; }
+    if (res.fail) { endBusy(); metaRun(run, false); store(); screen = run.over ? 'end' : 'fail'; draw(); return; }
     (res.gone || []).forEach(id => { const p = spPos('r:' + id); if (p) FX.label(p.x, p.y + p.h / 2 + 14, t('Épuisée', 'Spent'), 'rf-l-x'); });
     endBusy(); fightSync(); syncHand(); syncRunes();
     if (res.lvup) note(`${nm(RF.HANDS[res.lvup].n)}${CL()}${t('niveau', 'level')} ${run.hl[res.lvup].lv}`, 'rf-l-big', 1300);
@@ -1179,6 +1210,7 @@ const RFUI = (() => {
     kickCls(art, 'rf-die'); FX.dive(1); if (fa) FX.burst(fa.cx, fa.cy, 46, ['#fde047', '#f59e0b', '#fff', EC[run.fight.foe.el]], {spread: 260, life: 1});
     await W8(800); if (el !== me) return;
     endBusy(); metaRun(run, run.over === 'win'); store();
+    if (run.over === 'raid') { screen = 'end'; sfx('win'); music('victory'); draw(); return; }
     if (run.over === 'win') { screen = 'end'; sfx('win'); music('victory'); draw(); const z = FX.size; FX.burst(z.w / 2, z.h * .3, 70, ['#fde047', '#f59e0b', '#fff', '#a78bfa'], {spread: 320, life: 1.3}); return; }
     enterWin();
   }
@@ -1488,6 +1520,7 @@ const RFUI = (() => {
       if (a === 'resume') { resume(); return; }
       return;
     }
+    if (a === 'raidx' || (a === 'hall' && run && run.raid)) { close(); return; }
     if (a === 'hall') { if (run.over) { try { localStorage.removeItem(KEY); } catch (e) {} } run = null; screen = 'hall'; view = null; pop = null; music('calm'); draw(); return; }
     if (a === 'again') { try { localStorage.removeItem(KEY); } catch (e) {} pick.deck = run.deck0; pick.stake = run.stake; const fr = !!run.free; if (!fr && keysN() < 1) { run = null; screen = 'hall'; view = null; pop = null; music('calm'); draw(); return; } newRun(fr); return; }
     if (a === 'info') { show({t: 'info'}); return; }
@@ -1547,8 +1580,8 @@ const RFUI = (() => {
   }
 
   let tick = 0;
-  function open() {
-    if (el) return; css();
+  function open(raid) {
+    if (el) return; css(); KEY = raid === true ? KEYR : KEY0; raidCb = null;
     el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el); setCrt();
     wrap = FX.mount(el).wrap; el.insertAdjacentHTML('beforeend', '<i class="rf-safe" aria-hidden="true"></i>');
     el.addEventListener('pointerdown', ev => { const b0 = ev.target.closest ? ev.target.closest('[data-rf]') : null; downRf = b0 ? b0.dataset.rf : ''; downAt = performance.now(); bubOff(ev); }, true);   /* où le doigt s'est posé : lu par « popx » */
@@ -1569,5 +1602,5 @@ const RFUI = (() => {
   window.addEventListener('resize', () => { if (!el || !wrap || rzQ) return; rzQ = requestAnimationFrame(() => { rzQ = 0; if (!el || !wrap) return; const z = safe(), g = [el.clientWidth, el.clientHeight, z.t, z.b, z.l, z.r].join();
     if (g === rzSig) return; rzSig = g; if (pop) dbg(`écran ${innerWidth}×${innerHeight} pendant « ${pop.t} »`); setCw(); if (pop && pop.t === 'deck') drawPop(); layout(); }); });
   /* Pour les tests */
-  return {open, close, _state: () => ({screen, run, busy, pop, view, gl: FX.gl, sprites: FX.count}), _set: (r, sc) => { run = r; view = null; anim = null; screen = sc || (r && r.shop ? 'shop' : 'fight'); draw(); }, _draw: () => draw(), _meta: meta};
+  return {open, close, raidOpen, raidOn: raidLive, raidKept, raidDrop, _state: () => ({screen, run, busy, pop, view, gl: FX.gl, sprites: FX.count}), _set: (r, sc) => { run = r; view = null; anim = null; screen = sc || (r && r.shop ? 'shop' : 'fight'); draw(); }, _draw: () => draw(), _meta: meta, _settle: () => settle()};
 })();

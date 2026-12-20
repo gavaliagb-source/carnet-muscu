@@ -408,10 +408,10 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#vlst [data-act="gld-new"]').waitFor();
     await page.evaluate(() => closeAll());
     await st(page, 'monument', 'altar');
-    await page.locator('#vlst [data-act="raid-rules"]').first().waitFor();
+    await page.locator('#vlst [data-act="r11-rules"]').first().waitFor();
     await page.evaluate(() => closeAll());
     await st(page, 'monument', 'stele');
-    await page.locator('#vlst [data-act="raid-rules"]').waitFor();
+    await page.locator('#vlst [data-act="r11-rules"]').waitFor();
     await page.evaluate(() => closeAll());
 
     /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */

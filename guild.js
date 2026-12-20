@@ -155,43 +155,46 @@ async function r11Submit(wk, dmg, x = {}) {
    L'énergie est prise au départ ; l'état entre deux vagues est gardé dans r11S().ex (run du moteur, sans carte). Guildes seulement. */
 /* 12.102.0 : l'expédition se joue dans l'Arène (le nouveau Donjon) : 4 combats avec une Rune ou une face à gagner après chacun, puis le boss de raid. Runes du deck = Runes débloquées au Donjon. */
 /* 12.194.0 : les Runes légendaires (t 'l') se gagnent pendant une run, jamais dans le deck du raid */
-const r11Pool = () => { try { return ArenaEngine.unlockedRunes(S.arena || null).filter(id => ArenaEngine.RUNES[id] && ArenaEngine.RUNES[id].t !== 'l'); } catch (e) { return []; } };
-const r11RName = id => { try { const d = ArenaEngine.RUNES[id]; return T(d.name[0], d.name[1]); } catch (e) { return id; } };
+/* 12.254.0 : l'expédition se joue dans le Puits des Runes. Deck = Runes de ton album du Puits (S.rf.al), sauf les légendaires. */
+const r11Pool = () => { try { return ((S.rf && S.rf.al) || []).filter(id => RF.RUNES[id] && RF.RUNES[id].r !== 'l'); } catch (e) { return []; } };
+const r11RName = id => { try { return RogueUI.runeName(id); } catch (e) { return id; } };
+const R11_EL = {f: ['Feu', 'Fire'], g: ['Givre', 'Frost'], e: ['Foudre', 'Lightning'], o: ['Ombre', 'Shadow']};
+const r11El = wk => { try { return RF.SK[raBossIdx(wk) % RF.SK.length]; } catch (e) { return 'f'; } };
 function r11Deck() { const R = r11S(), P = r11Pool(); R.deck = (R.deck || []).filter(id => P.includes(id)).slice(0, RaidDice.DECK_MAX); return R.deck; }
 const r11ExOn = () => { const R = r11S(); return !!(R.ex && R.ex.wk === wkKey(new Date())); };
-const r11Weak = wk => RaidDice.weakOf(wk) === 'ble' ? [T('Poison', 'Poison'), T('Coups directs', 'Direct hits')] : [T('Coups directs', 'Direct hits'), T('Poison', 'Poison')];
+const r11Weak = wk => { try { const w = RF.weakOf(r11El(wk)), n = k => T(...((RF.SUITS[k] && RF.SUITS[k].n) || R11_EL[k] || [k, k])); return [n(w), n(r11El(wk))]; } catch (e) { return ['', '']; } };   /* [élément auquel le boss est faible, son élément] */
 function r11Go() {
   if (!S.guild || !S.guild.id) { toast(T('Le raid se joue en guilde : rejoins-en une ou crée la tienne.', 'The raid is played with a guild: join one or create your own.')); return; }
   const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S();
   if (r11ExOn()) { r11Next(); return; }
   if (R.pend && !R.pend.live) { r11Submit(R.pend.wk, R.pend.dmg, R.pend.x); return; }
   if (en.stock < 1) { toast(T('Plus d’énergie : fais une séance pour en regagner.', 'No energy left: do a workout to get some back.')); return; }
-  if (typeof ArenaUI !== 'object' || ArenaUI.raidOn()) return;
+  if (typeof RFUI !== 'object' || RFUI.raidOn()) return;
   r11DeckOpen();
 }
 function r11DeckOpen() {
-  const wk = wkKey(new Date()), P = r11Pool(), D = r11Deck(), w = r11Weak(wk), bi = raBossIdx(wk), N = ArenaEngine.RAID.stages - 1;
+  const wk = wkKey(new Date()), P = r11Pool(), D = r11Deck(), w = r11Weak(wk), bi = raBossIdx(wk);
   const chip = id => `<button class="btn sm${D.includes(id) ? ' primary' : ''}" style="margin:3px" data-act="r11-rune" data-k="${esc(id)}">${esc(r11RName(id))}</button>`;
   const html = `<div class="row between"><h2 style="margin:0">${T('Expédition de raid', 'Raid expedition')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>
-    <p class="small" style="margin:6px 0">${esc(T(...RAID_BOSS[bi]))} · ${T('faible au', 'weak to')} <b>${w[0]}</b>, ${T('résiste au', 'resists')} <b>${w[1]}</b>.</p>
-    <p class="small muted" style="margin:0 0 8px">${T(`Choisis jusqu’à ${RaidDice.DECK_MAX} Runes de départ. Tu joues ${N} combats du Donjon, avec une Rune ou une face à gagner après chacun, puis tu frappes le boss pendant ${ArenaEngine.RAID.turns} tours. Seuls les dégâts au boss comptent pour la guilde.`, `Pick up to ${RaidDice.DECK_MAX} starting Runes. You play ${N} Dungeon fights, with a Rune or a face to win after each one, then you hit the boss for ${ArenaEngine.RAID.turns} turns. Only boss damage counts for the guild.`)}</p>
+    <p class="small" style="margin:6px 0">${esc(T(...RAID_BOSS[bi]))} · ${T('faible à', 'weak to')} <b>${esc(w[0])}</b>.</p>
+    <p class="small muted" style="margin:0 0 8px">${T(`Choisis jusqu’à ${RaidDice.DECK_MAX} Runes de départ parmi celles de ton album du Puits. Tu joues deux combats du Puits avec une boutique après chacun, puis tu frappes le boss de la guilde. Seuls les dégâts au boss comptent pour la guilde.`, `Pick up to ${RaidDice.DECK_MAX} starting Runes from your Well album. You play two Well fights with a shop after each one, then you hit the guild boss. Only boss damage counts for the guild.`)}</p>${P.length ? '' : `<p class="small muted" style="margin:0 0 8px">${T('Ton album est vide : joue au Donjon pour gagner des Runes. Tu peux partir sans Rune.', 'Your album is empty: play the Dungeon to earn Runes. You can set out with none.')}</p>`}
     <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div>${D.length ? `<div class="small" style="margin:0 0 8px">${D.map(id => `<div style="margin:3px 0"><b>${esc(r11RName(id))}</b> · <span class="muted">${esc(RogueUI.runeInfo(id))}</span></div>`).join('')}</div>` : ''}<div style="max-height:46vh;overflow:auto;margin:0 -3px">${P.map(chip).join('')}</div>
     <button class="btn primary block" style="margin-top:10px" data-act="r11-start">${ic('swords', 16)} ${T('Partir · 1 énergie', 'Set out · 1 energy')}</button>`;
   const m = document.querySelector('.modal .r11dk'); if (m) m.innerHTML = html; else modal(`<div class="r11dk">${html}</div>`);
 }
 function r11Start() {
-  const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S(); if (!S.guild || !S.guild.id || en.stock < 1 || r11ExOn() || typeof ArenaUI !== 'object' || ArenaUI.raidOn()) return;
+  const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S(); if (!S.guild || !S.guild.id || en.stock < 1 || r11ExOn() || typeof RFUI !== 'object' || RFUI.raidOn()) return;
   const n = (R.sp[wk] || []).length + 1;
-  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; R.ex = {wk, n, t: Date.now(), ...(forceOn() ? {f: 1} : {})}; try { ArenaUI.raidDrop(); } catch (e) {} save(); closeAll();
+  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; R.ex = {wk, n, t: Date.now(), ...(forceOn() ? {f: 1} : {})}; try { RFUI.raidDrop(); } catch (e) {} save(); closeAll();
   r11Next();
 }
 /* Ouvre (ou reprend) l'expédition dans l'Arène. Posture brisée et relais sont lus au départ de l'expédition. */
 function r11Next() {
-  const R = r11S(), X = R.ex; if (!X || typeof ArenaUI !== 'object' || ArenaUI.raidOn()) return;
+  const R = r11S(), X = R.ex; if (!X || typeof RFUI !== 'object' || RFUI.raidOn()) return;
   const me = S.guild && S.guild.id ? S.guild.me : 'me', bi = raBossIdx(X.wk), st = r11State(X.wk), now = Date.now();
   closeAll();
-  ArenaUI.raidOpen({wk: X.wk, n: X.n, seed: RaidDice.seed(X.wk, me, X.n), boss: RaidDice.ENEMY[bi % RaidDice.ENEMY.length], name: T(...RAID_BOSS[bi]), art: `boss/rc${bi}.webp`,
-    relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now), weak: RaidDice.weakOf(X.wk) === 'ble' ? 'psn' : 'hit', deck: r11Deck(), onDone: (out, reached) => r11After(out, reached)});
+  RFUI.raidOpen({wk: X.wk, n: X.n, seed: RaidDice.seed(X.wk, me, X.n), name: T(...RAID_BOSS[bi]), art: `boss/rc${bi}.webp`, el: r11El(X.wk),
+    relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now), deck: r11Deck(), onDone: (out, reached) => r11After(out, reached)});
 }
 /* Fin de l'expédition (appelé par l'Arène) : rend les dégâts comptés, puis les envoie à la guilde */
 function r11After(out, reached) {
@@ -204,8 +207,8 @@ function r11After(out, reached) {
 }
 /* Reprise : un assaut pas encore envoyé part ; une expédition en cours attend qu'on la reprenne. Si elle n'est plus sur cet appareil (autre téléphone, données effacées), elle est close sans dégâts. */
 function r11Resume() {
-  try { const R = r11S(); if (typeof ArenaUI === 'object' && ArenaUI.raidOn()) return;
-    if (R.ex && (R.ex.wk !== wkKey(new Date()) || (typeof ArenaUI === 'object' && ArenaUI.raidKept() !== R.ex.wk + '|' + R.ex.n && Date.now() - (R.ex.t || 0) > 5000))) { const wk = R.ex.wk; delete R.ex; R.pend = {wk, dmg: 0, x: {gain: 0, left: []}, t: 0}; }
+  try { const R = r11S(); if (typeof RFUI === 'object' && RFUI.raidOn()) return;
+    if (R.ex && (R.ex.wk !== wkKey(new Date()) || (typeof RFUI === 'object' && RFUI.raidKept() !== R.ex.wk + '|' + R.ex.n && Date.now() - (R.ex.t || 0) > 5000))) { const wk = R.ex.wk; delete R.ex; R.pend = {wk, dmg: 0, x: {gain: 0, left: []}, t: 0}; }
     if (R.ex || !R.pend) return;
     if (R.pend.live) Object.assign(R.pend, {live: 0, t: 0});
     if (!R.pend.t || Date.now() - R.pend.t > 60000) r11Submit(R.pend.wk, R.pend.dmg, R.pend.x); } catch (e) {}
@@ -237,8 +240,8 @@ function raid11Card() {
     ${posture}${done && r11ExOn() ? `<button class="btn primary block" data-act="r11-go">${ic('swords', 16)} ${T('Finir l’expédition', 'Finish the expedition')}</button>` : ''}${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
     <div class="r11en"><span>${T('Énergie', 'Energy')}</span><span class="r11dots">${dots}</span><b>${en.stock}/${en.cap}</b></div>
     <button class="btn primary block" data-act="r11-go" ${en.stock > 0 || R.pend || r11ExOn() ? '' : 'disabled'}>${ic('swords', 16)} ${r11ExOn() ? T('Reprendre l’expédition', 'Resume the expedition') : R.pend && !R.pend.live ? T('Envoyer l’assaut en attente', 'Send the pending assault') : T('Partir en expédition · 1 énergie', 'Set out on an expedition · 1 energy')}</button>
-    <p class="small muted" style="margin:6px 0 0">${(() => { const w = r11Weak(wk); return T(`Une expédition = ${ArenaEngine.RAID.stages - 1} combats du Donjon avec ton deck de Runes, une récompense après chacun, puis ${ArenaEngine.RAID.turns} tours contre le boss. Cette semaine, il est faible au ${w[0]} et résiste au ${w[1]}.`, `An expedition = ${ArenaEngine.RAID.stages - 1} Dungeon fights with your Rune deck, a reward after each one, then ${ArenaEngine.RAID.turns} turns against the boss. This week it is weak to ${w[0]} and resists ${w[1]}.`); })()} ${T('Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; en cardio 1 dès 20 min, 2 dès 45 min ; 6 au plus, remise à zéro le lundi.', 'Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record; cardio 1 from 20 min, 2 from 45 min; 6 at most, reset on Monday.')}</p>
-    <p class="small muted" style="margin:4px 0 0">${T('Chaque expédition remplit la Posture du boss ; à 100, il est brisé 6 h pour toute la guilde. Finir avec du Poison sur le boss, ou tenir jusqu’au dernier tour (Marque), laisse un relais 6 h aux suivants.', 'Each expedition fills the boss’s posture; at 100, it is broken for 6 h for the whole guild. Ending with Poison on the boss, or lasting until the final turn (Mark), leaves a relay for the next 6 h.')}</p>`}
+    <p class="small muted" style="margin:6px 0 0">${(() => { const w = r11Weak(wk); return T(`Une expédition = deux combats du Puits avec ton deck de Runes, une boutique après chacun, puis le boss. Cette semaine, il est faible à : ${w[0]}.`, `An expedition = two Well fights with your Rune deck, a shop after each one, then the boss. This week it is weak to ${w[0]}.`); })()} ${T('Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; en cardio 1 dès 20 min, 2 dès 45 min ; 6 au plus, remise à zéro le lundi.', 'Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record; cardio 1 from 20 min, 2 from 45 min; 6 at most, reset on Monday.')}</p>
+    <p class="small muted" style="margin:4px 0 0">${T('Chaque expédition remplit la Posture du boss ; à 100, il est brisé 6 h pour toute la guilde. Finir avec le boss qui brûle encore, ou tenir jusqu’au bout sans tomber, laisse un relais 6 h aux suivants : le boss brûle déjà, ou une Frappe de plus.', 'Each expedition fills the boss’s posture; at 100, it is broken for 6 h for the whole guild. Ending with the boss still burning, or lasting to the end without falling, leaves a relay for the next 6 h: the boss already burns, or one more Strike.')}</p>`}
     <h4 style="margin:12px 0 6px">${T('Dégâts de la semaine', 'This week’s damage')}</h4>${rows || `<p class="small muted" style="margin:0">${T('Personne n’a encore attaqué. Lance le premier assaut !', 'Nobody has attacked yet. Launch the first assault!')}</p>`}
     ${S.guild && S.guild.id ? `<button class="btn sm ghost block" style="margin-top:8px" data-act="r11-sync">${ic('refresh', 14)} ${T('Actualiser', 'Refresh')}</button>` : ''}</div>`;
 }
@@ -249,7 +252,24 @@ function raidTacRefund() {
   let gold = 0; for (const [id, item] of Object.entries(RaidFamiliars.items)) { const n = +((S.inv || {})[id]) || 0; if (n > 0) { gold += n * (+item.price || 50); S.inv[id] = 0; } }
   R.tac = 1; if (gold) { goldAdd('r52tac', gold); notice(T(`Les consommables de l’ancien raid sont retirés : +${gold} Or remboursés.`, `The old raid consumables are retired: +${gold} Gold refunded.`)); } save();
 }
+/* 12.254.0 : les règles du raid (le bouton « Règles » ne faisait plus rien depuis le retrait de l'ancien raid) */
+function r11RulesOpen() {
+  const li = (fr, en) => `<li>${T(fr, en)}</li>`;
+  modal(`<div class="row between"><h2 style="margin:0">${T('Règles du raid', 'Raid rules')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>
+    <ol class="small" style="margin:10px 0 0;padding-inline-start:20px;line-height:1.5">
+    ${li('Chaque semaine, ta guilde affronte un boss. Sa vie est commune à tous les membres.', 'Every week your guild faces a boss. Its health is shared by all members.')}
+    ${li('Tes séances donnent de l’énergie. Une expédition coûte 1 énergie.', 'Your workouts give energy. An expedition costs 1 energy.')}
+    ${li('Une expédition se joue dans le Puits des Runes : deux combats avec une boutique après chacun, puis le boss.', 'An expedition is played in the Rune Well: two fights with a shop after each one, then the boss.')}
+    ${li('Tu pars avec les Runes de ton deck, choisies dans ton album du Puits.', 'You set out with the Runes of your deck, picked from your Well album.')}
+    ${li('Seuls les dégâts faits au boss comptent. Plus tu frappes fort, plus la guilde avance ; vider sa barre donne le maximum.', 'Only damage dealt to the boss counts. The harder you hit, the further the guild gets; emptying its bar gives the maximum.')}
+    ${li('Si tu tombes avant le boss, l’énergie est perdue et aucun dégât ne compte.', 'If you fall before the boss, the energy is lost and no damage counts.')}
+    ${li('Chaque expédition remplit la Posture du boss. À 100, il est brisé 6 h : les dégâts de toute la guilde comptent 1,5 fois.', 'Each expedition fills the boss’s Posture. At 100 it is broken for 6 h: the whole guild’s damage counts 1.5 times.')}
+    ${li('Relais : finir avec le boss qui brûle encore, ou tenir jusqu’au bout sans tomber, aide le membre suivant pendant 6 h.', 'Relays: ending with the boss still burning, or lasting to the end without falling, helps the next member for 6 h.')}
+    ${li('Quand le boss tombe, chaque membre qui lui a fait des dégâts reçoit le butin.', 'When the boss falls, every member who damaged it gets the loot.')}
+    </ol>`);
+}
 function r11Act(a, b) {
+  if (a === 'r11-rules') { r11RulesOpen(); return; }
   if (a === 'r11-go') r11Go(); else if (a === 'r11-sync') r11Load(true); else if (a === 'r11-start') r11Start();
   else if (a === 'r11-rune') { const R = r11S(), k = b && b.dataset.k, D = r11Deck(); if (!k) return; R.deck = D.includes(k) ? D.filter(x => x !== k) : D.length < RaidDice.DECK_MAX ? [...D, k] : D; save(); r11DeckOpen(); }
 }

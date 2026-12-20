@@ -495,14 +495,28 @@ const RF = (() => {
     return run.boss;
   }
   /* Les 3 combats de la Profondeur, pour l'écran de choix */
-  function blinds(run) { const B = run.boss, el = biome(run.ante).el; return [0, 1, 2].map(k => ({el, weak: weakOf(el), atk: atkOf(run.ante, k), kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); }
+  function blinds(run) { const B = run.boss, el = biome(run.ante).el; const L = [0, 1, 2].map(k => ({el, weak: weakOf(el), atk: atkOf(run.ante, k), kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); if (run.raid && run.ante === 1) { const re = SK.includes(run.raid.el) ? run.raid.el : el; Object.assign(L[2], {hp: RAID.hp, el: re, weak: weakOf(re), mod: null, pay: 0}); } return L; }
+  /* ---------- 12.254.0 : Expédition de raid. Une run courte (Profondeur 1 : petit ennemi, gros ennemi, boutiques), puis le boss de la guilde à la place du Boss.
+     Sa barre de vie est une cible : la vider = le maximum de dégâts pour la guilde. À bout de Frappes (ou à terre), l'expédition s'arrête et compte ce qui a été fait.
+     raidDmg ramène les dégâts du Puits (qui montent très vite) à l'échelle du raid (0 à 4 000) : chaque doublement vaut 330 (réglé sur 600 expéditions du robot : médiane 1 000 à 1 400, comme l'ancien raid). ---------- */
+  const RAID = {hp: 300000, base: 300, step: 330, cap: 4000, burn: 60};
+  const raidDmg = d => Math.max(0, Math.min(RAID.cap, Math.round(RAID.step * Math.log2(1 + Math.max(0, +d || 0) / RAID.base))));
+  const raidOn = run => !!(run && run.raid && run.kind === 2 && run.ante === 1);
+  /* Ce que l'expédition a fait au boss : dégâts du Puits, dégâts de raid, relais laissés à la guilde (mar = tenu jusqu'au bout, poi = le boss brûle encore) */
+  function raidOut(run) {
+    const f = run.fight, at = raidOn(run) && f, d = at ? Math.max(0, f.foe.max - Math.max(0, f.foe.hp)) : 0, left = [];
+    if (at && run.hp > 0) left.push('mar'); if (at && f.foe.hp > 0 && f.foe.burn > 0) left.push('poi');
+    return {reached: !!at, raw: d, rf: raidDmg(d), left, kill: !!(at && f.foe.hp <= 0)};
+  }
   function startFight(run) {
     const B = biome(run.ante), kind = run.kind, list = kind === 2 ? B.boss : kind === 1 ? B.big : B.mob;
     if (!run.boss || run.boss.ante !== run.ante) rollBoss(run);
-    const mod = kind === 2 ? run.boss.mod : null, st = stats(run, mod === 'voleur' ? run.runes.slice(0, -1) : run.runes);
-    let hp = hpOf(run.ante, kind, run.stake); if (mod === 'mur') hp *= 2; if (mod === 'aiguille') hp = Math.round(hp / 2);
+    const mod = kind === 2 && !raidOn(run) ? run.boss.mod : null, st = stats(run, mod === 'voleur' ? run.runes.slice(0, -1) : run.runes);
+    const rd = raidOn(run) ? run.raid : null;
+    let hp = hpOf(run.ante, kind, run.stake); if (mod === 'mur') hp *= 2; if (mod === 'aiguille') hp = Math.round(hp / 2); if (rd) hp = RAID.hp;
     const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp, el: B.el, atk: atkOf(run.ante, kind), armor: 0, burn: 0, plan: pick(run, PLANS[kind]), pi: 0}, biome: B.k, mod, shield: 0, parade: 0, pUsed: 0, hits: 0, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
       size: Math.max(3, st.size - (mod === 'poids' ? 1 : 0) + (run.nextSize | 0)), pile: shuffle(run, run.deck.map(c => c.id).concat((run.arms || []).map(a => a.id))), hand: [], sel: [], used: [], over: null, n: 0, sort: run.sort || 'r', arm: {}, rip: null};
+    if (rd) { if (SK.includes(rd.el)) f.foe.el = rd.el; const rl = Array.isArray(rd.relays) ? rd.relays : []; if (rl.includes('mar')) f.hands++; if (rl.includes('poi')) f.foe.burn = RAID.burn; }   /* relais laissés par la guilde : une Frappe de plus, le boss brûle déjà */
     f.disc0 = f.discards; run.nextSize = 0;
     live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0.fstart) R0.fstart(run, f); });
     run.fight = f; run.phase = 'fight'; drawUp(run, f); return f;
@@ -689,11 +703,13 @@ const RF = (() => {
     run.gold += base + left + interest;
     run.last = {base, left, interest, extra, win: 1, gone: out.gone, green, heal: out.heal};
     if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.over = 'win';
+    if (raidOn(run)) run.over = 'raid';
     return run.last;
   }
   /* À bout de Frappes, l'ennemi est encore debout : il a frappé dans le dos (foeTurn), on fuit sans être payé */
   function fail(run, f) {
     f.over = 'fail'; run.phase = 'fail'; run.last = {lost: 1};
+    if (raidOn(run)) { run.over = 'raid'; return run.last; }
     if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.retry = 1; /* le dernier Boss doit être vaincu : on le recommence */
     return run.last;
   }
@@ -925,7 +941,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();

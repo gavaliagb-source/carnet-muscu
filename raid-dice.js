@@ -94,7 +94,7 @@
   const weakOf = week => seed(week, 'boss', 0) % 2 ? 'ble' : 'hit';
   /* Dégâts d'une expédition, d'après ce que l'Arène rend (hit = coups, psn = Poison, weak = 'psn' ou 'hit', broken) : faiblesse, plafond, × 1,5 si le boss était brisé au départ */
   function total(out) {
-    if (!obj(out)) return 0; const W = WEAK[out.weak === 'psn' ? 'ble' : 'hit'], raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(int(out.hit) * W.hit + int(out.psn) * W.ble)));
+    if (!obj(out)) return 0; const W = WEAK[out.weak === 'psn' ? 'ble' : 'hit'], raw = out.rf != null ? Math.min(ASSAULT_CAP, int(out.rf)) /* 12.254.0 : expédition jouée dans le Puits, dégâts déjà ramenés à l'échelle du raid (RF.raidDmg) */ : Math.min(ASSAULT_CAP, Math.max(0, Math.round(int(out.hit) * W.hit + int(out.psn) * W.ble)));
     return out.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw;
   }
   return {DECK_MAX, WEAK, weakOf, total, CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, V, DOC, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share};

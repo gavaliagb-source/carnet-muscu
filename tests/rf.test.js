@@ -391,3 +391,27 @@ test('carte d’armure : protège tant que sa carte reste dans la main, perdue s
   assert.deepEqual(RF.armsOn(s.f, 1140).map(a => a.w), ['spear', 'armor']); s.f.sel = [1140, 1141]; assert.equal(RF.score(s.run, s.f).mu, 2 + 3, 'la Lance compte seule : une Lance');
   assert.equal(RF.canPlay(s.run, s.f, [ar]).ok, false);
 });
+
+/* 12.254.0 : Expédition de raid dans le Puits */
+test('raid : échelle des dégâts, boss cible, fin de l’expédition, relais', () => {
+  assert.equal(RF.raidDmg(0), 0); assert.equal(RF.raidDmg(-10), 0); assert.equal(RF.raidDmg(RF.RAID.base), RF.RAID.step, 'la base vaut un palier');
+  assert.ok(RF.raidDmg(2000) < RF.raidDmg(4000) && RF.raidDmg(4000) - RF.raidDmg(2000) < RF.RAID.step + 2, 'doubler ajoute au plus un palier');
+  assert.ok(RF.raidDmg(RF.RAID.hp) <= RF.RAID.cap && RF.raidDmg(1e12) === RF.RAID.cap);
+  const mk = (rl = []) => { const r = RF.newRun({seed: 11, cls: 'g'}); r.raid = {el: 'o', relays: rl}; r.boss = {ante: 1, mod: null, foe: 'raid'}; return r; };
+  /* les deux premiers combats sont ceux du Puits, sans rien du raid */
+  const a = mk(), f0 = RF.startFight(a); assert.equal(RF.raidOn(a), false); assert.ok(f0.foe.max < 1000 && f0.foe.id !== 'raid'); assert.equal(RF.raidOut(a).reached, false);
+  assert.equal(RF.blinds(a)[2].hp, RF.RAID.hp); assert.equal(RF.blinds(a)[2].weak, RF.weakOf('o'));
+  /* le boss : barre cible, élément de la semaine, pas de règle de Boss */
+  a.kind = 2; const f = RF.startFight(a); assert.deepEqual([RF.raidOn(a), f.foe.id, f.foe.max, f.foe.el, f.mod, f.foe.burn], [true, 'raid', RF.RAID.hp, 'o', null, 0]);
+  f.foe.hp -= 9000; RF.retreat(a, f);
+  assert.equal(a.over, 'raid'); const o = RF.raidOut(a); assert.deepEqual([o.reached, o.raw, o.rf, o.kill], [true, 9000, RF.raidDmg(9000), false]); assert.ok(a.hp > 0 ? o.left.includes('mar') : !o.left.includes('mar'));
+  /* relais reçus : une Frappe de plus, le boss brûle déjà ; un relais inconnu est ignoré */
+  const b = mk(['mar', 'poi', 'ble']); b.kind = 2; const g = RF.startFight(b); assert.equal(g.hands, f.hands0 == null ? g.hands : g.hands); assert.equal(g.foe.burn, RF.RAID.burn);
+  const c = mk(); c.kind = 2; assert.equal(g.hands, RF.startFight(c).hands + 1);
+  /* barre vidée : le maximum, l'expédition est finie */
+  const d = mk(); d.kind = 2; const h = RF.startFight(d); h.foe.hp = 0; assert.equal(RF.raidOut(d).kill, true); assert.equal(RF.raidOut(d).rf, RF.raidDmg(RF.RAID.hp));
+  /* tombé avant le boss : rien */
+  const e = mk(); RF.startFight(e); e.hp = 0; e.over = 'lose'; assert.deepEqual([RF.raidOut(e).reached, RF.raidOut(e).rf], [false, 0]);
+  /* une run normale n'est jamais une expédition */
+  const n = RF.newRun({seed: 2}); n.kind = 2; RF.startFight(n); assert.equal(RF.raidOn(n), false); assert.ok(n.fight.foe.max < RF.RAID.hp);
+});

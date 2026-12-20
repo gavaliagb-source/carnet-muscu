@@ -665,7 +665,7 @@ const Village = (() => {
     /* 12.41.0 : la Guilde vit dans le Monument, en 5 postes (le tiroir du bas garde l'illustration visible au-dessus) */
     const has = !!(G && G.id), noG = typeof gldBody === 'function' ? gldBody() : guild;
     const altar = typeof raid11On === 'function' && raid11On() ? `<div class="raidbox">${raid11Card()}</div>` : (typeof gRaidSum === 'function' ? gRaidSum() : '') || `<p class="small muted vlp0">${T('Pas de raid cette semaine.', 'No raid this week.')}</p>`;
-    const rules = `<button class="btn sm block" style="margin-top:8px" data-act="raid-rules">${ic('book', 14)} ${T('Règles du raid', 'Raid rules')}</button>`;
+    const rules = `<button class="btn sm block" style="margin-top:8px" data-act="r11-rules">${ic('book', 14)} ${T('Règles du raid', 'Raid rules')}</button>`;
     return {altar: sec(T('Raid de la semaine', 'Raid of the week'), altar + rules, 'swords'),
       war: `<button class="btn primary block" style="margin-bottom:10px" data-act="gox" data-v="ranks">${ic('trophy', 16)} ${T('Classements : ligue, saison, guildes', 'Rankings: league, season, guilds')}</button>` /* 12.127.0 */
         + (has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') : sec(T('Ta guilde', 'Your guild'), noG, 'users')),

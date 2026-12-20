@@ -2,9 +2,8 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
-/* Raid de guilde. Énergie tirée des séances ; depuis 12.102.0 l'expédition se joue dans l'Arène (4 combats du Donjon puis le boss de raid),
+/* Raid de guilde. Énergie tirée des séances ; depuis 12.254.0 l'expédition se joue dans le Puits des Runes (deux combats, puis le boss de raid),
    sans toucher à la run du Donjon en cours ; dégâts envoyés par une transaction Firestore simulée. */
-const RD_BOSS = (() => { const RD = require('../raid-dice.js'); return RD.ENEMY; })();
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
@@ -19,7 +18,7 @@ async function main() {
       localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1}, name: 'Test'}}));
     }, APP_VERSION);
     await page.goto(process.argv[2] || 'http://localhost:8770/');
-    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof ArenaUI === 'object' && typeof raid11Card === 'function');
+    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof RFUI === 'object' && typeof raid11Card === 'function');
     await page.evaluate(() => {
       try { obClose(); } catch (e) {} closeAll();
       const day = 864e5, sets = n => Array.from({length: n}, () => ({w: 60, r: 8, done: true}));
@@ -29,7 +28,8 @@ async function main() {
       S.history.push({id: 'b', routineName: 'B', date: new Date(Date.now() - 1 * day).toISOString(), duration: 20, exercises: [{name: 'Squat', sets: sets(4)}, {name: 'Leg Press', sets: sets(10)}]});
       prcMemo = null;
       /* une run du Donjon en cours sur cet appareil : l'expédition ne doit pas y toucher */
-      localStorage.setItem('runelift-arena', JSON.stringify({run: {...ArenaEngine.newRun({stats: RogueUI._sheet(), seed: 5}), marker: 'donjon'}, c: null, screen: 'combat'}));
+      localStorage.setItem('runelift-rf', JSON.stringify({...RF.newRun({seed: 5}), marker: 'donjon'}));
+      S.rf = {tut: 1, dg: 1, a2: 1, arm: 0, al: ['fureur', 'braise']};
       /* 12.55.0 : le raid se joue en guilde ; Firestore simulé */
       const store = window.raidStore = {};
       const ref = p => ({path: p, collection: n => ({doc: d => ref(p + '/' + n + '/' + d)}), get: async () => ({exists: !!store[p], data: () => store[p]}), onSnapshot: () => () => {}});
@@ -53,33 +53,25 @@ async function main() {
     await page.locator('.modal [data-act="r11-rune"]').first().click();
     assert.equal(await page.evaluate(() => S.r11.deck.length), 1, '1 Rune dans le deck');
     await page.click('.modal [data-act="r11-start"]');
-    await page.waitForSelector('#arena .ar-top');
-    const bossId = RD_BOSS[await page.evaluate(() => raBossIdx(wkKey(new Date()))) % RD_BOSS.length];
+    await page.waitForSelector('#rf .rf-top');
     assert.equal(await page.evaluate(() => r11Energy().stock), en0 - 1, '1 énergie dépensée');
-    assert.match(await page.locator('#arena .ar-top').innerText(), /Vague 1\/4/);
-    assert.deepEqual(await page.evaluate(() => { const s = ArenaUI._state(); return [ArenaUI.raidOn(), RogueUI.raidOn(), s.run.runes.length, s.run.raid.boss, document.querySelectorAll('#arena .ar-lad i').length, ArenaUI.raidKept() === S.r11.ex.wk + '|' + S.r11.ex.n]; }), [true, true, 1, bossId, 5, true]);
+    assert.deepEqual(await page.evaluate(() => { const s = RFUI._state(), r = s.run; return [RFUI.raidOn(), RogueUI.raidOn(), r.runes.length, !!r.free, r.boss.foe, s.pop && s.pop.t, RFUI.raidKept() === S.r11.ex.wk + '|' + S.r11.ex.n, /raid/i.test(document.querySelector('#rf .rf-top').textContent), S.rogue.keys]; }), [true, true, 1, true, 'raid', 'raid', true, true, await page.evaluate(() => S.rogue.keys)], 'expédition ouverte dans le Puits, sans Clé');
     /* fermée en route : l'expédition attend, la carte du raid propose de la reprendre */
-    await page.evaluate(() => { ArenaUI.close(); RC = {}; render(); });
-    assert.deepEqual(await page.evaluate(() => [!!S.r11.ex, !!(S.r11.pend && S.r11.pend.live), /Reprendre l’expédition/.test(document.querySelector('#app [data-act="r11-go"]').textContent)]), [true, true, true]);
-    await page.click('#app [data-act="r11-go"]'); await page.waitForSelector('#arena .ar-top');
-    /* les 4 combats gagnés (par les règles), puis le boss joué à l'écran */
-    await page.evaluate(() => { const A = ArenaEngine; let run = ArenaUI._state().run; for (let k = 0; k < 4; k++) { const c = A.startFight(run); c.over = 'win'; run = A.finish(run, c); run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1); } ArenaUI._set(run); });
-    assert.match(await page.locator('#arena .ar-top').innerText(), /Boss de raid · Tour 1\/5/);
-    assert.deepEqual(await page.evaluate(() => { const f = document.querySelector('#arena .ar-foe'); return [document.querySelectorAll('#arena .ar-foe').length, /boss\/rc\d\.webp/.test(f.querySelector('img').getAttribute('src')), /Dégâts : 0/.test(f.textContent)]; }), [1, true, true]);
-    for (let k = 0; k < 40 && await page.evaluate(() => ArenaUI._state().screen === 'combat'); k++) {
-      await page.evaluate(async () => { const A = ArenaEngine, wait = ms => new Promise(r => setTimeout(r, ms)); if (document.querySelector('#arena.busy')) return; const s = ArenaUI._state(), c = s.c; if (!c || c.over) return;
-        if (c.phase === 'roll') { document.querySelector('#arena [data-ar="done"]').click(); return; }
-        const k = c.dice.findIndex((d, n) => A.targets(c, n).length); if (k < 0) { const b = document.querySelector('#arena [data-ar="end"]'); b.click(); await wait(60); const b2 = document.querySelector('#arena [data-ar="end"]'); if (b2 && /Confirm/.test(b2.textContent)) b2.click(); return; }
-        if (ArenaUI._state().sel !== k) document.querySelectorAll('#arena .ar-die')[k].click(); await wait(40); const t = document.querySelector('#arena .can'); if (t) t.click(); });
-      await page.waitForTimeout(350);
-    }
-    await page.waitForFunction(() => ArenaUI._state().screen === 'end', null, {timeout: 15000});
+    await page.evaluate(() => { RFUI.close(); RC = {}; render(); });
+    assert.deepEqual(await page.evaluate(() => [!!S.r11.ex, !!(S.r11.pend && S.r11.pend.live), /Reprendre l’expédition/.test(document.querySelector('#app [data-act="r11-go"]').textContent), !!localStorage.getItem('runelift-rf-raid')]), [true, true, true, true]);
+    await page.click('#app [data-act="r11-go"]'); await page.waitForSelector('#rf .rf-top');
+    /* les deux combats gagnés (par les règles), puis le boss de la guilde : sa barre est la cible, son image et son nom viennent du raid */
+    await page.evaluate(() => { const r = RFUI._state().run; r.kind = 2; RF.startFight(r); RFUI._set(r, 'fight'); });
+    await page.waitForSelector('#rf #rf-foe');
+    assert.deepEqual(await page.evaluate(() => { const r = RFUI._state().run, f = r.fight; return [RF.raidOn(r), f.foe.max === RF.RAID.hp, f.foe.id, f.mod, /boss\/rc\d\.webp/.test(document.querySelector('#rf #rf-fart img').getAttribute('src')), f.foe.el === r11El(wkKey(new Date()))]; }), [true, true, 'raid', null, true, true]);
+    /* 6 000 dégâts faits au boss, puis plus de Frappes : l'expédition s'arrête et compte */
+    await page.evaluate(() => { const r = RFUI._state().run, f = r.fight; f.foe.hp = f.foe.max - 6000; RF.retreat(r, f); RFUI._settle(); });
+    await page.waitForSelector('#rf [data-rf="raidx"]');
     await page.waitForFunction(() => !S.r11.pend, null, {timeout: 10000});
-    const fin = await page.evaluate(() => { const r = ArenaUI._state().run; return {over: r.over, dmg: r.raidDmg, sent: r.raidSent, txt: document.querySelector('#arena .ar-end').textContent, kept: ArenaUI.raidKept(), don: JSON.parse(localStorage.getItem('runelift-arena')).run.marker, meta: (S.arena && S.arena.runs) || 0}; });
-    assert.deepEqual([fin.over, fin.sent, fin.kept, fin.don, fin.meta], ['raid', 1, '', 'donjon', 0], 'expédition finie, run du Donjon intacte, pas comptée comme une run');
-    assert.ok(fin.dmg > 0 && fin.txt.includes(String(fin.dmg)), 'dégâts affichés : ' + fin.dmg);
-    await page.click('#arena [data-ar="close"]');
-    assert.equal(await page.evaluate(() => !!S.r11.ex), false, 'expédition finie');
+    const fin = await page.evaluate(() => { const r = RFUI._state().run; return {over: r.over, dmg: r.raid.dmg, sent: r.raid.sent, exp: RF.raidDmg(6000), left: r.raid.res.left, txt: document.getElementById('rf').textContent, kept: RFUI.raidKept(), don: JSON.parse(localStorage.getItem('runelift-rf')).marker, ex: !!S.r11.ex, runs: S.rf.runs | 0}; });
+    assert.deepEqual([fin.over, fin.sent, fin.kept, fin.don, fin.ex, fin.runs, fin.left], ['raid', 1, '', 'donjon', false, 0, ['mar']], 'expédition finie, run du Donjon intacte, pas comptée comme une run, relais « tenu jusqu’au bout »');
+    assert.ok(fin.dmg >= fin.exp && fin.dmg > 1000 && fin.txt.replace(/\s/g, '').includes(String(fin.dmg)), 'dégâts de raid affichés : ' + fin.dmg + ' (6 000 dans le Puits = ' + fin.exp + ' avant bonus)');
+    await page.click('#rf [data-rf="raidx"]'); assert.equal(await page.evaluate(() => !!document.getElementById('rf')), false);
     const g1 = await page.evaluate(() => window.raidStore['guilds/G1/raid11/' + wkKey(new Date())]);
     assert.ok(g1 && g1.p.uid1 && g1.p.uid1.a === 1, 'expédition enregistrée');
     assert.ok(g1.p.uid1.d === fin.dmg && g1.hp === g1.mx - g1.p.uid1.d, 'dégâts retirés des PV : ' + g1.p.uid1.d);
@@ -142,10 +134,11 @@ async function main() {
     await page.waitForSelector('#app .r11po.brk');
     assert.match(await page.locator('#app .r11po').innerText(), /brisé/);
     assert.equal(await page.locator('#app .r11rl').count(), 2, '2 relais affichés');
-    /* l'expédition suivante part brisée, avec les relais connus de l'Arène (Poison, Marque ; l'ancien Saignement est ignoré) */
-    const c2 = await page.evaluate(() => { let got = null; const orig = ArenaUI.raidOpen; ArenaUI.raidOpen = o => { got = o; }; S.r11.ex = {wk: wkKey(new Date()), n: 9, t: Date.now()}; r11Next(); ArenaUI.raidOpen = orig; delete S.r11.ex;
-      const run = ArenaEngine.newRun({stats: RogueUI._sheet(), seed: got.seed, raid: got, deck: got.deck}); return {brk: got.broken, rl: got.relays.slice().sort(), run: run.raid}; });
-    assert.deepEqual([c2.brk, c2.rl, c2.run.broken, c2.run.relays], [true, ['ble', 'poi'], true, ['poi']]);
+    /* l'expédition suivante part brisée, avec les relais : « poi » = le boss brûle déjà, « mar » = une Frappe de plus (l'ancien Saignement est ignoré) */
+    const c2 = await page.evaluate(() => { let got = null; const orig = RFUI.raidOpen; RFUI.raidOpen = o => { got = o; }; S.r11.ex = {wk: wkKey(new Date()), n: 9, t: Date.now()}; r11Next(); RFUI.raidOpen = orig; delete S.r11.ex;
+      const mk = rl => { const r = RF.newRun({seed: 3}); r.raid = {el: got.el, relays: rl}; r.boss = {ante: 1, mod: null, foe: 'raid'}; r.kind = 2; return RF.startFight(r); }, a = mk([]), b = mk(['poi', 'mar', 'ble']);
+      return {brk: got.broken, rl: got.relays.slice().sort(), burn: [a.foe.burn, b.foe.burn > 0], hands: b.hands - a.hands}; });
+    assert.deepEqual([c2.brk, c2.rl, c2.burn, c2.hands], [true, ['ble', 'poi'], [0, true], 1]);
 
     /* 5.2 : consommables de l'ancien raid remboursés, retirés du sac et du marchand */
     const tac = await page.evaluate(() => { S.inv.oil = 2; S.inv.horn = 1; const g0 = S.gold; S.r11.tac = 0; raidTacRefund(); raidTacRefund();
@@ -162,7 +155,7 @@ async function main() {
     assert.equal(cardio.n, 1);
     assert.equal(cardio.e, 1);
     assert.deepEqual(errors, []);
-    console.log('Raid · énergie, expédition dans l’Arène (deck, 4 combats, boss), run du Donjon intacte, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
+    console.log('Raid · énergie, expédition dans le Puits (deck, boss de guilde), run du Donjon intacte, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

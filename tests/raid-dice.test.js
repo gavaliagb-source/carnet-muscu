@@ -141,3 +141,9 @@ test('12.102.0 : expédition dans l’Arène, 4 combats puis le boss de raid, d�
   const end = A.finish(run, c); assert.equal(end.over, 'raid'); assert.deepEqual([end.raidOut.hit, end.raidOut.psn, end.raidOut.broken, end.raidOut.weak], [c.raid.hit, c.raid.psn, true, 'psn']);
   assert.ok(end.raidOut.left.every(k => RD.RELAYS.includes(k)) && RD.total(end.raidOut) > 0 && RD.total(end.raidOut) <= RD.BROKEN_CAP);
 });
+
+test('12.254.0 : expédition jouée dans le Puits : dégâts déjà à l’échelle du raid (rf), plafonds et Posture brisée gardés', () => {
+  assert.equal(RD.total({rf: 1200, weak: 'hit'}), 1200); assert.equal(RD.total({rf: 1200, weak: 'psn'}), 1200, 'la faiblesse des dés ne joue plus');
+  assert.equal(RD.total({rf: 99999}), RD.ASSAULT_CAP); assert.equal(RD.total({rf: 2000, broken: true}), Math.round(2000 * RD.BREAK_MUL)); assert.equal(RD.total({rf: 99999, broken: true}), RD.BROKEN_CAP);
+  assert.equal(RD.total({rf: 0}), 0); assert.equal(RD.total({rf: -5}), 0);
+});

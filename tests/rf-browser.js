@@ -30,7 +30,7 @@ async function main() {
     const idle = () => page.waitForFunction(() => !RFUI._state().busy, null, {timeout: 30000});
     const shot = process.env.SHOT, snap = async n => { if (shot) await page.screenshot({path: `${shot}-${n}.png`}); };
     await page.goto(process.argv[2] || 'http://localhost:8770/');
-    await page.waitForFunction(() => typeof RFUI === 'object' && typeof RFFX === 'object' && typeof ArenaUI === 'object' && typeof render === 'function');
+    await page.waitForFunction(() => typeof RFUI === 'object' && typeof RFFX === 'object' && typeof render === 'function');
     await st(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.arena = S.arena || {}; S.arena.seen = 1; S.rf = Object.assign(S.rf && typeof S.rf === 'object' ? S.rf : {}, {a2: 1, arm: 0}); /* cartes d'équipement éteintes pour ce test : elles ont leur bloc */ setRoot('village'); render(); RogueUI.open(); });
     /* 12.253.0 : le bouton Donjon ouvre le Puits tout de suite ; les parties de ce test sont des essais (mode test), sauf le bloc des Clés à la fin */
     await page.waitForSelector('#rf');

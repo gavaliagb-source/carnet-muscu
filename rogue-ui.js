@@ -1,4 +1,5 @@
-/* Donjon (12.102.0) : le Donjon se joue maintenant dans l'Arène (arena-engine.js, arena-ui.js).
+/* Donjon : depuis 12.253.0 c'est le Puits des Runes (rf-*.js) ; l'écran de l'Arène aux dés (arena-ui.js) est retiré en 12.254.0, arena-engine.js reste comme données (noms et images des ennemis, textes de l'équipement).
+   Avant (12.102.0) : le Donjon se jouait dans l'Arène.
    Ce fichier garde seulement le lien avec l'appli : Clés (S.rogue), fiche du héros lue par l'Arène et le raid, carte « Donjon » de l'écran Aventure, bouton du Village.
    L'ancien combat (sac de dés, carte, boutique, Compétence) et ses fichiers rogue-engine, rogue-dice, rogue-runes, rogue-map et rogue-log sont retirés. */
 const RogueUI = (() => {
@@ -61,9 +62,12 @@ const RogueUI = (() => {
     } catch (e) { return ''; }
   }
   function open() { try { if (status().lock) { toast(t(`Le Donjon s’ouvre au niveau ${UNLOCK_LV}.`, `The Dungeon unlocks at level ${UNLOCK_LV}.`)); return; } st(); RFUI.open(); } catch (e) { console.warn('donjon', e); } }
-  const close = () => { try { RFUI.close(); } catch (e) {} try { ArenaUI.close(); } catch (e) {} };
-  const runeInfo = id => { try { const r = ArenaEngine.RUNES[id]; return r ? t(r.desc[0], r.desc[1]) : ''; } catch (e) { return ''; } };
-  return {status, summary, open, close, onWorkout, onActivity, dailyPub, runeInfo, raidOn: () => { try { return ArenaUI.raidOn(); } catch (e) { return false; } }, KEY_MAX, _state: st, _sheet: () => sheet()};
+  const close = () => { try { RFUI.close(); } catch (e) {} };
+  /* Runes du Puits (12.254.0) : nom et texte, pour le deck du raid */
+  let R0 = null;
+  const runeInfo = id => { try { const r = RF.RUNES[id]; if (!r) return ''; R0 = R0 || RF.newRun({seed: 1}); const d = r.d(R0); return t(d[0], d[1]); } catch (e) { return ''; } };
+  const runeName = id => { try { const r = RF.RUNES[id]; return r ? t(r.n[0], r.n[1]) : id; } catch (e) { return id; } };
+  return {status, summary, open, close, onWorkout, onActivity, dailyPub, runeInfo, runeName, raidOn: () => { try { return RFUI.raidOn(); } catch (e) { return false; } }, KEY_MAX, _state: st, _sheet: () => sheet()};
 })();
 function rogueKey(session, quiet) { try { RogueUI.onWorkout(session, quiet); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }
