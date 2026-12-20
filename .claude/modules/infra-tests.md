@@ -1,5 +1,9 @@
 # Infra, tests, site vitrine
 
+## 12.252.0 : saisie de l'appli et règles bornées
+- `askText(question, valeur, {max, num, ok})` (`index.html`, à côté d'`askConfirm`) : fenêtre de saisie de l'appli, promesse du texte ou `null`. Plus aucun `prompt()` (garde dans `tests/ux.test.js`, parcours dans `tests/saisie-browser.js`). Dans un test, ne jamais attendre dans `page.evaluate` une fonction qui attend `askText` (elle ne finit qu'à la réponse).
+- `firestore.rules` : `optStr(champ, n)` = champ facultatif mais borné. `inbox`, `bugs`, `reports`, `handles` ont une liste fermée de champs. Avant de pousser un changement de règles sur `main` (publié tout de suite par `rules.yml`), le pousser sur une branche : `rules-test.yml` joue l'émulateur sur toute branche.
+
 ## 12.248.0 : tour complet du 19 décembre
 - **Fenêtres selon la date** : une fenêtre qui s'ouvre seule selon le jour (annonce d'événement `evAnnounce`, avertissement santé `hlthNote`) ne doit jamais s'ouvrir pendant un test automatisé (`navigator.webdriver`), sinon toute la vérification GitHub casse le jour où l'événement commence (arrivé le 20 décembre 2026 avec « Le festin du géant »). Pour la tester : drapeau `window.evTest` / `window.hlthTest` et horloge fixée (`page.clock.install`), voir `tests/event-browser.js`.
 - **Touchers rapides** (`index.html`, avant `go()`) : `tapKey(cible)` = le bouton sous le doigt, `tapCtx()` = l'écran (pile, vue, fenêtre du dessus par son titre sans chiffres, `#ob`, visite, coffre, écran du Donjon). Un 2e toucher au même endroit (28 px, 350 ms, `e.timeStamp`) est ignoré si l'écran ou le bouton a changé ; même bouton (− / +) et ← / × : jamais bloqués. Coupée sous `navigator.webdriver` sauf `window.rlTapOn` (`tests/taps-browser.js`). Le Puits des Runes garde sa propre garde.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.251.0">
+<meta name="rl-page" content="12.252.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3133,6 +3133,16 @@ function askConfirm(msg, ok, danger) {
     m.querySelectorAll('[data-askc]').forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); const v = x.dataset.askc === '1'; fin(v); closeModal(); }));
     setTimeout(() => { const f = m.querySelector('[data-askc="1"]'); if (f) f.focus(); }, 50); });
 }
+/* Saisie maison (remplace la boîte du téléphone prompt(), 12.252.0) : rend le texte écrit, ou null si on annule.
+   o.max = longueur max, o.num = clavier de chiffres, o.ok = texte du bouton. Entrée valide, Échap ou toucher à côté annule. */
+function askText(msg, def, o = {}) {
+  return new Promise(res => { let done = false; const fin = v => { if (done) return; done = true; res(v); };
+    const m = modal(`<div class="askc askt"><label for="asktin" style="display:block;margin:2px 0 8px;font-weight:600">${esc(msg)}</label><input id="asktin" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"${o.num ? ' inputmode="numeric"' : ''} maxlength="${+o.max || 60}" value="${esc(def == null ? '' : String(def))}" style="width:100%"><div class="row" style="gap:8px;margin-top:14px"><button class="btn" style="flex:1" data-askc="0">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:1" data-askc="1">${esc(o.ok || 'OK')}</button></div></div>`, {onclose: () => fin(null)});
+    const inp = m.querySelector('#asktin'), ok = () => { const v = inp.value; fin(v); if (modals[modals.length - 1] === m) closeModal(); };
+    m.querySelectorAll('[data-askc]').forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); if (x.dataset.askc === '1') ok(); else if (modals[modals.length - 1] === m) closeModal(); }));
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
+    try { inp.focus({preventScroll: true}); inp.select(); } catch (e) {} });
+}
 /* ask() garde l'ancien fonctionnement « synchrone » de confirm() dans les actions : la 1re fois, il ouvre la confirmation maison et
    arrête l'action ; si on confirme, l'action est relancée et ask() répond oui. Hors d'une action (cas rares), la boîte du téléphone sert encore. */
 let actCtx = null, askPass = null; const askOpen = new Set();
@@ -3160,7 +3170,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && modals.len
 function modal(html, opts = {}) {
   const m = document.createElement('div'); m.className = 'modal' + (opts.fs ? ' fsm' : '');
   m.innerHTML = `<div class="sheet${opts.fs ? ' fs' : ''}" role="dialog" aria-modal="true"${opts.id ? ` id="${opts.id}"` : ''}>${html}</div>`;
-  try { a11yFix(m); const h = m.querySelector('h1,h2,h3'); if (h) { h.id = h.id || 'mh' + Date.now().toString(36); m.firstChild.setAttribute('aria-labelledby', h.id); } setTimeout(() => { if (m.isConnected && !m.contains(document.activeElement)) { const f = m.querySelector('[data-askc="1"], input:not([type=hidden]), button, [tabindex]'); if (f && f.tagName !== 'INPUT') f.focus({preventScroll: true}); } }, 60); } catch (e) {}
+  try { a11yFix(m); const h = m.querySelector('h1,h2,h3'); if (h) { h.id = h.id || 'mh' + Date.now().toString(36); m.firstChild.setAttribute('aria-labelledby', h.id); } setTimeout(() => { if (m.isConnected && modals[modals.length - 1] === m && !m.contains(document.activeElement)) { const f = m.querySelector('[data-askc="1"], input:not([type=hidden]), button, [tabindex]'); if (f && f.tagName !== 'INPUT') f.focus({preventScroll: true}); } }, 60); } catch (e) {}
   m._onclose = opts.onclose || null;
   m.addEventListener('click', e => { if (e.target === m) closeModal(); });
   document.body.appendChild(m); modals.push(m); try { iconize(m); } catch (e) {} { const fb = document.getElementById('fdfab'); if (fb) fb.hidden = true; } try { updRunbars(); } catch (e) {} return m;
@@ -4451,7 +4461,7 @@ function finishWorkout() {
       <button class="btn block" data-act="rt-keep" style="margin-top:8px">${T('Garder la routine comme avant', 'Keep the routine as it was')}</button>
       <p class="muted small" style="margin:6px 0 0">${T('« Garder » : les changements restent seulement dans cette séance.', '“Keep”: the changes stay only in this workout.')}</p></div>` : ''}
     <div id="sessph">${sessPhBox(id)}</div>
-    ${wasFree ? `<button class="btn block" data-act="save-as-routine" data-hid="${id}" style="margin-bottom:8px">💾 Enregistrer comme routine</button>` : ''}
+    ${wasFree ? `<button class="btn block" data-act="save-as-routine" data-hid="${id}" style="margin-bottom:8px">💾 ${T('Enregistrer comme routine', 'Save as routine')}</button>` : ''}
     <button class="btn block" data-act="hist-img" data-hid="${id}" style="margin-bottom:8px;border-color:var(--accent)">${ic('share', 16)} ${T('Partager ma séance (story)', 'Share my workout (story)')}</button>
     <button class="btn block" data-act="st-go" data-id="${stSuggest(S.history[S.history.length - 1])}" style="margin-bottom:8px">🧘 ${T('Étirements', 'Stretching')} ${esc(T(ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1])).n[0], ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1])).n[1]).toLowerCase())} (≈ ${fmtMin(stDur(ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1]))))})</button>
     <button class="btn primary block" data-act="close">Super</button>`, {id: 'finsheet', onclose: () => { try { localStorage.removeItem('rl-finpend'); } catch (e) {} }});
@@ -5702,10 +5712,10 @@ function openFolderReo() {
     <button class="btn primary block" data-act="close" style="margin-top:14px">${T('Terminé', 'Done')}</button>`);
   makeSortable(m.querySelector('#foldbox'), m.querySelector('.sheet'), order => { S.folders = order.map(i => fs[i]); save(); render(); closeModal(); openFolderReo(); });
 }
-function renameFolder(f) {
-  const n = (prompt(T('Nouveau nom du dossier :', 'New folder name:'), f) || '').trim();
+async function renameFolder(f) {
+  const n = ((await askText(T('Nouveau nom du dossier :', 'New folder name:'), f, {max: 40})) || '').trim();
   if (!n || n === f) return;
-  if (folders().includes(n)) { toast('Ce dossier existe déjà'); return; }
+  if (folders().includes(n)) { toast(T('Ce dossier existe déjà', 'This folder already exists')); return; }
   S.folders = S.folders.map(x => x === f ? n : x); if (!S.folders.includes(n)) S.folders.push(n);
   S.routines.forEach(r => { if ((r.folder || DEF_FOLDER) === f) r.folder = n; });
   S.settings.folded[n] = S.settings.folded[f]; delete S.settings.folded[f];
@@ -6450,9 +6460,9 @@ function aiGuideBody() {
       <button class="btn ${c ? 'primary' : ''} block" data-act="aig-paste">${ic('down', 16)} ${T('Coller la réponse de l\'IA', 'Paste the AI\'s answer')}</button></div></div>`}`;
 }
 
-function saveAsRoutine(hid) {
+async function saveAsRoutine(hid) {
   const h = S.history.find(x => x.id === hid); if (!h) return;
-  const n = (prompt(T('Nom de la nouvelle routine :', 'Name of the new routine:'), T('Nouvelle routine', 'New routine')) || '').trim(); if (!n) return;
+  const n = ((await askText(T('Nom de la nouvelle routine :', 'Name of the new routine:'), T('Nouvelle routine', 'New routine'), {max: 60})) || '').trim(); if (!n) return;
   const nid = uid();
   S.routines.push({id: nid, name: n, folder: DEF_FOLDER, exercises: h.exercises.map(e => {
     const o = {name: e.name, sets: 0, reps: '', weight: '', note: '', sl: e.sets.map(s => { const x = {w: s.w, r: String(s.r)}; if (s.t === 'W' || s.t === 'D') x.t = s.t; return x; })};
@@ -6519,7 +6529,7 @@ function vRoutineEditor() {
 }
 function vRoutineEditor0(d, RS, fl) {
   return `<label>${T('Nom de la routine', 'Routine name')}</label><input class="tinput" data-rd="name" placeholder="${T('Nom de la routine', 'Routine name')}" value="${esc(d.name)}">
-    <label>${T('Dossier', 'Folder')}</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nouveau dossier…</option></select>
+    <label>${T('Dossier', 'Folder')}</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ ${T('Nouveau dossier…', 'New folder…')}</option></select>
     <div class="gap"></div>
     ${d.exercises.length ? '' : `<div class="empty">${T('Commence par ajouter un exercice.', 'Start by adding an exercise.')}</div>`}
     ${d.exercises.map((e, ei) => {
@@ -11242,7 +11252,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Montre (appli Android, nouvelle version de l’appli à installer) : l’accueil tient maintenant en trois pages qu’on balaie : Muscu, Cardio et Méditation (respiration guidée par vibration).', 'Montre : un anneau au bord de l’écran montre les séries faites, puis le repos qui se vide. Pendant le repos tu peux déjà régler la série suivante, et « Précédent » reprend la charge et les répétitions de la dernière fois en un toucher.', 'Montre : un record battu s’annonce par un éclair et une double vibration. Le repos s’allonge de 15 s à la fois, et tu peux garder l’écran allumé pendant la séance (Options).'], en: ['Watch (Android app, install the new app version): the home screen now has three pages you swipe between: Strength, Cardio and Meditation (breathing guided by vibration).', 'Watch: a ring around the screen shows your completed sets, then your rest running down. During rest you can already set up the next set, and “Previous” copies last time’s weight and reps in one tap.', 'Watch: a new record is announced by a flash and a double vibration. Rest is extended 15 s at a time, and you can keep the screen on during your workout (Options).']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Écrire un nom (dossier, routine, thème) ou une valeur de minuteur se fait maintenant dans une fenêtre de l’appli, plus dans la boîte grise du téléphone. La touche Entrée valide.', 'Sécurité : les messages entre joueurs, les signalements et les rapports de bug ont maintenant une taille maximale côté serveur.'], en: ['Typing a name (folder, routine, theme) or a timer value now happens in an in-app window instead of the phone’s grey box. The Enter key confirms.', 'Security: messages between players, reports and bug reports now have a maximum size on the server.']},
+  {v: '12.251.0', display: 'v12.251-beta', d: '2026-12-20', fr: ['Montre (appli Android, nouvelle version de l’appli à installer) : l’accueil tient maintenant en trois pages qu’on balaie : Muscu, Cardio et Méditation (respiration guidée par vibration).', 'Montre : un anneau au bord de l’écran montre les séries faites, puis le repos qui se vide. Pendant le repos tu peux déjà régler la série suivante, et « Précédent » reprend la charge et les répétitions de la dernière fois en un toucher.', 'Montre : un record battu s’annonce par un éclair et une double vibration. Le repos s’allonge de 15 s à la fois, et tu peux garder l’écran allumé pendant la séance (Options).'], en: ['Watch (Android app, install the new app version): the home screen now has three pages you swipe between: Strength, Cardio and Meditation (breathing guided by vibration).', 'Watch: a ring around the screen shows your completed sets, then your rest running down. During rest you can already set up the next set, and “Previous” copies last time’s weight and reps in one tap.', 'Watch: a new record is announced by a flash and a double vibration. Rest is extended 15 s at a time, and you can keep the screen on during your workout (Options).']},
   {v: '12.250.0', display: 'v12.250-beta', d: '2026-12-20', fr: ['Mon personnage (plaque « Niveau » du Miroir) : les quatre tuiles Arbre, Arme, Potions et Marchand sont retirées, elles répétaient le Grimoire, le Coffre et Barnabé.'], en: ['My character (the Level plate of the Mirror): the four Tree, Weapon, Potions and Merchant tiles are gone; they repeated the Grimoire, the Chest and Barnabé.']},
   {v: '12.249.0', display: 'v12.249-beta', d: '2026-12-19', fr: ['Cardio : un vrai bilan à la fin d’une séance avec GPS : le dessin de ton parcours, ton temps pour chaque kilomètre, ton allure, le dénivelé, ton pouls tout au long de la séance et le temps passé dans chaque zone. Il se rouvre depuis l’historique Cardio.', 'Cardio : nouvelle carte « Mes records » : ton meilleur 1 km, 5 km et 10 km, et ta plus longue sortie.', 'Cardio : les arrêts (feu rouge, lacet à refaire) ne comptent plus dans ton allure. Sur l’appli Android, le GPS continue écran éteint, téléphone dans la poche (il faut la nouvelle version de l’appli Android).'], en: ['Cardio: a real summary at the end of a GPS session: a drawing of your route, your time for each kilometre, your pace, elevation gain, your heart rate through the session and the time spent in each zone. You can reopen it from your Cardio history.', 'Cardio: new “My records” card: your best 1 km, 5 km and 10 km, and your longest outing.', 'Cardio: stops (a red light, tying a lace) no longer count in your pace. On the Android app, GPS keeps going with the screen off and the phone in your pocket (you need the new version of the Android app).']},
   {v: '12.248.0', display: 'v12.248-beta', d: '2026-12-19', fr: ['Touchers rapides : deux touchers de suite au même endroit n’activent plus un bouton de la page ou de la fenêtre qui vient de s’ouvrir. Fini les fenêtres ouvertes en double, les séances abandonnées par erreur et les confirmations empilées.', 'Plus rapide avec un gros historique : la page Bilans s’ouvre environ 8 fois plus vite ; cocher une série et terminer une séance sont plus rapides aussi.', 'Grimoire : le bouton + reste sous ton doigt quand tu places tes points.', 'Un message en haut de l’écran ne bloque plus les boutons qu’il recouvre.', 'Petites corrections : curseur du bip dans le panneau Son, noms de dossier demandés en anglais quand l’appli est en anglais, poids du corps du bon jour pour une séance du soir, mémoire du téléphone qui ne grossit plus à chaque vérification de mise à jour.'], en: ['Fast taps: two quick taps on the same spot no longer hit a button on the page or window that just opened. No more windows opened twice, workouts discarded by mistake or stacked confirmations.', 'Faster with a long history: the Reviews page opens about 8 times faster; checking a set and finishing a workout are quicker too.', 'Grimoire: the + button stays under your finger while you place your points.', 'A message at the top of the screen no longer blocks the buttons it covers.', 'Small fixes: beep slider in the Sound panel, folder names asked in English when the app is in English, body weight taken from the right day for an evening workout, phone storage no longer growing at every update check.']},
@@ -18711,8 +18722,8 @@ break; }
     case 'remind-test': remindTest(); break;
     case 'mythm': { const t = myThemes().find(x => x.id === b.dataset.id); if (t) thmApply(t); break; }
     case 'mythm-save': {
-      const n = (prompt(T('Nom de ton thème :', 'Name your theme:'), T('Mon thème', 'My theme') + ' ' + (myThemes().length + 1)) || '').trim(); if (!n) break;
-      myThemes().push({id: uid(), n: n.slice(0, 30), ...thmNow(), ...thmSwatch()}); save(); render(); toast(T('🎨 Thème enregistré', '🎨 Theme saved')); break; }
+      askText(T('Nom de ton thème :', 'Name your theme:'), T('Mon thème', 'My theme') + ' ' + (myThemes().length + 1), {max: 30}).then(v => { const n = (v || '').trim(); if (!n) return;
+        myThemes().push({id: uid(), n: n.slice(0, 30), ...thmNow(), ...thmSwatch()}); save(); render(); toast(T('🎨 Thème enregistré', '🎨 Theme saved')); }); break; }
     case 'mythm-menu': { const t = myThemes().find(x => x.id === b.dataset.id); if (!t) break;
       modal(`<h2>🎨 ${esc(t.n)}</h2><div class="menu" style="margin-top:10px">
         <button class="btn block" data-act="mythm-upd" data-id="${t.id}">🔄 ${T('Remplacer par mes couleurs actuelles', 'Replace with my current colors')}</button>
@@ -18720,7 +18731,7 @@ break; }
         <button class="btn danger block" data-act="mythm-del" data-id="${t.id}">🗑 ${T('Supprimer', 'Delete')}</button>
         <button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; }
     case 'mythm-upd': { const t = myThemes().find(x => x.id === b.dataset.id); if (t) Object.assign(t, thmNow(), thmSwatch()); save(); closeAll(); render(); toast(T('🎨 Thème mis à jour', '🎨 Theme updated')); break; }
-    case 'mythm-ren': { const t = myThemes().find(x => x.id === b.dataset.id); if (!t) break; const n = (prompt(T('Nouveau nom :', 'New name:'), t.n) || '').trim(); if (n) { t.n = n.slice(0, 30); save(); } closeAll(); render(); break; }
+    case 'mythm-ren': { const t = myThemes().find(x => x.id === b.dataset.id); if (!t) break; askText(T('Nouveau nom :', 'New name:'), t.n, {max: 30}).then(v => { const n = (v || '').trim(); if (n) { t.n = n.slice(0, 30); save(); } closeAll(); render(); }); break; }
     case 'mythm-del': { snap(); S.settings.myThemes = myThemes().filter(x => x.id !== b.dataset.id); save(); closeAll(); render(); undoToast(T('Thème supprimé', 'Theme deleted')); break; }
     case 'cp-set': { [cpS.hh, cpS.s, cpS.v] = rgb2hsv(hex2rgb(b.dataset.c)); cpDraw(true); break; }
     case 'cp-ok': cpApply(); break;
@@ -18748,7 +18759,7 @@ break; }
     case 'sel-del': selDelete(); break;
     case 'sel-move': selMove(); break;
     case 'sel-move-to': selMoveTo(b.dataset.f); break;
-    case 'sel-move-new': { const nf = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (nf) selMoveTo(nf); break; }
+    case 'sel-move-new': askText(T('Nom du nouveau dossier :', 'New folder name:'), '', {max: 40}).then(v => { const nf = (v || '').trim(); if (nf) selMoveTo(nf); }); break;
     case 'ai-guide': if (obSt && obSt.mode === 'demo') { toast(T('Dans l\'aperçu, rien n\'est importé', 'Nothing is imported in the preview')); break; } aiGuide(b.dataset.k, b.dataset.f || null); break;
     case 'aig-open': { const g = AI_KINDS[aiG && aiG.k], base = AI_URL[b.dataset.ai]; if (!g || !base) break; const t = g.prompt();
       if (!t) { toast(T('Aucune séance dans les 30 derniers jours', 'No workouts in the last 30 days')); break; }
@@ -18803,9 +18814,9 @@ break; }
     case 'tm-step': { const s = tmDraft.blocks[+b.dataset.b].steps[+b.dataset.i], d = +b.dataset.d;
       if (s.mode === 'reps') s.reps = Math.max(1, (+s.reps || 1) + d); else { const st = +s.sec >= 120 ? 15 : +s.sec >= 30 ? 5 : 1; s.sec = Math.max(1, (+s.sec || 0) + d * st); } renderTmEdit(); break; }
     case 'tm-type': { const s = tmDraft.blocks[+b.dataset.b].steps[+b.dataset.i];
-      if (s.mode === 'reps') { const v = parseInt(prompt(T('Nombre de réps :', 'Number of reps:'), s.reps), 10); if (v > 0) s.reps = v; }
-      else { const v = (prompt(T('Durée (min:s, ex. 1:30) :', 'Duration (min:s, e.g. 1:30):'), mmss(+s.sec)) || '').trim(); const m = v.match(/^(\d+)(?::(\d{1,2}))?$/); if (m) s.sec = Math.max(1, m[2] != null ? +m[1] * 60 + +m[2] : +m[1]); }
-      renderTmEdit(); break; }
+      if (s.mode === 'reps') askText(T('Nombre de réps :', 'Number of reps:'), s.reps, {num: 1, max: 4}).then(x => { const v = parseInt(x, 10); if (v > 0) { s.reps = v; renderTmEdit(); } });
+      else askText(T('Durée (min:s, ex. 1:30) :', 'Duration (min:s, e.g. 1:30):'), mmss(+s.sec), {max: 8}).then(x => { const m = String(x || '').trim().match(/^(\d+)(?::(\d{1,2}))?$/); if (m) { s.sec = Math.max(1, m[2] != null ? +m[1] * 60 + +m[2] : +m[1]); renderTmEdit(); } });
+      break; }
     case 'tm-colmenu': { const bi = b.dataset.b, i = b.dataset.i; modal(`<h2>🎨 ${T('Couleur', 'Color')}</h2><div class="chips">${TM_COL.concat(['#d81b60', '#2e7d32', '#37474f', '#000000']).map(c => `<button class="chip" data-act="tm-col" data-b="${bi}" data-i="${i}" data-c="${c}" style="background:${c};width:44px;height:44px;padding:0;border:2px solid #fff3"></button>`).join('')}</div>`); break; }
     case 'tm-col': tmDraft.blocks[+b.dataset.b].steps[+b.dataset.i].c = b.dataset.c; closeModal(); renderTmEdit(); break;
     case 'tm-dup': { const st = tmDraft.blocks[+b.dataset.b].steps; st.splice(+b.dataset.i + 1, 0, JSON.parse(JSON.stringify(st[+b.dataset.i]))); renderTmEdit(); break; }
@@ -18952,7 +18963,7 @@ break; }
     case 'ai-menu': closeAll(); setRoot('coach'); render(); break; /* 12.144.0 : une seule porte, le Coach */
     case 'fold': { e.preventDefault(); const f = b.dataset.f; S.settings.folded[f] = !S.settings.folded[f]; save(); render(); break; }
     case 'folder-menu': openFolderMenu(b.dataset.f); break;
-    case 'new-folder': { const nf = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (nf && !folders().includes(nf)) { S.folders.push(nf); save(); render(); } break; }
+    case 'new-folder': askText(T('Nom du nouveau dossier :', 'New folder name:'), '', {max: 40}).then(v => { const nf = (v || '').trim(); if (!nf) return; if (folders().includes(nf)) { toast(T('Ce dossier existe déjà', 'This folder already exists')); return; } S.folders.push(nf); save(); render(); }); break;
     case 'rename-folder': renameFolder(b.dataset.f); break;
     case 'del-folder': deleteFolder(b.dataset.f); break;
     case 'save-as-routine': saveAsRoutine(b.dataset.hid); break;
@@ -19414,7 +19425,7 @@ document.addEventListener('change', e => {
   if (t.dataset.set === 'stPrep') { S.settings.stPrep = +t.value; save(); render(); }
   if (['unit', 'dist', 'icons', 'weekSun', 'prevMode', 'bwVol'].includes(t.dataset.set)) { bwMemo.clear(); render(); }
   if (t.dataset.rd === 'folder' && rdraft) {
-    if (t.value === '__new') { const nf = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (nf) { if (!S.folders.includes(nf)) S.folders.push(nf); rdraft.folder = nf; } render(); }
+    if (t.value === '__new') askText(T('Nom du nouveau dossier :', 'New folder name:'), '', {max: 40}).then(v => { const nf = (v || '').trim(); if (!rdraft) return; if (nf) { if (!S.folders.includes(nf)) S.folders.push(nf); rdraft.folder = nf; rdirty = true; } render(); });
     else rdraft.folder = t.value;
     rdirty = true;
   }
@@ -19439,10 +19450,9 @@ document.addEventListener('change', e => {
   if (t.dataset.set === 'beepSnd') { ensureAudio(); setTimeout(() => beep(true), 30); }
   if (t.dataset.move !== undefined) {
     const r2 = S.routines.find(x => x.id === t.dataset.move); if (!r2) return;
-    let f = t.value;
-    if (f === '__new') { f = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (!f) { closeAll(); return; } }
-    if (!S.folders.includes(f)) S.folders.push(f);
-    r2.folder = f; save(); closeAll(); render(); toast('📁 Routine déplacée dans « ' + f + ' »');
+    const mv = f => { if (!S.folders.includes(f)) S.folders.push(f); r2.folder = f; save(); closeAll(); render(); toast(T('📁 Routine déplacée dans « ' + f + ' »', '📁 Routine moved to “' + f + '”')); };
+    if (t.value === '__new') askText(T('Nom du nouveau dossier :', 'New folder name:'), '', {max: 40}).then(v => { const f = (v || '').trim(); if (!f) { closeAll(); return; } mv(f); });
+    else mv(t.value);
   }
   if (t.dataset.restpick !== undefined) {
     const res = parseText($('#pasteTa').value, editName); if (!res.length) return;

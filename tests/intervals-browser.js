@@ -14,7 +14,7 @@ async function open(browser, w, h) {
   page.setDefaultTimeout(7000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('dialog', d => d.accept('1:30'));
+  page.on('dialog', d => { errors.push('boîte du téléphone : ' + d.message()); d.dismiss(); });
   await page.route(/^https:\/\//, route => route.abort());
   await page.addInitScript(v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2026-12-08', obAsk: true, tour: {main: 1, wo: 1}}})), APP_VERSION);
   await page.goto(BASE);
@@ -118,6 +118,7 @@ async function main() {
       await page.locator('.tme-step').nth(1).locator('[data-act="tm-step"][data-d="1"]').click();
       assert.equal((await page.locator('.tme-step').nth(1).locator('.tme-v').textContent()).trim(), '00:21');
       await page.locator('.tme-step').nth(1).locator('.tme-v').click();
+      await page.fill('#asktin', '1:30'); await page.click('.askt [data-askc="1"]'); /* 12.252.0 : fenêtre de l'appli, plus la boîte du téléphone */
       assert.equal((await page.locator('.tme-step').nth(1).locator('.tme-v').textContent()).trim(), '01:30', 'saisie directe au toucher');
       await page.locator('.tme-step').nth(1).locator('[data-act="tm-mode"][data-v="reps"]').click();
       assert.match(await page.locator('.tme-step').nth(1).locator('.tme-v').textContent(), /réps/);
