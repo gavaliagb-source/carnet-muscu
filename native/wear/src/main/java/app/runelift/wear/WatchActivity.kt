@@ -672,7 +672,7 @@ class WatchActivity : Activity() {
                     paint()
                 }
             }
-            val value = tp("", 0.115f, Color.WHITE, true).apply { isSingleLine = true }
+            val value = tp("", 0.105f, Color.WHITE, true).apply { isSingleLine = true }
             fun refresh() {
                 val shown = if (f == 1) WS.num(WS.r(e, s)) else if (WS.hasW(e, s)) WS.num(WS.w(e, s)) else WS.t("PDC", "BW")
                 value.text = shown
@@ -719,7 +719,7 @@ class WatchActivity : Activity() {
         }
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.35f).toInt(), (W * 0.235f).toInt()).apply {
+            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.35f).toInt(), (W * 0.20f).toInt()).apply {
                 marginStart = (W * 0.012f).toInt()
                 marginEnd = (W * 0.012f).toInt()
             })
@@ -734,20 +734,21 @@ class WatchActivity : Activity() {
             background = bg(BG, 40f, CARD)
             isClickable = true
             setOnClickListener { v -> if (WS.copyPrev(e, s)) v.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
-        }, lp((W * 0.60f).toInt(), (W * 0.115f).toInt(), 0.018f))
+        }, lp((W * 0.60f).toInt(), (W * 0.10f).toInt(), 0.016f))
 
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            val side = (W * 0.13f).toInt()
-            val height = (W * 0.14f).toInt()
+            /* Tout en bas d'un écran rond il reste peu de largeur : rangée courte, et l'anneau doit rester libre. */
+            val side = (W * 0.12f).toInt()
+            val height = (W * 0.125f).toInt()
             addView(action("‹", WS.t("Série précédente", "Previous set"), CARD, Color.WHITE, 0.090f) { move(-1) },
                 LinearLayout.LayoutParams(side, height).apply { marginEnd = (W * 0.013f).toInt() })
             val doneLabel = WS.t("Valider", "Log set")
             addView(action(doneLabel, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; peek = false; WS.buzz(this@WatchActivity, longArrayOf(0, 45)); WS.done(this@WatchActivity, e, s) },
-                LinearLayout.LayoutParams((W * 0.31f).toInt(), height))
+                LinearLayout.LayoutParams((W * 0.29f).toInt(), height))
             addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
                 LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
-        }, lp(-2, -2, 0.02f))
+        }, lp(-2, -2, 0.016f))
     }
 
     /* ---------- Abandonner : demande de confirmation ---------- */
