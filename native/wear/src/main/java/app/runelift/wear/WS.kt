@@ -164,7 +164,7 @@ object WS {
     fun ptime(x: Long): Long = if (x > 0L) x + off else x
     private fun offSample(pn: Long) {
         if (pn <= 0L) return
-        val now = System.currentTimeMillis(), s = now - pn
+        val now = System.currentTimeMillis(); val s = now - pn
         if (kotlin.math.abs(s) > 60_000L) return
         if (!offOk || s < off || now - offT > 10 * 60_000L) { off = s; offT = now; offOk = true }
     }
