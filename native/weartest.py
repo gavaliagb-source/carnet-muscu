@@ -103,6 +103,8 @@ swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5); shot('accueil_minuteurs'); expe
 for _ in range(4): swipe(W * 0.2, H / 2, W * 0.8, H / 2, 120, 1.2)
 shot('accueil_retour_muscu')
 swipe(W * 0.02, H / 2, W * 0.7, H / 2, 120, 2); log('bord gauche balayé, appli encore devant :', 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus"'))
+# le retour ramène à la première page (Aujourd'hui) : on revient sur Muscu
+swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5)
 tap_text('Mes routines'); shot('routines')
 swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('routines_bas'); swipe(W / 2, H * 0.3, W / 2, H * 0.8, 300)
 # Un côté à la fois (montre seule) : la série se valide en deux
