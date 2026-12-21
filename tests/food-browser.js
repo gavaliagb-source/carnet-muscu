@@ -18,6 +18,7 @@ async function open(browser, w, h, lang) {
   await page.route(/generativelanguage\.googleapis\.com/, route => { const u = route.request().url();
     if (/\/models\?/.test(u)) return route.fulfill({json: {models: [{name: 'models/gemini-3.5-flash', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-embed', supportedGenerationMethods: ['embedContent']}]}});
     gem.calls.push({u, body: JSON.parse(route.request().postData() || '{}'), key: route.request().headers()['x-goog-api-key']});
+    if (gem.hang && gem.hang.test(u)) return; /* 12.268.0 : modèle qui ne répond jamais */
     if (gem.status !== 200) return route.fulfill({status: gem.status, json: {error: {}}});
     /* 12.135 : gem.queue = réponses à donner d'abord (appels d'outils) ; en flux (alt=sse) le texte arrive en deux morceaux */
     const parts = gem.queue.length ? gem.queue.shift() : [{text: gem.reply}];
@@ -628,6 +629,18 @@ async function main() {
       await page.waitForFunction(() => S.active && S.active.routineName === 'Push');
       assert.deepEqual(await page.evaluate(d => [fdDay(d).map(e => e.n + e.q), FD().wm[d], S.body.find(b => b.d === d).w, S.body.find(b => b.d === d).m.waist, S.stretchLog.some(x => x.id === 'sz'), S.medLog.some(x => x.id === 'mz'), S.settings.rest, S.settings.theme], dT),
         [['Avoine2'], 1500, 180.4, 33, false, false, 120, 'violet']);
+      /* 12.268.0 : un modèle muet ne bloque plus le coach : délai dépassé, le suivant répond, temps écoulé affiché, durée gardée */
+      await page.evaluate(() => { delete S.active; closeAll(); GEM_IDLE = 1500; coachS = coachNew(); setRoot('coach'); render(); localStorage.removeItem('rl-coachms'); });
+      gem.hang = /gemini-3\.1-flash-lite/; gem.calls.length = 0; gem.reply = 'Bonne idée, repose-toi bien ce soir.';
+      await page.fill('#coachtx', 'je suis fatigué'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForFunction(() => document.getElementById('cbsec') && /^\d+ s$/.test(document.getElementById('cbsec').textContent), null, {timeout: 6000});
+      await page.waitForFunction(() => !coachS.busy, null, {timeout: 15000});
+      assert.match(await page.locator('.cbox').textContent(), /repose-toi bien/);
+      assert.deepEqual(await page.evaluate(() => { const L = JSON.parse(localStorage.getItem('rl-coachms')); return [L.length, L[0].ms > 1400, L[0].m]; }), [1, true, 'gemini-3.5-flash'], 'le modèle muet est passé, le suivant a répondu');
+      gem.hang = /gemini-/; await page.fill('#coachtx', 'encore'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForFunction(() => !coachS.busy, null, {timeout: 15000});
+      assert.match(await page.locator('#app').textContent(), /trop lente/, 'tous muets : message clair, pas d’attente sans fin');
+      gem.hang = null; await page.evaluate(() => { GEM_IDLE = 20000; });
       await page.evaluate(() => { delete S.active; closeAll(); S.settings.theme = 'noir'; applyTheme(); FD().log[fdToday()] = []; delete FD().wm[fdToday()]; stack = [{v: 'coach'}]; render(); });
       /* 12.139 : séance du jour adaptée (sur confirmation), forme basse, programme et semaine légère, notifications, analyse de technique, récompense */
       await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachSw = []; S.settings.hurt = {shoulder: 2}; S.settings.eqp = {cur: 'home', list: {gym: {n: 'Gym', it: ['bar', 'db', 'mach', 'cab', 'bench', 'pull']}, home: {n: 'Maison', it: ['db', 'bw']}}};

@@ -191,3 +191,6 @@ Actions du bloc PLAN : `seance_duree | date | nom | durée`, `seance_heure | dat
 
 ## Le coach peut tout faire (12.267.0, demande du propriétaire)
 Actions PLAN en plus : `lancer | type | nom` (`coachLaunch` : routines, `stAll`, `tmAll`, `MED_GUIDED` ou libre, `S.cplans` ; lancée après l'application de la carte), `aliment_suppr`/`aliment_qte` (`cFood`, `fdSync`), `eau` (`F.wm`), `etirement_suppr`/`meditation_suppr` (`cLogIn`), `pesee`/`pesee_suppr`/`mesure` (`S.body`, `C_MEAS`), `reglage` (`coachSet`, liste fermée : unite, repos, sons, mode_jeu, theme, voix_coach). Retrouver par nom : `coachPick` (exact, sinon un seul qui contient le nom). Toute nouvelle chose que le joueur peut faire devrait avoir son action ici.
+
+## Délai maximal (12.268.0)
+`GEM_IDLE` (`coach.js`, 20 s) : sans rien recevoir pendant ce temps, la demande à ce modèle est coupée (erreur `slow`) et le modèle suivant essaie ; tous lents = message `gemMsg.slow`. Le flux remet le compteur à zéro à chaque morceau. `gemLoop` : 2 tours d’outils au plus. Durées des réponses du coach : `localStorage` `rl-coachms`.
