@@ -174,3 +174,21 @@ test('Étirement libre : maintien, transition, tours, sans transition après le 
   const en = lib('en').tmSeq(lib('en').stFreeTimer({h: 30, r: 5, n: 2}));
   eq(en.map(x => x.n), ['Get ready', 'Hold', 'Transition', 'Hold']);
 });
+
+test('12.270.0 : programme sur plusieurs jours = une séance par jour (jamais tout dans la même)', () => {
+  const J = JSON.stringify({titre: 'Programme Nassim', type: 'musculation', url: 'https://youtu.be/XFsbtGB1TXQ', seances: [
+    {titre: 'Jour 1 - Pectoraux et dos', exercices: [{nom: 'Développé incliné aux haltères', debut: '05:17', series: 4, reps: '6-8', repos_s: 90}, {nom: 'Tirage vertical', debut: '07:00', series: 3, reps: '10'}]},
+    {titre: 'Jour 2 - Épaules et bras', exercices: [{nom: 'Développé militaire', debut: '12:00', series: 4, reps: '8'}]},
+    {titre: 'Jour 3 - Jambes', exercices: [{nom: 'Squat', debut: '18:30', series: 4, reps: '6-8'}, {nom: 'Fentes', series: 3, reps: '12'}]}]});
+  const d = L.vidParse('```json\n' + J + '\n```');
+  eq(d.groups, ['Jour 1 - Pectoraux et dos', 'Jour 2 - Épaules et bras', 'Jour 3 - Jambes']);
+  eq(d.items.map(x => [x.name, x.g]), [['Développé incliné aux haltères', 0], ['Tirage vertical', 0], ['Développé militaire', 1], ['Squat', 2], ['Fentes', 2]]);
+  assert.equal(d.title, 'Programme Nassim'); assert.equal(d.type, 'workout'); assert.equal(d.url, 'https://youtu.be/XFsbtGB1TXQ');
+  /* une seule liste, avec le jour noté sur chaque exercice */
+  const one = L.vidParse(JSON.stringify({titre: 'PPL', exercices: [{nom: 'Pompes', jour: 1, series: 3, reps: 10}, {nom: 'Tractions', jour: 2, series: 3, reps: 8}, {nom: 'Dips', jour: 1, series: 3, reps: 10}]}), 'workout');
+  eq(one.groups, ['Jour 1', 'Jour 2']); eq(one.items.map(x => [x.name, x.g]), [['Pompes', 0], ['Dips', 0], ['Tractions', 1]]);
+  /* une seule séance : comme avant, sans groupes */
+  const solo = L.vidParse(JSON.stringify({titre: 'A', seances: [{titre: 'A', exercices: [{nom: 'Squat', reps: 5, series: 5}]}]}), 'workout');
+  assert.ok(!solo || !solo.groups, 'une seule séance : pas de groupes');
+  assert.match(L.vidPrompt('workout'), /"seances": \[/); assert.match(lib('en').vidPrompt('workout'), /"sessions": \[/);
+});

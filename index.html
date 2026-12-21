@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.270.0">
+<meta name="rl-page" content="12.271.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10184,10 +10184,20 @@ function vidPick(o, keys) {
   for (const k of keys) if (map[k] !== undefined && map[k] !== null && map[k] !== '') return map[k];
   return undefined;
 }
+/* 12.270.0 (demande du propriétaire : un programme de 3 jours finissait dans une seule séance) : « seances » = une liste de séances, chacune avec ses exercices ;
+   le résultat garde tous les exercices dans items (x.g = numéro de la séance) et les noms des séances dans groups */
 function vidParse(txt, kind) {
+  const VID_SESS = ['seances', 'sessions', 'jours', 'days', 'workouts', 'entrainements', 'programme', 'program', 'seance'];
   const ITEMS = ['exercices', 'exercises', 'items', 'etirements', 'stretches', 'mouvements', 'movements', 'routine', 'liste', 'list'];
   let j = vidJson(txt), title = '', type = '', url = '', rows = [];
   if (j && !Array.isArray(j)) { const ks = Object.keys(j); if (ks.length === 1 && j[ks[0]] && typeof j[ks[0]] === 'object' && !Array.isArray(j[ks[0]])) j = j[ks[0]]; }
+  const ss = j && !Array.isArray(j) ? vidPick(j, VID_SESS) : null;
+  if (Array.isArray(ss) && ss.filter(x => x && typeof x === 'object' && !Array.isArray(x) && Array.isArray(vidPick(x, ITEMS))).length > 1) {
+    const top = k => vidPick(j, k), ty0 = top(['type', 'categorie', 'category', 'genre']) || '', u0 = top(['url', 'video', 'lien', 'link', 'youtube', 'source']) || '';
+    const subs = ss.map(x => x && typeof x === 'object' && !Array.isArray(x) ? vidParse(JSON.stringify({type: ty0, url: u0, ...x}), kind) : null).filter(Boolean);
+    if (subs.length > 1) { const items = []; subs.forEach((d, g) => d.items.forEach(x => items.push({...x, g})));
+      return {title: String(top(['titre', 'title', 'nom', 'name']) || '').replace(/\s+/g, ' ').trim().slice(0, 60), type: subs[0].type, url: subs.find(d => d.url) ? subs.find(d => d.url).url : '', items: items.slice(0, 80), groups: subs.map((d, g) => d.title || T(`Séance ${g + 1}`, `Workout ${g + 1}`))}; }
+  }
   const list = Array.isArray(j) ? j : vidPick(j, ITEMS);
   if (Array.isArray(list)) {
     title = vidPick(j, ['titre', 'title', 'nom', 'name', 'routine']) || ''; type = vidPick(j, ['type', 'categorie', 'category', 'genre']) || ''; url = vidPick(j, ['url', 'video', 'lien', 'link', 'youtube', 'source']) || '';
@@ -10197,7 +10207,7 @@ function vidParse(txt, kind) {
       return {name: g(['nom', 'name', 'exercice', 'exercise', 'etirement', 'stretch', 'titre', 'title', 'mouvement']), t: g(['debut', 'start', 'timestamp', 'horodatage', 'moment', 'temps', 'time', 'at', 't', 'debutvideo', 'starttime']),
         sec: g(['durees', 'dureesec', 'dureesecondes', 'duree', 'duration', 'durations', 'durationsec', 'durationseconds', 'secondes', 'seconds', 'sec', 'maintien', 'hold', 'holds', 'effort']), sets: g(['series', 'sets', 'tours', 'rounds', 'nbseries']),
         reps: g(['reps', 'repetitions', 'rep', 'repetition']), rest: g(['repos', 'reposs', 'repossec', 'rest', 'rests', 'restsec', 'restseconds', 'pause', 'transition', 'recuperation']),
-        sides: g(['cotes', 'cote', 'sides', 'side', 'chaquecote', 'eachside', 'bilateral', 'gauchedroite', 'leftright']), note: g(['consignes', 'consigne', 'instructions', 'instruction', 'note', 'notes', 'conseil', 'conseils', 'description', 'tips', 'cue', 'cues'])};
+        day: g(['jour', 'day', 'seance', 'session', 'workout']), sides: g(['cotes', 'cote', 'sides', 'side', 'chaquecote', 'eachside', 'bilateral', 'gauchedroite', 'leftright']), note: g(['consignes', 'consigne', 'instructions', 'instruction', 'note', 'notes', 'conseil', 'conseils', 'description', 'tips', 'cue', 'cues'])};
     });
   }
   if (!rows.length) {
@@ -10228,14 +10238,17 @@ function vidParse(txt, kind) {
     let reps = rs || v.reps || '';
     if (reps === '0') reps = '';
     const note = typeof r.note === 'string' ? r.note.replace(/\s+/g, ' ').trim().slice(0, 400) : '';
-    return {name, t: t == null ? null : Math.min(36000, t), sec, sets, reps, rest, sides: r.sides !== undefined ? vidSides(r.sides) : !!v.sides, note};
-  }).filter(Boolean).slice(0, 40);
+    return {name, t: t == null ? null : Math.min(36000, t), sec, sets, reps, rest, sides: r.sides !== undefined ? vidSides(r.sides) : !!v.sides, note, ...(r.day != null && String(r.day).trim() ? {day: String(r.day).trim().slice(0, 40)} : {})};
+  }).filter(Boolean).slice(0, 80);
   if (!items.length) return null;
+  const days = [...new Set(items.map(x => x.day).filter(Boolean))]; let groups;
+  if (days.length > 1 && items.every(x => x.day)) { groups = days.map(d => /^\d+$/.test(d) ? T(`Jour ${d}`, `Day ${d}`) : d); items.forEach(x => { x.g = days.indexOf(x.day); }); items.sort((a, b) => a.g - b.g); }
+  items.forEach(x => { delete x.day; });
   const tn = vidNorm(type);
   let ty = /muscu|workout|strength|renfo|entrain|force|gym|hypertroph|training/.test(tn) ? 'workout' : /etir|stretch|mobil|yoga|souplesse|flex/.test(tn) ? 'stretch' : '';
   if (!ty) ty = kind === 'workout' || kind === 'stretch' ? kind : items.filter(x => x.reps).length > items.length / 2 ? 'workout' : 'stretch';
   url = String(url || '').trim();
-  return {title: String(title || '').replace(/\s+/g, ' ').trim().slice(0, 60), type: ty, url: /^https?:\/\/\S+$/i.test(url) ? url.replace(/^http:/i, 'https:') : '', items};
+  return {title: String(title || '').replace(/\s+/g, ' ').trim().slice(0, 60), type: ty, url: /^https?:\/\/\S+$/i.test(url) ? url.replace(/^http:/i, 'https:') : '', items, ...(groups ? {groups} : {})};
 }
 /* Brouillon validé → routine d'étirement (S.stretches) */
 function vidToStretch(d, id) {
@@ -10276,6 +10289,7 @@ Règles :
 - "repos_s" : secondes de repos ou de transition après l'exercice.
 - "cotes" : true si c'est fait côté gauche puis côté droit, sinon false. Si la vidéo montre les deux côtés comme deux exercices, fusionne-les en un seul avec "cotes": true et le moment du premier côté.
 - Garde l'ordre de la vidéo et n'invente aucun exercice.
+- Si la vidéo donne un programme en plusieurs jours ou séances (ex. Jour 1 : pectoraux et dos, Jour 2 : épaules et bras, Jour 3 : jambes), ne mélange JAMAIS les séances : remplace "exercices" par "seances": [ ... ], une liste avec une entrée par séance, dans l'ordre ; chaque entrée a son "titre" (ex. "Jour 1 - Pectoraux et dos") et ses propres "exercices", au même format que plus haut.
 
 Lien de la vidéo : `,
   `Watch this YouTube video and turn it into a routine for my Runelift app. It's probably a ${w ? 'strength training' : 'stretching'} routine.
@@ -10297,6 +10311,7 @@ Rules:
 - "rest_s": seconds of rest or transition after the exercise.
 - "sides": true if it's done on the left side then the right side, otherwise false. If the video shows both sides as two exercises, merge them into one with "sides": true and the start of the first side.
 - Keep the video's order and don't make up any exercise.
+- If the video gives a program over several days or workouts (e.g. Day 1: chest and back, Day 2: shoulders and arms, Day 3: legs), NEVER mix the workouts: replace "exercises" with "sessions": [ ... ], a list with one entry per workout, in order; each entry has its own "title" (e.g. "Day 1 - Chest and back") and its own "exercises", in the same format as above.
 
 Video link: `);
 }
@@ -10415,16 +10430,18 @@ function vidDraw() {
     <input data-vid="title" value="${esc(d.title)}" placeholder="${T('Nom de la routine', 'Routine name')}" aria-label="${T('Nom de la routine', 'Routine name')}">
     <div class="seg" style="margin:8px 0">${[['stretch', T('Étirements', 'Stretching')], ['workout', T('Musculation', 'Strength')]].map(([k, l]) => `<button class="${d.type === k ? 'on' : ''}" data-act="vid-type" data-v="${k}">${l}</button>`).join('')}</div>
     <input data-vid="url" inputmode="url" value="${esc(d.url)}" placeholder="${T('Lien de la vidéo YouTube', 'YouTube video link')}" aria-label="${T('Lien de la vidéo', 'Video link')}">
-    <p class="muted small" style="margin:10px 0 6px">${d.items.length} ${T('exercices', 'exercises')} · ${T('à gauche : début dans la vidéo (mm:ss)', 'on the left: start in the video (mm:ss)')}</p>
-    <div class="vidlist">${d.items.map((x, i) => `<div class="vidrow"><div class="row" style="gap:6px"><input class="vidt" data-vid="t" data-i="${i}" value="${x.t != null ? vidMmss(x.t) : ''}" placeholder="mm:ss" aria-label="${T('Début dans la vidéo', 'Start in the video')}"><input class="vidn" data-vid="name" data-i="${i}" value="${esc(x.name)}" aria-label="${T('Nom', 'Name')}"><button class="reodel" data-act="vid-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">−</button></div>
+    <p class="muted small" style="margin:10px 0 6px">${d.groups ? `<b>${T(`${d.groups.length} séances`, `${d.groups.length} workouts`)}</b> · ` : ''}${d.items.length} ${T('exercices', 'exercises')} · ${T('à gauche : début dans la vidéo (mm:ss)', 'on the left: start in the video (mm:ss)')}</p>
+    <div class="vidlist">${d.items.map((x, i) => `${d.groups && (i === 0 || d.items[i - 1].g !== x.g) ? `<input class="vidgt" data-vid="gt" data-i="${x.g}" value="${esc(d.groups[x.g] || '')}" aria-label="${T('Nom de la séance', 'Workout name')}" style="margin:${i ? 16 : 4}px 0 6px;font-weight:700">` : ''}<div class="vidrow"><div class="row" style="gap:6px"><input class="vidt" data-vid="t" data-i="${i}" value="${x.t != null ? vidMmss(x.t) : ''}" placeholder="mm:ss" aria-label="${T('Début dans la vidéo', 'Start in the video')}"><input class="vidn" data-vid="name" data-i="${i}" value="${esc(x.name)}" aria-label="${T('Nom', 'Name')}"><button class="reodel" data-act="vid-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">−</button></div>
       <div class="vidfs">${st ? (x.reps && !(x.sec > 0) ? txtF('reps', i, x.reps, T('Répétitions', 'Reps')) : num('sec', i, x.sec || 30, T('Tenir (s)', 'Hold (s)'))) + num('sets', i, x.sets || 1, T('Séries', 'Sets')) + `<button class="chip${x.sides ? ' on' : ''}" data-act="vid-side" data-i="${i}">${T('Chaque côté', 'Each side')}</button>`
         : num('sets', i, x.sets || 3, T('Séries', 'Sets')) + txtF('reps', i, x.reps, T('Réps', 'Reps')) + num('sec', i, x.sec || '', T('ou durée (s)', 'or time (s)')) + num('rest', i, x.rest || '', T('Repos (s)', 'Rest (s)'))}</div></div>`).join('')}</div>
-    <button class="btn primary block" data-act="vid-save" style="margin-top:12px">${st ? T('Ajouter à mes étirements', 'Add to my stretches') : T('Ajouter à mes routines', 'Add to my routines')}</button>`;
+    ${d.groups && !st ? `<label class="row" style="gap:8px;margin-top:12px;align-items:flex-start;font-size:14px"><input type="checkbox" id="vidcyc" style="width:18px;height:18px;flex:none;margin-top:2px"${d.cyc ? ' checked' : ''}><span>${T(`Mettre ces ${d.groups.length} séances dans mon horaire, en cycle (elles remplacent mon programme actuel ; mes anciennes routines restent dans leur dossier)`, `Put these ${d.groups.length} workouts in my schedule, as a cycle (they replace my current program; my old routines stay in their folder)`)}</span></label>` : ''}
+    <button class="btn primary block" data-act="vid-save" style="margin-top:12px">${d.groups ? (st ? T(`Ajouter ${d.groups.length} routines d’étirement`, `Add ${d.groups.length} stretching routines`) : T(`Créer les ${d.groups.length} séances`, `Create the ${d.groups.length} workouts`)) : st ? T('Ajouter à mes étirements', 'Add to my stretches') : T('Ajouter à mes routines', 'Add to my routines')}</button>`;
 }
 function vidIn(e) {
   const el = e.target, f = el.dataset.vid, d = vidD; if (!f || !d) return;
   const x = d.items[+el.dataset.i], v = el.value;
   if (f === 'title') d.title = v.slice(0, 60);
+  else if (f === 'gt' && d.groups) d.groups[+el.dataset.i] = v.slice(0, 60);
   else if (f === 'url') d.url = v.trim();
   else if (!x) return;
   else if (f === 'name') x.name = v.slice(0, 80);
@@ -10438,6 +10455,14 @@ function vidSave() {
   if (!d.items.length) { toast(T('Aucun exercice à ajouter', 'No exercise to add')); return; }
   if (d.url && !/^https?:\/\/\S+$/i.test(d.url)) { toast(T('Le lien de la vidéo doit commencer par https://', 'The video link must start with https://')); return; }
   d.url = d.url.replace(/^http:/i, 'https:'); d.title = d.title.trim() || T('Routine vidéo', 'Video routine');
+  if (d.groups) { /* 12.270.0 : une routine par séance de la vidéo */
+    const cy = !!($('#vidcyc') && $('#vidcyc').checked), G = d.groups.map((n, g) => ({...d, title: String(n || '').trim() || T(`Séance ${g + 1}`, `Workout ${g + 1}`), items: d.items.filter(x => x.g === g), groups: undefined})).filter(x => x.items.length);
+    if (d.type === 'stretch') { G.forEach(x => (S.stretches = S.stretches || []).push(vidToStretch(x, 's' + uid()))); save(); vidD = null; closeAll(); setRoot('stretch'); render(); toast(T(`${G.length} routines d’étirement ajoutées`, `${G.length} stretching routines added`)); return; }
+    const fd = d.title.slice(0, 40); if (!S.folders.includes(fd)) S.folders.push(fd); const ids = G.map(x => { const r = vidToRoutine(x, uid(), fd); S.routines.push(r); return r.id; });
+    if (cy) { const c = cyc(); c.on = true; c.order = ids; }
+    save(); vidD = null; closeAll(); setRoot('train'); render();
+    toast(T(`${ids.length} séances créées dans « ${fd} »${cy ? ', en cycle dans ton horaire' : ''}`, `${ids.length} workouts created in “${fd}”${cy ? ', as a cycle in your schedule' : ''}`)); return;
+  }
   if (d.type === 'stretch') {
     const rt = vidToStretch(d, 's' + uid()); (S.stretches = S.stretches || []).push(rt); save(); vidD = null; closeAll(); setRoot('stretch'); render();
     toast(T(`Routine « ${d.title} » ajoutée : ${rt.items.length} étirements`, `Routine “${d.title}” added: ${rt.items.length} stretches`));
@@ -11276,7 +11301,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Séance : cocher une série en glissant vers la droite ne fait plus apparaître l’effet de couleur au bord de l’écran, il reste sur le bouton.'], en: ['Workout: checking a set by swiping right no longer shows the color effect at the edge of the screen, it stays on the button.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Import d’une vidéo : un programme en plusieurs jours (ex. Jour 1 pec et dos, Jour 2 épaules et bras, Jour 3 jambes) donne maintenant une séance par jour, rangées dans un dossier au nom du programme. Une case permet de les mettre en cycle dans ton horaire, à la place de ton programme actuel.', 'Coach : après l’analyse d’une vidéo, il s’en souvient pour la suite de la discussion.'], en: ['Video import: a program over several days (e.g. Day 1 chest and back, Day 2 shoulders and arms, Day 3 legs) now gives one workout per day, in a folder named after the program. A checkbox puts them in your schedule as a cycle, replacing your current program.', 'Coach: after analyzing a video, it remembers it for the rest of the conversation.']},
+  {v: '12.270.0', display: 'v12.270-beta', d: '2026-12-20', fr: ['Séance : cocher une série en glissant vers la droite ne fait plus apparaître l’effet de couleur au bord de l’écran, il reste sur le bouton.'], en: ['Workout: checking a set by swiping right no longer shows the color effect at the edge of the screen, it stays on the button.']},
   {v: '12.269.0', display: 'v12.269-beta', d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
   {v: '12.268.0', display: 'v12.268-beta', d: '2026-12-20', fr: ['Coach plus rapide : si l’IA de Google ne répond pas en 20 secondes, l’appli passe tout de suite à un autre modèle au lieu d’attendre plusieurs minutes. Le temps écoulé s’affiche pendant qu’il réfléchit.'], en: ['Faster coach: if Google’s AI doesn’t answer within 20 seconds, the app switches to another model right away instead of waiting for minutes. The elapsed time shows while it thinks.']},
   {v: '12.267.0', display: 'v12.267-beta', d: '2026-12-20', fr: ['Coach : il peut maintenant presque tout faire dans l’appli, toujours avec une carte à appliquer. Lancer une séance, des étirements, un minuteur, une méditation ou un plan cardio ; retirer un aliment ou changer sa quantité ; noter l’eau ; noter ou corriger une pesée ou une mesure ; retirer des étirements ou une méditation notés ; changer l’unité, le repos par défaut, les sons, le mode de jeu, le thème ou sa voix.'], en: ['Coach: it can now do almost everything in the app, always with a card you apply. Start a workout, stretches, a timer, a meditation or a cardio plan; remove a food or change its amount; log water; log or fix a weigh-in or a measurement; remove logged stretches or a meditation; change the unit, default rest, sounds, game mode, theme or its voice.']},

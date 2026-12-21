@@ -78,3 +78,6 @@
 ## 12.142.0 : matériel des étirements
 - `S.settings.stEq` : `mat` (tapis seulement), `home` (tapis + mur, chaise, serviette), `band` (tapis + élastique), vide = tout. `stEqTxt()` est ajouté à `stAiPrompt` (création par l'IA) et au contexte du coach.
 - Menu d'une routine perso : « Adapter à mon matériel » (`stEqOpen`) : Gemini liste seulement les exercices à changer (`ST_EQ_SCH`), aperçu à cocher, `stEqOk` garde séries et durées, efface image et vidéo de l'exercice changé puis les cherche de nouveau.
+
+## Import vidéo en plusieurs séances (12.271.0)
+`vidParse` rend `groups` (noms des séances) et `x.g` (séance de chaque exercice) quand le JSON a `seances`/`sessions`/`jours` ou un champ `jour` par exercice ; `vidSave` crée une routine par séance (dossier au nom du programme ; étirements : une routine d’étirement par séance) et, si `#vidcyc` est coché, met ces routines en cycle (`S.cycle`). Sans plusieurs séances, rien ne change.

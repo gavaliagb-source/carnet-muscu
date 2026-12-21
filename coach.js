@@ -1379,6 +1379,9 @@ function coachWatch() { const t = $('#timer'); if (coachOb || !t || typeof Mutat
 addEventListener('focusout', e => { if (typeof cur !== 'function' || !e.target || !e.target.closest) return; if (e.target.closest('.coachin')) setTimeout(() => coachFit(cur(), 1), 120); else if (e.target.closest('.gchat')) setTimeout(gcFit, 120); });
 const COACH_YT = /(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+)/i;
 /* Envoie le dernier message de l'utilisateur avec la discussion (12 derniers échanges) et tout ce que le coach doit savoir */
+function coachVidSum(x) { let d = null; try { d = vidParse(x.t, x.vid); } catch (e) {} if (!d) return T('(Analyse de la vidéo : rien de lisible.)', '(Video analysis: nothing readable.)');
+  const names = g => d.items.filter(y => d.groups ? y.g === g : true).map(y => `${y.name}${y.sets ? ' ' + y.sets + 'x' + (y.reps || (y.sec ? y.sec + 's' : '')) : ''}`).join(', ');
+  return T('(Analyse de la vidéo, déjà montrée à l’utilisateur avec un bouton pour l’ajouter. ', '(Video analysis, already shown to the user with a button to add it. ') + (d.groups ? d.groups.map((n, g) => `${n} : ${names(g)}`).join(' | ') : `${d.title || ''} : ${names(0)}`) + ')'; }
 async function coachRun() {
   const C = coachS, i = C.msgs.length - 1, m = C.msgs[i]; if (!m || m.r !== 'u' || C.busy) return;
   if (!gemHas()) { C.err = gemShSt().full ? 'shfull' : 'shq'; render(); return; }
@@ -1386,7 +1389,7 @@ async function coachRun() {
   C.busy = true; C.err = ''; C.t0 = Date.now(); render();
   /* 12.268.0 : temps écoulé sous « réfléchit… » (lenteur signalée), et durée de chaque réponse gardée sur l'appareil (localStorage rl-coachms, 20 dernières) */
   const secT = setInterval(() => { const el = document.getElementById('cbsec'); if (!C.busy || coachS !== C) { clearInterval(secT); return; } if (el) el.textContent = Math.round((Date.now() - C.t0) / 1000) + ' s'; }, 1000);
-  try { const hist = C.msgs.slice(Math.max(0, i - 12), i).filter(x => !x.vid).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.p || x.t})); while (hist.length && hist[0].role !== 'user') hist.shift();
+  try { const hist = C.msgs.slice(Math.max(0, i - 12), i).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.vid ? coachVidSum(x) : x.p || x.t})); /* 12.270.0 : la réponse d'une vidéo reste dans la discussion (résumée), sinon « donne-moi ça » ne savait plus de quoi on parlait */ while (hist.length && hist[0].role !== 'user') hist.shift();
     const yt = (m.t.match(COACH_YT) || [])[1] || null, vk = yt ? (/[ée]tir|stretch|mobilit|yoga/i.test(m.t) ? 'stretch' : 'workout') : null;
     /* 12.135.0 : la réponse s'écrit au fur et à mesure ; le coach peut appeler les outils de l'appli (aliments réels, historique) */
     const live = t => { if (coachS !== C) return; C.live = t; if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (coachParse(t).prose) coachTwStart('live'); return; } const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T(`${coachNm()} écrit…`, `${coachNm()} is writing…`)}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };

@@ -174,6 +174,18 @@ async function main() {
     assert.equal(await page.locator('#app .wvid a.vidts').first().getAttribute('href'), `${WATCH}&t=42`, 'pendant la séance');
     await page.evaluate(() => { S.active = null; save(); setRoot('train'); render(); });
 
+    /* 5b. 12.270.0 : programme de 3 jours = 3 séances (dossier au nom du programme), en cycle si coché */
+    const P3 = JSON.stringify({titre: 'Programme Nassim', type: 'musculation', url: VIDEO, seances: [{titre: 'Jour 1 - Pec/Dos', exercices: [{nom: 'Développé incliné', debut: '05:17', series: 4, reps: '6-8'}, {nom: 'Tirage', series: 3, reps: '10'}]}, {titre: 'Jour 2 - Épaules/Bras', exercices: [{nom: 'Développé militaire', series: 4, reps: '8'}]}, {titre: 'Jour 3 - Jambes', exercices: [{nom: 'Squat', series: 4, reps: '6-8'}]}]});
+    await page.evaluate(t => { closeAll(); openVidImportOld('workout', t); }, P3);
+    await page.locator('#vidpv .vidrow').first().waitFor();
+    assert.deepEqual(await page.locator('#vidpv .vidgt').evaluateAll(g => g.map(x => x.value)), ['Jour 1 - Pec/Dos', 'Jour 2 - Épaules/Bras', 'Jour 3 - Jambes']);
+    assert.match(await page.locator('#vidpv [data-act="vid-save"]').textContent(), /Créer les 3 séances/);
+    await page.locator('#vidpv .vidgt').nth(2).fill('Jour 3 - Jambes et mollets'); await page.locator('#vidpv .vidgt').nth(2).dispatchEvent('input');
+    await page.locator('#vidcyc').check(); await page.locator('#vidpv [data-act="vid-save"]').click();
+    assert.deepEqual(await page.evaluate(() => { const R = S.routines.filter(r => r.folder === 'Programme Nassim'); return [R.map(r => [r.name, r.exercises.length]), S.cycle.on, S.cycle.order.join() === R.map(r => r.id).join(), S.folders.includes('Programme Nassim')]; }),
+      [[['Jour 1 - Pec/Dos', 2], ['Jour 2 - Épaules/Bras', 1], ['Jour 3 - Jambes et mollets', 1]], true, true, true]);
+    await page.evaluate(() => { S.cycle.on = false; S.routines = S.routines.filter(r => r.folder !== 'Programme Nassim'); save(); closeAll(); });
+
     /* 6. Une réponse de Gemini collée dans « Coller » ouvre l'aperçu vidéo. */
     await page.evaluate(() => { closeAll(); openPaste(''); });
     await page.locator('#pasteTa').fill(STRETCH);
