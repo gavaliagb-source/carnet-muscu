@@ -58,7 +58,7 @@ test('armures et anneaux d’avant la Phase 3 : rareté donnée, bonus gardé ou
 
 test('tirage d’un objet : emplacement, type imposé, niveau d’objet, rareté selon les poids', () => {
   const w = V2.rollItem(seq(.99, .2), {slot: 'weapon', type: 'bow', il: 12, now: 5});
-  assert.deepEqual([w.t, V2.MODELS[w.m].t, w.r, w.il, w.lv, w.at, w.en.length, w.gs, !!V2.LEGEND[w.u]], ['bow', 'bow', 4, 12, 0, 5, 3, 3, true]);
+  assert.deepEqual([w.t, V2.MODELS[w.m].t, w.r, w.il, w.lv, w.at, w.en, w.gs, w.u], ['bow', 'bow', 4, 12, 0, 5, undefined, 3, undefined]);
   assert.equal(V2.slotOf(V2.rollItem(seq(.5), {slot: 'armor'})), 'armor');
   assert.equal(V2.slotOf(V2.rollItem(seq(.5), {slot: 'ring'})), 'ring');
   assert.equal(V2.rollItem(seq(.1), {slot: 'weapon', il: 500}).il, 60);
@@ -171,13 +171,11 @@ test('Phase 3.1 : catalogue de 36 armes (6 par type), 9 armures (3 par poids), 8
   for (const k of Object.keys(V2.ENCH)) assert.ok(FX.has(k), k);
 });
 
-test('Phase 3.1 : la rareté donne enchantements, emplacements de Gemme et effet unique ; l’objet garde ses tirages', () => {
+test('Phase 3.1 : la rareté donne les emplacements de Gemme (12.276.0 : plus d’enchantement ni d’effet légendaire) ; l’objet garde ses tirages', () => {
   const rng = V2.seeded('rar');
   for (let r = 0; r < 5; r++) for (let i = 0; i < 20; i++) {
     const it = V2.rollItem(rng, {weights: [0, 0, 0, 0, 0].map((_, j) => j === r ? 1 : 0), il: 20});
-    assert.equal(it.en.length, V2.ENCH_N[r]); assert.equal(it.gs, V2.GEM_N[r]); assert.equal(!!it.u, r === 4);
-    assert.equal(new Set(it.en.map(e => e[0])).size, it.en.length, 'enchantements différents');
-    assert.ok(it.en.every(e => e[1] >= .75 && e[1] <= 1.25));
+    assert.equal(it.gs, V2.GEM_N[r]); assert.equal(it.en, undefined, '12.276.0 : plus d’enchantement'); assert.equal(it.u, undefined, '12.276.0 : plus d’effet légendaire');
   }
   assert.equal(V2.rollItem(V2.seeded('m'), {slot: 'weapon', model: 'hallebarde'}).m, 'hallebarde');
   /* Un enchantement compte dans les effets, plus fort à haut niveau d'objet */
@@ -187,12 +185,12 @@ test('Phase 3.1 : la rareté donne enchantements, emplacements de Gemme et effet
   assert.equal(V2.atkOf({t: 'heavy', m: 'bourreau'}), 't'); assert.equal(V2.weightOf({t: 'heavy', m: 'bourreau'}), 13); assert.equal(V2.weightOf({k: 'harnois'}), 18);
 });
 
-test('Phase 3.1 : les objets d’avant le catalogue reçoivent un modèle, des enchantements et des Gemmes, pareil sur chaque appareil', () => {
+test('Phase 3.1 : les objets d’avant le catalogue reçoivent un modèle et des Gemmes (12.276.0 : plus d’enchantement), pareil sur chaque appareil', () => {
   const mk = () => ({inv: {weapons: {a: {t: 'heavy', s: 2, r: 3, il: 10, lv: 1}, b: {t: 'staff', s: 0, r: 0, il: 5, lv: 0}, squat: {lv: 0}}, armors: {c: {k: 'cuir', r: 4, il: 9, lv: 0}}, rings: {d: {k: 'jade', r: 1, il: 3, lv: 0}}}});
   const s = V2.migrateCatalog(mk()), t = V2.migrateCatalog(mk());
   assert.deepEqual(s, t, 'même graine, même résultat');
   assert.equal(s.inv.weapons.a.m, 'hache'); assert.equal(s.inv.weapons.b.m, 'pelerin');
-  assert.deepEqual([s.inv.weapons.a.en.length, s.inv.weapons.a.gs, s.inv.armors.c.en.length, !!s.inv.armors.c.u, s.inv.rings.d.gs], [2, 2, 3, true, 1]);
+  assert.deepEqual([s.inv.weapons.a.en, s.inv.weapons.a.gs, s.inv.armors.c.en, s.inv.armors.c.u, s.inv.rings.d.gs], [undefined, 2, undefined, undefined, 1]);
   assert.deepEqual(s.inv.weapons.squat, {lv: 0}, 'une entrée sans type n’est pas touchée');
   const once = JSON.stringify(s); V2.migrateCatalog(s); assert.equal(JSON.stringify(s), once, 'une seule fois');
   /* L'arme de départ d'un compte neuf a son modèle */

@@ -651,9 +651,8 @@
   function rollExtras(rng, r) {
     const keys = ENCH_K.slice(), en = [];
     for (let i = 0; i < ENCH_N[r]; i++) { const k = keys.splice(Math.floor(rng() * keys.length), 1)[0]; en.push([k, Math.round((.75 + rng() * .5) * 100) / 100]); }
-    const out = {en, gs: GEM_N[r]};
-    if (r >= 4) out.u = LEGEND_K[Math.floor(rng() * LEGEND_K.length)];
-    return out;
+    if (r >= 4) rng();   /* 12.276.0, choix du propriétaire : plus d'enchantement ni d'effet légendaire (ils n'avaient plus d'effet) ; le tirage est gardé pour que les boutiques de la semaine restent les mêmes */
+    return {gs: GEM_N[r]};
   }
   /* Hasard : une fonction rng() → [0, 1) ; ou une graine texte (boutique de la semaine) */
   function seeded(str) { let a = hash(str) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
