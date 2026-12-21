@@ -188,3 +188,6 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## Corriger une séance passée (12.266.0, demande du propriétaire)
 Actions du bloc PLAN : `seance_duree | date | nom | durée`, `seance_heure | date | nom | HH:MM`, `seance_serie | date | nom | exercice | n° | charge | reps`, `seance_suppr | date | nom`. `coachSess` retrouve la séance (date AAAA-MM-JJ + nom ; une seule qui correspond, sinon la seule du jour, sinon rien : pas de case). Appliquées par `coachPlanDo` (`coachHistSave` : `editedAt`, tri, caches `RC`, `PC`, `prcMemo`) ; suppression par `forgetSession` (retire aussi quêtes, coffre, boss). Toujours sur confirmation du joueur.
+
+## Le coach peut tout faire (12.267.0, demande du propriétaire)
+Actions PLAN en plus : `lancer | type | nom` (`coachLaunch` : routines, `stAll`, `tmAll`, `MED_GUIDED` ou libre, `S.cplans` ; lancée après l'application de la carte), `aliment_suppr`/`aliment_qte` (`cFood`, `fdSync`), `eau` (`F.wm`), `etirement_suppr`/`meditation_suppr` (`cLogIn`), `pesee`/`pesee_suppr`/`mesure` (`S.body`, `C_MEAS`), `reglage` (`coachSet`, liste fermée : unite, repos, sons, mode_jeu, theme, voix_coach). Retrouver par nom : `coachPick` (exact, sinon un seul qui contient le nom). Toute nouvelle chose que le joueur peut faire devrait avoir son action ici.

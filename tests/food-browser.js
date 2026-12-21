@@ -614,6 +614,21 @@ async function main() {
       await tap(page, '[data-act="coach-plan"]');
       assert.deepEqual(await page.evaluate(() => { const h = S.history.find(x => x.id === 'hJ'), t = new Date(h.date); return [h.duration, t.getHours() + ':' + t.getMinutes(), h.exercises[0].sets[1].w, h.exercises[0].sets[1].r, h.exercises[0].sets[0].w, !!h.editedAt, S.history.some(x => x.id === 'hE')]; }), [70, '17:30', 195, 8, 185, true, false]);
       await page.evaluate(() => { S.history = S.history.filter(x => x.id !== 'hJ'); });
+      /* 12.267.0 : tout faire dans l'appli (journal, eau, pesée, mesure, étirements, méditation, réglages, lancer) */
+      const dT = await page.evaluate(() => { const d = fdToday(), t = new Date().toISOString(); FD().log[d] = [{id: 'zA', m: 0, n: 'Avoine', q: 1, ug: 40, u: 'g', per: {k: 389, p: 17, c: 66, f: 7}}, {id: 'zB', m: 1, n: 'Pomme', q: 1, ug: 180, u: 'g', per: {k: 52, p: 0.3, c: 14, f: 0.2}}];
+        S.stretchLog = [...(S.stretchLog || []), {id: 'sz', date: t, name: 'Hanches', sec: 300, items: []}]; S.medLog = [...(S.medLog || []), {id: 'mz', date: t, name: 'Respiration', sec: 180, kind: 'free'}];
+        S.body = (S.body || []).filter(b => b.d !== d); S.body.push({id: 'bz', d, w: 182, m: {}}); S.settings.rest = 150; S.settings.theme = 'noir'; return d; });
+      gem.calls.length = 0; gem.reply = `C'est fait si tu appliques.\n<<<PLAN\n- aliment_suppr | ${dT} | Pomme\n- aliment_qte | ${dT} | Avoine | 2\n- eau | ${dT} | 1500\n- pesee | ${dT} | 180,4\n- mesure | ${dT} | taille | 33\n- etirement_suppr | ${dT} | Hanches\n- meditation_suppr | ${dT} | Respiration\n- reglage | repos | 120\n- reglage | theme | violet\n- reglage | unite | lb\n- lancer | muscu | Push\n- lancer | muscu | Inconnue\n>>>`;
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
+      await page.fill('#coachtx', 'corrige tout ça et lance ma séance push'); await tap(page, '[data-act="coach-send"]'); await page.waitForSelector('[data-act="coach-plan"]');
+      assert.match(gem.calls[0].body.systemInstruction.parts[0].text, /lancer \| muscu[\s\S]*reglage \|[\s\S]*Tu peux tout faire dans l'appli/, 'consigne : tout faire par le PLAN');
+      assert.equal(await page.locator('.cbr input[data-cpi]').count(), 10, 'unité déjà en lb et séance inconnue : pas de case');
+      assert.match(await page.locator('.cbr').last().textContent(), /Retirer « Pomme »[\s\S]*Avoine[\s\S]*1 → 2[\s\S]*1,5 L[\s\S]*182 → 180,4[\s\S]*Tour de taille[\s\S]*Hanches[\s\S]*Respiration[\s\S]*120 s[\s\S]*Violet[\s\S]*Lancer la séance « Push »/);
+      await tap(page, '[data-act="coach-plan"]');
+      await page.waitForFunction(() => S.active && S.active.routineName === 'Push');
+      assert.deepEqual(await page.evaluate(d => [fdDay(d).map(e => e.n + e.q), FD().wm[d], S.body.find(b => b.d === d).w, S.body.find(b => b.d === d).m.waist, S.stretchLog.some(x => x.id === 'sz'), S.medLog.some(x => x.id === 'mz'), S.settings.rest, S.settings.theme], dT),
+        [['Avoine2'], 1500, 180.4, 33, false, false, 120, 'violet']);
+      await page.evaluate(() => { delete S.active; closeAll(); S.settings.theme = 'noir'; applyTheme(); FD().log[fdToday()] = []; delete FD().wm[fdToday()]; stack = [{v: 'coach'}]; render(); });
       /* 12.139 : séance du jour adaptée (sur confirmation), forme basse, programme et semaine légère, notifications, analyse de technique, récompense */
       await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachSw = []; S.settings.hurt = {shoulder: 2}; S.settings.eqp = {cur: 'home', list: {gym: {n: 'Gym', it: ['bar', 'db', 'mach', 'cab', 'bench', 'pull']}, home: {n: 'Maison', it: ['db', 'bw']}}};
         S.routines = [{id: 'rA', name: 'Push A', exercises: [{name: 'Barbell Bench Press', sets: 3, reps: '8-10', weight: 185}, {name: 'Dumbbell Lateral Raise', sets: 3, reps: '12-15', weight: 20}, {name: 'Push-Up', sets: 3, reps: '10-15', weight: ''}]}];

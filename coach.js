@@ -434,6 +434,17 @@ ${fdPlOn() ? `<<<PREVU : un repas qu'il compte manger (plan de repas, s'il en de
 - seance_heure | date AAAA-MM-JJ | nom de la séance | heure de début HH:MM
 - seance_serie | date AAAA-MM-JJ | nom de la séance | exercice exact | numéro de la série (1, 2…) | charge (${U()}, comme il l'écrit) | reps
 - seance_suppr | date AAAA-MM-JJ | nom de la séance (séance faite par erreur : elle est retirée, avec ce qu'elle avait donné)
+- lancer | muscu, etirement, minuteur, meditation ou cardio | nom exact (muscu : une de ses routines ; meditation : une méditation guidée ou « libre » ; cardio : un de ses plans cardio)
+- aliment_suppr | date AAAA-MM-JJ | aliment noté ce jour-là
+- aliment_qte | date AAAA-MM-JJ | aliment noté ce jour-là | nouvelle quantité en portions (ex. 2 ou 0,5)
+- eau | date AAAA-MM-JJ | total d'eau du jour en ml
+- etirement_suppr | date AAAA-MM-JJ | nom de la séance d'étirements
+- meditation_suppr | date AAAA-MM-JJ | nom de la méditation
+- pesee | date AAAA-MM-JJ | poids (${U()})
+- pesee_suppr | date AAAA-MM-JJ
+- mesure | date AAAA-MM-JJ | taille, poitrine, epaules, bras, cuisse, mollet ou hanches | valeur
+- reglage | unite, repos, sons, mode_jeu, theme ou voix_coach | valeur (unite : kg ou lb ; repos : secondes entre les séries ; sons, mode_jeu, voix_coach : oui ou non ; theme : ${THEMES.map(t => t[0]).join(', ')})
+Tu peux tout faire dans l'appli par ces actions : quand l'utilisateur te demande de lancer, noter, corriger, supprimer ou régler quelque chose, propose-le TOUJOURS dans un bloc PLAN au lieu de lui dire où toucher.
 Séances passées : quand l'utilisateur dit qu'une séance déjà finie est fausse (chrono oublié, mauvaise charge, mauvaises reps, mauvaise heure, séance lancée par erreur), propose TOUJOURS la correction avec ces actions (date et nom exacts pris dans ses séances ci-dessous), une ligne par changement. Ne dis jamais que tu l'as corrigé, rangé ou noté : c'est la carte qui le fait.
 Zones : cou, épaule, coude, poignet, haut du dos, bas du dos, hanche, genou, cheville. Les autres blocs du même message (ETIREMENT pour une routine de mobilité, ROUTINE, HORAIRE, CARDIO, MEMOIRE) s'ajoutent à la même carte. Pour une douleur, un plan typique : douleur + remplacer (un par exercice concerné de ses routines) + suivi dans 3 à 5 jours + ETIREMENT de mobilité douce.
 <<<MEMOIRE : une info durable que l'utilisateur vient de te donner sur lui (objectif, blessure ou douleur, matériel, horaire, préférences, aliments évités). Une ligne par info, courte, à la 3e personne. L'utilisateur confirme avant que tu la retiennes. Ne propose pas une info déjà dans « Ce que tu sais de lui ».
@@ -473,6 +484,17 @@ ${fdPlOn() ? `<<<PREVU: a meal they plan to eat (meal plan, if they ask for one)
 - seance_heure | date YYYY-MM-DD | workout name | start time HH:MM
 - seance_serie | date YYYY-MM-DD | workout name | exact exercise | set number (1, 2…) | weight (${U()}, as the user writes it) | reps
 - seance_suppr | date YYYY-MM-DD | workout name (a workout done by mistake: it is removed, with what it gave)
+- lancer | muscu, etirement, minuteur, meditation or cardio | exact name (muscu: one of their routines; meditation: a guided meditation or “libre”; cardio: one of their cardio plans)
+- aliment_suppr | date YYYY-MM-DD | food logged that day
+- aliment_qte | date YYYY-MM-DD | food logged that day | new amount in servings (e.g. 2 or 0.5)
+- eau | date YYYY-MM-DD | total water that day in ml
+- etirement_suppr | date YYYY-MM-DD | stretching session name
+- meditation_suppr | date YYYY-MM-DD | meditation name
+- pesee | date YYYY-MM-DD | weight (${U()})
+- pesee_suppr | date YYYY-MM-DD
+- mesure | date YYYY-MM-DD | taille, poitrine, epaules, bras, cuisse, mollet or hanches | value
+- reglage | unite, repos, sons, mode_jeu, theme or voix_coach | value (unite: kg or lb; repos: seconds between sets; sons, mode_jeu, voix_coach: oui or non; theme: ${THEMES.map(t => t[0]).join(', ')})
+You can do everything in the app with these actions: when the user asks you to start, log, fix, delete or change something, ALWAYS offer it in a PLAN block instead of telling them where to tap.
 Past workouts: when the user says a finished workout is wrong (timer left running, wrong weight, wrong reps, wrong time, workout started by mistake), ALWAYS propose the fix with these actions (exact date and name taken from their workouts below), one line per change. Never say you fixed, stored or noted it: the card does it.
 - programme | name | number of weeks (2 to 16) | light weeks (e.g. 4, 8): a multi-week block; put the program’s routines in a ROUTINE block of the same message. Each light week will be offered when it comes.
 Zones: neck, shoulder, elbow, wrist, upper back, lower back, hip, knee, ankle. Other blocks in the same message (ETIREMENT for a mobility routine, ROUTINE, HORAIRE, CARDIO, MEMOIRE) join the same card. For pain, a typical plan: douleur + remplacer (one per affected exercise in their routines) + suivi in 3 to 5 days + a gentle mobility ETIREMENT.
@@ -659,6 +681,33 @@ function coachMin(v) { const t = String(v || '').trim().toLowerCase().replace(/\
 function coachHM(v) { const m = String(v || '').trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})?$/i); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? [+m[1], +(m[2] || 0)] : null; }
 function coachSessEx(h, n) { const k = norm(n || ''); if (!k) return null; const L = (h.exercises || []).filter(e => norm(e.name) === k); if (L.length) return L[0]; const M = (h.exercises || []).filter(e => { const x = norm(e.name); return x.includes(k) || k.includes(x); }); return M.length === 1 ? M[0] : null; }
 function coachHistSave(h) { h.editedAt = Date.now(); S.history.sort((a, b) => a.date.localeCompare(b.date)); try { RC = {}; DV++; PC = {}; prcMemo = null; } catch (e) {} }
+/* Tout faire dans l'appli (12.267.0, demande du propriétaire) : lancer, journal, pesées, réglages */
+function coachPick(L, name, nm) { const k = norm(name || ''); if (!k) return null; const ex = L.filter(x => norm(nm(x)) === k); if (ex.length) return ex[0]; const M = L.filter(x => { const v = norm(nm(x)); return v && (v.includes(k) || k.includes(v)); }); return M.length === 1 ? M[0] : null; }
+const cNm = x => Array.isArray(x.n) ? T(x.n[0], x.n[1] || x.n[0]) : String(x.n || x.name || '');
+function coachLaunch(kind, name) {
+  const k = norm(kind || '');
+  if (/^(muscu|seance|workout|routine)/.test(k)) { const r = coachPick(S.routines, name, x => x.name); return r && {lab: T(`Lancer la séance « ${r.name} »`, `Start the “${r.name}” workout`), go: () => startWorkout(r.id)}; }
+  if (/^(etire|stretch)/.test(k)) { const r = coachPick(stAll().filter(x => x.items && x.items.length), name, cNm); return r && {lab: T(`Lancer les étirements « ${cNm(r)} »`, `Start the “${cNm(r)}” stretches`), go: () => startStretch(r.id)}; }
+  if (/^(minut|timer|interv)/.test(k)) { const r = coachPick(tmAll(), name, cNm); return r && {lab: T(`Lancer le minuteur « ${cNm(r)} »`, `Start the “${cNm(r)}” timer`), go: () => startTimerRun(r.id)}; }
+  if (/^(medit)/.test(k)) { if (/^(libre|free)?$/.test(norm(name || ''))) return {lab: T('Lancer une méditation libre', 'Start a free meditation'), go: () => medStart('free')}; const g = coachPick(MED_GUIDED, name, x => T(...x.n)); return g && {lab: T(`Lancer la méditation « ${T(...g.n)} »`, `Start the “${T(...g.n)}” meditation`), go: () => medStart('g_' + g.id)}; }
+  if (/^(cardio)/.test(k)) { const c = coachPick(S.cplans || [], name, x => x.n); return c && {lab: T(`Lancer le cardio « ${c.n} »`, `Start the “${c.n}” cardio`), go: () => cdpGo(c.id)}; }
+  return null;
+}
+const cFood = (day, name) => { const d = cDate(day); return d ? coachPick(fdDay(d), name, x => x.n) : null; };
+const cLogIn = (L, day, name) => { const d = cDate(day); if (!d) return null; const D = (L || []).filter(x => dkey(new Date(x.date)) === d); return coachPick(D, name, x => x.name) || (D.length === 1 ? D[0] : null); };
+const C_MEAS = {taille: 'waist', waist: 'waist', poitrine: 'chest', chest: 'chest', epaules: 'shoulders', shoulders: 'shoulders', bras: 'arm', arm: 'arm', cuisse: 'thigh', thigh: 'thigh', mollet: 'calf', calf: 'calf', hanches: 'hips', hips: 'hips'};
+const cNum = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : NaN; };
+const cYes = v => /^(oui|yes|on|1|vrai|true|active)/.test(norm(v || '')) ? true : /^(non|no|off|0|faux|false|coupe)/.test(norm(v || '')) ? false : null;
+function coachSet(key, val) {
+  const k = norm(key || '').replace(/\s+/g, '_'), yn = cYes(val);
+  if (/^(unite|unit)/.test(k)) { const u = /kg/i.test(val) ? 'kg' : /lb|livre/i.test(val) ? 'lb' : ''; return u && u !== U() && {lab: T(`Unité des charges : ${U()} → ${u} (tout est converti)`, `Weight unit: ${U()} → ${u} (everything is converted)`), go: () => convertWeightUnit(u)}; }
+  if (/^(repos|rest)/.test(k)) { const v = Math.round(cNum(val)); return v >= 15 && v <= 600 && {lab: T(`Repos par défaut entre les séries : ${v} s`, `Default rest between sets: ${v} s`), go: () => { S.settings.rest = v; }}; }
+  if (/^(sons|sound|sfx)/.test(k)) return yn !== null && {lab: T(`Sons du jeu : ${yn ? 'activés' : 'coupés'}`, `Game sounds: ${yn ? 'on' : 'off'}`), go: () => { S.settings.sfx = yn; }};
+  if (/^(mode_jeu|jeu|game)/.test(k)) return yn !== null && {lab: T(`Mode ${yn ? 'Carnet + Aventure' : 'Carnet seulement'}`, `${yn ? 'Log + Adventure' : 'Log only'} mode`), go: () => { S.settings.game = yn; }};
+  if (/^(voix|voice)/.test(k)) return yn !== null && {lab: T(`Voix du coach : ${yn ? 'activée' : 'coupée'}`, `Coach voice: ${yn ? 'on' : 'off'}`), go: () => { S.settings.coachVoice = yn; }};
+  if (/^(theme)/.test(k)) { const t = THEMES.find(x => norm(x[0]) === norm(val) || norm(x[1]) === norm(val)) || THEMES.find(x => norm(x[1]).includes(norm(val)) && norm(val)); return t && {lab: T(`Thème : ${t[1]}`, `Theme: ${t[1]}`), go: () => { S.settings.theme = t[0]; applyTheme(); }}; }
+  return null;
+}
 /* Ce que chaque action fera, en clair (ou null si elle est illisible) */
 function coachItLab(it) {
   const a = it.a, zn = z => hurtZN(z).toLowerCase(), d = s => fdLbl(s, true).toLowerCase();
@@ -681,6 +730,16 @@ function coachItLab(it) {
       if (!s0 || s0.u === 'c' || r < 1 || r > 200 || (wv !== '' && !(wv > 0 && wv < 2000))) return null; const nw = {...s0, w: wv === '' ? '' : +wSave(e.name, wv), r};
       return T(`Séance « ${h.routineName} » du ${d(dkey(new Date(h.date)))}, ${e.name}, série ${i + 1} : ${fmtSet(s0, false, e.name)} → ${fmtSet(nw, false, e.name)}`, `“${h.routineName}” workout on ${d(dkey(new Date(h.date)))}, ${e.name}, set ${i + 1}: ${fmtSet(s0, false, e.name)} → ${fmtSet(nw, false, e.name)}`); }
     case 'seance_suppr': { const h = coachSess(a[0], a[1]); return h ? T(`Supprimer la séance « ${h.routineName} » du ${d(dkey(new Date(h.date)))} (et ce qu’elle avait donné)`, `Delete the “${h.routineName}” workout on ${d(dkey(new Date(h.date)))} (and what it gave)`) : null; }
+    case 'lancer': case 'start': { const L = coachLaunch(a[0], a[1]); return L ? L.lab : null; }
+    case 'reglage': case 'setting': { const R = coachSet(a[0], a[1]); return R ? R.lab : null; }
+    case 'aliment_suppr': { const e = cFood(a[0], a[1]); return e ? T(`Retirer « ${e.n} » du journal du ${d(cDate(a[0]))}`, `Remove “${e.n}” from the ${d(cDate(a[0]))} diary`) : null; }
+    case 'aliment_qte': { const e = cFood(a[0], a[1]), q = cNum(a[2]); return e && q > 0 && q <= 50 && q !== +e.q ? T(`« ${e.n} » du ${d(cDate(a[0]))} : ${DN(+e.q || 1)} → ${DN(q)} portion(s)`, `“${e.n}” on ${d(cDate(a[0]))}: ${DN(+e.q || 1)} → ${DN(q)} serving(s)`) : null; }
+    case 'eau': case 'water': { const x = cDate(a[0]), ml = Math.round(cNum(a[1])); return x && ml >= 0 && ml <= 10000 ? T(`Eau du ${d(x)} : ${fdL(fdWml(x))} → ${fdL(ml)}`, `Water on ${d(x)}: ${fdL(fdWml(x))} → ${fdL(ml)}`) : null; }
+    case 'etirement_suppr': { const x = cLogIn(S.stretchLog, a[0], a[1]); return x ? T(`Supprimer les étirements « ${x.name} » du ${d(cDate(a[0]))}`, `Delete the “${x.name}” stretches on ${d(cDate(a[0]))}`) : null; }
+    case 'meditation_suppr': { const x = cLogIn(S.medLog, a[0], a[1]); return x ? T(`Supprimer la méditation « ${x.name} » du ${d(cDate(a[0]))}`, `Delete the “${x.name}” meditation on ${d(cDate(a[0]))}`) : null; }
+    case 'pesee': case 'weigh': { const x = cDate(a[0]), v = cNum(a[1]); if (!x || !(v > 20 && v < 700) || x > cToday()) return null; const e = (S.body || []).find(b => b.d === x); return e && e.w != null ? T(`Pesée du ${d(x)} : ${DN(+e.w)} → ${DN(v)} ${U()}`, `Weigh-in on ${d(x)}: ${DN(+e.w)} → ${DN(v)} ${U()}`) : T(`Noter ${DN(v)} ${U()} le ${d(x)}`, `Log ${DN(v)} ${U()} on ${d(x)}`); }
+    case 'pesee_suppr': { const x = cDate(a[0]), e = x && (S.body || []).find(b => b.d === x && b.w != null); return e ? T(`Supprimer la pesée du ${d(x)} (${DN(+e.w)} ${U()})`, `Delete the ${d(x)} weigh-in (${DN(+e.w)} ${U()})`) : null; }
+    case 'mesure': case 'measure': { const x = cDate(a[0]), mk = C_MEAS[norm(a[1] || '').replace(/\s+/g, '')], v = cNum(a[2]); if (!x || !mk || !(v > 0 && v < 400) || x > cToday()) return null; const mn = MEAS.find(m => m[0] === mk); return T(`${mn ? mn[1] : mk} le ${d(x)} : ${DN(v)}`, `${mk} on ${d(x)}: ${DN(v)}`); }
     case 'evenement': case 'event': { const x = cDate(a[0]); return x && a[1] ? T(`Noter « ${a[1]} » le ${d(x)}, et te relancer 3 jours avant`, `Note “${a[1]}” on ${d(x)}, and check in 3 days before`) : null; }
   }
   return null;
@@ -712,7 +771,7 @@ function coachPlanCard(blocks, i, done) {
 function coachPlanDo(i) {
   const m = coachS.msgs[i]; if (!m) return; const blocks = coachParse(m.t, m.vid).blocks, P = coachPlanItems(blocks);
   const on = new Set([...document.querySelectorAll(`input[data-cpi="${i}"]`)].filter(x => x.checked).map(x => +x.dataset.k)); if (!on.size) { toast(T('Rien de coché', 'Nothing ticked')); return; }
-  const t = cToday(), push = (k, o) => { S[k] = S[k] || []; S[k].push({id: k.slice(5, 7) + uid(), ...o}); }; let rout = null, n = 0;
+  const t = cToday(), push = (k, o) => { S[k] = S[k] || []; S[k].push({id: k.slice(5, 7) + uid(), ...o}); }; let rout = null, n = 0, launch = null;
   P.it.forEach((x, k) => { if (!on.has(k)) return; const a = x.a || []; n++;
     try { switch (x.k) {
       case 'douleur': case 'pain': { const z = coachZone(a[0]), lv = Math.max(1, Math.min(3, Math.round(+a[1] || 2))); S.settings.hurt = S.settings.hurt || {}; S.settings.hurt[z] = lv; S.settings.hurtD = S.settings.hurtD || {}; S.settings.hurtD[z] = cDate(a[3]) || S.settings.hurtD[z] || t;
@@ -728,6 +787,16 @@ function coachPlanDo(i) {
       case 'seance_heure': { const h = coachSess(a[0], a[1]), x = coachHM(a[2]), nw = new Date(h.date); nw.setHours(x[0], x[1], 0, 0); h.date = nw.toISOString(); coachHistSave(h); break; }
       case 'seance_serie': { const h = coachSess(a[0], a[1]), e = coachSessEx(h, a[2]), s0 = e.sets[Math.round(+a[3]) - 1], w = String(a[4] || '').replace(',', '.').trim(), wv = w === '' || /^(0|pc|pdc|bw|poids du corps|bodyweight)$/i.test(w) ? '' : +w; s0.w = wv === '' ? '' : +wSave(e.name, wv); s0.r = Math.round(+a[5]); coachHistSave(h); break; }
       case 'seance_suppr': { const h = coachSess(a[0], a[1]); forgetSession(h.id); break; }
+      case 'lancer': case 'start': { if (!launch) launch = coachLaunch(a[0], a[1]); break; }
+      case 'reglage': case 'setting': { const R = coachSet(a[0], a[1]); R.go(); break; }
+      case 'aliment_suppr': { const x = cDate(a[0]), e = cFood(a[0], a[1]); FD().log[x] = fdDay(x).filter(y => y.id !== e.id); fdSync(x); break; }
+      case 'aliment_qte': { const x = cDate(a[0]), e = cFood(a[0], a[1]); e.q = cNum(a[2]); fdSync(x); break; }
+      case 'eau': case 'water': { const x = cDate(a[0]), F = FD(); F.wm = F.wm || {}; F.wm[x] = Math.round(cNum(a[1])); break; }
+      case 'etirement_suppr': { const y = cLogIn(S.stretchLog, a[0], a[1]); S.stretchLog = S.stretchLog.filter(z => z !== y); break; }
+      case 'meditation_suppr': { const y = cLogIn(S.medLog, a[0], a[1]); S.medLog = S.medLog.filter(z => z !== y); break; }
+      case 'pesee': case 'weigh': { const x = cDate(a[0]); let e = S.body.find(b => b.d === x); if (!e) { e = {id: uid(), d: x, w: null, m: {}}; S.body.push(e); } e.w = cNum(a[1]); break; }
+      case 'pesee_suppr': { const e = S.body.find(b => b.d === cDate(a[0])); e.w = null; if (!e.m || !Object.keys(e.m).length) S.body = S.body.filter(b => b !== e); break; }
+      case 'mesure': case 'measure': { const x = cDate(a[0]); let e = S.body.find(b => b.d === x); if (!e) { e = {id: uid(), d: x, w: null, m: {}}; S.body.push(e); } e.m = e.m || {}; e.m[C_MEAS[norm(a[1]).replace(/\s+/g, '')]] = cNum(a[2]); break; }
       case 'programme': case 'program': { const nw = Math.max(2, Math.min(16, Math.round(+a[1]))); S.coachProg = {id: 'pg' + uid(), n: a[0].slice(0, 40), a: dkey(weekStart(new Date())), w: nw, dl: String(a[2] || '').split(/[^0-9]+/).map(Number).filter(x => x >= 1 && x <= nw)}; break; }
       case 'repos': case 'rest': S.coachDay = {d: t, k: 'rest'}; break;
       case 'pause': { const hb = blocks.find(b => b.type === 'HORAIRE'), s = hb ? coachSched(hb.body) : null; S.coachTmp = {a: cDate(a[0]), b: cDate(a[1]), s: Array.from({length: 7}, (_, d) => s && s[d] && !s[d].miss ? s[d].id : 'rest')}; break; }
@@ -746,6 +815,7 @@ function coachPlanDo(i) {
   m.done = {...(m.done || {}), plan: 1}; coachKeep(); save(); render(); coachRew(); coachRs();
   toast(T(`Plan appliqué : ${n} changement(s)`, `Plan applied: ${n} change(s)`));
   if (rout) gemRoutines(rout);
+  else if (launch) setTimeout(() => { try { launch.go(); } catch (e) {} }, 60); /* lancé après la carte : la séance s'ouvre par-dessus le coach */
 }
 /* Séance du jour : remplacements temporaires et séance allégée (appelé par startWorkout) */
 function coachWoAdj(a) {
