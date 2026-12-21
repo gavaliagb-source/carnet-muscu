@@ -54,6 +54,8 @@ def tap_text(t, wait=2.5, verify=False):
 def expect_text(t):
     if t not in [text for text, _, _ in nodes()]:
         shot('echec_interface')
+        try: log(adb('logcat', '-d', '-b', 'crash').decode('utf-8', 'ignore')[-6000:])
+        except Exception: pass
         raise AssertionError(f'Texte absent : {t!r}')
 
 def wait_app(maxs=60):
