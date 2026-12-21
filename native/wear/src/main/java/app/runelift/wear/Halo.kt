@@ -23,6 +23,9 @@ class Halo(ctx: Context) : View(ctx) {
 
     fun ring(f: Float, c: Int) { if (f != frac || c != color) { frac = f; color = c; invalidate() } }
     fun pages(n: Int, i: Int) { if (n != dots || i != dot) { dots = n; dot = i; invalidate() } }
+    /* Cartes empilées (balayer vers le haut ou le bas) : points à droite. */
+    private var vdots = 0; private var vdot = 0
+    fun vpages(n: Int, i: Int) { if (n != vdots || i != vdot) { vdots = n; vdot = i; invalidate() } }
     fun flash(text: String, c: Int, on: Int) { label = text; color = c; onColor = on; flashT = System.currentTimeMillis(); invalidate() }
 
     override fun onDraw(c: Canvas) {
@@ -62,6 +65,11 @@ class Halo(ctx: Context) : View(ctx) {
             c.drawRoundRect(x0 - gap, y - r * 3.2f, x0 + gap * dots, y + r * 3.2f, r * 3.2f, r * 3.2f, p)
             p.color = Color.WHITE
             for (i in 0 until dots) { p.alpha = if (i == dot) 255 else 80; c.drawCircle(x0 + gap * i, y, if (i == dot) r * 1.35f else r, p) }
+        }
+        if (vdots > 1) {
+            p.style = Paint.Style.FILL; p.color = Color.WHITE
+            val gap = w * 0.045f; val r = w * 0.01f; val x = w * 0.945f; val y0 = h / 2 - gap * (vdots - 1) / 2
+            for (i in 0 until vdots) { p.alpha = if (i == vdot) 255 else 80; c.drawCircle(x, y0 + gap * i, if (i == vdot) r * 1.35f else r, p) }
         }
     }
 }

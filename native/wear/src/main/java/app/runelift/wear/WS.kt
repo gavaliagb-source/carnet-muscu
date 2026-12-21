@@ -549,13 +549,24 @@ object WS {
     fun sts(): JSONArray? = phone?.optJSONArray("sts")
     /* Page et tuile « Aujourd'hui » : état venu du téléphone (day). Un verre d'eau ou un ajout rapide est montré tout de suite, avant la réponse du téléphone. */
     fun day(): JSONObject? = if (phoneOn()) null else phone?.optJSONObject("day")
+    /* Ajout rapide avec macros (glucides envoyés en c2 : c est le nom de la commande), et aliment fréquent touché. */
+    fun dayKcal(ctx: Context, k: Int, p: Int, cb: Int, f: Int) {
+        send(ctx, JSONObject().put("a", "day").put("c", "kcal").put("v", k).put("p", p).put("c2", cb).put("f", f).put("t", System.currentTimeMillis()))
+        try { val o = phone?.optJSONObject("day")?.optJSONObject("fd"); if (o != null) { o.put("k", o.optInt("k") + k); o.put("p", o.optInt("p") + p); o.put("c", o.optInt("c") + cb); o.put("f", o.optInt("f") + f) } } catch (e: Exception) {}
+        ver++; changed(); app?.let { RLTile.refresh(it) }
+    }
+    fun dayFood(ctx: Context, id: String, k: Int) {
+        send(ctx, JSONObject().put("a", "day").put("c", "food").put("v", id).put("t", System.currentTimeMillis()))
+        try { val o = phone?.optJSONObject("day")?.optJSONObject("fd"); if (o != null) o.put("k", o.optInt("k") + k) } catch (e: Exception) {}
+        ver++; changed(); app?.let { RLTile.refresh(it) }
+    }
     fun dayCmd(ctx: Context, c: String, v: Int) {
         send(ctx, JSONObject().put("a", "day").put("c", c).put("v", v).put("t", System.currentTimeMillis()))
         try { val f = phone?.optJSONObject("day")?.optJSONObject("fd"); if (f != null) { if (c == "water") f.put("w", (f.optInt("w") + v * f.optInt("gl", 250)).coerceAtLeast(0)) else f.put("k", f.optInt("k") + v) } } catch (e: Exception) {}
         ver++; changed(); app?.let { RLTile.refresh(it) }
     }
     /* Ordre et pages cachées de l'accueil (Options > Ordre des pages). t = Aujourd'hui, m = Muscu, c = Cardio, d = Méditation, s = Étirements, i = Minuteurs. */
-    val PAGES = listOf("t", "m", "c", "d", "s", "i")
+    val PAGES = listOf("t", "e", "r", "n")
     fun pageOrder(): List<String> { val p = try { prefs().getString("pgs", "") ?: "" } catch (e: Exception) { "" }; val l = p.split(",").filter { it in PAGES }.distinct(); return l + PAGES.filter { it !in l } }
     fun pageHidden(): Set<String> = try { (prefs().getString("pgh", "") ?: "").split(",").filter { it in PAGES }.toSet() } catch (e: Exception) { emptySet() }
     fun pagesShown(): List<String> { val h = pageHidden(); return pageOrder().filter { it !in h }.ifEmpty { listOf("m") } }
