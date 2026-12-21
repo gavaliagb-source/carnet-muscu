@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.272.0">
+<meta name="rl-page" content="12.273.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11311,7 +11311,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Import d’une vidéo (musculation et étirements) : un exercice que l’appli ne connaît pas reçoit maintenant une image, cherchée par son nom anglais dans la bibliothèque puis sur wger.'], en: ['Video import (strength and stretching): an exercise the app doesn’t know now gets a picture, looked up by its English name in the library, then on wger.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Montre : nouvelle page et tuile « Aujourd’hui » : séance, étirement et méditation du jour à lancer, calories du jour avec ajout rapide, et eau avec « + 1 verre » (demande la nouvelle appli montre).', 'Montre : on peut arrêter un étirement, une méditation, un minuteur ou le chrono depuis la montre (Terminer et enregistrer, ou Abandonner).', 'Montre : l’ordre des pages se change dans « Ordre des pages », et chaque page a sa nuance de ta couleur.', 'Montre : la fin du repos et des étapes tombe à la même seconde sur le téléphone et la montre.'], en: ['Watch: new “Today” page and tile: today’s workout, stretch and meditation to start, today’s calories with quick add, and water with “+ 1 glass” (needs the new watch app).', 'Watch: you can stop a stretch, a meditation, a timer or the stopwatch from the watch (Finish and save, or Discard).', 'Watch: change the page order in “Page order”, and each page has its own shade of your color.', 'Watch: the end of rest and of each step lands on the same second on the phone and the watch.']},
+  {v: '12.272.0', display: 'v12.272-beta', d: '2026-12-21', fr: ['Import d’une vidéo (musculation et étirements) : un exercice que l’appli ne connaît pas reçoit maintenant une image, cherchée par son nom anglais dans la bibliothèque puis sur wger.'], en: ['Video import (strength and stretching): an exercise the app doesn’t know now gets a picture, looked up by its English name in the library, then on wger.']},
   {v: '12.271.0', display: 'v12.271-beta', d: '2026-12-21', fr: ['Import d’une vidéo : un programme en plusieurs jours (ex. Jour 1 pec et dos, Jour 2 épaules et bras, Jour 3 jambes) donne maintenant une séance par jour, rangées dans un dossier au nom du programme. Une case permet de les mettre en cycle dans ton horaire, à la place de ton programme actuel.', 'Coach : après l’analyse d’une vidéo, il s’en souvient pour la suite de la discussion.'], en: ['Video import: a program over several days (e.g. Day 1 chest and back, Day 2 shoulders and arms, Day 3 legs) now gives one workout per day, in a folder named after the program. A checkbox puts them in your schedule as a cycle, replacing your current program.', 'Coach: after analyzing a video, it remembers it for the rest of the conversation.']},
   {v: '12.270.0', display: 'v12.270-beta', d: '2026-12-20', fr: ['Séance : cocher une série en glissant vers la droite ne fait plus apparaître l’effet de couleur au bord de l’écran, il reste sur le bouton.'], en: ['Workout: checking a set by swiping right no longer shows the color effect at the edge of the screen, it stays on the button.']},
   {v: '12.269.0', display: 'v12.269-beta', d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
@@ -13715,11 +13716,35 @@ function wearRbStart(d) {
   if (d.k === 'st') { if (S.syncStretch) return; startStretch(id); }
   else if (d.k === 'tm') startTimerRun(id);
   else if (d.k === 'ch') { if (!chr.start) chrTog(); }
+  else if (d.k === 'md') fakeAct('md-day', {id});
   else return;
   toast(T('Lancé depuis ta montre', 'Started from your watch'));
 }
+/* Montre, page et tuile « Aujourd'hui » (12.273.0) : séance du jour, étirement et méditation du jour, calories et eau du journal.
+   mu/st/md = {id, n, d (fait)} ; fd = {k mangé, g objectif (0 = aucun), w eau en ml, wg objectif d'eau, gl verre}. */
+function wearDay() {
+  try {
+    const tk = dkey(new Date()), cut = x => String(x || '').slice(0, 40), wp = weekPlan()[dayIdx(new Date())] || {}, r = wp.r, o = {};
+    if (r && r.id) o.mu = {id: r.id, n: cut(r.name), d: S.history.some(h => dkey(h.date) === tk) ? 1 : 0}; else if (wp.rest) o.mu = {rest: 1};
+    [['st', 'st'], ['med', 'md']].forEach(([k, w]) => { const id = plToday(k); if (id) { const p = S.plan[k]; o[w] = {id, n: cut(plName(k, id)), d: p.dd === tk && p.did === id ? 1 : 0}; } });
+    if (typeof FD === 'function') { const d = fdToday(), g = fdGoalFor(d); o.fd = {k: Math.round(fdSum(fdDay(d)).k), g: g ? Math.round(g.kcal) : 0, w: Math.round(fdWml(d)), wg: fdWGoalMl(g), gl: fdWc().ml || 250}; }
+    return o;
+  } catch (e) { return null; }
+}
+/* Commandes de la page « Aujourd'hui » : un verre d'eau (v = +1 ou -1), ou des calories en ajout rapide (v = kcal). */
+function wearDayCmd(d) {
+  if (+d.t && Math.abs(Date.now() - +d.t) > 600000) return;
+  const day = fdToday();
+  if (d.c === 'water') { const W = FD().wm = FD().wm || {}, v = Math.max(0, Math.min(10000, fdWml(day) + (+d.v < 0 ? -1 : 1) * (fdWc().ml || 250))); if (FD().w) delete FD().w[day]; if (v) W[day] = v; else delete W[day]; }
+  else if (d.c === 'kcal') { const k = Math.round(+d.v); if (!(k > 0 && k <= 5000)) return; const L = FD().log[day] = FD().log[day] || [], h = new Date().getHours(), m = Math.min(FDM().length - 1, h < 11 ? 0 : h < 15 ? 1 : h < 21 ? 2 : 3);
+    L.push({id: 'f' + uid(), m, n: T('Ajout rapide (montre)', 'Quick add (watch)'), ref: 'q', qa: 1, per: {k, p: 0, c: 0, f: 0}, q: 1, ul: T('1 portion', '1 serving'), ug: 100}); fdSync(day); }
+  else return;
+  save(); if (['food', 'foodm', 'day'].includes(cur().v)) render();
+}
+let wearDayLast = '', wearDayT = 0;
 function wearRbTick() {
   if (!WR() || wearNodes === 0 || S.active) { wearRbLast = null; return; }
+  if (Date.now() - wearDayT > 3000) { wearDayT = Date.now(); const dj = JSON.stringify(wearDay()); if (dj !== wearDayLast) { const first = !wearDayLast; wearDayLast = dj; if (!first) { wearPush(true, 1); return; } } }
   const o = wearRb(), a = wearRbLast, sg = x => x ? [x.k, x.n, x.s, x.p, x.nx, x.x || '', x.l == null ? '' : x.l].join('|') : '';
   if (sg(o) === sg(a) && (!o || (Math.abs((o.e || 0) - (a.e || 0)) < 1500 && Math.abs((o.t0 || 0) - (a.t0 || 0)) < 1500))) return;
   wearRbLast = o; wearPush(true, 1);
@@ -13734,6 +13759,15 @@ function wearRbCmd(d) {
     if (k === 'st') stNextStep();
     else if (k === 'tm') { if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); }
     else if (k === 'ch') fakeAct('chr-lap', {});
+    updRunbars();
+  }
+  /* 12.273.0 : arrêter depuis la montre. end = terminer et enregistrer (étirements, méditation), quit = abandonner, sans question sur le téléphone. */
+  else if (d.c === 'end' || d.c === 'quit') {
+    const q = d.c === 'quit';
+    if (k === 'st') fakeAct(q ? 'st-quit' : 'st-fin', q ? {sure: 1} : {});
+    else if (k === 'md') fakeAct(q ? 'med-quit' : 'med-xfin', {});
+    else if (k === 'tm') fakeAct('tm-quit', {});
+    else fakeAct('chr-zero', {});
     updRunbars();
   }
 }
@@ -13766,7 +13800,10 @@ function wearPush(force, fast) {
     wearKey = key; let o;
     if (!S.active && wearIdle && wearIdle.k === key) o = wearIdle.o; else { o = wearState(); if (!S.active) o = {...o, ...wearLists()}; wearIdle = S.active ? null : {k: key, o}; }
     const rb = S.active ? null : wearRb(); if (rb) o = {...o, rb};
-    const j = JSON.stringify(o); if (!force && j === wearLast) return; wearLast = j; W.setState({json: j}).catch(() => {});
+    if (!S.active) { const dy = wearDay(); if (dy) o = {...o, day: dy}; }
+    const j = JSON.stringify(o); if (!force && j === wearLast) return; wearLast = j;
+    /* pn = heure du téléphone à l'envoi : la montre en tire l'écart entre les deux horloges, pour finir repos et étapes à la même seconde (12.273.0) */
+    W.setState({json: JSON.stringify({...o, pn: Date.now()})}).catch(() => {});
     /* Une séance vient de démarrer sur le téléphone : la montre s'ouvre toute seule (pas au premier envoi après l'ouverture de l'appli). */
     { const on = o.on ? 'w' + o.id : rb ? rb.k : ''; if (on && wearRbOn !== null && on !== wearRbOn && W.open) { try { W.open().catch(() => {}); } catch (e) {} } wearRbOn = on; }
     try { const U2 = new Set(), k = i => i && U2.add(WEAR_IMG + i + '.jpg'), ex = e => { k(e.i); (e.alt || []).forEach(a => k(a.i)); };
@@ -13788,6 +13825,7 @@ function wearCmd(d) {
     if (!A) { const k = CL_NAMES[d.k] ? String(d.k) : 'run'; clStart(k, +d.gps === 1 && CL_GPSK.includes(k)); if (S.active && S.active.cl) { S.active.cl.t0 = Math.min(Date.now(), t); S.active.start = new Date(S.active.cl.t0).toISOString(); save(); } toast(T('Cardio lancé depuis ta montre', 'Cardio started from your watch')); }
     wearPush(true); return; }
   if (d.a === 'start-cancel') { if (A && +d.t && A.wst === +d.t && !A.exercises.some(e => e.sets.some(x => x.done))) { S.active = null; save(); stopTimer(); setRoot('train'); render(); } wearPush(true); return; }
+  if (d.a === 'day') { wearDayCmd(d); wearDayLast = ''; wearPush(true, 1); return; }
   if (d.a === 'rbstart') { wearRbStart(d); wearRbLast = null; wearPush(true, 1); return; }
   if (d.a === 'rb') { if (!A) wearRbCmd(d); wearPush(true, 1); return; }
   if (d.a === 'hello' || !A) { wearPush(true); return; }
