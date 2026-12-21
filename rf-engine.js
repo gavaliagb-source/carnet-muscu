@@ -464,10 +464,10 @@ const RF = (() => {
   /* Réglages : la vie des ennemis suit les mises de Balatro (×1 petit, ×1,5 gros, ×2 Boss) */
   /* Le duel : PV du héros, attaque de l'ennemi par Profondeur (× kindAtk), gros coup chargé × big, coup dans le dos (à bout de Frappes) × flee, Carapace = armor × sa vie max */
   const TUNE = {antes: 8, hp: [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000], loop: 3, kindMul: [1, 1.5, 2], hands: 4, discards: 3, handSize: 8, gold0: 4, pay: [3, 4, 5], interest: 5, slots: 5, cons: 2, reroll: 5, shopN: 2, vouch: 10,
-    life: 100, atk: [0, 4, 5, 6, 7, 9, 10, 12, 14], kindAtk: [1, 1.35, 1.75], big: 2.5, flee: 3, armor: .12, rage: 1.3, bossHeal: 25, rest: 15, fleeHp: [.5, .6, .8]};
+    life: 100, atk: [0, 4, 5, 6, 7, 9, 10, 12, 14], kindAtk: [1, 1.35, 1.75], big: 2.5, flee: 3, armor: .12, rage: 1.3, bossHeal: 25, rest: 15, fleeHp: [.5, .6, .8], hpX: 1.5};
   const hpOf = (ante, kind, stake = 0) => {
     const b = ante <= TUNE.antes ? TUNE.hp[ante] : TUNE.hp[TUNE.antes] * Math.pow(TUNE.loop, ante - TUNE.antes);
-    return Math.round(b * TUNE.kindMul[kind] * (stake >= 2 ? 1 + .1 * (ante - 1) : 1) * (stake >= 5 ? 1.25 : 1));
+    return Math.round(b * TUNE.kindMul[kind] * (ante > 1 ? TUNE.hpX : 1) * (stake >= 2 ? 1 + .1 * (ante - 1) : 1) * (stake >= 5 ? 1.25 : 1));
   };
   const atkOf = (ante, kind) => Math.max(1, Math.round((ante <= TUNE.antes ? TUNE.atk[ante] : TUNE.atk[TUNE.antes] * Math.pow(1.2, ante - TUNE.antes)) * TUNE.kindAtk[kind]));
   /* Ce que fait l'ennemi, tour après tour (un plan tiré au départ du combat, qui tourne en boucle) */
