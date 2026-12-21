@@ -219,7 +219,6 @@ class WatchActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (askAb || swapFor >= 0) { askAb = false; swapFor = -1; paint(); return }
-        if (!WS.on() && detail == "#kcal" && qaStep > 0) { qaStep--; paint(); return }
         if (!WS.on() && detail != null) { breathStop(); detail = null; paint(); return }
         if (!WS.on() && home != 0) { home = 0; scroll.scrollTo(0, 0); paint(); return }
         if (WS.on() && page == 1 && peek) { peek = false; paint(); return }
@@ -232,7 +231,7 @@ class WatchActivity : Activity() {
     override fun onGenericMotionEvent(ev: MotionEvent): Boolean {
         if (ev.action == MotionEvent.ACTION_SCROLL && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) && !WS.on() && WS.rb() == null) {
             val v = -ev.getAxisValue(MotionEvent.AXIS_SCROLL)
-            if (detail == "#kcal") { if (v != 0f) { qaAdj(if (v > 0) 1 else -1); scroll.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); paint() }; return true }
+            if (detail == "#kcal") { if (v != 0f) { qaAdj(if (v > 0) 1 else -1); scroll.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }; return true }
             if (cardPage()) { rotAcc += v; if (abs(rotAcc) >= 0.9f) { vcMove(if (rotAcc > 0) 1 else -1); rotAcc = 0f }; return true }
         }
         if (ev.action == MotionEvent.ACTION_SCROLL && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) && WS.on() && page == 1 && !askAb && swapFor < 0 && WS.cl() == null && (peek || WS.restEnd <= System.currentTimeMillis())) {
@@ -374,6 +373,7 @@ class WatchActivity : Activity() {
 
     private fun paintAll() {
         if (dragging) return
+        if (detail == "#kcal" && qaBuilt && !WS.on() && WS.rb() == null) return /* saisie en cours : on garde les champs et le clavier */
         val on = WS.on()
         if (on != lastOn) { lastOn = on; service(); page = 1; detail = null; askAb = false; swapFor = -1; peek = false; breathStop() }
         val now = System.currentTimeMillis()
@@ -383,7 +383,7 @@ class WatchActivity : Activity() {
         if (!on && detail == "#breath" && breathEnd <= 0) detail = null
         if ((on && WS.awake()) || breathEnd > 0 || (!on && WS.rb() != null && WS.awake())) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake(), WS.bigTap(), qa.joinToString(","), qaStep, vc.toString(), rbStop, WS.pageOrder().joinToString(""), WS.pageHidden().sorted()).joinToString("#")
+        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake(), WS.bigTap(), vc.toString(), rbStop, WS.pageOrder().joinToString(""), WS.pageHidden().sorted()).joinToString("#")
         if (ns == sig) { paintLight(); return }
         sig = ns
         col.removeAllViews(); tvClock = null; tvHr = null; tvBig = null; tvCl = null; tvZ = null; tvD = null; tvK = null; restProgress = null; hrPrefix = ""
@@ -551,8 +551,8 @@ class WatchActivity : Activity() {
     /* ---------- Nutrition, comme sur MyFitnessPal : calories restantes, eau, aliments fréquents, ajout rapide ---------- */
     private val qa = intArrayOf(200, 0, 0, 0)
     private val added = HashMap<String, Long>()
-    private var qaStep = 0
-    private val QA_L = listOf(listOf("Calories", "Calories", "kcal"), listOf("Protéines", "Protein", "g"), listOf("Glucides", "Carbs", "g"), listOf("Lipides", "Fat", "g"))
+    private var qaBuilt = false
+    private val qaEt = arrayOfNulls<android.widget.EditText>(4)
     private fun ringV(frac: Float, bigT: String, smallT: String) = add(Ring(this, frac, pcol("n"), CARD, bigT, smallT).apply { sizePx = (W * 0.5f).toInt() }, 4f, false)
     private fun homeNutri() {
         val f = WS.day()?.optJSONObject("fd")
@@ -601,31 +601,55 @@ class WatchActivity : Activity() {
         L.add {
             add(tv(WS.t("Ajout rapide", "Quick add"), 12f, pcol("n"), true), 0f)
             big(WS.t("Calories et macros", "Calories and macros"), 4f, 16f)
-            add(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 15f, 11f) { qa[0] = 200; qa[1] = 0; qa[2] = 0; qa[3] = 0; qaStep = 0; detail = "#kcal"; scroll.scrollTo(0, 0); paint() }, 14f)
+            add(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 15f, 11f) { qa[0] = 0; qa[1] = 0; qa[2] = 0; qa[3] = 0; qaBuilt = false; detail = "#kcal"; scroll.scrollTo(0, 0); paint() }, 14f)
         }
         cards("n", L)
     }
     /* Ajout rapide : calories obligatoires, puis protéines, glucides et lipides au choix (un écran chacun, Passer = 0). Lunette ou − / +. */
-    private fun qaAdj(d: Int) { val st = if (qaStep == 0) 10 else 1; qa[qaStep] = (qa[qaStep] + d * st).coerceIn(if (qaStep == 0) 10 else 0, if (qaStep == 0) 3000 else 300) }
-    private fun qaSend() { WS.dayKcal(this, qa[0], qa[1], qa[2], qa[3]); detail = null; vc["n"] = 0; paint(); halo.flash(WS.t("Ajouté", "Added"), pcol("n"), onCol(pcol("n"))) }
+    /* Lunette : les calories montent ou descendent de 10 (le chiffre reste modifiable au clavier). */
+    private fun qaAdj(d: Int) { qa[0] = (qa[0] + d * 10).coerceIn(0, 5000); qaEt[0]?.let { it.setText(if (qa[0] > 0) "${qa[0]}" else ""); it.setSelection(it.text.length) } }
+    private fun qaSend() {
+        for (i in 0..3) qa[i] = qaEt[i]?.text?.toString()?.trim()?.toIntOrNull() ?: qa[i]
+        if (qa[0] <= 0) { halo.flash(WS.t("Écris les calories", "Enter the calories"), CARD, Color.WHITE); qaEt[0]?.requestFocus(); return }
+        WS.dayKcal(this, qa[0].coerceAtMost(5000), qa[1].coerceIn(0, 500), qa[2].coerceIn(0, 500), qa[3].coerceIn(0, 500))
+        qaBuilt = false; detail = null; vc["n"] = 0; paint(); halo.flash(WS.t("Ajouté", "Added"), pcol("n"), onCol(pcol("n")))
+    }
+    /* Champ chiffré : le toucher ouvre le pavé numérique de la montre (comme l'ajout rapide de MyFitnessPal). */
+    private fun qaField(i: Int, sp: Float, hint: String, next: Boolean): android.widget.EditText = android.widget.EditText(this).apply {
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        imeOptions = if (next) android.view.inputmethod.EditorInfo.IME_ACTION_NEXT else android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        setSingleLine(true); gravity = Gravity.CENTER; setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#5C646E"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); typeface = android.graphics.Typeface.DEFAULT_BOLD; this.hint = hint
+        filters = arrayOf(android.text.InputFilter.LengthFilter(if (i == 0) 4 else 3))
+        background = bg(CARD, 18f); setPadding(dp(6f), dp(5f), dp(6f), dp(5f))
+        if (qa[i] > 0) setText("${qa[i]}")
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) { qa[i] = e?.toString()?.toIntOrNull() ?: 0 }
+        })
+        if (!next) setOnEditorActionListener { _, _, _ -> qaSend(); true }
+        qaEt[i] = this
+    }
+    /* Ajout rapide sur un seul écran : les calories en gros, protéines, glucides et lipides (facultatifs) juste en dessous. */
     private fun kcalView() {
-        val l = QA_L[qaStep]
-        add(tv(WS.t(l[0], l[1]) + if (qaStep > 0) WS.t(" (facultatif)", " (optional)") else "", 13f, pcol("n"), true), 0f)
-        add(tv("${qa[qaStep]} ${l[2]}", 26f, Color.WHITE, true), 6f)
-        val stp = if (qaStep == 0) 50 else 5
+        qaBuilt = true
+        add(tv(WS.t("Ajout rapide", "Quick add"), 13f, pcol("n"), true), 0f)
+        add(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(qaField(0, 24f, "0", true), LinearLayout.LayoutParams((W * 0.36f).toInt(), -2))
+            addView(tv("kcal", 13f, MUTED, true), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6f) })
+        }, 6f, false)
         add(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            addView(pill("−$stp", CARD, Color.WHITE, 15f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); repeat(5) { qaAdj(-1) }; paint() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.03f).toInt() })
-            addView(pill("+$stp", CARD, Color.WHITE, 15f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); repeat(5) { qaAdj(1) }; paint() })
-        }, 6f)
-        val last = qaStep == 3
-        add(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            if (qaStep > 0 && qa[qaStep] == 0) addView(pill(WS.t("Passer", "Skip"), CARD, Color.WHITE, 13f, 8f) { if (last) qaSend() else { qaStep++; paint() } }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.03f).toInt() })
-            else if (!last) addView(pill(WS.t("Suivant", "Next"), CARD, Color.WHITE, 13f, 8f) { qaStep++; paint() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.03f).toInt() })
-            addView(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 13f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); qaSend() })
+            for ((i, l) in listOf(1 to WS.t("Prot.", "Protein"), 2 to WS.t("Gluc.", "Carbs"), 3 to WS.t("Lip.", "Fat"))) addView(LinearLayout(this@WatchActivity).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                addView(tv(l, 10f, MUTED, true))
+                addView(qaField(i, 15f, "g", i < 3), LinearLayout.LayoutParams((W * 0.2f).toInt(), -2).apply { topMargin = dp(2f) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(3f); rightMargin = dp(3f) })
         }, 8f)
-        add(pill(WS.t("‹ Retour", "‹ Back"), CARD, MUTED, 12f, 6f) { if (qaStep > 0) qaStep-- else detail = null; paint() }, 8f, false)
+        add(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 14f, 9f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); qaSend() }, 10f)
+        add(pill(WS.t("‹ Retour", "‹ Back"), CARD, MUTED, 12f, 6f) { qaBuilt = false; detail = null; paint() }, 8f, false)
     }
     /* Ordre des pages : monter, descendre, cacher. */
     private fun orderView() {
