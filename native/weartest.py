@@ -85,6 +85,12 @@ def launch(demo=True):
 launch(); time.sleep(25)
 # l'écran a pu se mettre en veille (cadran) pendant l'attente : on le rallume et on remet l'appli devant
 sh('input keyevent KEYCODE_WAKEUP'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(3); wait_app(20)
+shot('accueil_aujourdhui'); expect_text('Aujourd')
+swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('accueil_aujourdhui_bas'); expect_text('Ordre des pages')
+tap_text('Ordre des pages', 2); shot('ordre_des_pages'); expect_text('Cacher')
+tap_text('Retour', 2)
+swipe(W / 2, H * 0.3, W / 2, H * 0.8, 300)
+swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5)
 shot('accueil_muscu'); expect_text('Mes routines')
 swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5); shot('accueil_cardio'); expect_text('Course dehors')
 swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('accueil_cardio_bas'); swipe(W / 2, H * 0.3, W / 2, H * 0.8, 300)
@@ -165,6 +171,7 @@ sh(f'am force-stop {PKG}')
 for k, txt in (('st', 'Suivant'), ('pz', 'Reprendre'), ('tm', 'Fait'), ('ch', 'Tour')):
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_rb {k}')
     time.sleep(5); wait_app(20); shot('suivi_' + k); expect_text(txt)
+    if k == 'st': tap_text('Arrêter', 2); shot('suivi_arreter'); expect_text('Abandonner')
 # Lien que le téléphone lance pour ouvrir la montre toute seule
 sh(f'am force-stop {PKG}'); r = sh('am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d runelift://montre/ouvrir')
 log('lien montre :', ' '.join(r.split())[:160]); time.sleep(4); wait_app(20); shot('lien_ouvre_la_montre')

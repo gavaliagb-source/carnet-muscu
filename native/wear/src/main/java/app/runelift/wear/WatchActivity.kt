@@ -165,7 +165,7 @@ class WatchActivity : Activity() {
                 if (!WS.on()) {
                     /* Accueil : trois pages côte à côte. Le balayage du bord ne ferme pas l'appli (windowSwipeToDismiss = false). */
                     if (detail != null) return false
-                    val nh = if (dx < 0) (home + 1).coerceAtMost(4) else (home - 1).coerceAtLeast(0)
+                    val nh = if (dx < 0) (home + 1).coerceAtMost(WS.pagesShown().size - 1) else (home - 1).coerceAtLeast(0)
                     if (nh != home) { home = nh; scroll.scrollTo(0, 0); scroll.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); paint() }
                     return true
                 }
@@ -332,7 +332,7 @@ class WatchActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!WS.on()) {
             if (breathEnd > now) { val t = (now - breathT0) % 10000; halo.pages(0, 0); halo.ring(if (t < 4000) t / 4000f else 1f - (t - 4000) / 6000f, ACC) }
-            else { halo.ring(-1f, ACC); halo.pages(if (detail == null && WS.rb() == null) 5 else 0, home) }
+            else { val pg = WS.pagesShown(); home = home.coerceIn(0, pg.size - 1); halo.ring(-1f, if (detail == null && WS.rb() == null) pcol(pg[home]) else ACC); halo.pages(if (detail == null && WS.rb() == null && pg.size > 1) pg.size else 0, home) }
             return
         }
         halo.pages(0, 0)
@@ -350,7 +350,7 @@ class WatchActivity : Activity() {
     private fun breathTick() {
         if (breathEnd <= 0) return
         val now = System.currentTimeMillis()
-        if (now >= breathEnd) { breathStop(); detail = null; home = 2; WS.buzz(this, longArrayOf(0, 200, 150, 200)); paint(); return }
+        if (now >= breathEnd) { breathStop(); detail = null; home = WS.pagesShown().indexOf("d").coerceAtLeast(0); WS.buzz(this, longArrayOf(0, 200, 150, 200)); paint(); return }
         val ph = if ((now - breathT0) % 10000 < 4000) 0 else 1
         if (ph != breathPh) { breathPh = ph; WS.buzz(this, if (ph == 0) longArrayOf(0, 60) else longArrayOf(0, 170)) }
         tvBig?.let { set(it, if (ph == 0) WS.t("Inspire", "Breathe in") else WS.t("Expire", "Breathe out")) }
@@ -374,7 +374,7 @@ class WatchActivity : Activity() {
         if (!on && detail == "#breath" && breathEnd <= 0) detail = null
         if ((on && WS.awake()) || breathEnd > 0 || (!on && WS.rb() != null && WS.awake())) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake(), WS.bigTap()).joinToString("#")
+        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake(), WS.bigTap(), kcalV, rbStop, WS.pageOrder().joinToString(""), WS.pageHidden().sorted()).joinToString("#")
         if (ns == sig) { paintLight(); return }
         sig = ns
         col.removeAllViews(); tvClock = null; tvHr = null; tvBig = null; tvCl = null; tvZ = null; tvD = null; tvK = null; restProgress = null; hrPrefix = ""
@@ -387,7 +387,7 @@ class WatchActivity : Activity() {
         if (compact) col.post {
             if (sig == ns) scroll.locked = col.height <= scroll.height
         }
-        if (!on) { val rb = WS.rb(); if (rb == null) rbKey = ""; if (rb != null && detail == null) rbView(rb) else if (detail != null) routineDetail(detail!!) else idle(); return }
+        if (!on) { val rb = WS.rb(); if (rb == null) { rbKey = ""; rbStop = false }; if (rb != null && detail == null) rbView(rb) else if (detail == "#order") orderView() else if (detail == "#kcal") kcalView() else if (detail != null) routineDetail(detail!!) else idle(); return }
         if (askAb) { col.gravity = Gravity.CENTER; abandonView(); return }
         if (swapFor >= 0) { swapView(swapFor); return }
         val cl = WS.cl()
@@ -482,7 +482,84 @@ class WatchActivity : Activity() {
     }
 
     /* ---------- Hors séance : routines ---------- */
-    private fun idle() { when (home) { 1 -> homeCardio(); 2 -> homeMed(); 3 -> homeStretch(); 4 -> homeTimers(); else -> homeMuscu() } }
+    private fun idle() { val pg = WS.pagesShown(); when (pg[home.coerceIn(0, pg.size - 1)]) { "t" -> homeToday(); "c" -> homeCardio(); "d" -> homeMed(); "s" -> homeStretch(); "i" -> homeTimers(); else -> homeMuscu() } }
+
+    /* Couleur de chaque page : une nuance de la couleur d'accent du thème (plus claire ou plus foncée), toujours la même pour une page,
+       quel que soit son rang. Reste dans le thème choisi sur le téléphone. */
+    private fun pcol(k: String): Int {
+        val f = when (k) { "t" -> 0f; "m" -> 0.32f; "c" -> -0.22f; "d" -> 0.55f; "s" -> -0.38f; else -> 0.16f }
+        val c = ACC; val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c)
+        fun mx(x: Int) = if (f >= 0f) (x + (255 - x) * f).toInt() else (x * (1f + f)).toInt()
+        return Color.rgb(mx(r), mx(g), mx(b))
+    }
+    private val PAGE_NAMES = mapOf("t" to listOf("Aujourd'hui", "Today"), "m" to listOf("Muscu", "Strength"), "c" to listOf("Cardio", "Cardio"), "d" to listOf("Méditation", "Meditation"), "s" to listOf("Étirements", "Stretching"), "i" to listOf("Minuteurs", "Timers"))
+    private fun pname(k: String) = PAGE_NAMES[k]?.let { WS.t(it[0], it[1]) } ?: k
+
+    /* ---------- Page « Aujourd'hui » (12.273.0) : la journée vue par le téléphone ---------- */
+    private var kcalV = 200
+    private fun dayRow(label: String, what: String, done: Boolean, go: (() -> Unit)?) {
+        add(tv(label, 11f, MUTED, true), 8f)
+        add(tv(what, 14f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, 2f)
+        if (done) add(tv(WS.t("Fait", "Done"), 12f, pcol("t"), true), 2f)
+        else if (go != null) add(pill(WS.t("Démarrer", "Start"), pcol("t"), ON_ACC, 13f, 7f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); go(); (v as TextView).text = WS.t("Démarrage…", "Starting…") }, 4f)
+    }
+    private fun homeToday() {
+        add(tv(pname("t"), 17f, pcol("t"), true), 0f)
+        val d = WS.day()
+        if (d == null) { add(tv(WS.t("Ouvre Runelift sur ton téléphone pour voir ta journée.", "Open Runelift on your phone to see your day."), 13f, MUTED), 8f); orderBtn(); return }
+        d.optJSONObject("mu")?.let { m ->
+            if (m.optInt("rest", 0) == 1) dayRow(pname("m"), WS.t("Repos", "Rest day"), false, null)
+            else { val id = m.optString("id"); dayRow(pname("m"), m.optString("n"), m.optInt("d", 0) == 1) { WS.start(this, id) } }
+        }
+        d.optJSONObject("st")?.let { x -> val id = x.optString("id"); dayRow(pname("s"), x.optString("n"), x.optInt("d", 0) == 1) { WS.rbStart(this, "st", id) } }
+        d.optJSONObject("md")?.let { x -> val id = x.optString("id"); dayRow(pname("d"), x.optString("n"), x.optInt("d", 0) == 1) { WS.rbStart(this, "md", id) } }
+        d.optJSONObject("fd")?.let { f ->
+            val k = f.optInt("k"); val g = f.optInt("g")
+            add(tv(WS.t("Calories", "Calories"), 11f, MUTED, true), 10f)
+            add(tv(if (g > 0) "$k / $g kcal" else "$k kcal", 15f, Color.WHITE, true), 2f)
+            add(pill(WS.t("Ajout rapide", "Quick add"), CARD, Color.WHITE, 13f, 7f) { kcalV = 200; detail = "#kcal"; scroll.scrollTo(0, 0); paint() }, 4f)
+            val w = f.optInt("w"); val wg = f.optInt("wg", 2000)
+            fun L(x: Int) = String.format(java.util.Locale.FRANCE, "%.2f", x / 1000f).trimEnd('0').trimEnd(',', '.')
+            add(tv(WS.t("Eau", "Water"), 11f, MUTED, true), 10f)
+            add(tv("${L(w)} / ${L(wg)} L", 15f, Color.WHITE, true), 2f)
+            add(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+                if (w > 0) addView(pill("−", CARD, Color.WHITE, 15f, 7f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); WS.dayCmd(this@WatchActivity, "water", -1) }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.03f).toInt() })
+                addView(pill(WS.t("+ 1 verre", "+ 1 glass"), pcol("t"), ON_ACC, 14f, 7f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.dayCmd(this@WatchActivity, "water", 1) })
+            }, 4f)
+        }
+        orderBtn()
+    }
+    private fun orderBtn() { add(pill(WS.t("Ordre des pages", "Page order"), CARD, MUTED, 12f, 7f) { detail = "#order"; scroll.scrollTo(0, 0); paint() }, 14f) }
+    /* Ajout rapide de calories : −50 / +50, puis Ajouter (va dans le journal du jour, au repas de l'heure). */
+    private fun kcalView() {
+        add(tv(WS.t("Ajout rapide", "Quick add"), 15f, pcol("t"), true), 0f)
+        add(tv("$kcalV kcal", 22f, Color.WHITE, true), 6f)
+        add(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            addView(pill("−50", CARD, Color.WHITE, 15f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); kcalV = (kcalV - 50).coerceAtLeast(50); paint() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.03f).toInt() })
+            addView(pill("+50", CARD, Color.WHITE, 15f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); kcalV = (kcalV + 50).coerceAtMost(3000); paint() })
+        }, 6f)
+        add(pill(WS.t("Ajouter", "Add"), pcol("t"), ON_ACC, 14f, 9f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.dayCmd(this, "kcal", kcalV); detail = null; paint() }, 8f)
+        add(pill(WS.t("‹ Retour", "‹ Back"), CARD, Color.WHITE, 13f, 7f) { detail = null; paint() }, 8f, false)
+    }
+    /* Ordre des pages : monter, descendre, cacher. */
+    private fun orderView() {
+        add(tv(WS.t("Ordre des pages", "Page order"), 15f, Color.WHITE, true), 0f)
+        val l = WS.pageOrder(); val h = WS.pageHidden()
+        for ((i, k) in l.withIndex()) {
+            val hid = k in h
+            add(tv(pname(k) + if (hid) WS.t(" (cachée)", " (hidden)") else "", 14f, if (hid) MUTED else pcol(k), true), 10f)
+            add(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+                val lp = { LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.02f).toInt() } }
+                if (i > 0) addView(pill("▲", CARD, Color.WHITE, 13f, 6f) { WS.pageMove(k, -1); paint() }, lp())
+                if (i < l.size - 1) addView(pill("▼", CARD, Color.WHITE, 13f, 6f) { WS.pageMove(k, 1); paint() }, lp())
+                addView(pill(if (hid) WS.t("Afficher", "Show") else WS.t("Cacher", "Hide"), CARD, Color.WHITE, 12f, 6f) { WS.pageToggle(k); paint() })
+            }, 4f)
+        }
+        add(pill(WS.t("‹ Retour", "‹ Back"), CARD, Color.WHITE, 13f, 7f) { detail = null; home = 0; paint() }, 12f, false)
+    }
 
     /* Pages 4 et 5 de l'accueil : étirements, minuteurs d'intervalles et chronomètre. La séance tourne sur le téléphone, la montre la suit (écran rbView). */
     private fun rbPill(label: String, k: String, id: String, top: Float) {
@@ -493,14 +570,14 @@ class WatchActivity : Activity() {
         }, top)
     }
     private fun homeStretch() {
-        add(tv(WS.t("Étirements", "Stretching"), 17f, ACC, true), 0f)
+        add(tv(WS.t("Étirements", "Stretching"), 17f, pcol("s"), true), 0f)
         val l = WS.sts()
         if (l == null || l.length() == 0) { add(tv(WS.t("Ouvre Runelift sur ton téléphone pour voir tes étirements.", "Open Runelift on your phone to see your stretches."), 13f, MUTED), 8f); return }
         add(tv(WS.t("La séance se lance sur ton téléphone, ta montre la suit et vibre à chaque étape.", "The session starts on your phone; your watch follows it and buzzes at each step."), 11f, MUTED), 4f)
         for (i in 0 until l.length()) { val r = l.optJSONObject(i) ?: continue; rbPill(r.optString("n"), "st", r.optString("id"), 6f) }
     }
     private fun homeTimers() {
-        add(tv(WS.t("Minuteurs", "Timers"), 17f, ACC, true), 0f)
+        add(tv(WS.t("Minuteurs", "Timers"), 17f, pcol("i"), true), 0f)
         add(pill(WS.t("Chronomètre", "Stopwatch"), ACC, ON_ACC, 14f, 9f) { v ->
             v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.rbStart(this, "ch", "")
             (v as TextView).text = WS.t("Démarrage…", "Starting…") }, 8f)
@@ -523,7 +600,7 @@ class WatchActivity : Activity() {
     }
     /* Page 1 de l'accueil : la routine du jour (sinon la première) et l'accès à toutes les routines. */
     private fun homeMuscu() {
-        add(tv(WS.t("Muscu", "Strength"), 17f, ACC, true), 0f)
+        add(tv(WS.t("Muscu", "Strength"), 17f, pcol("m"), true), 0f)
         val ob = WS.outboxCount()
         if (ob > 0) add(tv(WS.t("$ob séance(s) en attente d’envoi", "$ob workout(s) waiting to sync"), 11f, ACC), 4f)
         val rts = WS.routines()
@@ -544,7 +621,7 @@ class WatchActivity : Activity() {
     }
     /* Page 3 de l'accueil : respiration guidée par vibration, sur la montre seule. */
     private fun homeMed() {
-        add(tv(WS.t("Méditation", "Meditation"), 17f, ACC, true), 0f)
+        add(tv(WS.t("Méditation", "Meditation"), 17f, pcol("d"), true), 0f)
         add(tv(WS.t("Respiration guidée par vibration : inspire 4 s, expire 6 s.", "Breathing guided by vibration: in for 4 s, out for 6 s."), 11f, MUTED), 4f)
         for (m in listOf(1, 3, 5)) add(pill("$m min", CARD, Color.WHITE, 15f, 9f) { breathStart(m) }, 8f)
     }
@@ -555,7 +632,7 @@ class WatchActivity : Activity() {
         Triple("ell", 0, listOf("Elliptique", "Elliptical")), Triple("stair", 0, listOf("Escaliers", "Stairs")), Triple("row", 0, listOf("Rameur", "Rowing")), Triple("rope", 0, listOf("Corde à sauter", "Jump rope")))
     /* Page 2 de l'accueil. */
     private fun homeCardio() {
-        add(tv(WS.t("Cardio", "Cardio"), 17f, ACC, true), 0f)
+        add(tv(WS.t("Cardio", "Cardio"), 17f, pcol("c"), true), 0f)
         add(tv(WS.t("Ton téléphone garde le chrono, le GPS et les calories. Ta montre donne le pouls.", "Your phone keeps the timer, GPS and calories. Your watch gives the heart rate."), 11f, MUTED), 4f)
         for (k in CL_KINDS) add(pill(WS.t(k.third[0], k.third[1]), CARD, Color.WHITE, 13f, 8f) { v ->
             v.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
@@ -643,12 +720,13 @@ class WatchActivity : Activity() {
     /* ---------- Séance du téléphone hors musculation : étirements, minuteur d'intervalles, méditation, chronomètre ----------
        Le téléphone mène ; la montre montre l'étape et le temps (compté ici, à partir de l'heure de fin reçue), vibre à chaque changement, et envoie Pause et Suivant. */
     private var rbKey = ""
+    private var rbStop = false   // écran « Arrêter » ouvert (Terminer / Abandonner)
     private fun rbClock(rb: JSONObject): String {
         val x = rb.optString("x", ""); if (x.isNotEmpty()) return x
         val now = System.currentTimeMillis()
         if (rb.has("l")) return clock(rb.optLong("l") * 1000L)
-        val e = rb.optLong("e", 0L); if (e > 0L) return clock((e - now).coerceAtLeast(0L) + 999)
-        val t0 = rb.optLong("t0", 0L); return if (t0 > 0L) clock((now - t0).coerceAtLeast(0L)) else ""
+        val e = WS.ptime(rb.optLong("e", 0L)); if (e > 0L) return clock((e - now).coerceAtLeast(0L) + 999)
+        val t0 = WS.ptime(rb.optLong("t0", 0L)); return if (t0 > 0L) clock((now - t0).coerceAtLeast(0L)) else ""
     }
     private fun rbTick() { val rb = WS.rb() ?: return; tvBig?.let { set(it, rbClock(rb)) } }
     private fun rbView(rb: JSONObject) {
@@ -664,6 +742,13 @@ class WatchActivity : Activity() {
         val n = rb.optString("n"); val s = rb.optString("s")
         if (k != "ch" && n.isNotEmpty()) col.addView(tp(n, 0.058f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, lp((W * 0.74f).toInt(), -2, 0.015f))
         if (s.isNotEmpty()) col.addView(tp(s, 0.048f, MUTED, true), lp(-2, -2, 0.01f))
+        if (rbStop) {
+            /* 12.273.0 : arrêter depuis la montre. Étirements et méditation : terminer (enregistrée) ou abandonner ; minuteur : arrêter ; chrono : remettre à zéro. */
+            if (k == "st" || k == "md") add(pill(WS.t("Terminer et enregistrer", "Finish and save"), ACC, ON_ACC, 13f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); rbStop = false; WS.rbCmd(this, "end") }, 8f)
+            add(danger(if (k == "ch") WS.t("Remettre à zéro", "Reset") else if (k == "tm") WS.t("Arrêter le minuteur", "Stop the timer") else WS.t("Abandonner", "Discard"), 13f, 8f) { rbStop = false; WS.rbCmd(this, "quit") }, 6f)
+            add(pill(WS.t("‹ Continuer", "‹ Keep going"), CARD, Color.WHITE, 13f, 7f) { rbStop = false; paint() }, 6f, false)
+            return
+        }
         val bh = (W * 0.15f).toInt()
         val reps = rb.optString("x", "").isNotEmpty()
         col.addView(LinearLayout(this).apply {
@@ -674,6 +759,7 @@ class WatchActivity : Activity() {
             if (rb.optInt("nx", 0) == 1) addView(tp(if (k == "ch") WS.t("Tour", "Lap") else WS.t("Suivant", "Next"), 0.055f, Color.WHITE, true).apply { background = bg(CARD, 40f); gravity = Gravity.CENTER; isClickable = true
                 setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.rbCmd(this@WatchActivity, "next") } }, LinearLayout.LayoutParams((W * 0.30f).toInt(), bh).apply { leftMargin = (W * 0.025f).toInt() })
         }, lp(-2, -2, 0.04f))
+        col.addView(pill(WS.t("Arrêter", "Stop"), CARD, MUTED, 12f, 6f) { rbStop = true; paint() }, lp(-2, -2, 0.025f))
     }
 
     private fun allDone() {

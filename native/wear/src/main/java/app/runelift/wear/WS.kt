@@ -157,8 +157,21 @@ object WS {
         return null
     }
 
+    /* Écart entre l'horloge de la montre et celle du téléphone (12.273.0). Le téléphone envoie son heure (pn) ; la plus petite
+       différence vue (délai de transmission le plus court) donne l'écart. Toute heure du téléphone (fin du repos, fin d'étape) passe par ptime()
+       pour que montre et téléphone vibrent à la même seconde. Un échantillon de plus de 60 s est ignoré (état ancien rechargé). */
+    private var off = 0L; private var offT = 0L; private var offOk = false
+    fun ptime(x: Long): Long = if (x > 0L) x + off else x
+    private fun offSample(pn: Long) {
+        if (pn <= 0L) return
+        val now = System.currentTimeMillis(), s = now - pn
+        if (kotlin.math.abs(s) > 60_000L) return
+        if (!offOk || s < off || now - offT > 10 * 60_000L) { off = s; offT = now; offOk = true }
+    }
+
     fun update(j: String) {
         val o = try { JSONObject(j) } catch (e: Exception) { return }
+        offSample(o.optLong("pn", 0L))
         val old = phone
         phone = o
         rbChanged(old, o)
@@ -181,7 +194,7 @@ object WS {
             val p = k.split(":"); val x = set(p[0].toInt(), p[1].toInt())
             x == null || x.optInt("h", 0) == 1 || x.optInt("d", 0) == 1 || now - t0 > 30000
         }
-        val re = o.optLong("re", 0)
+        val re = ptime(o.optLong("re", 0))
         if (re > now) { restEnd = re; restTot = o.optInt("rt", restTot) }
         else if (pending.isEmpty() && halfP.isEmpty() && restEnd > now) restEnd = 0
         if (!on()) { restEnd = 0; pending.clear(); halfP.clear(); exSel = -1; edits.clear() }
@@ -514,7 +527,7 @@ object WS {
             }
             if (ok != nk) p.edit().remove("rbdone").apply()
             val r = if (nk.isEmpty() || local != null) null else o.optJSONObject("rb")
-            val e = if (r != null && r.optInt("p", 0) == 0) r.optLong("e", 0L) else 0L
+            val e = if (r != null && r.optInt("p", 0) == 0) ptime(r.optLong("e", 0L)) else 0L
             val am = ctx.getSystemService(android.app.AlarmManager::class.java)
             val pi = android.app.PendingIntent.getBroadcast(ctx, 9, android.content.Intent(ctx, RbAlarm::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
             am.cancel(pi)
@@ -529,11 +542,25 @@ object WS {
     fun rbAlarm(ctx: Context) {
         init(ctx)
         val r = rb() ?: return
-        if (r.optInt("p", 0) == 1 || kotlin.math.abs(r.optLong("e", 0L) - System.currentTimeMillis()) > 20000) return
+        if (r.optInt("p", 0) == 1 || kotlin.math.abs(ptime(r.optLong("e", 0L)) - System.currentTimeMillis()) > 20000) return
         try { prefs().edit().putString("rbdone", rbKeyOf(phone)).apply() } catch (x: Exception) {}
         buzz(ctx, longArrayOf(0, 180, 120, 180), true)
     }
     fun sts(): JSONArray? = phone?.optJSONArray("sts")
+    /* Page et tuile « Aujourd'hui » : état venu du téléphone (day). Un verre d'eau ou un ajout rapide est montré tout de suite, avant la réponse du téléphone. */
+    fun day(): JSONObject? = if (phoneOn()) null else phone?.optJSONObject("day")
+    fun dayCmd(ctx: Context, c: String, v: Int) {
+        send(ctx, JSONObject().put("a", "day").put("c", c).put("v", v).put("t", System.currentTimeMillis()))
+        try { val f = phone?.optJSONObject("day")?.optJSONObject("fd"); if (f != null) { if (c == "water") f.put("w", (f.optInt("w") + v * f.optInt("gl", 250)).coerceAtLeast(0)) else f.put("k", f.optInt("k") + v) } } catch (e: Exception) {}
+        ver++; changed(); app?.let { RLTile.refresh(it) }
+    }
+    /* Ordre et pages cachées de l'accueil (Options > Ordre des pages). t = Aujourd'hui, m = Muscu, c = Cardio, d = Méditation, s = Étirements, i = Minuteurs. */
+    val PAGES = listOf("t", "m", "c", "d", "s", "i")
+    fun pageOrder(): List<String> { val p = try { prefs().getString("pgs", "") ?: "" } catch (e: Exception) { "" }; val l = p.split(",").filter { it in PAGES }.distinct(); return l + PAGES.filter { it !in l } }
+    fun pageHidden(): Set<String> = try { (prefs().getString("pgh", "") ?: "").split(",").filter { it in PAGES }.toSet() } catch (e: Exception) { emptySet() }
+    fun pagesShown(): List<String> { val h = pageHidden(); return pageOrder().filter { it !in h }.ifEmpty { listOf("m") } }
+    fun pageMove(k: String, d: Int) { val l = pageOrder().toMutableList(); val i = l.indexOf(k); val j = i + d; if (i < 0 || j !in l.indices) return; l[i] = l[j]; l[j] = k; try { prefs().edit().putString("pgs", l.joinToString(",")).apply() } catch (e: Exception) {}; changed() }
+    fun pageToggle(k: String) { val h = pageHidden().toMutableSet(); if (!h.remove(k)) { if (pagesShown().size <= 1) return; h.add(k) }; try { prefs().edit().putString("pgh", h.joinToString(",")).apply() } catch (e: Exception) {}; changed() }
     fun tms(): JSONArray? = phone?.optJSONArray("tms")
     fun rbStart(ctx: Context, k: String, id: String) { send(ctx, JSONObject().put("a", "rbstart").put("k", k).put("id", id).put("t", System.currentTimeMillis())) }
 
