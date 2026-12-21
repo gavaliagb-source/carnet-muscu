@@ -368,10 +368,11 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.equal(await page.locator('#vlst [data-act="vl-alsel"][data-id="force"]').count(), 0);
     assert.equal(await page.locator('#vlst [data-act="vl-almode"]').count(), 0, 'plus d’onglet Fusion');
     await page.locator('#vlst [data-act="vl-alsel"][data-id="gardien"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'Potion de pureté : niveau 5');
-    assert.match(await page.locator('#vlst .alinf').textContent(), /Potion de pureté.*malédictions.*Charge/s);
+    assert.match(await page.locator('#vlst .alinf').textContent(), /Élixir du gardien.*dé des coffres/s, '12.275.0 : retourné au dé des coffres');
     await brew('garde', 'pot', 2); await brew('fortune', 'inv', 1);
     assert.deepEqual(await page.evaluate(() => [invN('dsoin'), potN('luck'), potN('garde'), invN('fortune'), goldN()]), [2, 2, 2, 1, al0], 'potions brassées, Or intact');
     assert.deepEqual(await page.evaluate(() => puitsPots().map(x => x.z).sort()), ['fortune', 'main', 'soin', 'souffle'], 'elles sont proposées avant une run du Puits');
+    assert.deepEqual(await page.evaluate(() => { const was = JSON.stringify(S.pots); S.pots = {big: 1, gardien: 1}; const z = puitsPots().map(x => x.z); S.pots = JSON.parse(was); return [z.includes('fureur'), z.includes('pure'), POT.big.b, POT.gardien.g]; }), [false, false, 3, 1], '12.275.0 : Fureur et Pureté retirées du Puits, retour au dé des coffres');
     assert.deepEqual(await page.evaluate(() => { const was = JSON.stringify([S.inv, S.pots, S.forceN, S.gold, S.v2]); S.v2.pot264 = 0; Object.assign(S.inv, {gsoin: 1, rincense: 2, echo: 1, incense: 0}); S.forceN = 2; const g = S.gold, d = invN('dsoin'); potMigrate(); const out = [invN('dsoin') - d, invN('incense'), invN('gsoin'), invN('rincense'), invN('echo'), S.forceN, S.gold - g]; [S.inv, S.pots, S.forceN, S.gold, S.v2] = JSON.parse(was); save(); return out; }), [2, 4, 0, 0, 0, 0, 55], 'potions retirées : rendues une seule fois');
     /* Barnabé ne vend rien sans prix */
     assert.ok(await page.evaluate(() => shopWeek().items.every(x => x.p > 0)));

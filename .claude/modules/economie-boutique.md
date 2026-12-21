@@ -52,3 +52,4 @@
 - Le dé des coffres ne propose plus de potion (`av = []` dans la fenêtre du coffre) ; le code du bonus au dé reste mais n'est plus atteint.
 - `potMigrate()` une seule fois : `gsoin` → 2 `dsoin`, `rincense` → 2 `incense`, `forceN` → 15 Or chacun, `echo` → 25 Or chacun.
 - Pas mesuré : l'équilibre des six potions ni leurs prix à l'Alambic.
+- **12.275.0 (21 déc.)** : Fureur et Pureté, jugées trop fortes par le propriétaire, ne sont plus dans le Puits. Leurs clés `big` et `gardien` redeviennent le Grand élixir de chance (+3 au dé) et l'Élixir du gardien (+2, rien de perdu) du dé des coffres. Le Puits garde Soin, Second souffle, Main large, Fortune.
