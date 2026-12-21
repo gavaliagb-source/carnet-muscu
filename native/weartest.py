@@ -174,7 +174,7 @@ sh(f'am force-stop {PKG}')
 for k, txt in (('st', 'Suivant'), ('pz', 'Reprendre'), ('tm', 'Fait'), ('ch', 'Tour')):
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_rb {k}')
     time.sleep(5); wait_app(20); shot('suivi_' + k); expect_text(txt)
-    if k == 'st': tap_text('Arrêter', 2); shot('suivi_arreter'); expect_text('Abandonner')
+    if k == 'st': tap_text('Arrêter', 2); shot('suivi_arreter'); expect_text('Terminer et enregistrer'); tap_text('Continuer', 2)
 # Lien que le téléphone lance pour ouvrir la montre toute seule
 sh(f'am force-stop {PKG}'); r = sh('am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d runelift://montre/ouvrir')
 log('lien montre :', ' '.join(r.split())[:160]); time.sleep(4); wait_app(20); shot('lien_ouvre_la_montre')

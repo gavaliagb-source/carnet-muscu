@@ -738,17 +738,18 @@ class WatchActivity : Activity() {
         rbKey = key
         val title = when (k) { "st" -> WS.t("Étirements", "Stretching"); "tm" -> WS.t("Minuteur", "Timer"); "md" -> WS.t("Méditation", "Meditation"); else -> WS.t("Chronomètre", "Stopwatch") }
         col.addView(tp(title + (if (paused) WS.t(" · en pause", " · paused") else ""), 0.05f, MUTED, true), lp(-2, -2, 0f))
-        tvBig = tp(rbClock(rb), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
-        val n = rb.optString("n"); val s = rb.optString("s")
-        if (k != "ch" && n.isNotEmpty()) col.addView(tp(n, 0.058f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, lp((W * 0.74f).toInt(), -2, 0.015f))
-        if (s.isNotEmpty()) col.addView(tp(s, 0.048f, MUTED, true), lp(-2, -2, 0.01f))
         if (rbStop) {
+            col.setPadding((sw * 0.12).toInt(), (shh * 0.12).toInt(), (sw * 0.12).toInt(), (shh * 0.12).toInt())
             /* 12.273.0 : arrêter depuis la montre. Étirements et méditation : terminer (enregistrée) ou abandonner ; minuteur : arrêter ; chrono : remettre à zéro. */
             if (k == "st" || k == "md") add(pill(WS.t("Terminer et enregistrer", "Finish and save"), ACC, ON_ACC, 13f, 8f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); rbStop = false; WS.rbCmd(this, "end") }, 8f)
             add(danger(if (k == "ch") WS.t("Remettre à zéro", "Reset") else if (k == "tm") WS.t("Arrêter le minuteur", "Stop the timer") else WS.t("Abandonner", "Discard"), 13f, 8f) { rbStop = false; WS.rbCmd(this, "quit") }, 6f)
             add(pill(WS.t("‹ Continuer", "‹ Keep going"), CARD, Color.WHITE, 13f, 7f) { rbStop = false; paint() }, 6f, false)
             return
         }
+        tvBig = tp(rbClock(rb), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
+        val n = rb.optString("n"); val s = rb.optString("s")
+        if (k != "ch" && n.isNotEmpty()) col.addView(tp(n, 0.058f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, lp((W * 0.74f).toInt(), -2, 0.015f))
+        if (s.isNotEmpty()) col.addView(tp(s, 0.048f, MUTED, true), lp(-2, -2, 0.01f))
         val bh = (W * 0.15f).toInt()
         val reps = rb.optString("x", "").isNotEmpty()
         col.addView(LinearLayout(this).apply {
