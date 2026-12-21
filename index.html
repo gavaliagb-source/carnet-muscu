@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.268.0">
+<meta name="rl-page" content="12.269.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2306,7 +2306,7 @@ function trEl(el) {
 }
 let trObs = null;
 function applyLang() {
-  document.documentElement.lang = isEN() ? 'en' : 'fr';
+  { const l = isEN() ? 'en' : 'fr', de = document.documentElement; if (de.lang !== l) de.lang = l; } /* 12.269.0 : réécrire la même langue faisait recalculer le style de toute la page à chaque affichage */
   if (!isEN() || trObs) return;
   trEl(document.body);
   trObs = new MutationObserver(ms => ms.forEach(m => { if (m.type === 'characterData') trText(m.target); else m.addedNodes.forEach(trEl); }));
@@ -7152,7 +7152,19 @@ function vExList() {
     <button class="btn block" data-act="lib-browse" style="margin-top:10px">📚 ${T('Parcourir la bibliothèque', 'Browse the library')}</button>`;
 }
 /* Séances d'un exercice : index construit une fois par affichage (avant : tout l'historique relu pour chaque exercice) */
+/* 12.269.0 : pendant une séance, l'historique ne bouge pas : son index par exercice et la stagnation restent gardés d'une série cochée à l'autre (WC),
+   au lieu d'être refaits à chaque toucher. Vidé dès qu'un autre écran s'affiche (render) ou que l'historique change (autre tableau, longueur, dernière séance, jour, réglages lus). */
+let WC = null;
+function wcGet() {
+  try {
+    if (!S.active || cur().v !== 'workout') { WC = null; return null; }
+    const h = S.history, st = S.settings, k = [h.length, h.length ? h[h.length - 1].id : '', dkey(new Date()), LOC(), st.unit || '', st.stagOff ? 1 : 0, JSON.stringify(st.stagIgn || {})].join('|');
+    if (!WC || WC.h !== h || WC.k !== k) WC = {h, k};
+    return WC;
+  } catch (e) { WC = null; return null; }
+}
 function exSessions(name, includeWarmupsOnly = false) {
+  const wc = wcGet(); if (!RC.exIdx && wc && wc.exIdx) RC.exIdx = wc.exIdx;
   if (!RC.exIdx) {
     const index = new Map();
     for (const h of S.history) {
@@ -7163,7 +7175,7 @@ function exSessions(name, includeWarmupsOnly = false) {
         index.get(key).push({h, e});
       }
     }
-    RC.exIdx = index;
+    RC.exIdx = index; if (wc) wc.exIdx = index;
   }
   const sessions = RC.exIdx.get(exerciseKey(name)) || [];
   return includeWarmupsOnly ? sessions.slice() : sessions.filter(({e}) => e.sets.some(s => !isW(s)));
@@ -7206,7 +7218,7 @@ const sesMet = e => {
   const top = Math.max(...ws.map(s => +s.w || 0));
   return {top, reps: ws.filter(s => (+s.w || 0) === top).reduce((a, s) => a + (+s.r || 0), 0), e: Math.max(...ws.map(s => e1rm(s.w, s.r))), maxR: Math.max(...ws.map(s => +s.r || 0))};
 };
-function stagnation(name) { const m = PC.stag || (PC.stag = new Map()), k = name + '|' + dkey(new Date()); if (!m.has(k)) m.set(k, stagnation0(name)); return m.get(k); }
+function stagnation(name) { const wc = wcGet(), m = wc ? (wc.stag || (wc.stag = new Map())) : PC.stag || (PC.stag = new Map()), k = name + '|' + dkey(new Date()); if (!m.has(k)) m.set(k, stagnation0(name)); return m.get(k); }
 function stagnation0(name) {
   if (S.settings.stagOff) return null;
   const ign = (S.settings.stagIgn || {})[norm(name)]; if (ign && Date.now() < ign) return null;
@@ -11264,7 +11276,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Coach plus rapide : si l’IA de Google ne répond pas en 20 secondes, l’appli passe tout de suite à un autre modèle au lieu d’attendre plusieurs minutes. Le temps écoulé s’affiche pendant qu’il réfléchit.'], en: ['Faster coach: if Google’s AI doesn’t answer within 20 seconds, the app switches to another model right away instead of waiting for minutes. The elapsed time shows while it thinks.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
+  {v: '12.268.0', display: 'v12.268-beta', d: '2026-12-20', fr: ['Coach plus rapide : si l’IA de Google ne répond pas en 20 secondes, l’appli passe tout de suite à un autre modèle au lieu d’attendre plusieurs minutes. Le temps écoulé s’affiche pendant qu’il réfléchit.'], en: ['Faster coach: if Google’s AI doesn’t answer within 20 seconds, the app switches to another model right away instead of waiting for minutes. The elapsed time shows while it thinks.']},
   {v: '12.267.0', display: 'v12.267-beta', d: '2026-12-20', fr: ['Coach : il peut maintenant presque tout faire dans l’appli, toujours avec une carte à appliquer. Lancer une séance, des étirements, un minuteur, une méditation ou un plan cardio ; retirer un aliment ou changer sa quantité ; noter l’eau ; noter ou corriger une pesée ou une mesure ; retirer des étirements ou une méditation notés ; changer l’unité, le repos par défaut, les sons, le mode de jeu, le thème ou sa voix.'], en: ['Coach: it can now do almost everything in the app, always with a card you apply. Start a workout, stretches, a timer, a meditation or a cardio plan; remove a food or change its amount; log water; log or fix a weigh-in or a measurement; remove logged stretches or a meditation; change the unit, default rest, sounds, game mode, theme or its voice.']},
   {v: '12.266.0', display: 'v12.266-beta', d: '2026-12-20', fr: ['Coach : quand tu lui dis qu’une séance passée est fausse (chrono oublié, mauvaise charge ou mauvaises reps, mauvaise heure, séance faite par erreur), il propose maintenant la correction dans une carte à appliquer.', 'Journal alimentaire, « Copier vers… » : Aujourd’hui est coché d’avance.'], en: ['Coach: when you tell it a past workout is wrong (timer left running, wrong weight or reps, wrong time, workout started by mistake), it now offers the fix in a card you apply.', 'Food diary, “Copy to…”: Today is ticked by default.']},
   {v: '12.265.0', display: 'v12.265-beta', d: '2026-12-20', fr: ['Nouvelles potions : elles servent maintenant dans le Puits des Runes, une seule par run, à choisir avant de descendre. Soin (rend la moitié de tes PV), Second souffle (+1 Défausse par combat), Main large (+1 carte au premier combat de chaque Profondeur), Fureur (première Frappe de chaque combat doublée), Fortune (+3 Or par combat gagné), Pureté (annule tes malédictions et ta Charge pour la run).', 'Les potions de chance et de garde sont devenues les nouvelles, une pour une. Le dé des coffres ne prend plus de potion. L’Alchimiste brasse les six potions, il n’y a plus de fusion.', 'Potions retirées : une Grande potion de soin devient 2 Potions de soin, un Encens royal devient 2 Encens, et tes Élixirs de force et Potions d’écho te sont rendus en Or.'], en: ['New potions: they now work in the Well of Runes, one per run, picked before you descend. Healing (restores half your HP), Second wind (+1 Discard per fight), Wide hand (+1 card in the first fight of each Depth), Fury (first Strike of each fight doubled), Fortune (+3 Gold per fight won), Purity (cancels your curses and your Load for the run).', 'Luck and guard potions became the new ones, one for one. The chest die no longer takes a potion. The Alchemist brews all six potions, and fusion is gone.', 'Removed potions: a Great healing potion becomes 2 Healing potions, a Royal incense becomes 2 Incense, and your Strength elixirs and Echo potions are refunded in Gold.']},
@@ -17685,10 +17698,36 @@ addEventListener('resize', () => { const w = foldActive(); if (w !== foldWas) { 
 document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.gid) return; S.settings.gOpen = S.settings.gOpen || {}; S.settings.gOpen[d.dataset.gid] = d.open; save();
   const fb = d.querySelector(':scope > .gfb'); if (d.open && fb && !fb.childElementCount && GSB[d.dataset.gid]) { try { fb.innerHTML = GSB[d.dataset.gid](); iconize(fb); friFill(); } catch (e2) {} } }, true);
 let animNext = true, ANIM = true; // les graphiques s'animent seulement à l'ouverture d'un écran (pas à chaque mise à jour)
+/* 12.269.0 : écran de séance mis à jour sur place. Quand la séance se redessine (série cochée, poids changé), seuls les nœuds qui changent sont touchés
+   au lieu de tout recréer : le téléphone ne recalcule plus le style et la mise en page de tout l'écran à chaque toucher.
+   Le HTML produit est le même qu'avant ; un champ en cours de saisie garde sa valeur et le focus. Retour à innerHTML en cas d'erreur. */
+function morphTo(el, html) { const t = document.createElement('template'); t.innerHTML = html; morphKids(el, t.content); }
+function morphKids(a, b) {
+  const bn = Array.from(b.childNodes);
+  for (let i = 0; i < bn.length; i++) {
+    const x = a.childNodes[i], y = bn[i];
+    if (!x) { a.appendChild(y); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.id !== y.id)) { a.replaceChild(y, x); continue; }
+    if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    morphEl(x, y);
+  }
+  while (a.childNodes.length > bn.length) a.removeChild(a.lastChild);
+}
+function morphEl(x, y) {
+  const xa = x.attributes, ya = y.attributes, keepOk = x.nodeName === 'IMG' && x.classList.contains('ok') && x.getAttribute('src') === y.getAttribute('src'); /* image déjà chargée : son onload ne repassera pas */
+  for (let i = xa.length - 1; i >= 0; i--) { const n = xa[i].name; if (!y.hasAttribute(n)) x.removeAttribute(n); }
+  for (let i = 0; i < ya.length; i++) { const at = ya[i]; if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); }
+  if (keepOk && !x.classList.contains('ok')) x.classList.add('ok');
+  const tag = x.nodeName, mine = x === document.activeElement;
+  if (tag === 'INPUT') { if (!mine) { if (x.type === 'checkbox' || x.type === 'radio') x.checked = y.hasAttribute('checked'); else x.value = y.getAttribute('value') || ''; } return; }
+  if (tag === 'TEXTAREA') { if (!mine) x.value = y.textContent; return; }
+  morphKids(x, y);
+  if (tag === 'SELECT' && !mine) { const o = y.querySelector('option[selected]'); if (o) x.value = o.value; else if (x.options.length) x.selectedIndex = 0; }
+}
 function render() {
   if (window.rlBoot && cur().v === 'workout' && S.active && S.active.cl) stack = [{v: 'cardio'}, {v: 'clive'}]; // pas au tout premier affichage : l'écran du cardio a besoin de tout le script
   setTimeout(() => { try { Amb.sync(); } catch (e) {} }, 0); /* 12.60.0 : ambiance du lieu */
-  RC = {}; { const g = pcSig(); if (PC.sig !== g) PC = {sig: g}; } if (GAME()) try { pclXpSync(); } catch (e) {} /* 12.53.0 : XP de la classe active */ wearPush(); if (cur().v !== 'gchat') document.documentElement.classList.remove('gcfull');
+  RC = {}; if (cur().v !== 'workout') WC = null; { const g = pcSig(); if (PC.sig !== g) PC = {sig: g}; } if (GAME()) try { pclXpSync(); } catch (e) {} /* 12.53.0 : XP de la classe active */ wearPush(); if (cur().v !== 'gchat') document.documentElement.classList.remove('gcfull');
   ANIM = !!navAnim || animNext; animNext = false;
   if (selR && cur().v !== 'train') { selR = null; const sb = document.getElementById('selbar'); if (sb) sb.remove(); document.body.classList.remove('selon'); }
   if (selH && !HVIEWS.includes(cur().v)) { selH = null; const sb = document.getElementById('selbar'); if (sb) sb.remove(); document.body.classList.remove('selon'); }
@@ -17703,7 +17742,7 @@ function render() {
   $('#title').textContent = c.v === 'workout' && S.active ? S.active.routineName : c.v === 'setp' ? setpTitle() : TR_SUB.includes(c.v) && stack.length === 1 ? T('Entraînement', 'Workout') /* 12.17.5 : même en-tête sur les 5 sous-onglets (plus de saut) */ : typeof VIEWS[c.v][0] === 'function' ? VIEWS[c.v][0]() : VIEWS[c.v][0];
   $('#back').style.visibility = stack.length > 1 ? 'visible' : 'hidden';
   $('#hdr').innerHTML = headerRight(c.v);
-  $('#app').innerHTML = html;
+  { const ap = $('#app'); let done = false; if (c.v === 'workout' && ap.dataset.mv === 'workout' && !navAnim) { try { morphTo(ap, html); done = true; } catch (e) {} } if (!done) ap.innerHTML = html; ap.dataset.mv = c.v; }
   try { const sk = GAME() && GM_SKIN.includes(c.v); document.body.classList.toggle('gmskin', sk); if (sk) document.querySelectorAll('#app .sysh').forEach(e => { const t = e.textContent.trim(); if (/^\[.*\]$/.test(t)) e.textContent = t.replace(/^\[\s*|\s*\]$/g, ''); }); } catch (e) {} /* 12.49.0 : peau des écrans du jeu */
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tabOf(stack[0].v)));
   try { const nb = document.querySelector('nav [data-tab="friends"]'); if (nb) nb.classList.toggle('new', frNewN() > 0 && stack[0].v !== 'friends'); } catch (e) {}

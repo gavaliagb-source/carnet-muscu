@@ -34,6 +34,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - Montre et écran verrouillé : `notifications-android.md`.
 
 ## Tests
+- `tests/seance-morph-browser.js` (12.269.0 : séance mise à jour sur place identique à un écran neuf, miniatures, saisie en cours).
 - `tests/seance-browser.js` (séance active en portrait 360/390 et en paysage 844/800).
 - `tests/muscu-browser.js` (accueil, cartes, Mon horaire, Assistant IA, menus, Coller, séance générée, éditeur vide ; 360 et 390 px).
 - `tests/workout-polish.test.js`, `tests/workout-polish-browser.js` (repos, RPE, minuteur, 320 px).
@@ -42,6 +43,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - `tests/ux.test.js`, `tests/ux-browser.js` (parcours), `tests/data-integrity.js` (carnet sur deux appareils).
 
 ## Pièges
+- Écran de séance (12.269.0) : redessiné sur place par `morphTo` ; tout ce qu'on ajoute au DOM de la séance après `render()` (classe, bulle, attribut) est retiré au redessin suivant ; un état à garder vit dans `S.active` ou une variable, jamais seulement dans le DOM. Vérifier avec `tests/seance-morph-browser.js`.
 - Retirer une série : toujours `snap()` + `undoToast` (jamais `pop()` à l'aveugle) ; garder au moins une série. Glisser à droite = valider, à gauche = supprimer : ne pas casser l'un en touchant l'autre.
 - Un échauffement (`t: 'W'`) ne compte pas comme série de travail : les suggestions et le convertisseur ne changent que les séries non cochées hors `W`, puis `warmRescale` ajuste les `W`.
 
