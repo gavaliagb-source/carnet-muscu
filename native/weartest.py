@@ -70,7 +70,7 @@ m = re.search(r'(\d+)x(\d+)', sh('wm size')); W, H = (int(m[1]), int(m[2])) if m
 log('écran', W, H, sh('wm density').strip())
 
 log(adb('install', '-r', '-g', APK, timeout=240).decode('utf-8', 'ignore'))
-for p in ['android.permission.BODY_SENSORS', 'android.permission.POST_NOTIFICATIONS']:
+for p in ['android.permission.BODY_SENSORS', 'android.permission.POST_NOTIFICATIONS', 'android.permission.ACTIVITY_RECOGNITION']:
     sh(f'pm grant {PKG} {p}')
 sh('logcat -c')
 
@@ -85,7 +85,7 @@ def launch(demo=True):
 launch(); time.sleep(25)
 # l'écran a pu se mettre en veille (cadran) pendant l'attente : on le rallume et on remet l'appli devant
 sh('input keyevent KEYCODE_WAKEUP'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(3); wait_app(20)
-shot('accueil_aujourdhui'); expect_text('Aujourd')
+shot('accueil_aujourdhui'); expect_text("Aujourd'hui")
 swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('accueil_aujourdhui_bas'); expect_text('Ordre des pages')
 tap_text('Ordre des pages', 2); shot('ordre_des_pages'); expect_text('Cacher')
 tap_text('Retour', 2)
