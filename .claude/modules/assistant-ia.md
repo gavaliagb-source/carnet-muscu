@@ -186,3 +186,5 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Attente : `formProg` (étape 1 mesure i/n, étape 2 coach avec temps estimé = moyenne des dernières analyses, `localStorage` `rl-formt`), bouton « Analyse en cours » avec `.cdots`.
 - `FORM_NOTORSO` (calf, legcurl, legext) : consigne au coach + `formPose(R, A, hasM, kind)` retire les corrections et vérifications sur le buste, le dos, la nuque ou la tête (sauf constat mesuré ou « mauvais »).
 
+## Corriger une séance passée (12.266.0, demande du propriétaire)
+Actions du bloc PLAN : `seance_duree | date | nom | durée`, `seance_heure | date | nom | HH:MM`, `seance_serie | date | nom | exercice | n° | charge | reps`, `seance_suppr | date | nom`. `coachSess` retrouve la séance (date AAAA-MM-JJ + nom ; une seule qui correspond, sinon la seule du jour, sinon rien : pas de case). Appliquées par `coachPlanDo` (`coachHistSave` : `editedAt`, tri, caches `RC`, `PC`, `prcMemo`) ; suppression par `forgetSession` (retire aussi quêtes, coffre, boss). Toujours sur confirmation du joueur.

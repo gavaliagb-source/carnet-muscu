@@ -864,7 +864,7 @@ function fdNutCard(d, t, n, list) {
 /* ---------- Copier vers un ou plusieurs jours (planifier d'avance) ---------- */
 let fdCp = null;
 function fdCopyTo(src, from) {
-  if (!src.length) return; fdCp = {src: src.map(e => ({...e})), from, m: -1, days: [], extra: []};
+  if (!src.length) return; fdCp = {src: src.map(e => ({...e})), from, m: -1, days: [fdToday()], extra: []}; /* 12.266.0 : Aujourd’hui coché d’avance (demande du propriétaire) */
   modal(`${shHead(T('Copier vers…', 'Copy to…'))}<div class="sbd" id="fdcpb"></div><div class="sft"><button class="btn primary block" data-act="fd-cp-go" id="fdcpgo"></button></div>`, {fs: true, id: 'fdcp'});
   fdCpDraw();
 }

@@ -93,6 +93,8 @@ async function main() {
       await page.evaluate(() => { closeAll(); stack.length = 1; setRoot('food'); render(); });
       await tap(page, '[data-act="fd-mmenu"][data-m="3"]'); await tap(page, '#fdmmenu [data-act="fd-cp-meal"]');
       const t1 = await page.evaluate(() => fdShift(fdToday(), 1)), t2 = await page.evaluate(() => fdShift(fdToday(), 2));
+      assert.equal(await page.locator(`[data-act="fd-cp-d"][data-d="${await page.evaluate(() => fdToday())}"].on`).count(), 1, 'Aujourd’hui coché d’avance (12.266.0)'); assert.match(await page.textContent('#fdcpgo'), /1 jour/);
+      await tap(page, `[data-act="fd-cp-d"][data-d="${await page.evaluate(() => fdToday())}"]`);
       await tap(page, `[data-act="fd-cp-d"][data-d="${t1}"]`); await tap(page, `[data-act="fd-cp-d"][data-d="${t2}"]`);
       await tap(page, '[data-act="fd-cp-m"][data-i="0"]'); await tap(page, '[data-act="fd-cp-go"]');
       assert.deepEqual(await page.evaluate(([a, b]) => [fdPlan(a).map(e => e.m), fdPlan(b).length, fdDay(a).length], [t1, t2]), [[0, 0], 2, 0], 'copié vers un jour à venir = prévu (12.193.0)');
@@ -600,6 +602,18 @@ async function main() {
       /* synchro : un remplacement fini ne revient pas d'un autre appareil */
       assert.equal(await page.evaluate(() => { const B = {coachSw: [{id: 'w1', f: 'a', t: 'b', x: 1}]}; mergeData(B, {coachSw: [{id: 'w1', f: 'a', t: 'b'}]}); return B.coachSw[0].x; }), 1);
       await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachMem = []; S.settings.hurt = {}; delete S.settings.eqp; delete S.settings.wGoal; delete S.settings.fdGoal; S.settings.obj = 'muscle'; });
+      /* 12.266.0 : corriger une séance passée (chrono oublié, mauvaise série, mauvaise heure, séance par erreur), toujours par la carte */
+      const dJ = await page.evaluate(() => { const d0 = new Date(Date.now() - 2 * 864e5); d0.setHours(18, 5, 0, 0); S.history.push({id: 'hJ', date: d0.toISOString(), routineName: 'Jambes', duration: 185, exercises: [{name: 'Squat', sets: [{w: 185, r: 8, done: true}, {w: 185, r: 7, done: true}]}]}, {id: 'hE', date: new Date(d0.getTime() + 3600e3).toISOString(), routineName: 'Bras', duration: 20, exercises: [{name: 'Curl', sets: [{w: 30, r: 10, done: true}]}]}); S.history.sort((a, b) => a.date.localeCompare(b.date)); return dkey(d0); });
+      gem.calls.length = 0; gem.reply = `Pas de souci, je corrige.\n<<<PLAN\nTITRE: Séance Jambes corrigée\n- seance_duree | ${dJ} | Jambes | 1h10\n- seance_heure | ${dJ} | Jambes | 17:30\n- seance_serie | ${dJ} | Jambes | Squat | 2 | 195 | 8\n- seance_suppr | ${dJ} | Bras\n- seance_duree | ${dJ} | Inconnue | 60\n- seance_serie | ${dJ} | Jambes | Squat | 9 | 195 | 8\n>>>`;
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
+      await page.fill('#coachtx', 'la séance jambe j’avais oublié de la fermer, elle a duré 1h10'); await tap(page, '[data-act="coach-send"]'); await page.waitForSelector('[data-act="coach-plan"]');
+      assert.match(gem.calls[0].body.systemInstruction.parts[0].text, /seance_duree[\s\S]*seance_suppr[\s\S]*Ne dis jamais que tu l'as corrigé/, 'consigne : corriger une séance passée par la carte');
+      assert.equal(await page.locator('.cbr input[data-cpi]').count(), 4, 'une case par correction lisible (séance ou série introuvable : pas de case)');
+      assert.match(await page.locator('.cbr').last().textContent(), /durée 3 h 05 → 1 h 10[\s\S]*début 18 h 05 → 17 h 30[\s\S]*série 2 : 185×7 → 195×8[\s\S]*Supprimer la séance « Bras »/);
+      assert.equal(await page.evaluate(() => S.history.find(h => h.id === 'hJ').duration), 185, 'rien ne change avant d’appliquer');
+      await tap(page, '[data-act="coach-plan"]');
+      assert.deepEqual(await page.evaluate(() => { const h = S.history.find(x => x.id === 'hJ'), t = new Date(h.date); return [h.duration, t.getHours() + ':' + t.getMinutes(), h.exercises[0].sets[1].w, h.exercises[0].sets[1].r, h.exercises[0].sets[0].w, !!h.editedAt, S.history.some(x => x.id === 'hE')]; }), [70, '17:30', 195, 8, 185, true, false]);
+      await page.evaluate(() => { S.history = S.history.filter(x => x.id !== 'hJ'); });
       /* 12.139 : séance du jour adaptée (sur confirmation), forme basse, programme et semaine légère, notifications, analyse de technique, récompense */
       await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachSw = []; S.settings.hurt = {shoulder: 2}; S.settings.eqp = {cur: 'home', list: {gym: {n: 'Gym', it: ['bar', 'db', 'mach', 'cab', 'bench', 'pull']}, home: {n: 'Maison', it: ['db', 'bw']}}};
         S.routines = [{id: 'rA', name: 'Push A', exercises: [{name: 'Barbell Bench Press', sets: 3, reps: '8-10', weight: 185}, {name: 'Dumbbell Lateral Raise', sets: 3, reps: '12-15', weight: 20}, {name: 'Push-Up', sets: 3, reps: '10-15', weight: ''}]}];

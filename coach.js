@@ -430,6 +430,11 @@ ${fdPlOn() ? `<<<PREVU : un repas qu'il compte manger (plan de repas, s'il en de
 - profil | gym, maison ou voyage (profil de matériel)
 - evenement | date AAAA-MM-JJ | nom (il sera relancé 3 jours avant)
 - programme | nom | nombre de semaines (2 à 16) | semaines légères (ex. 4, 8) : un bloc de plusieurs semaines ; mets les routines du programme dans un bloc ROUTINE du même message. Chaque semaine légère sera proposée le moment venu.
+- seance_duree | date de la séance AAAA-MM-JJ | nom de la séance | vraie durée (ex. 70 ou 1h10)
+- seance_heure | date AAAA-MM-JJ | nom de la séance | heure de début HH:MM
+- seance_serie | date AAAA-MM-JJ | nom de la séance | exercice exact | numéro de la série (1, 2…) | charge (${U()}, comme il l'écrit) | reps
+- seance_suppr | date AAAA-MM-JJ | nom de la séance (séance faite par erreur : elle est retirée, avec ce qu'elle avait donné)
+Séances passées : quand l'utilisateur dit qu'une séance déjà finie est fausse (chrono oublié, mauvaise charge, mauvaises reps, mauvaise heure, séance lancée par erreur), propose TOUJOURS la correction avec ces actions (date et nom exacts pris dans ses séances ci-dessous), une ligne par changement. Ne dis jamais que tu l'as corrigé, rangé ou noté : c'est la carte qui le fait.
 Zones : cou, épaule, coude, poignet, haut du dos, bas du dos, hanche, genou, cheville. Les autres blocs du même message (ETIREMENT pour une routine de mobilité, ROUTINE, HORAIRE, CARDIO, MEMOIRE) s'ajoutent à la même carte. Pour une douleur, un plan typique : douleur + remplacer (un par exercice concerné de ses routines) + suivi dans 3 à 5 jours + ETIREMENT de mobilité douce.
 <<<MEMOIRE : une info durable que l'utilisateur vient de te donner sur lui (objectif, blessure ou douleur, matériel, horaire, préférences, aliments évités). Une ligne par info, courte, à la 3e personne. L'utilisateur confirme avant que tu la retiennes. Ne propose pas une info déjà dans « Ce que tu sais de lui ».
 
@@ -464,6 +469,11 @@ ${fdPlOn() ? `<<<PREVU: a meal they plan to eat (meal plan, if they ask for one)
 - pause | start date | end date (temporary schedule: add a HORAIRE block in the same message for training days, otherwise all rest; you can also add home routines with a ROUTINE block)
 - profil | gym, maison or voyage (equipment profile)
 - evenement | date YYYY-MM-DD | name (checked in 3 days before)
+- seance_duree | workout date YYYY-MM-DD | workout name | real duration (e.g. 70 or 1h10)
+- seance_heure | date YYYY-MM-DD | workout name | start time HH:MM
+- seance_serie | date YYYY-MM-DD | workout name | exact exercise | set number (1, 2…) | weight (${U()}, as the user writes it) | reps
+- seance_suppr | date YYYY-MM-DD | workout name (a workout done by mistake: it is removed, with what it gave)
+Past workouts: when the user says a finished workout is wrong (timer left running, wrong weight, wrong reps, wrong time, workout started by mistake), ALWAYS propose the fix with these actions (exact date and name taken from their workouts below), one line per change. Never say you fixed, stored or noted it: the card does it.
 - programme | name | number of weeks (2 to 16) | light weeks (e.g. 4, 8): a multi-week block; put the program’s routines in a ROUTINE block of the same message. Each light week will be offered when it comes.
 Zones: neck, shoulder, elbow, wrist, upper back, lower back, hip, knee, ankle. Other blocks in the same message (ETIREMENT for a mobility routine, ROUTINE, HORAIRE, CARDIO, MEMOIRE) join the same card. For pain, a typical plan: douleur + remplacer (one per affected exercise in their routines) + suivi in 3 to 5 days + a gentle mobility ETIREMENT.
 <<<MEMOIRE: a lasting fact the user just told you about themselves (goal, injury or pain, equipment, schedule, preferences, foods avoided). One short line per fact, in the 3rd person. The user confirms before you remember it. Don’t suggest a fact already in “What you know about them”.
@@ -639,6 +649,16 @@ function coachPlanParse(body) {
     const c = l.replace(/^[-*•]\s*/, '').split('|').map(x => x.trim()); const k = norm(c[0]).replace(/\s+/g, '_'); if (!k) return; out.it.push({k, a: c.slice(1)}); });
   return out;
 }
+/* Séances passées (12.266.0, demande du propriétaire : le coach propose de corriger une séance finie) */
+function coachSess(day, name) {
+  const d = cDate(day); if (!d) return null; const L = S.history.filter(h => dkey(new Date(h.date)) === d); if (!L.length) return null;
+  const n = norm(name || ''); const m = n ? L.filter(h => { const r = norm(h.routineName || ''); return r && (r.includes(n) || n.includes(r)); }) : [];
+  return m.length === 1 ? m[0] : L.length === 1 ? L[0] : null; /* un nom qui désigne une seule séance de ce jour-là, sinon la seule séance du jour */
+}
+function coachMin(v) { const t = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); let m = t.match(/^(\d{1,2})(?:h|:)(\d{1,2})?(?:min)?$/); if (m) return +m[1] * 60 + +(m[2] || 0); m = t.match(/^(\d{1,3})(?:min|m)?$/); return m ? +m[1] : 0; }
+function coachHM(v) { const m = String(v || '').trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})?$/i); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? [+m[1], +(m[2] || 0)] : null; }
+function coachSessEx(h, n) { const k = norm(n || ''); if (!k) return null; const L = (h.exercises || []).filter(e => norm(e.name) === k); if (L.length) return L[0]; const M = (h.exercises || []).filter(e => { const x = norm(e.name); return x.includes(k) || k.includes(x); }); return M.length === 1 ? M[0] : null; }
+function coachHistSave(h) { h.editedAt = Date.now(); S.history.sort((a, b) => a.date.localeCompare(b.date)); try { RC = {}; DV++; PC = {}; prcMemo = null; } catch (e) {} }
 /* Ce que chaque action fera, en clair (ou null si elle est illisible) */
 function coachItLab(it) {
   const a = it.a, zn = z => hurtZN(z).toLowerCase(), d = s => fdLbl(s, true).toLowerCase();
@@ -655,6 +675,12 @@ function coachItLab(it) {
     case 'repos': case 'rest': return T('Aujourd’hui : repos conseillé, de la récup à la place de la séance', 'Today: rest advised, recovery instead of the workout');
     case 'pause': { const x = cDate(a[0]), y = cDate(a[1]); return x && y && y >= x ? T(`Du ${d(x)} au ${d(y)} : horaire temporaire, puis retour à ton horaire habituel`, `From ${d(x)} to ${d(y)}: temporary schedule, then back to your usual one`) : null; }
     case 'profil': case 'profile': { const k = eqKey(a[0]); return k ? T(`Matériel : passer au profil « ${eqp().list[k] ? eqp().list[k].n : a[0]} »`, `Equipment: switch to the “${eqp().list[k] ? eqp().list[k].n : a[0]}” profile`) : null; }
+    case 'seance_duree': { const h = coachSess(a[0], a[1]), m = coachMin(a[2]); return h && m >= 1 && m <= 600 && Math.round(+h.duration || 0) !== m ? T(`Séance « ${h.routineName} » du ${d(dkey(new Date(h.date)))} : durée ${hm(h.duration)} → ${hm(m)}`, `“${h.routineName}” workout on ${d(dkey(new Date(h.date)))}: duration ${hm(h.duration)} → ${hm(m)}`) : null; }
+    case 'seance_heure': { const h = coachSess(a[0], a[1]), x = coachHM(a[2]); if (!h || !x) return null; const o = new Date(h.date), f = t => t.toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}), nw = new Date(o); nw.setHours(x[0], x[1], 0, 0); return T(`Séance « ${h.routineName} » du ${d(dkey(o))} : début ${f(o)} → ${f(nw)}`, `“${h.routineName}” workout on ${d(dkey(o))}: start ${f(o)} → ${f(nw)}`); }
+    case 'seance_serie': { const h = coachSess(a[0], a[1]), e = h && coachSessEx(h, a[2]), i = Math.round(+a[3] || 0) - 1, s0 = e && e.sets[i], r = Math.round(+a[5] || 0), w = String(a[4] || '').replace(',', '.').trim(), wv = w === '' || /^(0|pc|pdc|bw|poids du corps|bodyweight)$/i.test(w) ? '' : +w;
+      if (!s0 || s0.u === 'c' || r < 1 || r > 200 || (wv !== '' && !(wv > 0 && wv < 2000))) return null; const nw = {...s0, w: wv === '' ? '' : +wSave(e.name, wv), r};
+      return T(`Séance « ${h.routineName} » du ${d(dkey(new Date(h.date)))}, ${e.name}, série ${i + 1} : ${fmtSet(s0, false, e.name)} → ${fmtSet(nw, false, e.name)}`, `“${h.routineName}” workout on ${d(dkey(new Date(h.date)))}, ${e.name}, set ${i + 1}: ${fmtSet(s0, false, e.name)} → ${fmtSet(nw, false, e.name)}`); }
+    case 'seance_suppr': { const h = coachSess(a[0], a[1]); return h ? T(`Supprimer la séance « ${h.routineName} » du ${d(dkey(new Date(h.date)))} (et ce qu’elle avait donné)`, `Delete the “${h.routineName}” workout on ${d(dkey(new Date(h.date)))} (and what it gave)`) : null; }
     case 'evenement': case 'event': { const x = cDate(a[0]); return x && a[1] ? T(`Noter « ${a[1]} » le ${d(x)}, et te relancer 3 jours avant`, `Note “${a[1]}” on ${d(x)}, and check in 3 days before`) : null; }
   }
   return null;
@@ -698,6 +724,10 @@ function coachPlanDo(i) {
       case 'objectif_poids': case 'weight_goal': { const v = parseFloat(String(a[0]).replace(',', '.')), ws = bodySeries('w'); S.settings.wGoal = {v, u: U(), p: Math.max(0, Math.min(2, Math.round(+a[1] || 1))), from: ws.length ? +ws[ws.length - 1].v : v}; const ob = norm(a[2] || ''); if (['fat', 'muscle', 'force', 'fit', 'recomp'].includes(ob)) S.settings.obj = ob; break; }
       case 'calories': { const kc = Math.round(+a[0]), p = Math.round(+a[1] || 0) || Math.round(kc * .25 / 4), f = Math.round(kc * .27 / 9); S.settings.fdGoal = {on: 1, mode: 'g', kcal: kc, p, c: Math.max(0, Math.round((kc - p * 4 - f * 9) / 4)), f}; break; }
       case 'seance_legere': case 'lighter': S.coachDay = {d: t, k: 'lite'}; break;
+      case 'seance_duree': { const h = coachSess(a[0], a[1]); h.duration = coachMin(a[2]); coachHistSave(h); break; }
+      case 'seance_heure': { const h = coachSess(a[0], a[1]), x = coachHM(a[2]), nw = new Date(h.date); nw.setHours(x[0], x[1], 0, 0); h.date = nw.toISOString(); coachHistSave(h); break; }
+      case 'seance_serie': { const h = coachSess(a[0], a[1]), e = coachSessEx(h, a[2]), s0 = e.sets[Math.round(+a[3]) - 1], w = String(a[4] || '').replace(',', '.').trim(), wv = w === '' || /^(0|pc|pdc|bw|poids du corps|bodyweight)$/i.test(w) ? '' : +w; s0.w = wv === '' ? '' : +wSave(e.name, wv); s0.r = Math.round(+a[5]); coachHistSave(h); break; }
+      case 'seance_suppr': { const h = coachSess(a[0], a[1]); forgetSession(h.id); break; }
       case 'programme': case 'program': { const nw = Math.max(2, Math.min(16, Math.round(+a[1]))); S.coachProg = {id: 'pg' + uid(), n: a[0].slice(0, 40), a: dkey(weekStart(new Date())), w: nw, dl: String(a[2] || '').split(/[^0-9]+/).map(Number).filter(x => x >= 1 && x <= nw)}; break; }
       case 'repos': case 'rest': S.coachDay = {d: t, k: 'rest'}; break;
       case 'pause': { const hb = blocks.find(b => b.type === 'HORAIRE'), s = hb ? coachSched(hb.body) : null; S.coachTmp = {a: cDate(a[0]), b: cDate(a[1]), s: Array.from({length: 7}, (_, d) => s && s[d] && !s[d].miss ? s[d].id : 'rest')}; break; }
