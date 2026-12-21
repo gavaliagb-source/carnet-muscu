@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.269.0">
+<meta name="rl-page" content="12.270.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11276,7 +11276,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Séance : cocher une série en glissant vers la droite ne fait plus apparaître l’effet de couleur au bord de l’écran, il reste sur le bouton.'], en: ['Workout: checking a set by swiping right no longer shows the color effect at the edge of the screen, it stays on the button.']},
+  {v: '12.269.0', display: 'v12.269-beta', d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
   {v: '12.268.0', display: 'v12.268-beta', d: '2026-12-20', fr: ['Coach plus rapide : si l’IA de Google ne répond pas en 20 secondes, l’appli passe tout de suite à un autre modèle au lieu d’attendre plusieurs minutes. Le temps écoulé s’affiche pendant qu’il réfléchit.'], en: ['Faster coach: if Google’s AI doesn’t answer within 20 seconds, the app switches to another model right away instead of waiting for minutes. The elapsed time shows while it thinks.']},
   {v: '12.267.0', display: 'v12.267-beta', d: '2026-12-20', fr: ['Coach : il peut maintenant presque tout faire dans l’appli, toujours avec une carte à appliquer. Lancer une séance, des étirements, un minuteur, une méditation ou un plan cardio ; retirer un aliment ou changer sa quantité ; noter l’eau ; noter ou corriger une pesée ou une mesure ; retirer des étirements ou une méditation notés ; changer l’unité, le repos par défaut, les sons, le mode de jeu, le thème ou sa voix.'], en: ['Coach: it can now do almost everything in the app, always with a card you apply. Start a workout, stretches, a timer, a meditation or a cardio plan; remove a food or change its amount; log water; log or fix a weigh-in or a measurement; remove logged stretches or a meditation; change the unit, default rest, sounds, game mode, theme or its voice.']},
   {v: '12.266.0', display: 'v12.266-beta', d: '2026-12-20', fr: ['Coach : quand tu lui dis qu’une séance passée est fausse (chrono oublié, mauvaise charge ou mauvaises reps, mauvaise heure, séance faite par erreur), il propose maintenant la correction dans une carte à appliquer.', 'Journal alimentaire, « Copier vers… » : Aujourd’hui est coché d’avance.'], en: ['Coach: when you tell it a past workout is wrong (timer left running, wrong weight or reps, wrong time, workout started by mistake), it now offers the fix in a card you apply.', 'Food diary, “Copy to…”: Today is ticked by default.']},
@@ -18347,7 +18348,7 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
     if (!g) return; const o = g; g = null; if (o.lock !== 'h') return;
     const t = e.changedTouches[0], w = o.w, r = w.querySelector('.setrow'), x = o.base + (t.clientX - o.sx);
     w.classList.remove('drag'); r.classList.remove('swok');
-    if (x > 70 && !o.base && !r.classList.contains('done')) { paint(w, 0); const c = r.querySelector('.check'); if (c) c.click(); return; }
+    if (x > 70 && !o.base && !r.classList.contains('done')) { r.style.transition = 'none'; paint(w, 0); void r.offsetWidth; r.style.transition = ''; /* 12.270.0 : la ligne revient en place tout de suite, sinon l'effet de série cochée se plaçait sur le bouton encore décalé, au bord droit de l'écran */ const c = r.querySelector('.check'); if (c) c.click(); return; }
     if (x < -40) { r.style.transform = ''; w.querySelector('.swdel').style.width = ''; w.classList.add('open'); return; }
     paint(w, 0);
   };
