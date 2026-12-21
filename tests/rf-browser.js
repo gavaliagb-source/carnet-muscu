@@ -157,8 +157,8 @@ async function main() {
     await page.click('#rf [data-rf="svo"]'); await page.click('#rf [data-rf="vbuy"]');
     assert.deepEqual(await st(() => [RFUI._state().run.vo.includes('frappe'), RFUI._state().run.gold]), [true, 60]);
     await snap('shop');
-    /* le Feu de camp soigne */
-    await page.click('#rf [data-rf="rest"]'); assert.deepEqual(await st(() => [RFUI._state().run.hp, document.querySelector('#rf-hpill').textContent]), [90, '90']);
+    /* le Feu de camp soigne (15 PV depuis 12.278.0) */
+    await page.click('#rf [data-rf="rest"]'); assert.deepEqual(await st(() => [RFUI._state().run.hp, document.querySelector('#rf-hpill').textContent]), [75, '75']);
     /* glisser pour acheter (12.224.0) : l'article tenu suit le doigt, le plateau des Runes devient la zone « Acheter » ; lâché dessus il est acheté, lâché ailleurs il revient ;
        sans assez d'Or la zone le dit ; à la souris pas besoin de tenir ; un toucher ou un clic ouvre toujours la fenêtre de l'article */
     {
@@ -222,7 +222,7 @@ async function main() {
     /* quitter puis reprendre au même endroit */
     await page.click('#rf [data-rf="close"]'); assert.equal(await page.locator('#rf').count(), 0);
     await st(() => RFUI.open()); await page.click('#rf [data-rf="resume"]');
-    assert.deepEqual(await st(() => [RFUI._state().screen, RFUI._state().run.hp]), ['shop', 90]);
+    assert.deepEqual(await st(() => [RFUI._state().screen, RFUI._state().run.hp]), ['shop', 75]);
     await page.click('#rf [data-rf="go"]'); assert.equal(await st(() => RFUI._state().screen), 'select');
     await page.click('#rf [data-rf="fight"]');
     await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length === 8);

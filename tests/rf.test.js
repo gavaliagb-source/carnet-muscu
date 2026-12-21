@@ -69,8 +69,8 @@ test('l’ennemi survit aux 4 Frappes : il riposte, coup dans le dos, on fuit ; 
   assert.deepEqual(r1.foe.steps, [{t: 'atk', raw: 4, v: 4}]); assert.equal(run.hp, 96);
   f.sel = f.hand.slice(0, 1); RF.play(run, f); assert.equal(f.foe.armor, Math.round(1e9 * RF.TUNE.armor), 'Carapace'); assert.equal(run.hp, 96);
   f.sel = f.hand.slice(0, 1); const r3 = RF.play(run, f); assert.equal(r3.hit, 0, 'la Carapace absorbe la Frappe'); assert.ok(r3.armor > 0); assert.equal(f.foe.armor, 0); assert.equal(run.hp, 92);
-  assert.equal(RF.intent(run, f).t, 'flee', 'dernière Frappe : coup dans le dos annoncé'); assert.equal(RF.intent(run, f).v, 12);
-  f.sel = f.hand.slice(0, 1); const r4 = RF.play(run, f); assert.equal(r4.foe.steps[0].t, 'flee'); assert.equal(run.hp, 80);
+  assert.equal(RF.intent(run, f).t, 'flee', 'dernière Frappe : coup dans le dos annoncé'); assert.equal(RF.intent(run, f).v, 50, '50 % de la vie max');
+  f.sel = f.hand.slice(0, 1); const r4 = RF.play(run, f); assert.equal(r4.foe.steps[0].t, 'flee'); assert.equal(run.hp, 42);
   assert.equal(f.over, 'fail'); assert.ok(r4.fail); assert.equal(run.over, null); assert.equal(f.hits, 3);
   run.hp = 3; RF.next(run); RF.leaveShop(run); const f2 = RF.startFight(run); f2.foe.hp = 1e9; f2.foe.plan = ['atk']; f2.sel = f2.hand.slice(0, 1); const d = RF.play(run, f2);
   assert.ok(d.dead); assert.equal(run.hp, 0); assert.equal(run.over, 'lose');
@@ -111,14 +111,14 @@ test('Runes du duel : Os du héros, Égide, Épines, Rancune, Berserker, Prisme'
 });
 test('aucune main jouable : on peut fuir', () => {
   const a = C(5, 'f'), b = C(5, 'g'), {run, f} = rig([a, b], {mod: 'psyche'}); f.discards = 0;
-  assert.equal(RF.stuck(run, f), true); const r = RF.retreat(run, f); assert.equal(r.foe.steps[0].t, 'flee'); assert.equal(f.over, 'fail'); assert.equal(run.hp, 100 - 12);
+  assert.equal(RF.stuck(run, f), true); const r = RF.retreat(run, f); assert.equal(r.foe.steps[0].t, 'flee'); assert.equal(f.over, 'fail'); assert.equal(run.hp, 100 - 50);
   const g = rig([a, b]); assert.equal(RF.stuck(g.run, g.f), false);
 });
 test('se soigner : Feu de camp, Cœur de fer, Tag de soin, Boss vaincu', () => {
   const run = RF.newRun({seed: 71, cls: 'g'}); run.hp = 40; run.gold = 30; RF.next(run);
-  assert.equal(run.shop.rest.p, 3); assert.equal(RF.rest(run), 'ok'); assert.equal(run.hp, 70); assert.equal(run.gold, 27); assert.equal(RF.rest(run), 'no', 'une fois par boutique');
-  run.vOffer = ['coeur']; assert.equal(RF.buyVouch(run, 0), 'ok'); assert.equal(run.hpMax, 125); assert.equal(run.hp, 95);
-  RF.leaveShop(run); run.tags = ['soin', 'econ']; run.kind = 0; RF.skip(run); assert.equal(run.hp, 125);
+  assert.equal(run.shop.rest.p, 3); assert.equal(RF.rest(run), 'ok'); assert.equal(run.hp, 40 + RF.TUNE.rest); assert.equal(run.gold, 27); assert.equal(RF.rest(run), 'no', 'une fois par boutique');
+  run.vOffer = ['coeur']; assert.equal(RF.buyVouch(run, 0), 'ok'); assert.equal(run.hpMax, 125); assert.equal(run.hp, 40 + RF.TUNE.rest + 25);
+  RF.leaveShop(run); run.tags = ['soin', 'econ']; run.kind = 0; const h0 = run.hp; RF.skip(run); assert.ok(run.hp > h0 && run.hp <= 125, 'Tag de soin');
   run.hp = 50; run.kind = 2; const f = RF.startFight(run); f.foe.hp = 1; f.sel = f.hand.slice(0, 1); const r = RF.play(run, f); assert.equal(r.win.heal, 25); assert.equal(run.hp, 75);
   assert.equal(RF.newRun({seed: 1, cls: 's'}).hpMax, 125); assert.equal(RF.newRun({seed: 1, forme: 9}).hpMax, 109); assert.equal(RF.newRun({seed: 1, forme: 99}).hpMax, 115);
 });
@@ -277,10 +277,19 @@ test('images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp : 
   /* le service worker garde les images : l'adresse porte la version AV */
   assert.match(ui, /picUrl = k => `assets\/rf\/\$\{k\}\.webp\?v=\$\{AV\}`/);
 });
-test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', () => {
-  let win = 0, deep = 0; const N = 24;
-  for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; }
-  assert.ok(win / N < .3, 'trop facile : ' + win); assert.ok(deep / N > .5, 'trop dur : ' + deep);
+test('équilibrage comme Balatro : vie des ennemis de Balatro, un bot simple tombe vers la Profondeur 5 et gagne rarement', () => {
+  assert.deepEqual(RF.TUNE.hp, [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000]); assert.deepEqual(RF.TUNE.kindMul, [1, 1.5, 2]);
+  assert.deepEqual([RF.TUNE.hands, RF.TUNE.discards, RF.TUNE.handSize], [4, 3, 8]);
+  let win = 0, deep = 0, end = 0; const N = 24;
+  for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; if (r.ante >= 8) end++; }
+  assert.ok(win / N <= .15, 'trop facile : ' + win); assert.ok(end / N <= .3, 'trop facile, Profondeur 8 : ' + end); assert.ok(deep / N > .5, 'trop dur : ' + deep);
+});
+test('combat perdu : le coup dans le dos prend une part de la vie max (50, 60, 80 %)', () => {
+  [0, 1, 2].forEach(kind => {
+    const run = RF.newRun({seed: 9, cls: 'r'}); run.ante = 2; run.kind = kind; const f = RF.startFight(run); f.foe.hp = f.foe.max = 1e9; f.hands = 1;
+    const it = RF.intent(run, f); assert.equal(it.t, 'flee'); assert.ok(it.raw >= Math.round(run.hpMax * RF.TUNE.fleeHp[kind]), kind + ' : ' + it.raw);
+    const hp = run.hp; f.sel = f.hand.slice(0, 1); RF.play(run, f); assert.ok(hp - run.hp >= Math.round(run.hpMax * RF.TUNE.fleeHp[kind]) - 1 || run.hp === 0, 'dégâts ' + (hp - run.hp));
+  });
 });
 
 test('défis : chaque défi vise une Rune Rare ou Légendaire, et une Rune bloquée ne sort ni en Boutique ni dans un Paquet', () => {
@@ -432,4 +441,14 @@ test('héros : PV max, points par carte, Esquive, Parade qui soigne, bornes', ()
   assert.ok(dodged > 8 && dodged < 70, 'environ 10 % : ' + dodged + '/300');
   /* cartes d'équipement : puissance jusqu'à 8 */
   const d = RF.newRun({seed: 2, arm: {w: 'spear', p: 99}, armor: {p: 8}}); assert.deepEqual(d.arms.map(x => x.p), [8, 8]);
+});
+test('Guerrier : +1 Frappe et 10 % de dégâts reçus en moins ; Paquet Bicolore : Résonance à moitié', () => {
+  const a = RF.newRun({seed: 4, cls: 'g'}), b = RF.newRun({seed: 4, cls: 'r'}), fa = RF.startFight(a), fb = RF.startFight(b);
+  fa.foe.hp = fb.foe.hp = fa.foe.max = fb.foe.max = 1e9; fa.hands = fb.hands = 1;
+  assert.equal(RF.intent(a, fa).v, Math.round(RF.intent(b, fb).v * .9));
+  const d = RF.newRun({seed: 4, deck: 'damier', cls: 'r'}), fd = RF.startFight(d), n = RF.newRun({seed: 4, cls: 'r'}), fn = RF.startFight(n);
+  const fire = run => run.deck.filter(c => c.s === 'f').slice(0, 3).map(c => c.id);
+  [fd, fn].forEach((f, i) => { const run = i ? n : d; f.hand = fire(run); });
+  const rd = RF.resoOf(d, fd, fd.hand), rn = RF.resoOf(n, fn, fn.hand);
+  assert.equal(rd.el, 'f'); assert.equal(rd.v, Math.round(rn.v / 2));
 });

@@ -290,7 +290,7 @@ const RF = (() => {
     obsidienne: {n: ['Paquet d’Obsidienne', 'Obsidian deck'], d: ['+1 place de Rune, −1 Frappe.', '+1 Rune slot, −1 Strike.'], un: {t: 'win', v: 1}},
     mage: {n: ['Paquet du Mage', 'Mage deck'], d: ['Commence avec le Bon Sacoche et 2 Parchemins.', 'Starts with the Satchel voucher and 2 Scrolls.'], un: {t: 'gym', v: 15}},
     astres: {n: ['Paquet des Astres', 'Star deck'], d: ['Commence avec les Bons Bibliothèque et Observatoire, −1 place de consommable.', 'Starts with the Library and Observatory vouchers, −1 consumable slot.'], un: {t: 'level', v: 5}},
-    damier: {n: ['Paquet Bicolore', 'Checkered deck'], d: ['Seulement du Feu et du Givre (26 cartes de chaque).', 'Only Fire and Frost (26 cards of each).'], un: {t: 'gym', v: 30}},
+    damier: {n: ['Paquet Bicolore', 'Checkered deck'], d: ['Seulement du Feu et du Givre (26 cartes de chaque) ; la Résonance vaut moitié moins.', 'Only Fire and Frost (26 cards of each); Resonance is worth half as much.'], un: {t: 'gym', v: 30}},
     depouille: {n: ['Paquet Dépouillé', 'Stripped deck'], d: ['Pas de figures : 40 cartes seulement.', 'No face cards: only 40 cards.'], un: {t: 'wins', v: 2}},
     peintre: {n: ['Paquet du Peintre', 'Painter deck'], d: ['+2 cartes en main, −1 place de Rune.', '+2 cards in hand, −1 Rune slot.'], un: {t: 'gym', v: 60}},
     colosse: {n: ['Paquet du Colosse', 'Colossus deck'], d: ['Paire, Brelan et Carré commencent au niveau 3.', 'Pair, Three of a kind and Four of a kind start at level 3.'], un: {t: 'gym', v: 100}}
@@ -464,7 +464,7 @@ const RF = (() => {
   /* Réglages : la vie des ennemis suit les mises de Balatro (×1 petit, ×1,5 gros, ×2 Boss) */
   /* Le duel : PV du héros, attaque de l'ennemi par Profondeur (× kindAtk), gros coup chargé × big, coup dans le dos (à bout de Frappes) × flee, Carapace = armor × sa vie max */
   const TUNE = {antes: 8, hp: [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000], loop: 3, kindMul: [1, 1.5, 2], hands: 4, discards: 3, handSize: 8, gold0: 4, pay: [3, 4, 5], interest: 5, slots: 5, cons: 2, reroll: 5, shopN: 2, vouch: 10,
-    life: 100, atk: [0, 4, 5, 6, 7, 9, 10, 12, 14], kindAtk: [1, 1.35, 1.75], big: 2.5, flee: 3, armor: .12, rage: 1.3, bossHeal: 25, rest: 30};
+    life: 100, atk: [0, 4, 5, 6, 7, 9, 10, 12, 14], kindAtk: [1, 1.35, 1.75], big: 2.5, flee: 3, armor: .12, rage: 1.3, bossHeal: 25, rest: 15, fleeHp: [.5, .6, .8]};
   const hpOf = (ante, kind, stake = 0) => {
     const b = ante <= TUNE.antes ? TUNE.hp[ante] : TUNE.hp[TUNE.antes] * Math.pow(TUNE.loop, ante - TUNE.antes);
     return Math.round(b * TUNE.kindMul[kind] * (stake >= 2 ? 1 + .1 * (ante - 1) : 1) * (stake >= 5 ? 1.25 : 1));
@@ -480,7 +480,7 @@ const RF = (() => {
 
   /* ---------- Classes (la classe du héros dans l'appli) ---------- */
   const CLASSES = {
-    g: {n: ['Guerrier', 'Warrior'], d: ['+1 Frappe à chaque combat.', '+1 Strike every fight.']},
+    g: {n: ['Guerrier', 'Warrior'], d: ['+1 Frappe à chaque combat, et 10 % de dégâts reçus en moins.', '+1 Strike every fight, and 10% less damage taken.']},
     r: {n: ['Rôdeur', 'Ranger'], d: ['+1 Défausse à chaque combat.', '+1 Discard every fight.']},
     m: {n: ['Moine', 'Monk'], d: ['+1 carte en main.', '+1 card in hand.']},
     s: {n: ['Soigneur', 'Healer'], d: ['+25 PV max, et +5 PV après chaque combat gagné.', '+25 max HP, and +5 HP after each fight won.']},
@@ -618,7 +618,7 @@ const RF = (() => {
     const cn = {}; best.forEach(c => { cn[c.s] = (cn[c.s] | 0) + 1; });
     const el = best.map(c => c.s).reduce((a, s) => cn[s] > cn[a] ? s : a, best[0].s);
     const n = Math.min(5, best.length + sn + (pr ? 1 : 0)), tier = Math.max(0, Math.min(2, n - 3)), fe = f.foe.el;
-    let v = RESO[el].v[tier]; if (sn) { v = Math.round(v * (1 + stf.ps.reduce((a, p) => a + ARMS.staff.pc(p), 0) / 100)); if (el === 'g') v = Math.min(100, v); }
+    let v = RESO[el].v[tier]; if (run.deck0 === 'damier') v = Math.round(v / 2); /* Paquet Bicolore : la Résonance vient presque toujours, elle vaut moitié moins (mesuré, 12.278.0) */ if (sn) { v = Math.round(v * (1 + stf.ps.reduce((a, p) => a + ARMS.staff.pc(p), 0) / 100)); if (el === 'g') v = Math.min(100, v); }
     return {el, n, tier, ids: best.map(c => c.id), immune: el === fe, weak: BEATS[el] === fe, v, staff: sn, xw: BEATS[el] === fe ? WEAKX[tier] : 1};
   }
   function score(run, f, ids = f.sel, commit = false) { const gOff = gemOn(run, f, ids); try { return scoreRaw(run, f, ids, commit); } finally { gOff(); } }
@@ -668,8 +668,8 @@ const RF = (() => {
   }
 
   /* Ce qu'une attaque de l'ennemi fait vraiment au héros (Égide, Cuirasse) */
-  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; if (run.hero && run.hero.def > 0) d *= 1 - run.hero.def; return Math.max(0, Math.round(d)); };
-  const rawOf = (foe, it) => Math.round(foe.atk * (it === 'flee' ? TUNE.flee : it === 'big' ? TUNE.big : 1));
+  const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; if (run.cls === 'g') d *= .9; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; if (run.hero && run.hero.def > 0) d *= 1 - run.hero.def; return Math.max(0, Math.round(d)); };
+  const rawOf = (foe, it, run) => Math.round(it === 'flee' ? Math.max(foe.atk * TUNE.flee, run ? run.hpMax * (TUNE.fleeHp[run.kind] || 0) : 0) : foe.atk * (it === 'big' ? TUNE.big : 1));
   /* Ce que l'ennemi fera après la prochaine Frappe s'il est encore debout (annoncé à l'écran). Dernière Frappe : le coup dans le dos. */
   const ripOf = (run, f, raw) => Math.max(1, Math.round(f.foe.max * Math.min(.5, raw / Math.max(1, run.hpMax) * RIPK * f.rip.k)));
   function intent(run, f) {
@@ -677,7 +677,7 @@ const RF = (() => {
     if (it === 'guard') return {t: it, v: Math.round(foe.max * TUNE.armor)};
     if (it === 'charge') return {t: it, v: mitig(run, f, rawOf(foe, 'big'))};
     if (it === 'rage') return {t: it, v: Math.round(foe.atk * TUNE.rage)};
-    const raw = rawOf(foe, it); return {t: it, raw, ...(f.rip ? {rip: ripOf(run, f, raw)} : {}), v: f.rip || f.parade ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
+    const raw = rawOf(foe, it, run); return {t: it, raw, ...(f.rip ? {rip: ripOf(run, f, raw)} : {}), v: f.rip || f.parade ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
   }
   /* La Parade (ton familier) : une fois par combat, elle bloque en entier la prochaine attaque. On peut la reprendre tant qu'elle n'a pas servi. */
   function parade(run, f) { if (!f || f.over) return false; if (f.parade) { f.parade = 0; f.pUsed = 0; return true; } if (f.pUsed) return false; f.parade = 1; f.pUsed = 1; return true; }
@@ -690,7 +690,7 @@ const RF = (() => {
     else if (it === 'charge') steps.push({t: it});
     else if (it === 'rage') { foe.atk = Math.round(foe.atk * TUNE.rage); steps.push({t: it, v: foe.atk}); }
     else {
-      const raw = rawOf(foe, it), step = {t: it, raw}; let d = raw;
+      const raw = rawOf(foe, it, run), step = {t: it, raw}; let d = raw;
       if (f.rip) { step.rip = ripOf(run, f, raw); f.rip = null; d = 0; foe.hp = Math.max(0, foe.hp - step.rip); }
       else if (f.parade) { f.parade = 0; step.parade = 1; d = 0; if (run.hero && run.hero.ph > 0) step.heal = heal(run, run.hero.ph); }
       else if (run.hero && run.hero.dodge > 0 && raw > 0 && R(run) < run.hero.dodge) { step.dodge = 1; d = 0; }
@@ -975,7 +975,7 @@ const RF = (() => {
       const wq = f.hand.find(i => armOf(run, i));
       if (wq) { const b0 = botBest(run, f), M0 = ixOf(run), kp = armOf(run, wq).w === 'armor' ? f.hand.filter(i => M0.get(i) && !b0.sel.includes(i)).sort((x, y) => (M0.get(x).r || 0) - (M0.get(y).r || 0))[0] : null; if (b0.sel.length && armPlace(run, f, wq, kp != null ? kp : b0.sel[0])) continue; f.hand = f.hand.filter(i => i !== wq); if (!f.hand.length) { if (f.pile.length) { drawUp(run, f); continue; } retreat(run, f); break; } continue; }
       const b = botBest(run, f);
-      if (b.dmg * f.hands < f.foe.hp && f.discards > 0) {
+      if (b.dmg * Math.min(f.hands, 3) < f.foe.hp && f.discards > 0) {
         const M = ixOf(run), cs = f.hand.map(i => M.get(i)).filter(Boolean), bs = {}, br = {}; cs.forEach(c => { (bs[c.s] = bs[c.s] || []).push(c.id); (br[c.r] = br[c.r] || []).push(c.id); });
         const keepS = Object.values(bs).sort((a, b) => b.length - a.length)[0], keepR = Object.values(br).filter(a => a.length >= 2).flat();
         const keep = keepS.length >= 4 ? keepS : keepR.length ? keepR : keepS;
