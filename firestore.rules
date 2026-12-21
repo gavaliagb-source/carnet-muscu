@@ -323,7 +323,8 @@ service cloud.firestore {
           && x.per is map && x.per.keys().size() <= 12 && num(x.per.k) && x.per.k >= 0 && x.per.k <= 950;
       }
       function foodOk() {
-        return d().keys().hasOnly(['n','b','l','g','u','per','by','ts','rp'])
+        return d().keys().hasOnly(['n','b','l','g','u','per','by','ts','rp','q'])
+          && (!('q' in d()) || (d().q is list && d().q.size() <= 10))
           && foodData(d()) && d().by == request.auth.uid && d().ts == request.time && d().rp is list && d().rp.size() == 0;
       }
       function altOk() {
@@ -338,8 +339,10 @@ service cloud.firestore {
           && d().g == a.g && d().u == a.u && d().per == a.per && (d().n == a.n || d().n == old().n);
       }
       allow get: if signedIn();
-      allow list, delete: if false;
-      allow create: if free() && code.matches('^[0-9]{6,14}$') && foodOk();
+      // 12.274.0 : recherche par nom (champ q = mots), 10 fiches au plus par demande ; produits sans code-barres : identifiant nb…
+      allow list: if signedIn() && request.query.limit <= 10;
+      allow delete: if false;
+      allow create: if free() && (code.matches('^[0-9]{6,14}$') || code.matches('^nb[a-z0-9]{8,24}$')) && foodOk();
       allow update: if free() && (
         (old().by == request.auth.uid && foodOk())
         || altOk() || agreeOk()

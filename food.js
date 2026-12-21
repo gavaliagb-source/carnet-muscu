@@ -280,9 +280,10 @@ function fdDraw() {
     if (caQ !== q) { caQ = q; caN = 8; }
     const caA = caSearch(q).filter(f => !ids.has(f.id)), ca = caA.slice(0, caN); /* 12.172.0 : Santé Canada, hors ligne */
     const o = (offCache[q] || []).filter(x => !ids.has(x.id));
+    const shp = []; restoWords(q).forEach(w => (fdShQC[w] || []).forEach(f => { if (!ids.has(f.id) && !shp.some(y => y.id === f.id) && hit(f.n + ' ' + (f.b || ''))) shp.push(f); }));
     const rsh = []; restoWords(q).forEach(w => (restoShC[w] || []).forEach(x => rsh.push(x)));
     const rr = [...RESTO_IT, ...rsh].filter(it => hit(it[1] + ' ' + it[2] + ' ' + RESTO_AL(it[0]))).map(restoFood).filter((f, i, L) => !ids.has(f.id) && L.findIndex(y => y.id === f.id) === i).slice(0, 10);
-    h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
+    h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + sec(T('Partagés par les joueurs', 'Shared by players'), shp.slice(0, 8)) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
       `<div class="fjsec">${T('Produits de marque (Open Food Facts)', 'Brand products (Open Food Facts)')}</div>` +
       (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : fdOffHtml(q)) +
       `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé ? Entrer à la main', 'Not found? Enter manually')}</button>`;
@@ -305,7 +306,16 @@ function fdOffHtml(q) {
   if (fdOffSt === 'none' || offCache[q]) return p(T('Aucun produit trouvé', 'No product found'));
   return b(T('Chercher les produits de marque', 'Search brand products'), 'search');
 }
-function fdResto() { const q = fdQ.trim(); if (norm(q).length < 3) return; restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); }
+/* 12.274.0 : base commune cherchée par le nom (champ q = mots du nom et de la marque), pour les produits sans code-barres
+   (vrac, maison) comme pour les autres. Un seul mot cherché (le plus long), 10 fiches au plus, gardé par mot. */
+const fdShQC = {};
+async function fdShSearch(text) {
+  if (!fdO('share') || typeof fbDb !== 'function') return; const w = restoWords(text).filter(x => x.length > 3).sort((a, b) => b.length - a.length)[0]; if (!w || w in fdShQC) return;
+  fdShQC[w] = [];
+  try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) return; const r = await fdShWait(fbDb().collection('foods').where('q', 'array-contains', w).limit(10).get(), 3000);
+    if (r) r.forEach(d => { const f = fdShMap(d.id, d.data()); if (f) fdShQC[w].push(f); }); } catch (e) {}
+}
+function fdResto() { const q = fdQ.trim(); if (norm(q).length < 3) return; fdShSearch(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); }
 async function fdOnline() {
   const q = fdQ.trim(); if (norm(q).length < 3 || fdOffSt === 'load') return; fdOffSt = 'load'; fdDraw();
   try { const r = await offSearch(q, 3); if (q === fdQ.trim()) { fdOffSt = r.length ? '' : 'none'; fdDraw(); } } catch (e) { if (q === fdQ.trim()) { fdOffSt = navigator.onLine === false ? 'off' : 'err'; fdDraw(); } }
@@ -313,11 +323,14 @@ async function fdOnline() {
 /* Ajoute des entrées à la journée (ou à la recette en cours), puis referme */
 const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});
 function fdPush(list) {
+  /* 12.274.0 : remplacement : le produit choisi prend la place de l'ancien (même id, même repas, même jour, journal ou plan) */
+  if (fdCtx.rep && list.length) { const r = fdCtx.rep, L = r.pl ? fdPlan(r.d).slice() : (FD().log[r.d] = FD().log[r.d] || []), i = L.findIndex(x => x.id === r.id), e = {...list[0], id: r.id, m: r.m};
+    if (i >= 0) L[i] = e; else L.push(e); if (r.pl) fdPlanSet(r.d, L); else fdSync(r.d); fdCtx.repDone = e.n; fdCtx.rep = null; return; }
   if (fdCtx.rec) { const r = fdRecs().find(x => x.id === fdCtx.rec); if (r) list.forEach(({id, m, ...x}) => r.it.push(x)); return; }
   const d = fdCtx.d || fdToday(); if (fdPlOn() && (fdCtx.pl || d > fdToday())) { fdCtx.pl = 1; fdPlanSet(d, [...fdPlan(d), ...list]); return; } /* 12.198.0 : tout ajout à un jour à venir est prévu, quel que soit le chemin (scan, suggestions, recette…) */
   const L = FD().log[d] = FD().log[d] || []; list.forEach(e => L.push(e)); fdSync(d);
 }
-function fdDone(msg) { const rec = fdCtx.rec; if (msg && fdCtx.pl) msg = T('Ajouté au plan : coche-le quand tu l’auras mangé', 'Added to the plan: check it off once eaten'); save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
+function fdDone(msg) { const rec = fdCtx.rec; if (fdCtx.repDone) { msg = T(`Remplacé par : ${fdCtx.repDone}`, `Replaced with: ${fdCtx.repDone}`); fdCtx.repDone = null; fdCtx.pl = 0; } if (msg && fdCtx.pl) msg = T('Ajouté au plan : coche-le quand tu l’auras mangé', 'Added to the plan: check it off once eaten'); save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
 function fdBkGo() {
   const L = [...fdBk.values()]; if (!L.length) return;
   const es = L.map(f => { const dq = fdDefQ(f), u = dq.units[dq.ui]; if (!fdCtx.rec) fdRemember(f, fdCtx.m, {q: dq.q, ul: u.l, ug: u.g}); return fdEntry(f, dq.q, u, fdCtx.m); });
@@ -328,7 +341,7 @@ let fdP = null;
 function fdPortion(f, ed) {
   const units = fdUnits(f);
   if (ed) fdP = {f, ed, units: units.some(u => u.l === ed.ul) ? units : [{l: ed.ul, g: ed.ug}, ...units], ui: 0, q: ed.q, m: ed.m, d: fdCtx.d, ...(fdCtx.pl ? {pl: 1} : {})};
-  else { const dq = fdDefQ(f); fdP = {f, units: dq.units, ui: dq.ui, q: dq.q, m: fdCtx.m, d: fdCtx.d}; }
+  else { const dq = fdDefQ(f); fdP = {f, units: dq.units, ui: dq.ui, q: dq.q, m: fdCtx.m, d: fdCtx.d}; const gr = fdCtx.rep && fdCtx.rep.gr, gi = gr > 0 ? dq.units.findIndex(u => u.g === 1) : -1; if (gi >= 0) { fdP.ui = gi; fdP.q = Math.round(gr); } } /* remplacement : la même quantité en grammes */
   if (ed) fdP.ui = Math.max(0, fdP.units.findIndex(u => u.l === ed.ul));
   modal(`${shHead(esc(f.n))}<div class="sbd" id="fdpbox"></div><div class="sft">${ed && fdCtx.pl ? `<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="fd-ok">${T('Enregistrer', 'Save')}</button><button class="btn primary" style="flex:1.4" data-act="fd-pl-eat">${ic('check', 16)} ${T('Mangé', 'Eaten')}</button></div>` : `<button class="btn primary block" data-act="fd-ok">${ed ? T('Enregistrer', 'Save') : fdCtx.rec ? T('Ajouter à la recette', 'Add to recipe') : fdCtx.pl ? T('Ajouter au plan', 'Add to the plan') : T('Ajouter', 'Add')}</button>`}</div>`, {fs: true, id: 'fdport'});
   fdPDraw();
@@ -347,6 +360,7 @@ function fdPDraw() {
     ${f.site && /^r:/.test(f.id) && !RESTO_IT.some(it => 'r:' + restoKey(it[0], it[1]) === f.id) && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-rs-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
+    ${fdP.ed && !fdCtx.rec ? `<button class="btn block" data-act="fd-rep" style="margin-top:8px">${ic('repeat', 15)} ${T('Remplacer par un autre produit', 'Replace with another product')}</button>` : ''}
     ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${fdP.pl ? T('Retirer du plan', 'Remove from the plan') : T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
   try { iconize(b); } catch (er) {}
   const q = $('#fdpq'); if (q) q.addEventListener('input', () => { const v = parseFloat(q.value.replace(',', '.')); fdP.q = v > 0 ? v : 0; fdPLive(); });
@@ -441,7 +455,8 @@ function fdManual(make, code, pre, ed) {
     <label>${T('Poids de la portion (facultatif)', 'Serving weight (optional)')}</label><div class="row" style="gap:8px"><input id="fdmw" inputmode="decimal" placeholder="${T('ex. 30', 'e.g. 30')}" style="flex:1;margin:0"><select id="fdmu" style="width:90px;margin:0"><option value="g">g</option><option value="ml">ml</option></select></div>
     <div class="grid2" style="margin-top:8px"><div><label>${T('Calories', 'Calories')}</label><input id="fdmk" inputmode="decimal"></div><div><label>${T('Protéines (g)', 'Protein (g)')}</label><input id="fdmp" inputmode="decimal"></div><div><label>${T('Glucides (g)', 'Carbs (g)')}</label><input id="fdmc" inputmode="decimal"></div><div><label>${T('Lipides (g)', 'Fat (g)')}</label><input id="fdmf" inputmode="decimal"></div><div><label>${T('Fibres (g)', 'Fiber (g)')}</label><input id="fdmfi" inputmode="decimal"></div><div><label>${T('Sucres (g)', 'Sugars (g)')}</label><input id="fdmsu" inputmode="decimal"></div><div><label>Sodium (mg)</label><input id="fdmna" inputmode="decimal"></div></div>
     <label>${T('Code-barres', 'Barcode')}</label><div class="row" style="gap:8px"><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}" style="flex:1;margin:0"><button class="btn" data-act="fd-man-scan">${ic('scan', 16)} ${T('Scanner', 'Scan')}</button></div>
-    ${fdO('share') && !edSh && !edOff ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code && !ed ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le code-barres et le poids de la portion. Le produit sera trouvé par ceux qui le scannent. Seule sa fiche est partagée.', 'Needs the barcode and the serving weight. The product will be found by those who scan it. Only its sheet is shared.')}</span></span></label>` : ''}
+    ${code || ed ? '' : `<label class="row" style="gap:10px;margin-top:8px;align-items:center"><input type="checkbox" id="fdmnb" style="width:auto;margin:0"><span>${T('Ce produit n’a pas de code-barres (vrac, maison, resto)', 'This product has no barcode (bulk, homemade, restaurant)')}</span></label>`}
+    ${fdO('share') && !edSh && !edOff ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code && !ed ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le poids de la portion, et le code-barres s’il y en a un. Les autres joueurs le trouvent en le scannant ou en cherchant son nom. Seule sa fiche est partagée.', 'Needs the serving weight, and the barcode if it has one. Other players find it by scanning it or searching its name. Only its sheet is shared.')}</span></span></label>` : ''}
     <p class="small muted">${ed ? (edF && !edF.man ? T('Le poids de la portion est obligatoire : cet aliment se note aussi en grammes.', 'The serving weight is required: this food is also logged in grams.') : '') : T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${ed ? T('Enregistrer partout', 'Save everywhere') : make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
   if (pre) fdManFill(pre);
@@ -468,13 +483,13 @@ function fdManOk() {
   if (!n || !g('fdmk')) { toast(T('Écris au moins le nom et les calories (0 si le produit n’en a pas)', 'Enter at least the name and calories (0 if the product has none)')); return; }
   const lab = g('fdmg').slice(0, 30) || T('1 portion', '1 serving'), b = g('fdmb').slice(0, 30), w = Math.min(2000, v('fdmw')), u = g('fdmu') === 'ml' ? 'ml' : 'g', cd = g('fdmcode').replace(/\D/g, ''), code = cd.length >= 6 && cd.length <= 14 ? cd : '';
   const per1 = {k, p: v('fdmp'), c: v('fdmc'), f: v('fdmf')}; [['fdmfi', 'fi'], ['fdmsu', 'su'], ['fdmna', 'na']].forEach(([id, k2]) => { if (g(id)) per1[k2] = v(id); }); FD_LAB_X.forEach(x => { if (fdMan.x[x] >= 0) per1[x] = fdMan.x[x]; });
-  const shr = fdO('share') && !!($('#fdmsh') || {}).checked;
-  if (shr && !code) { toast(T('Pour partager ce produit, scanne son code-barres. Sinon décoche « Partager ».', 'To share this product, scan its barcode. Otherwise untick “Share”.')); return; }
+  const shr = fdO('share') && !!($('#fdmsh') || {}).checked, nb = !code && !!($('#fdmnb') || {}).checked;
+  if (shr && !code && !nb) { toast(T('Pour partager ce produit, scanne son code-barres, ou coche « Ce produit n’a pas de code-barres ».', 'To share this product, scan its barcode, or tick “This product has no barcode”.')); return; }
   if (shr && !(w > 0)) { toast(T('Pour partager ce produit, entre le poids de la portion (g ou ml). Sinon décoche « Partager ».', 'To share this product, enter the serving weight (g or ml). Otherwise untick “Share”.')); return; }
   if (fdMan.ed) { const old = fdMine(fdMan.ed); if (old && !old.man && !(w > 0)) { toast(T('Entre le poids de la portion (g ou ml) : cet aliment se note aussi en grammes.', 'Enter the serving weight (g or ml): this food is also logged in grams.')); return; } }
-  let f;
+  let f; const code2 = code || (nb && shr ? 'nb' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^a-z0-9]/g, '') : '');
   if (w > 0) { const per = {}; Object.keys(per1).forEach(x => { per[x] = x === 'na' ? Math.round(per1[x] * 100 / w) : Math.round(per1[x] * 10000 / w) / 100; });
-    f = {id: 'm:' + uid(), n, ...(b ? {b} : {}), ...(code ? {code} : {}), per, srv: [{l: `${lab} (${DN(w)} ${u})`, g: w}], ...(u === 'ml' ? {u} : {})}; }
+    f = {id: 'm:' + uid(), n, ...(b ? {b} : {}), ...(code2 ? {code: code2} : {}), per, srv: [{l: `${lab} (${DN(w)} ${u})`, g: w}], ...(u === 'ml' ? {u} : {})}; }
   else f = {id: 'm:' + uid(), man: 1, n, ...(b ? {b} : {}), ...(code ? {code} : {}), per: per1, srv: [{l: lab, g: 100}]};
   if (fdMan.ed) { const id = fdMan.ed, n2 = fdFixApply(id, f, lab, shr); fdMan.ed = null; save(); closeAll(); render(); const m = fdMine(id); if (fdP && fdP.ed && m) { const e = (FD().log[fdP.d] || []).find(x => x.id === fdP.ed.id); if (e) { fdCtx.d = fdP.d; fdPortion(m, e); } } toast(n2 > 1 ? T(`Valeurs corrigées partout (${n2} fois)`, `Values fixed everywhere (${n2} times)`) : T('Valeurs corrigées', 'Values fixed')); return; }
   if (shr) fdShPut(f, lab);
@@ -497,12 +512,12 @@ async function fdShPut(f, lab) {
      d'un autre joueur a déjà les mêmes valeurs (à 3 % près), on la confirme et elle remplace la fiche. */
   try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; const per = {}; FD_SHK.forEach(k => { if (typeof f.per[k] === 'number' && f.per[k] >= 0) per[k] = r1(f.per[k]); }); if (per.k > 950) return;
     const ref = fbDb().collection('foods').doc(f.code), ts = firebase.firestore.FieldValue.serverTimestamp();
-    const mine = {n: String(f.n || '').slice(0, 60), b: String(f.b || '').slice(0, 30), l: String(lab || '').slice(0, 30), g: f.srv[0].g, u: f.u || 'g', per};
+    const mine = {n: String(f.n || '').slice(0, 60), b: String(f.b || '').slice(0, 30), l: String(lab || '').slice(0, 30), g: f.srv[0].g, u: f.u || 'g', per}, q = restoWords((f.n || '') + ' ' + (f.b || '')).slice(0, 10);
     let old = null; try { const d = await fdShWait(ref.get(), 6000); old = d && d.exists ? d.data() : null; } catch (e) {}
     const near = (a, b) => ['k', 'p', 'c', 'f'].every(k => Math.abs((+(a || {})[k] || 0) - (+(b || {})[k] || 0)) <= Math.max(1, 0.03 * Math.max(+(a || {})[k] || 0, +(b || {})[k] || 0)));
     let msg = T('Produit partagé avec les autres joueurs', 'Product shared with other players');
-    if (!old || old.by === u.uid) await ref.set({...mine, by: u.uid, rp: [], ts});
-    else if (old.alt && old.alt.by !== u.uid && near(old.alt.per, per)) { const a = old.alt; await ref.set({n: a.n, b: a.b || '', l: a.l || '', g: a.g, u: a.u, per: a.per, by: u.uid, rp: [], ts}); msg = T('Correction confirmée : la fiche partagée est à jour', 'Correction confirmed: the shared sheet is updated'); }
+    if (!old || old.by === u.uid) await ref.set({...mine, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts});
+    else if (old.alt && old.alt.by !== u.uid && near(old.alt.per, per)) { const a = old.alt; await ref.set({n: a.n, b: a.b || '', l: a.l || '', g: a.g, u: a.u, per: a.per, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts}); msg = T('Correction confirmée : la fiche partagée est à jour', 'Correction confirmed: the shared sheet is updated'); }
     else if (!near(old.per, per) || (old.rp || []).length) { await ref.update({alt: {...mine, by: u.uid, ts}}); msg = T('Correction proposée : elle remplacera la fiche quand un autre joueur entrera les mêmes valeurs', 'Correction proposed: it replaces the sheet once another player enters the same values'); }
     else return;
     delete fdShC[f.code]; toast(msg); } catch (e) {}

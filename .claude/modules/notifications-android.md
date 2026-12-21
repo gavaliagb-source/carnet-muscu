@@ -44,6 +44,11 @@
 - Options : « Écran allumé » (`WS.awake`, gardé sur la montre) ; les actions qui effacent n'ont pas de rouge : contour, croix, confirmation (`danger`).
 - Essai : `native/weartest.py` (`[test-montre]` dans le message de commit), captures sur la branche `captures-montre`. La lunette n'est pas testable sur l'émulateur (`input rotaryencoder` inconnu).
 
+## Montre : accueil refait (12.274.0, demande du propriétaire, inspiré de MyFitnessPal)
+- Quatre pages (`WS.PAGES` = `t`, `e`, `r`, `n`) : Aujourd'hui (cartes empilées, une par activité non faite, « Journée terminée » sinon), Entraînement (routines, celle du jour en premier, puis cardio), Récup (étirements, respiration, chronomètre, minuteurs), Nutrition (cartes : anneau des calories restantes + P/G/L, eau, « Souvent » = `fd.top` par 3, ajout rapide).
+- Cartes empilées : `cardPage()`, `cards(k, list)`, `vc` (carte par page), `vcMove` (balayage vertical ou lunette, `rotAcc`), points à droite `Halo.vpages`. Anneau : `Ring.kt`.
+- Ajout rapide : `detail = "#kcal"`, `qaStep` 0 à 3 (calories, puis protéines, glucides, lipides facultatifs, « Passer »), lunette = ±10 kcal ou ±1 g, `WS.dayKcal` ; aliment fréquent : `WS.dayFood` (affiche « Ajouté » 5 s).
+
 ## Montre : séances hors musculation et ouverture automatique (12.260.0)
 - Web : `wearRb()` → champ `rb` de l'état (voir CLAUDE.md, « Montre, séances hors musculation ») ; commandes `rb` → `wearRbCmd`. Le chronomètre en pause n'est montré que 2 minutes (sinon la montre resterait bloquée dessus).
 - Montre (branche `android`) : `WS.rb()` (ignoré pendant une séance de muscu), écran `rbView` de `WatchActivity.kt` (temps compté sur la montre à partir de `e` / `t0`, vibration quand `k|n|s` change), `WS.rbCmd`. Démo d'émulateur : option `rl_rb` (`st`, `pz`, `tm`, `ch`).

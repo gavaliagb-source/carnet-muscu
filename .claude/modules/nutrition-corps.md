@@ -64,6 +64,7 @@
 - Rappels : `fdRemPlan(can)` construit `plan.fd` (`h: 99` si le rappel général est éteint, `ms`, `day`, `mb`).
 
 ## Étiquette en photo et base commune d'aliments (12.117.0)
+- 12.274.0 : produits sans code-barres (case `#fdmnb` de `fdManual`) partagés sous un identifiant `nb<lettres>` ; chaque fiche partagée porte `q` (mots du nom et de la marque, `restoWords`, 10 au plus) ; `fdShSearch` (appelé par `fdResto` après 600 ms) fait une seule requête `array-contains` sur le mot le plus long, `limit(10)`, gardée par mot dans `fdShQC` ; règle `foods` : `list` limitée à 10, identifiant `^nb[a-z0-9]{8,24}$` permis. Remplacer un aliment noté : bouton `fd-rep` de `fdPortion` (journal ou plan) → `fdAdd` avec `fdCtx.rep = {d, id, m, pl, gr}` ; `fdPush` met le produit choisi à la place (même id, même repas) ; `gr` = grammes de l'ancienne ligne, repris si le nouveau produit se compte en grammes.
 - `fdManual(make, code, pre)` : bouton photo (`data-fdlab` → `fdLabRead` → Gemini → `fdLabParse` → `fdManFill`). Avec un poids de portion, l'aliment est gardé pour 100 g (pas `man`) ; sans poids, ancien modèle `man` (valeurs par portion).
 - Base commune : Firestore `foods/{code}` ; ordre au scan : Mes aliments → Open Food Facts → `fdShGet` (1 lecture, jamais de liste) → fiche à la main. Aliment venu de la base : `id` `s:<code>`, drapeau `sh` (bouton Signaler dans `fdPortion`).
 - Partage seulement si code-barres + poids + case cochée + option `share`. Jamais de recherche par nom dans Firestore (plan Spark).

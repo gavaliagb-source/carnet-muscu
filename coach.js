@@ -1494,6 +1494,7 @@ function fdAct(a, b) {
     case 'fd-man-scan': { const pre = fdManGet(), make = fdMk, ed = fdMan.ed; closeAll(); fdScanMk = {make, pre, ed}; fdScan(); break; }
     case 'fd-fix': if (fdP) { const f = fdP.f; closeModal(); fdFixOpen(f); } break;
     case 'fd-fix-scan': if (fdP) { const f = fdP.f; closeModal(); fdFixScan(f); } break;
+    case 'fd-rep': if (fdP && fdP.ed) { const e = fdP.ed, d = fdP.d, pl = !!fdP.pl, gr = e.qa || e.man ? 0 : (+e.q || 0) * (+e.ug || 0); fdP = null; closeAll(); fdAdd(d, e.m, null, pl); fdCtx.rep = {d, id: e.id, m: e.m, pl, gr}; fdQ = e.n || ''; const q = $('#fdq'); if (q) q.value = fdQ; fdDraw(); if (norm(fdQ).length >= 3) fdResto(); toast(T('Cherche ou scanne le bon produit : il remplacera celui-ci', 'Search or scan the right product: it will replace this one')); } break; /* 12.274.0 */
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
