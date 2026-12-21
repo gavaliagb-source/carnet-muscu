@@ -192,3 +192,10 @@ test('12.270.0 : programme sur plusieurs jours = une séance par jour (jamais to
   assert.ok(!solo || !solo.groups, 'une seule séance : pas de groupes');
   assert.match(L.vidPrompt('workout'), /"seances": \[/); assert.match(lib('en').vidPrompt('workout'), /"sessions": \[/);
 });
+
+test('12.272.0 : nom anglais demandé et gardé (pour trouver l’image d’un exercice inconnu)', () => {
+  assert.match(L.vidPrompt('workout'), /"nom_en"/);
+  const d = L.vidParse(JSON.stringify({titre: 'X', type: 'étirement', exercices: [{nom: 'Fente basse', nom_en: 'Low Lunge', debut: '00:10', duree_s: 30}, {nom: 'Chat-vache', duree_s: 20}]}), 'stretch');
+  eq(d.items.map(x => x.en || ''), ['Low Lunge', '']);
+  const rt = L.vidToStretch(d, 's1'); eq(rt.items.map(x => x.en || ''), ['Low Lunge', '']);
+});

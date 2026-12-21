@@ -185,6 +185,18 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => { const R = S.routines.filter(r => r.folder === 'Programme Nassim'); return [R.map(r => [r.name, r.exercises.length]), S.cycle.on, S.cycle.order.join() === R.map(r => r.id).join(), S.folders.includes('Programme Nassim')]; }),
       [[['Jour 1 - Pec/Dos', 2], ['Jour 2 - Épaules/Bras', 1], ['Jour 3 - Jambes et mollets', 1]], true, true, true]);
     await page.evaluate(() => { S.cycle.on = false; S.routines = S.routines.filter(r => r.folder !== 'Programme Nassim'); save(); closeAll(); });
+    /* 12.272.0 : exercice inconnu de la bibliothèque = image cherchée par son nom anglais (wger imité) */
+    await page.evaluate(() => { window.__wgQ = []; wgFind = async q => { __wgQ.push(q); return {u: 'https://wger.de/media/x.png', a: 'wger'}; }; });
+    await page.evaluate(t => { closeAll(); openVidImportOld('workout', t); }, JSON.stringify({titre: 'Zzz', type: 'musculation', exercices: [{nom: 'Pressé bizarre zzz', nom_en: 'Zorblax Tilted Press', series: 3, reps: '8'}]}));
+    await page.locator('#vidpv [data-act="vid-save"]').click();
+    await page.waitForFunction(() => S.exImgUrl && S.exImgUrl[exerciseKey('Pressé bizarre zzz')]);
+    assert.ok((await page.evaluate(() => __wgQ)).includes('Zorblax Tilted Press'), 'cherchée par son nom anglais');
+    /* et pour les étirements */
+    await page.evaluate(t => { closeAll(); openVidImportOld('stretch', t); }, JSON.stringify({titre: 'Yyy', type: 'étirement', exercices: [{nom: 'Étirement bizarre yyy', nom_en: 'Weird Hip Opener', duree_s: 30}]}));
+    await page.locator('#vidpv [data-act="vid-save"]').click();
+    await page.waitForFunction(() => { const r = (S.stretches || []).find(x => x.n[0] === 'Yyy'); return r && r.items[0].wg; });
+    assert.ok((await page.evaluate(() => __wgQ)).includes('Weird Hip Opener'));
+    await page.evaluate(() => { S.routines = S.routines.filter(r => r.name !== 'Zzz'); S.stretches = S.stretches.filter(r => r.n[0] !== 'Yyy'); save(); closeAll(); setRoot('stretch'); render(); });
 
     /* 6. Une réponse de Gemini collée dans « Coller » ouvre l'aperçu vidéo. */
     await page.evaluate(() => { closeAll(); openPaste(''); });

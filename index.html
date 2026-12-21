@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.271.0">
+<meta name="rl-page" content="12.272.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10204,7 +10204,7 @@ function vidParse(txt, kind) {
     rows = list.map(r => {
       if (typeof r === 'string') return {line: r};
       const g = k => vidPick(r, k);
-      return {name: g(['nom', 'name', 'exercice', 'exercise', 'etirement', 'stretch', 'titre', 'title', 'mouvement']), t: g(['debut', 'start', 'timestamp', 'horodatage', 'moment', 'temps', 'time', 'at', 't', 'debutvideo', 'starttime']),
+      return {name: g(['nom', 'name', 'exercice', 'exercise', 'etirement', 'stretch', 'titre', 'title', 'mouvement']), en: g(['nomen', 'nameen', 'englishname', 'nomanglais', 'en', 'english']), t: g(['debut', 'start', 'timestamp', 'horodatage', 'moment', 'temps', 'time', 'at', 't', 'debutvideo', 'starttime']),
         sec: g(['durees', 'dureesec', 'dureesecondes', 'duree', 'duration', 'durations', 'durationsec', 'durationseconds', 'secondes', 'seconds', 'sec', 'maintien', 'hold', 'holds', 'effort']), sets: g(['series', 'sets', 'tours', 'rounds', 'nbseries']),
         reps: g(['reps', 'repetitions', 'rep', 'repetition']), rest: g(['repos', 'reposs', 'repossec', 'rest', 'rests', 'restsec', 'restseconds', 'pause', 'transition', 'recuperation']),
         day: g(['jour', 'day', 'seance', 'session', 'workout']), sides: g(['cotes', 'cote', 'sides', 'side', 'chaquecote', 'eachside', 'bilateral', 'gauchedroite', 'leftright']), note: g(['consignes', 'consigne', 'instructions', 'instruction', 'note', 'notes', 'conseil', 'conseils', 'description', 'tips', 'cue', 'cues'])};
@@ -10238,7 +10238,8 @@ function vidParse(txt, kind) {
     let reps = rs || v.reps || '';
     if (reps === '0') reps = '';
     const note = typeof r.note === 'string' ? r.note.replace(/\s+/g, ' ').trim().slice(0, 400) : '';
-    return {name, t: t == null ? null : Math.min(36000, t), sec, sets, reps, rest, sides: r.sides !== undefined ? vidSides(r.sides) : !!v.sides, note, ...(r.day != null && String(r.day).trim() ? {day: String(r.day).trim().slice(0, 40)} : {})};
+    const en = typeof r.en === 'string' ? r.en.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+    return {name, ...(en ? {en} : {}), t: t == null ? null : Math.min(36000, t), sec, sets, reps, rest, sides: r.sides !== undefined ? vidSides(r.sides) : !!v.sides, note, ...(r.day != null && String(r.day).trim() ? {day: String(r.day).trim().slice(0, 40)} : {})};
   }).filter(Boolean).slice(0, 80);
   if (!items.length) return null;
   const days = [...new Set(items.map(x => x.day).filter(Boolean))]; let groups;
@@ -10256,7 +10257,7 @@ function vidToStretch(d, id) {
   return {id, n: [title, title], ...(url ? {src: url} : {}), items: d.items.map(x => {
     const reps = !!x.reps && !(x.sec > 0);
     return {n: [x.name, x.name], k: reps ? 'reps' : 'hold', sec: Math.max(5, Math.min(600, x.sec || 30)), sets: Math.max(1, Math.min(10, x.sets || 1)), ...(reps ? {reps: x.reps} : {}), sides: !!x.sides,
-      ...(x.note ? {note: x.note} : {}), ...(url ? {yt: url} : {}), ...(x.t != null ? {ts: x.t} : {})};
+      ...(x.note ? {note: x.note} : {}), ...(url ? {yt: url} : {}), ...(x.t != null ? {ts: x.t} : {}), ...(x.en || (typeof isEN === 'function' && isEN()) ? {en: x.en || x.name} : {})};
   })};
 }
 /* Brouillon validé → routine de musculation (S.routines). Un exercice sans répétitions mais avec une durée devient un exercice en temps. */
@@ -10277,11 +10278,12 @@ Réponds UNIQUEMENT avec un bloc JSON valide, sans texte avant ni après, dans c
   "type": "${w ? 'musculation' : 'étirement'}",
   "url": "lien complet de la vidéo",
   "exercices": [
-    {"nom": "Nom de l'exercice en français", "debut": "00:17", "duree_s": ${w ? 0 : 30}, "series": ${w ? 3 : 1}, "reps": "${w ? '10' : ''}", "repos_s": ${w ? 60 : 10}, "cotes": ${w ? 'false' : 'true'}, "consignes": "une phrase utile"}
+    {"nom": "Nom de l'exercice en français", "nom_en": "Its usual English name", "debut": "00:17", "duree_s": ${w ? 0 : 30}, "series": ${w ? 3 : 1}, "reps": "${w ? '10' : ''}", "repos_s": ${w ? 60 : 10}, "cotes": ${w ? 'false' : 'true'}, "consignes": "une phrase utile"}
   ]
 }
 Règles :
 - "type" : "étirement" pour étirements, mobilité ou yoga ; "musculation" pour renforcement, poids ou exercices comptés en répétitions.
+- "nom_en" : le nom anglais courant de l'exercice (ex. "Incline Dumbbell Press"), pour trouver son image.
 - "debut" : moment exact (mm:ss, ou h:mm:ss) où l'exercice commence dans la vidéo. Vérifie chaque moment.
 - "duree_s" : secondes de maintien ou d'effort (0 si l'exercice se compte en répétitions).
 - "reps" : nombre ou plage de répétitions ("10" ou "8-12"), vide si c'est en temps.
@@ -10449,6 +10451,14 @@ function vidIn(e) {
   else if (f === 'reps') x.reps = v.trim().slice(0, 12);
   else x[f] = Math.max(0, Math.min(f === 'sets' ? 10 : 600, Math.round(+v || 0)));
 }
+/* 12.272.0 (demande du propriétaire) : après un import vidéo, image cherchée pour chaque exercice inconnu (bibliothèque par le nom anglais, puis wger), comme pour une routine écrite par l'IA */
+function vidImgs(kind, objs, items) {
+  try {
+    if (kind === 'stretch') objs.forEach(rt => { rt.wgk = 1; stWgFill(rt).then(() => save()).catch(() => {}); });
+    else objs.forEach(r => r.exercises.forEach((e, k) => { const x = items(r)[k]; if (!x) return; const en = x.en || (isEN() ? x.name : ''); exMediaFrom({name: e.name, ...(en ? {en} : {})}); }));
+    save();
+  } catch (e) {}
+}
 function vidSave() {
   const d = vidD; if (!d) { toast(T('Colle d\'abord la réponse de Gemini', 'Paste Gemini\'s answer first')); return; }
   d.items = d.items.filter(x => String(x.name || '').trim()).map(x => ({...x, name: x.name.trim()}));
@@ -10457,17 +10467,17 @@ function vidSave() {
   d.url = d.url.replace(/^http:/i, 'https:'); d.title = d.title.trim() || T('Routine vidéo', 'Video routine');
   if (d.groups) { /* 12.270.0 : une routine par séance de la vidéo */
     const cy = !!($('#vidcyc') && $('#vidcyc').checked), G = d.groups.map((n, g) => ({...d, title: String(n || '').trim() || T(`Séance ${g + 1}`, `Workout ${g + 1}`), items: d.items.filter(x => x.g === g), groups: undefined})).filter(x => x.items.length);
-    if (d.type === 'stretch') { G.forEach(x => (S.stretches = S.stretches || []).push(vidToStretch(x, 's' + uid()))); save(); vidD = null; closeAll(); setRoot('stretch'); render(); toast(T(`${G.length} routines d’étirement ajoutées`, `${G.length} stretching routines added`)); return; }
-    const fd = d.title.slice(0, 40); if (!S.folders.includes(fd)) S.folders.push(fd); const ids = G.map(x => { const r = vidToRoutine(x, uid(), fd); S.routines.push(r); return r.id; });
+    if (d.type === 'stretch') { const RS = G.map(x => vidToStretch(x, 's' + uid())); RS.forEach(rt => (S.stretches = S.stretches || []).push(rt)); vidImgs('stretch', RS); save(); vidD = null; closeAll(); setRoot('stretch'); render(); toast(T(`${G.length} routines d’étirement ajoutées`, `${G.length} stretching routines added`)); return; }
+    const fd = d.title.slice(0, 40); if (!S.folders.includes(fd)) S.folders.push(fd); const RR = G.map(x => { const r = vidToRoutine(x, uid(), fd); S.routines.push(r); r._g = x; return r; }), ids = RR.map(r => r.id); vidImgs('workout', RR, r => r._g.items); RR.forEach(r => { delete r._g; });
     if (cy) { const c = cyc(); c.on = true; c.order = ids; }
     save(); vidD = null; closeAll(); setRoot('train'); render();
     toast(T(`${ids.length} séances créées dans « ${fd} »${cy ? ', en cycle dans ton horaire' : ''}`, `${ids.length} workouts created in “${fd}”${cy ? ', as a cycle in your schedule' : ''}`)); return;
   }
   if (d.type === 'stretch') {
-    const rt = vidToStretch(d, 's' + uid()); (S.stretches = S.stretches || []).push(rt); save(); vidD = null; closeAll(); setRoot('stretch'); render();
+    const rt = vidToStretch(d, 's' + uid()); (S.stretches = S.stretches || []).push(rt); vidImgs('stretch', [rt]); save(); vidD = null; closeAll(); setRoot('stretch'); render();
     toast(T(`Routine « ${d.title} » ajoutée : ${rt.items.length} étirements`, `Routine “${d.title}” added: ${rt.items.length} stretches`));
   } else {
-    const r = vidToRoutine(d, uid(), DEF_FOLDER); if (!S.folders.includes(DEF_FOLDER)) S.folders.push(DEF_FOLDER); S.routines.push(r); save(); vidD = null; closeAll(); setRoot('train'); stack.push({v: 'routine', rid: r.id}); render();
+    const r = vidToRoutine(d, uid(), DEF_FOLDER); if (!S.folders.includes(DEF_FOLDER)) S.folders.push(DEF_FOLDER); S.routines.push(r); vidImgs('workout', [r], () => d.items); save(); vidD = null; closeAll(); setRoot('train'); stack.push({v: 'routine', rid: r.id}); render();
     toast(T(`Routine « ${r.name} » ajoutée : ${r.exercises.length} exercices`, `Routine “${r.name}” added: ${r.exercises.length} exercises`));
   }
 }
@@ -11301,7 +11311,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Import d’une vidéo : un programme en plusieurs jours (ex. Jour 1 pec et dos, Jour 2 épaules et bras, Jour 3 jambes) donne maintenant une séance par jour, rangées dans un dossier au nom du programme. Une case permet de les mettre en cycle dans ton horaire, à la place de ton programme actuel.', 'Coach : après l’analyse d’une vidéo, il s’en souvient pour la suite de la discussion.'], en: ['Video import: a program over several days (e.g. Day 1 chest and back, Day 2 shoulders and arms, Day 3 legs) now gives one workout per day, in a folder named after the program. A checkbox puts them in your schedule as a cycle, replacing your current program.', 'Coach: after analyzing a video, it remembers it for the rest of the conversation.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Import d’une vidéo (musculation et étirements) : un exercice que l’appli ne connaît pas reçoit maintenant une image, cherchée par son nom anglais dans la bibliothèque puis sur wger.'], en: ['Video import (strength and stretching): an exercise the app doesn’t know now gets a picture, looked up by its English name in the library, then on wger.']},
+  {v: '12.271.0', display: 'v12.271-beta', d: '2026-12-21', fr: ['Import d’une vidéo : un programme en plusieurs jours (ex. Jour 1 pec et dos, Jour 2 épaules et bras, Jour 3 jambes) donne maintenant une séance par jour, rangées dans un dossier au nom du programme. Une case permet de les mettre en cycle dans ton horaire, à la place de ton programme actuel.', 'Coach : après l’analyse d’une vidéo, il s’en souvient pour la suite de la discussion.'], en: ['Video import: a program over several days (e.g. Day 1 chest and back, Day 2 shoulders and arms, Day 3 legs) now gives one workout per day, in a folder named after the program. A checkbox puts them in your schedule as a cycle, replacing your current program.', 'Coach: after analyzing a video, it remembers it for the rest of the conversation.']},
   {v: '12.270.0', display: 'v12.270-beta', d: '2026-12-20', fr: ['Séance : cocher une série en glissant vers la droite ne fait plus apparaître l’effet de couleur au bord de l’écran, il reste sur le bouton.'], en: ['Workout: checking a set by swiping right no longer shows the color effect at the edge of the screen, it stays on the button.']},
   {v: '12.269.0', display: 'v12.269-beta', d: '2026-12-20', fr: ['Séance plus rapide : cocher une série ne recrée plus tout l’écran, seules les lignes qui changent sont mises à jour (environ deux fois plus rapide sur un téléphone d’entrée de gamme).', 'Tous les écrans : la page ne recalcule plus son apparence entière à chaque affichage.'], en: ['Faster workouts: checking a set no longer rebuilds the whole screen, only the lines that change are updated (about twice as fast on a budget phone).', 'All screens: the page no longer recomputes its whole look on every redraw.']},
   {v: '12.268.0', display: 'v12.268-beta', d: '2026-12-20', fr: ['Coach plus rapide : si l’IA de Google ne répond pas en 20 secondes, l’appli passe tout de suite à un autre modèle au lieu d’attendre plusieurs minutes. Le temps écoulé s’affiche pendant qu’il réfléchit.'], en: ['Faster coach: if Google’s AI doesn’t answer within 20 seconds, the app switches to another model right away instead of waiting for minutes. The elapsed time shows while it thinks.']},
