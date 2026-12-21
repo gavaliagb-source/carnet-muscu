@@ -542,6 +542,8 @@
   const slotOf = it => !obj(it) ? '' : it.t ? 'weapon' : GEAR[it.k] ? GEAR[it.k].slot : '';
   const modelOf = it => !obj(it) ? null : it.t ? (MODELS[it.m] && MODELS[it.m].t === it.t ? MODELS[it.m] : null) || MODELS[(OLD_MODEL[it.t] || [])[int(it.s)] || (OLD_MODEL[it.t] || [])[0]] || null : GEAR[it.k] || null;
   const weightOf = it => { const M = modelOf(it); return M ? int(M.w) : 0; };
+  /* 12.277.0, choix du propriétaire : une arme lourde (poids 10 ou plus) ou une armure lourde vaut +1 de puissance dans le Puits, en échange de sa Charge */
+  const heavyOf = it => { if (!obj(it)) return false; const g = it.k && GEAR[it.k]; if (g && g.slot === 'armor') return g.wt === 'h'; return !!it.t && weightOf(it) >= 10; };
   const itemPow = it => (.6 + .02 * Math.min(IL_MAX, Math.max(1, int(it.il) || 1))) * RAR[Math.min(4, int(it.r))].m * (1 + .08 * Math.min(10, int(it.lv)));
   /* Effets d'un objet, par origine : base (type, poids d'armure, nature de l'anneau), modèle, enchantements, effet légendaire */
   function itemParts(it) {
@@ -852,7 +854,7 @@
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
-    MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, RING_MAT_P, ringMat, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
+    MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, RING_MAT_P, ringMat, heavyOf, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};

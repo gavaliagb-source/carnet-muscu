@@ -62,9 +62,9 @@ const Gear = (() => {
     try {
       const sl = V2.slotOf(it); if (sl === 'ring') { const R = V2.ringMat(it); return (R ? [T(`Porté : +${Math.round(R.p * 100)} % ${({wood: 'de bois', herb: 'd’herbes', ore: 'd’éclats de forge'})[R.k]} à chaque gain`, `Worn: +${Math.round(R.p * 100)}% ${({wood: 'wood', herb: 'herbs', ore: 'forge shards'})[R.k]} on every gain`)] : []).concat(curseLine(it) ? [curseLine(it)] : []); }
       const A = RF.ARMS[sl === 'armor' ? 'armor' : it.t]; if (!A) return [];
-      const cu = curseLine(it), g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g + (cu ? 2 : 0));
+      const cu = curseLine(it), g = sl === 'armor' ? 0 : gemsOn(it), hv = V2.heavyOf(it) ? 1 : 0, p = Math.min(8, cardP(it) + g + hv + (cu ? 2 : 0));
       const gk = sl === 'armor' ? [] : RF.gemsOf(((it && it.runes) || []).map(e => { const q = e && V2.gemParse(e); return q ? q.k : ''; }));
-      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))].concat(gk.length ? [T(`Gemmes : la carte qui porte l’arme copie de la carte jouée à sa droite ${gk.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe`, `Gems: the card carrying the weapon copies from the card played to its right ${gk.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike`)] : []).concat(cu ? [cu] : []);
+      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}${hv ? ' · +1 car lourde' : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}${hv ? ' · +1 for being heavy' : ''}`), T(...A.d(p))].concat(gk.length ? [T(`Gemmes : la carte qui porte l’arme copie de la carte jouée à sa droite ${gk.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe`, `Gems: the card carrying the weapon copies from the card played to its right ${gk.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike`)] : []).concat(cu ? [cu] : []);
     } catch (e) { return []; }
   }
   /* 12.190.0 : ce que l'amélioration suivante change (« Dégâts d’arme +8,9 % → +9,6 % ») ; les effets qui ne bougent pas ne sont pas listés */

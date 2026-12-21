@@ -23,3 +23,14 @@ test('l’anneau ne monte plus la puissance des cartes du Puits', () => {
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   assert.match(html, /function matGain\(k, n\)/);
 });
+
+test('12.277.0 : arme ou armure lourde = +1 de puissance dans le Puits', () => {
+  const H = (m) => V2.heavyOf({t: V2.MODELS[m].t, m, r: 1, il: 1, lv: 0});
+  assert.deepStrictEqual(['bourreau', 'hallebarde', 'pavois', 'epeelourde'].map(H), [true, true, true, true]);
+  assert.deepStrictEqual(['voleur', 'epieu', 'court', 'masse'].map(H), [false, false, false, false]);
+  assert.strictEqual(V2.heavyOf({k: 'harnois', r: 0, il: 1, lv: 0}), true);
+  assert.strictEqual(V2.heavyOf({k: 'maille', r: 0, il: 1, lv: 0}), false);
+  assert.strictEqual(V2.heavyOf({k: 'jade', r: 0}), false);
+  const ui = fs.readFileSync(__dirname + '/../rf-ui.js', 'utf8');
+  assert.equal((ui.match(/RuneliftV2\.heavyOf\(it\)/g) || []).length, 2);
+});
