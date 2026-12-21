@@ -100,6 +100,7 @@ swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('accueil_recup_milieu'); swipe
 tap_text('1 min', 3); shot('respiration'); time.sleep(5); shot('respiration_expire')
 tap_text('Arrêter', 1.5)
 swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5); shot('nutrition_calories'); expect_text('Calories')
+adb('shell', 'input', 'tap', str(int(W / 2)), str(int(H * 0.48))); time.sleep(1.5); shot('anneau_ajout_rapide'); expect_text('Prot.'); tap_text('Retour', 1.5)
 swipe(W / 2, H * 0.72, W / 2, H * 0.3, 120, 1.5); shot('nutrition_eau'); expect_text('+ 1 verre')
 tap_text('+ 1 verre', 1.5); shot('nutrition_eau_plus')
 swipe(W / 2, H * 0.72, W / 2, H * 0.3, 120, 1.5); shot('nutrition_souvent'); expect_text('Gruau')

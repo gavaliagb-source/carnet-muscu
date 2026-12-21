@@ -553,7 +553,8 @@ class WatchActivity : Activity() {
     private val added = HashMap<String, Long>()
     private var qaBuilt = false
     private val qaEt = arrayOfNulls<android.widget.EditText>(4)
-    private fun ringV(frac: Float, bigT: String, smallT: String) = add(Ring(this, frac, pcol("n"), CARD, bigT, smallT).apply { sizePx = (W * 0.5f).toInt() }, 4f, false)
+    private fun ringV(frac: Float, bigT: String, smallT: String, tap: (() -> Unit)? = null) = add(Ring(this, frac, pcol("n"), CARD, bigT, smallT).apply { sizePx = (W * 0.5f).toInt(); if (tap != null) { isClickable = true; setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); tap() } } }, 4f, false)
+    private fun qaOpen() { qa[0] = 0; qa[1] = 0; qa[2] = 0; qa[3] = 0; qaBuilt = false; detail = "#kcal"; scroll.scrollTo(0, 0); paint() }
     private fun homeNutri() {
         val f = WS.day()?.optJSONObject("fd")
         if (f == null) { add(tv(pname("n"), 15f, pcol("n"), true), 0f); add(tv(WS.t("Ouvre Runelift sur ton téléphone.", "Open Runelift on your phone."), 13f, MUTED), 8f); vcN = 1; return }
@@ -561,7 +562,7 @@ class WatchActivity : Activity() {
         L.add {
             val k = f.optInt("k"); val g = f.optInt("g")
             add(tv(WS.t("Calories", "Calories"), 12f, pcol("n"), true), 0f)
-            if (g > 0) ringV(k.toFloat() / g, "${g - k}", if (g - k >= 0) WS.t("restantes", "left") else WS.t("de trop", "over")) else ringV(0f, "$k", "kcal")
+            if (g > 0) ringV(k.toFloat() / g, "${g - k}", if (g - k >= 0) WS.t("restantes", "left") else WS.t("de trop", "over")) { qaOpen() } else ringV(0f, "$k", "kcal") { qaOpen() }
             add(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
                 for ((key, gk, lab) in listOf(Triple("p", "pg", WS.t("P", "P")), Triple("c", "cg", WS.t("G", "C")), Triple("f", "fg", WS.t("L", "F")))) {
@@ -601,7 +602,7 @@ class WatchActivity : Activity() {
         L.add {
             add(tv(WS.t("Ajout rapide", "Quick add"), 12f, pcol("n"), true), 0f)
             big(WS.t("Calories et macros", "Calories and macros"), 4f, 16f)
-            add(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 15f, 11f) { qa[0] = 0; qa[1] = 0; qa[2] = 0; qa[3] = 0; qaBuilt = false; detail = "#kcal"; scroll.scrollTo(0, 0); paint() }, 14f)
+            add(pill(WS.t("Ajouter", "Add"), pcol("n"), onCol(pcol("n")), 15f, 11f) { qaOpen() }, 14f)
         }
         cards("n", L)
     }
@@ -617,7 +618,7 @@ class WatchActivity : Activity() {
     /* Champ chiffré : le toucher ouvre le pavé numérique de la montre (comme l'ajout rapide de MyFitnessPal). */
     private fun qaField(i: Int, sp: Float, hint: String, next: Boolean): android.widget.EditText = android.widget.EditText(this).apply {
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        imeOptions = if (next) android.view.inputmethod.EditorInfo.IME_ACTION_NEXT else android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE /* Valider ferme le pavé : on touche ensuite le champ suivant (la flèche « suivant » ne disait pas quel champ venait) */
         setSingleLine(true); gravity = Gravity.CENTER; setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#5C646E"))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); typeface = android.graphics.Typeface.DEFAULT_BOLD; this.hint = hint
         filters = arrayOf(android.text.InputFilter.LengthFilter(if (i == 0) 4 else 3))
@@ -628,7 +629,6 @@ class WatchActivity : Activity() {
             override fun onTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(e: android.text.Editable?) { qa[i] = e?.toString()?.toIntOrNull() ?: 0 }
         })
-        if (!next) setOnEditorActionListener { _, _, _ -> qaSend(); true }
         qaEt[i] = this
     }
     /* Ajout rapide sur un seul écran : les calories en gros, protéines, glucides et lipides (facultatifs) juste en dessous. */
