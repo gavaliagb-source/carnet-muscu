@@ -13,6 +13,11 @@ import com.google.android.gms.wearable.WearableListenerService
 import org.json.JSONObject
 
 /* Reçoit la séance, les images et les messages du téléphone, même quand l'appli de la montre est fermée. */
+/* Réveil de fin de repos de muscu : vibre même écran éteint (WS.restArm). */
+class RestAlarm : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: android.content.Context, i: Intent?) { try { WS.init(ctx.applicationContext); WS.checkRest(ctx.applicationContext) } catch (e: Exception) {} }
+}
+
 /* Réveil de fin d'étape (étirements, minuteur) : vibre même si l'appli de la montre est fermée. */
 class RbAlarm : android.content.BroadcastReceiver() {
     override fun onReceive(ctx: android.content.Context, i: Intent?) { try { WS.rbAlarm(ctx.applicationContext) } catch (e: Exception) {} }

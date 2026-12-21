@@ -95,6 +95,7 @@ object WS {
     fun changed() {
         main.post { ui.toList().forEach { it() } }
         val c = app ?: return
+        restArm(c)
         val now = System.currentTimeMillis()
         if (now - lastTile > 5000) { lastTile = now; RLTile.refresh(c) }
     }
@@ -461,11 +462,30 @@ object WS {
         changed()
     }
 
+    /* Fin du repos de muscu : un réveil exact est posé à l'heure de fin (RestAlarm), pour vibrer à la seconde près
+       même écran éteint ; avant, la vibration attendait que la montre se réveille (vérification toutes les 5 s, retardée en veille). */
+    private var restArmed = -1L
+    private fun restArm(ctx: Context) {
+        val e = if (restEnd > System.currentTimeMillis() && restBuzzed != restEnd) restEnd else 0L
+        if (e == restArmed) return
+        restArmed = e
+        try {
+            val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+            val pi = android.app.PendingIntent.getBroadcast(ctx, 10, android.content.Intent(ctx, RestAlarm::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            am.cancel(pi)
+            if (e > 0L) {
+                val exact = try { Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms() } catch (x: Exception) { false }
+                try { if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
+                catch (x: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
+            }
+        } catch (x: Exception) {}
+    }
+
     fun checkRest(ctx: Context) {
         val now = System.currentTimeMillis()
-        if (restEnd > 0 && now >= restEnd && restBuzzed != restEnd) {
+        if (restEnd > 0 && now >= restEnd - 300 && restBuzzed != restEnd) {
             restBuzzed = restEnd
-            buzz(ctx, longArrayOf(0, 350, 180, 350, 180, 700))
+            buzz(ctx, longArrayOf(0, 350, 180, 350, 180, 700), true)
             changed()
         }
     }
