@@ -86,7 +86,7 @@ test('Résonance : 3 cartes jouées du même élément, qu’elles comptent ou n
 });
 test('Faiblesse et résistance : la Foudre perce l’Ombre, l’Ombre ne draine pas l’Ombre', () => {
   const cs = [C(5, 'e'), C(5, 'g'), C(9, 'e'), C(12, 'e')], {run, f} = rig(cs); f.foe.hp = f.foe.max = 1e6; f.foe.plan = ['guard']; f.foe.armor = 50;
-  const r = RF.score(run, f); assert.equal(r.reso.weak, true); assert.equal(r.mu, 2 * 1.3); assert.equal(r.ev[r.ev.length - 1].t, 'weak');
+  const r = RF.score(run, f); assert.equal(r.reso.weak, true); assert.equal(r.mu, 2 * 1.2); assert.equal(r.ev[r.ev.length - 1].t, 'weak');
   const d0 = f.discards, res = RF.play(run, f); assert.equal(f.discards, d0 + 1, 'Surcharge : +1 Défausse'); assert.equal(res.pierce, 1); assert.equal(res.hit, res.dmg, 'la Foudre traverse la Carapace');
   const os = [C(3, 'o'), C(4, 'o'), C(8, 'o'), C(2, 'f')], g = rig(os); g.run.hp = 50; g.f.foe.hp = g.f.foe.max = 1e6; g.f.foe.plan = ['guard'];
   assert.equal(RF.resoOf(g.run, g.f).immune, true); const r2 = RF.play(g.run, g.f); assert.equal(r2.fx, undefined); assert.equal(g.run.hp, 50);
@@ -451,4 +451,9 @@ test('Guerrier : +1 Frappe et 10 % de dégâts reçus en moins ; Paquet Bicolore
   [fd, fn].forEach((f, i) => { const run = i ? n : d; f.hand = fire(run); });
   const rd = RF.resoOf(d, fd, fd.hand), rn = RF.resoOf(n, fn, fn.hand);
   assert.equal(rd.el, 'f'); assert.equal(rd.v, Math.round(rn.v / 2));
+});
+test('Faiblesse : une Couleur de l’élément qui bat l’ennemi multiplie la Frappe par 1,5 au plus (pas ×2 comme avant 12.279.0)', () => {
+  const run = RF.newRun({seed: 4, cls: 'r'}), f = RF.startFight(run), T = Object.keys(RF.BEATS).find(k => RF.BEATS[k] === f.foe.el);
+  f.hand = run.deck.filter(c => c.s === T).slice(0, 5).map(c => c.id);
+  const rs = RF.resoOf(run, f, f.hand); assert.equal(rs.weak, true); assert.equal(rs.n, 5); assert.equal(rs.xw, 1.5);
 });

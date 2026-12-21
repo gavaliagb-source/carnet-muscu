@@ -31,7 +31,7 @@ const RF = (() => {
     e: {n: ['Surcharge', 'Overload'], v: [1, 2, 3], d: v => [`+${v} Défausse${v > 1 ? 's' : ''}, et la Frappe traverse la Carapace.`, `+${v} Discard${v > 1 ? 's' : ''}, and the Strike goes through Carapace.`]},
     o: {n: ['Drain', 'Drain'], v: [3, 6, 12], d: v => [`Te soigne de ${v} PV.`, `Heals you for ${v} HP.`]}
   };
-  const WEAKX = [1.3, 1.6, 2];
+  const WEAKX = [1.2, 1.35, 1.5]; /* Faiblesse : × toute la Frappe selon la Résonance (3, 4, 5 cartes). Était 1,3 / 1,6 / 2 : une Couleur de l’élément qui bat l’ennemi doublait toute la Frappe, la stratégie Couleur écrasait les autres (12.279.0, mesuré) */
   const RANKN = {11: ['V', 'J'], 12: ['D', 'Q'], 13: ['R', 'K'], 14: ['A', 'A']};
   const rankTxt = (r, en) => RANKN[r] ? RANKN[r][en ? 1 : 0] : String(r);
   const chipsOf = r => r === 14 ? 11 : r >= 11 ? 10 : r;

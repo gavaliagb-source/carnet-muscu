@@ -92,7 +92,7 @@ async function main() {
     /* une paire, puis 3 cartes de Foudre : aperçu de la main, de la Résonance et de la Faiblesse (les ennemis des Catacombes sont d'Ombre) */
     const ids = await st(() => { const r = RFUI._state().run, f = r.fight, cs = f.hand.map(id => RF.cardOf(r, id)); cs[0].r = 9; cs[1].r = 9; cs[2].r = 4; cs[3].r = 2; cs[0].s = 'e'; cs[1].s = 'f'; cs[2].s = 'e'; cs[3].s = 'e'; RFUI._draw(); return f.hand.slice(0, 4); });
     for (const id of ids) await tap(id);
-    assert.match(await page.textContent('#rf-hn'), /Paire/); assert.match(await page.textContent('#rf-tot'), /Surcharge \+1.*Faiblesse ×1,3/);
+    assert.match(await page.textContent('#rf-hn'), /Paire/); assert.match(await page.textContent('#rf-tot'), /Surcharge \+1.*Faiblesse ×1,2/);
     await snap('sel');
     /* défausser une autre carte ne fait pas agir l'ennemi */
     for (const id of ids) await tap(id);
