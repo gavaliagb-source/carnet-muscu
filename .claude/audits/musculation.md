@@ -22,13 +22,12 @@ Comment c'est fait : `.claude/domaines/musculation.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-158 fonctions sur 215 tournent dans au moins un test d'écran (73 %). Tests à lancer d'abord : `tests/workout-sets-browser.js`, `tests/tour-browser.js`, `tests/data-integrity.js`, `tests/seance-browser.js`, `tests/en-scan.js`.
+159 fonctions sur 215 tournent dans au moins un test d'écran (74 %). Tests à lancer d'abord : `tests/workout-sets-browser.js`, `tests/tour-browser.js`, `tests/data-integrity.js`, `tests/seance-browser.js`, `tests/en-scan.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/musculation/series.js` : bestFull, mkSets, newSSTag, incsFrom
 - `src/js/musculation/seance.js` : flCalc, openFirstLoad, flDraw, setToRemove, star, compVoice
 - `src/js/musculation/seance-generee.js` : openGen, genStart, frSessOf, frTrainAsk, frTrainSave, frTrainFrom, fvM
-- `src/js/musculation/vues.js` : cardioCard
 - `src/js/musculation/ecrans-principaux.js` : exKind, autoFailN, smartPlan
 - `src/js/musculation/dossiers.js` : openFolderReo, inFolder, dropFolder, deleteFolder, selDelete
 - `src/js/musculation/recuperation-disques-horaire.js` : openDeload

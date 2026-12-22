@@ -4,6 +4,7 @@ Code : `src/js/synchro/`, `src/css/synchro/` et les fichiers JS listés dans `sr
 
 ## État : Stable, conflits à tester sur 2 appareils
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.288.0 : relecture complète : repère de synchro vérifié (`S.cb.br`), carnet illisible gardé (`KEY_SOS`), gains datés payés une fois, restauration d'un fichier abîmé refusée, imports Hevy et Strong exacts
 - 12.285.0 : plus de faux conflit quand deux appareils créent la même notification ou paient la même médaille
 - 12.128.0 : `xpbOld` fusionné, sauvegarde sans routines acceptée
 - 12.15.6 : plus de faux « Synchronisé depuis ton autre appareil » à chaque ouverture (repère d'envoi écrit tout de suite)

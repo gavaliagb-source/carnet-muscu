@@ -20,7 +20,7 @@ Comment c'est fait : `.claude/domaines/android.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-61 fonctions sur 109 tournent dans au moins un test d'écran (56 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/data-integrity.js`, `tests/workout-sets-browser.js`, `tests/fam-voice-browser.js`, `tests/tour-browser.js`.
+61 fonctions sur 109 tournent dans au moins un test d'écran (56 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tous-ecrans-browser.js`, `tests/data-integrity.js`, `tests/workout-sets-browser.js`, `tests/fam-voice-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/android/notifications-telephone.js` : nextSetInfo, notify, askNotif, timerDone

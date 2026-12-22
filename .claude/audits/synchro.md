@@ -7,26 +7,33 @@ Comment c'est fait : `.claude/domaines/synchro.md`.
 - Un champ que l'appli change seule sur chaque appareil doit être dans `CB_AUTO`, sinon faux conflit à chaque synchro.
 - Une liste doit avoir une clé dans `CB_LIST_KEYS`, sinon un appareil écrase l'autre.
 - Ne jamais envoyer avant d'avoir lu : un appareil neuf effacerait le nuage.
+- Un repère de synchro ne vaut que pour le carnet qui l'a écrit (`S.cb.br`) : ne jamais s'en servir sans le vérifier.
 - Après un retour en arrière, l'ancienne appli reçoit des données de la plus récente : ne jamais supposer qu'un champ inconnu est faux.
 
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | « Conflit de synchronisation » à répétition | `conflictPaths`, `accountConflicts` : quel champ ? | L'ajouter à `CB_AUTO` ou `CB_LIST_KEYS` ; `tests/sync-conflict.test.js` |
+| Un joueur dit avoir tout perdu | Clé `carnet-muscu-v1-secours` du téléphone, sauvegarde en ligne | Ne rien effacer : une version qui sait lire le carnet le remet toute seule |
 | Données qui reculent | `mergeData`, `reconcileAccount` | ARRÊTER : retour en arrière, puis `tests/data-integrity.js` |
 | Rien ne se sauvegarde | `cbPush`, règles Firestore, quota Spark | Console Firebase > Utilisation |
 
 ## Trouvé par les audits
-- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+- 22 déc. 2026 (12.288.0) : les cinq fichiers de `src/js/synchro/` relus en entier. Corrigé :
+  - vieil onglet ou appli fermée au mauvais moment : le repère commun (IndexedDB) était plus récent que le carnet, et les séances de l'autre étaient effacées du téléphone ET du cloud. Le carnet retient maintenant son repère (`S.cb.br`). Test : `staleTab` de `tests/data-integrity.js`.
+  - carnet local illisible : remplacé par un carnet vide au premier enregistrement. Il est maintenant mis de côté (`carnet-muscu-v1-secours`) et revient tout seul (`load`).
+  - même gain daté sur deux appareils (défi, podium, mise) : faux conflit et Or compté deux fois (`xpb` dans `CB_AUTO`, `reconcileAccount`).
+  - restauration d'un fichier vide ou d'une réponse d'erreur : effaçait tout ; `restoreAll` la refuse.
+  - imports : charges de Hevy arrondies au demi (11,25 devenait 11,5), minuteurs de repos de Strong comptés comme des séries.
+- Accepté : Drive et Gist ne servent plus qu'aux très anciens comptes, leurs textes sont en français seulement. Deux onglets ouverts en même temps écrivent dans le même carnet local ; le cloud réunit les deux.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-71 fonctions sur 113 tournent dans au moins un test d'écran (63 %). Tests à lancer d'abord : `tests/data-integrity.js`, `tests/food-browser.js`, `tests/playstore-browser.js`, `tests/tour-browser.js`, `tests/en-scan.js`.
+92 fonctions sur 113 tournent dans au moins un test d'écran (81 %). Tests à lancer d'abord : `tests/data-integrity.js`, `tests/sauvegarde-browser.js`, `tests/food-browser.js`, `tests/playstore-browser.js`, `tests/tour-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
-- `src/js/synchro/import-export.js` : monthIdx, hm12, importHevyCsv, importFile
-- `src/js/synchro/gist.js` : cfile, slug, profLabel, backupBody, gh, cloudPush, cloudFetch, hPhDrop, phRestore, cloudRestoreData, cloudConnect, cloudPick, cloudNew, cloudCard
-- `src/js/synchro/drive.js` : gdReady, gdTok, gdLoadLib, gdAuthNative, gdAuth, gdWho, gdApi, gdFind, gdPush, gdPushPhotos, gdPullPhotos, gdSync, gdConnect, gdRestore, gdRestoreData, gdCard
+- `src/js/synchro/gist.js` : slug, profLabel, hPhDrop, cloudConnect, cloudPick, cloudNew, cloudCard
+- `src/js/synchro/drive.js` : gdReady, gdLoadLib, gdAuthNative, gdAuth, gdConnect, gdCard
 - `src/js/synchro/firebase.js` : cbMeta, cbRestore, cbEnable
 - `src/js/synchro/photos.js` : cpDeletePhoto, phLight, cpGone, cpRetireDrive, cpFromDrive
 <!-- /mesure -->

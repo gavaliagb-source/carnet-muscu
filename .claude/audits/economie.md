@@ -15,13 +15,13 @@ Comment c'est fait : `.claude/domaines/economie.md`.
 | Coffre qui ne s'ouvre pas | `chestRoll`, `chestFill` | `tests/butin-browser.js` |
 
 ## Trouvé par les audits
-- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+- 22 déc. 2026 (12.288.0) : `economie-v2.js`, `coffres.js` et `or-marchand.js` relus. La mise d'un défi est payée avec une clé (`goldAdd('bet|…')`), donc une seule fois sur deux appareils. Rien d'autre.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-85 fonctions sur 94 tournent dans au moins un test d'écran (90 %). Tests à lancer d'abord : `tests/ux-browser.js`, `tests/en-scan.js`, `tests/tour-browser.js`, `tests/village-browser.js`, `tests/data-integrity.js`.
+86 fonctions sur 94 tournent dans au moins un test d'écran (91 %). Tests à lancer d'abord : `tests/ux-browser.js`, `tests/en-scan.js`, `tests/tour-browser.js`, `tests/village-browser.js`, `tests/data-integrity.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/economie/or-marchand.js` : shopHot, shopRe, shopItem, shopAsk, shopBuy, forceLeft
-- `src/js/economie/economie-v2.js` : monName, inM, seasonCard
+- `src/js/economie/economie-v2.js` : monName, seasonCard
 <!-- /mesure -->

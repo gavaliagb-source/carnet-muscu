@@ -20,7 +20,7 @@ Comment c'est fait : `.claude/domaines/exercices.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-84 fonctions sur 90 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/exos-share-browser.js`, `tests/moderation-browser.js`, `tests/exercise-identity.js`, `tests/exos-plus-browser.js`, `tests/food-browser.js`.
+84 fonctions sur 90 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/exos-share-browser.js`, `tests/moderation-browser.js`, `tests/exercise-identity.js`, `tests/exos-plus-browser.js`, `tests/tous-ecrans-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/exercices/selecteur.js` : rdAddEx, rdPk, rdCatHtml

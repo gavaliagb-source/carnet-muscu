@@ -21,7 +21,7 @@ Comment c'est fait : `.claude/domaines/commun.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-136 fonctions sur 147 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/stretch-video-browser.js`, `tests/data-integrity.js`, `tests/fam-voice-browser.js`, `tests/food-browser.js`, `tests/rf-browser.js`.
+138 fonctions sur 149 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/data-integrity.js`, `tests/rf-browser.js`, `tests/stretch-video-browser.js`, `tests/fam-voice-browser.js`, `tests/food-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/commun/navigation.js` : onGV

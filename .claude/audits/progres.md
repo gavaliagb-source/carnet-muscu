@@ -19,7 +19,7 @@ Comment c'est fait : `.claude/domaines/progres.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-139 fonctions sur 165 tournent dans au moins un test d'écran (84 %). Tests à lancer d'abord : `tests/tour-browser.js`, `tests/en-scan.js`, `tests/profil-browser.js`, `tests/data-integrity.js`, `tests/taps-browser.js`.
+142 fonctions sur 165 tournent dans au moins un test d'écran (86 %). Tests à lancer d'abord : `tests/tour-browser.js`, `tests/en-scan.js`, `tests/tous-ecrans-browser.js`, `tests/profil-browser.js`, `tests/data-integrity.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/progres/historique.js` : workoutText
@@ -29,5 +29,5 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 - `src/js/progres/records-image-seance.js` : cssv, shareImage, F, img, rr
 - `src/js/progres/bilan-annee.js` : shareYearImage, F, yearText
 - `src/js/progres/calendrier.js` : calLoadMore, calWatch
-- `stats.js` : vCompare, inR, lbl, delta, nf
+- `stats.js` : delta, nf
 <!-- /mesure -->

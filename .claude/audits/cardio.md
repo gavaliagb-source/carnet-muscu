@@ -20,10 +20,10 @@ Comment c'est fait : `.claude/domaines/cardio.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-78 fonctions sur 103 tournent dans au moins un test d'écran (76 %). Tests à lancer d'abord : `tests/cardio-track-browser.js`, `tests/cardio-browser.js`, `tests/tour-browser.js`, `tests/en-scan.js`, `tests/muscu-browser.js`.
+79 fonctions sur 103 tournent dans au moins un test d'écran (77 %). Tests à lancer d'abord : `tests/cardio-track-browser.js`, `tests/cardio-browser.js`, `tests/tous-ecrans-browser.js`, `tests/tour-browser.js`, `tests/en-scan.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
-- `src/js/cardio/calories-pas.js` : cardioLine, openCardioAdd, addCardio
+- `src/js/cardio/calories-pas.js` : openCardioAdd, addCardio
 - `src/js/cardio/onglet-cardio.js` : saveMe
 - `src/js/cardio/plans-cardio.js` : cdpSteps, cdpVal, cdpSum, cdpTot, cdpTotTxt, cdpAuto, openCdpEdit, cdpRow, cdpDraw, cdpAt, cdpAct, cdpGo, cdpTick, cdpNext, cdpHtml
 - `src/js/cardio/cardio-direct.js` : clZone, clHav, clRec

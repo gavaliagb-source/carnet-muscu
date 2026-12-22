@@ -13,7 +13,7 @@ const carnet = () => ({settings: {onboarded: true, game: true, lang: 'fr', unit:
   const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, locale: 'fr-CA', reducedMotion: 'reduce'}), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); await page.route(/^https:\/\//, r => r.abort());
   const open = async () => { await page.goto(BASE); await page.waitForFunction(() => typeof render === 'function' && window.rlBoot); };
-  const put = txt => page.evaluate(([k, t]) => { S = null; saveLocalNow = () => {}; saveLocal = () => {}; localStorage.clear(); localStorage.setItem(k, t); }, [KEY, txt]);
+  const put = txt => page.evaluate(([k, t]) => { saveLocalNow = () => {}; saveLocal = () => {}; localStorage.clear(); localStorage.setItem(k, t); }, [KEY, txt]);
   await open();
 
   /* 1. Carnet abîmé : mis de côté, jamais écrasé */
@@ -29,6 +29,9 @@ const carnet = () => ({settings: {onboarded: true, game: true, lang: 'fr', unit:
   /* carnet déjà restauré et plus complet : c'est lui qui reste */
   await page.evaluate(([k, t]) => { S.routines[0].name = 'Changé après'; saveLocalNow(); localStorage.setItem(k + '-secours', t); }, [KEY, JSON.stringify({...carnet(), history: [H('vieux', '02')]})]); await open();
   assert.deepEqual(await page.evaluate(() => [S.history.map(h => h.id), S.routines[0].name]), [['h1', 'vieux', 'h2', 'h9'], 'Changé après']);
+
+  /* seulement des réglages (rien à perdre) : aucune alerte */
+  await put(JSON.stringify({settings: {onboarded: true}})); await open(); assert.deepEqual(await page.evaluate(k => [loadErr, localStorage.getItem(k + '-secours')], KEY), [null, null]);
 
   /* 2. Fichier vide ou étranger : refusé, rien ne bouge */
   await put(JSON.stringify(carnet())); await open();

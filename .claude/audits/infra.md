@@ -17,14 +17,14 @@ Comment c'est fait : `.claude/domaines/infra.md`.
 | Rapports de bugs vides | `bugSend`, règle `bugs` | Réglages, mode test allumé (`S.settings.lab`) : Rapports de bugs > Copier pour Claude |
 
 ## Trouvé par les audits
-- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+- 22 déc. 2026 (12.288.0) : `sw.js`, `rlInstall`, mises à jour et `moderation.js` relus : rien à corriger.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-12 fonctions sur 22 tournent dans au moins un test d'écran (55 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tour-browser.js`, `tests/ux-browser.js`, `tests/village-browser.js`, `tests/food-browser.js`.
+13 fonctions sur 22 tournent dans au moins un test d'écran (59 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tour-browser.js`, `tests/tous-ecrans-browser.js`, `tests/ux-browser.js`, `tests/village-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
-- `src/js/infra/bugs.js` : bugCatch, bugList, wearBody, hcStepsFill
+- `src/js/infra/bugs.js` : bugList, wearBody, hcStepsFill
 - `src/js/infra/mises-a-jour.js` : updApply, updWoPrep, updWoSafe, updWoGo
 - `runelift-config.js` : rogueSpeed, rogueMs
 <!-- /mesure -->

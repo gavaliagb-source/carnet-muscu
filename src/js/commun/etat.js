@@ -41,7 +41,8 @@ function migrate(s) {
 const KEY_SOS = KEY + '-secours';
 let loadErr = null;
 function loadText(txt) {
-  const s = JSON.parse(txt); if (!s || !(Array.isArray(s.routines) || Array.isArray(s.history))) throw new Error('carnet sans routines ni séances');
+  const s = JSON.parse(txt); if (s && typeof s === 'object' && !Array.isArray(s) && s.routines == null && s.history == null) return null; /* seulement des réglages : rien à perdre, comme un nouveau joueur */
+  if (!s || !(Array.isArray(s.routines) || Array.isArray(s.history))) throw new Error('carnet sans routines ni séances');
   if (!Array.isArray(s.routines)) s.routines = []; /* 12.128.0 : sans routines, la sauvegarde n'est plus ignorée */
   return migrate(s);
 }
@@ -53,7 +54,8 @@ function load() {
     if (!sos) try { localStorage.removeItem(KEY); localStorage.setItem(KEY_SOS, raw); } catch (x) { try { localStorage.setItem(KEY, raw); } catch (y) {} }
   }
   if (sos || loadErr) try {
-    const old = loadText(sos || raw), best = now && now.history.length >= old.history.length ? now : old, other = best === old ? now : old; /* déjà restauré depuis le cloud : on garde cette version */
+    const old = loadText(sos || raw); if (!old) throw new Error('vide');
+    const best = now && now.history.length >= old.history.length ? now : old, other = best === old ? now : old; /* déjà restauré depuis le cloud : on garde cette version */
     const ids = new Set(best.history.map(h => h && h.id));
     if (other) best.history.push(...other.history.filter(h => h && !ids.has(h.id)));
     best.history.sort((a, b) => new Date(a.date) - new Date(b.date));

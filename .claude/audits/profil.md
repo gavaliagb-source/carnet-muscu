@@ -16,11 +16,12 @@ Comment c'est fait : `.claude/domaines/profil.md`.
 | Connexion demandée sans arrêt | `authGate` | Audit synchro |
 
 ## Trouvé par les audits
-- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+- 22 déc. 2026 (12.288.0) : suppression du compte relue et testée : Google refusait souvent d'effacer la connexion (compte connecté depuis plus de 5 minutes), sans le dire ; la clé Gemini, la discussion du coach et les photos pouvaient rester sur le téléphone. La reconnexion est demandée AVANT d'effacer (`delAccount`). « Tout effacer » efface aussi les photos.
+- Pas encore relus ligne par ligne : accueil, réglages, visite.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-163 fonctions sur 217 tournent dans au moins un test d'écran (75 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tour-browser.js`, `tests/data-integrity.js`, `tests/taps-browser.js`, `tests/food-browser.js`.
+166 fonctions sur 217 tournent dans au moins un test d'écran (76 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tour-browser.js`, `tests/data-integrity.js`, `tests/tous-ecrans-browser.js`, `tests/taps-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/profil/themes.js` : thmApply
@@ -28,10 +29,10 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 - `src/js/profil/profil.js` : pfMetric, niceMax, barsSVG, allWeeks
 - `src/js/profil/disposition.js` : secName, secSave
 - `src/js/profil/guide-depart.js` : pfCustom, openStHistEdit, histF
-- `src/js/profil/visite-guidee.js` : tourEnd, tourPlace, tourReplay
+- `src/js/profil/visite-guidee.js` : tourEnd, tourReplay
 - `src/js/profil/selecteur-couleur.js` : hex2rgb, rgb2hex, rgb2hsv, hsv2rgb, openColorPicker, drag, cpHex, cpDraw, cpRestore, cpApply
 - `src/js/profil/photos.js` : avCrop, crApply, crZoom, crSetup, crDone, pickImage, phView, addSessionPhoto, addProgressPhoto, phAll, photoView, photoCompare, bwQuick
-- `src/js/profil/accueil-compte.js` : defReps, openReset, openDelAccount, delAccount
+- `src/js/profil/accueil-compte.js` : defReps, openReset
 - `src/js/profil/niveau-experience.js` : expNext, defSets
 - `src/js/profil/accueil-nouveaux.js` : obGoogle, firstSave, obCloudOn
 - `src/js/profil/connexion-obligatoire.js` : agLogin, needsKcal, maybeTourMain

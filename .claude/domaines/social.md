@@ -4,6 +4,7 @@ Code : `src/js/social/`, `src/css/social/` et les fichiers JS listés dans `src/
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.288.0 : relecture complète : `safeCard` contrôle défis et gages, `fbUnshare`, boîte de réception qui se rouvre, listes de joueurs limitées dans `firestore.rules`
 - 12.223.0 : partage par petit lien (routines, programmes, minuteurs, étirements : Firestore `shares`, page `runelift.web.app/p/<id>` dans `hosting/`, import complet)
 - 12.225.0 : copie fidèle (notes, séries sans charges, exercices renommés ou créés, photos du joueur dans Firestore `shimg`)
 - 12.227.0 : le partage part d'ami à ami dans l'appli (`shDeliver`, boîte de réception type `sh`), plus par lien

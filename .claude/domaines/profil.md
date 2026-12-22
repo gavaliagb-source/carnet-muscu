@@ -4,6 +4,7 @@ Code : `src/js/profil/`, `src/css/profil/` et les fichiers JS listés dans `src/
 
 ## État : Stable, FR et EN vérifiés en CI
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.288.0 : suppression du compte : reconnexion Google demandée avant d'effacer, plus rien ne reste sur le téléphone
 - 12.286.0 : finitions (accord automatique des « (s) » par `T`, virgule dans les champs de charge, titre aligné sans flèche, bande « Ajouter un aliment », calories « 1 251 »)
 - 12.158.0 : menu Photo pour tout champ photo ou vidéo (`picOpen`, `picNeed`, `HTMLInputElement.click` relayé, `data-nopick`, test `photo-pick-browser`)
 - 12.152.0 : notre calendrier pour tous les `<input type="date">` (`dpOpen`, `dpDraw`, `#dpk`, écouteur `click` en capture, retour du téléphone le ferme)

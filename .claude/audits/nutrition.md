@@ -20,11 +20,11 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
-281 fonctions sur 345 tournent dans au moins un test d'écran (81 %). Tests à lancer d'abord : `tests/food-browser.js`, `tests/cnf-browser.js`, `tests/playstore-browser.js`, `tests/quoi-manger-browser.js`, `tests/tour-browser.js`.
+282 fonctions sur 345 tournent dans au moins un test d'écran (82 %). Tests à lancer d'abord : `tests/food-browser.js`, `tests/cnf-browser.js`, `tests/playstore-browser.js`, `tests/quoi-manger-browser.js`, `tests/tour-browser.js`.
 
 Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
 - `src/js/nutrition/corps.js` : bodyTab, goalPcts, fmtPace, goalDir, goalFit, recompCard, fmtR, WG_OPTS, wGoalOpen
 - `src/js/nutrition/plan-nutrition.js` : nToday, bar, nLog
 - `food.js` : setQ, fdPLive, fdFixScan, fdShFlag, fdManGet, restoShReport, fdFoodEdit, fdFoodEditOk, fdPhotoAdd, fdPhotoView, fdPhotoDel, fdClear, fdMtDel, fdRemOpen, fdRemOk, FD_FI_APPS, fdFiOpen, fdFiErr, fdFiAdd, fdFiRead, fdFiFrom, fdFiDraw, fdFiSet, fdFiOk, idOf, fdFiUndo, fdWp
-- `food-import.js` : FoodImport, nrm, monOf, iso, loc, date, orderOf, fixD, text, inflate, unzip, xml, xlsx, csv, mealer, byHour, toG, mg, table, addWater, outline, isO, flat, json, entry
+- `food-import.js` : FoodImport, nrm, monOf, loc, date, orderOf, fixD, text, inflate, unzip, xml, xlsx, csv, mealer, byHour, toG, mg, table, addWater, outline, isO, flat, json, entry
 <!-- /mesure -->
