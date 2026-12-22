@@ -592,3 +592,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-21 | 12.281.0 | Claude | 66 noms repris de Balatro remplacés par des noms à nous (seulement les noms affichés, clés inchangées) |
 | 2026-12-21 | 12.282.0 | Claude | Couleurs du calcul et des boutons du Puits à nous (sarcelle, violet, or, pierre) |
 | 2026-12-21 | 12.283.0 | Claude | Parade une fois par Profondeur (`run.pAnte`), choix du propriétaire |
+| 2026-12-21 | 12.284.0 | Claude | Bouton Défausser violet au lieu de gris (retour du propriétaire) |
