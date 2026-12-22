@@ -31,7 +31,7 @@ const {APP_VERSION} = require('../runelift-config');
   /* Health Connect : la course de la montre entre, et n'est pas renvoyée ; la séance de muscu part une fois */
   const hc = await page.evaluate(async () => { await hcStatus(); S.hcx = {seen: [], pend: [], t: 0}; await hcxFetch(true); const run = S.history.find(h => h.src === 'hc'); HC_SENT.length = 0; await hcCatchUp(); hcPush(run); await hcSyncAll(); return [run && run.exercises[0].sets[0].km, HC_SENT.some(x => x.id === run.id), HC_SENT.length > 0, WEAR.length > 0]; });
   assert.deepEqual(hc, [6, false, true, true]);
-  /* 12.290.0, minuteurs de la montre en retard : chaque changement du repos part tout de suite (sans attendre l'état complet), y compris « -15 s » que la montre ignorait */
+  /* 12.289.1, minuteurs de la montre en retard : chaque changement du repos part tout de suite (sans attendre l'état complet), y compris « -15 s » que la montre ignorait */
   const lv = await page.evaluate(() => { closeAll(); S.active = null; startWorkout('r1'); LIVE.length = 0; const last = () => LIVE.at(-1), out = [];
     startTimer(90); out.push(last().re === timerEnd, Math.abs(last().pn - Date.now()) < 200);
     fakeAct('timer-sub', {}); out.push(last().re === timerEnd); fakeAct('timer-add', {}); out.push(last().re === timerEnd, last().id === S.active.start);

@@ -5,7 +5,7 @@ Comment c'est fait : `.claude/domaines/android.md`.
 
 ## Fragile (à lire avant de toucher)
 - La page change tout de suite, l'APK non : toute fonction native doit être testée avant d'être appelée (`isNative`, version de l'extension).
-- Heures sur la montre : toute heure du téléphone passe par ptime(), toute heure envoyée par phoneNow() (`WS.kt`, branche `android`). Ne jamais déduire l'écart d'horloge de l'heure d'arrivée d'un état : le délai Bluetooth y compte comme un retard (c'était le bug du 22 déc.). Tout nouveau changement de `timerEnd` doit appeler `wearPush()`.
+- Heures sur la montre : toute heure du téléphone passe par ptime(), toute heure envoyée par phoneNow() (WS.kt, branche `android`). Ne jamais déduire l'écart d'horloge de l'heure d'arrivée d'un état : le délai Bluetooth y compte comme un retard (c'était le bug du 22 déc.). Tout nouveau changement de `timerEnd` doit appeler `wearPush()`.
 - La montre refait certains calculs de son côté (repos, superset).
 - L'essai de la montre n'existe que sur Android 13 (émulateur) : rien n'est vérifié sur une vraie montre récente.
 

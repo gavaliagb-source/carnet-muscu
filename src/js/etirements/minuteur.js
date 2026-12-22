@@ -1,7 +1,7 @@
 /* ---------- Minuteur ---------- */
 let timerEnd = 0, timerInt = null;
 /* Secondes de repos restantes, arrondies vers le haut comme tous les autres minuteurs et comme la montre : « 1 » dure une vraie seconde et 0 tombe avec le signal
-   (avant 12.290.0 : au plus proche, donc une demi-seconde d'avance sur la montre et sur le son). */
+   (avant 12.289.1 : au plus proche, donc une demi-seconde d'avance sur la montre et sur le son). */
 function restLeft() { return Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)); }
 /* Le repos en cours est gardé sur le téléphone : si la page se rafraîchit ou se recharge, le minuteur reprend où il en était. */
 function restSave() {

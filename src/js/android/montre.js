@@ -145,7 +145,7 @@ function wearState() {
 let wearNodes = -1, wearNodesT = 0, wearKey = '', wearIdle = null;
 const ric = (f, o) => window.requestIdleCallback ? window.requestIdleCallback(f, o) : setTimeout(f, 50);
 function wearNodesChk() { if (!WR() || Date.now() - wearNodesT < 60000) return; wearNodesT = Date.now(); WR().status().then(r => { const was = wearNodes; wearNodes = +(r && r.nodes) || 0; wearNo(r); if ((was > 0) !== (wearNodes > 0) && cur().v === 'cardio') render(); }, e => { wearNodes = 0; wearNo(e); }); }
-/* 12.290.0 : les heures des minuteurs partent tout de suite dans un petit message. L'état complet (toute la séance, toutes les routines) suit, plus lourd et plus lent :
+/* 12.289.1 : les heures des minuteurs partent tout de suite dans un petit message. L'état complet (toute la séance, toutes les routines) suit, plus lourd et plus lent :
    avant, la montre attendait cet envoi pour changer d'étape ou lancer le repos. Une vieille appli Android ne connaît pas « live » : l'état complet suffit alors. */
 let wearLvLast = '';
 function wearLive() {
