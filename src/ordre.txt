@@ -86,6 +86,7 @@ js/heros/arbre.js
 js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/jeu-hebdo/boss-du-mois.js
+js/heros/niveau-calcul.js
 js/progres/rang-muscle.js
 js/jeu-hebdo/quetes-titres.js
 js/heros/trophees-rangs.js

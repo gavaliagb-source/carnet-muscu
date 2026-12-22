@@ -1,0 +1,30 @@
+# Audit : Nutrition et corps
+
+Journal alimentaire, recherche d'aliments, scan, restos, import, plan nutrition, poids.
+Comment c'est fait : `.claude/domaines/nutrition.md`.
+
+## Fragile (à lire avant de toucher)
+- Open Food Facts refuse souvent la recherche par nom (503) : l'appli doit rester utilisable avec Santé Canada, les restos et Mes aliments.
+- `foods-ca.json` et `restos.js` : valeurs officielles, jamais arrondies ni modifiées à la main.
+- Une étiquette ou un repas lu par l'IA est une estimation : l'écran doit toujours laisser corriger.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| La recherche ne trouve rien | `offSearch` (réseau), `caSearch`, `fdShSearch` | `tests/cnf-browser.js`, `tests/food-browser.js` |
+| Le scan ne s'ouvre pas | `assets/lib/zxing.min.js`, permission caméra | Essayer sur un vrai téléphone |
+| Totaux du jour faux | `fdSync`, `S.food.log` | `tests/food-browser.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+281 fonctions sur 345 tournent dans au moins un test d'écran (81 %). Tests à lancer d'abord : `tests/food-browser.js`, `tests/cnf-browser.js`, `tests/playstore-browser.js`, `tests/quoi-manger-browser.js`, `tests/tour-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/nutrition/corps.js` : bodyTab, goalPcts, fmtPace, goalDir, goalFit, recompCard, fmtR, WG_OPTS, wGoalOpen
+- `src/js/nutrition/plan-nutrition.js` : nToday, bar, nLog
+- `food.js` : setQ, fdPLive, fdFixScan, fdShFlag, fdManGet, restoShReport, fdFoodEdit, fdFoodEditOk, fdPhotoAdd, fdPhotoView, fdPhotoDel, fdClear, fdMtDel, fdRemOpen, fdRemOk, FD_FI_APPS, fdFiOpen, fdFiErr, fdFiAdd, fdFiRead, fdFiFrom, fdFiDraw, fdFiSet, fdFiOk, idOf, fdFiUndo, fdWp
+- `food-import.js` : FoodImport, nrm, monOf, iso, loc, date, orderOf, fixD, text, inflate, unzip, xml, xlsx, csv, mealer, byHour, toG, mg, table, addWater, outline, isO, flat, json, entry
+<!-- /mesure -->

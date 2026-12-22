@@ -1,0 +1,33 @@
+# Audit : Socle commun (état, navigation, fenêtres, sons, icônes, vue Jour, boutons)
+
+Ce dont tout le monde dépend : l'état `S`, la navigation, les fenêtres, les messages, les sons, les icônes, la vue Jour et le grand aiguillage des boutons (`onClickAct`).
+Comment c'est fait : `.claude/domaines/commun.md`.
+
+## Fragile (à lire avant de toucher)
+- `src/js/commun/evenements.js` : un bouton = un `case`. Deux `case` du même nom : le deuxième ne marche jamais (`scripts/analyse.js` le refuse).
+- `migrate()` tourne à chaque ouverture sur les données de tous les joueurs : une erreur ici empêche l'appli de s'ouvrir. Toujours tester avec une vieille sauvegarde.
+- L'ordre de `src/ordre.txt` : un `const` lu au chargement avant sa ligne arrête tout le script (écran vide).
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Écran vide à l'ouverture | Rapport de bug, puis `--ou` avec la ligne ; `migrate`, `render` | Retour en arrière tout de suite, réparer ensuite |
+| Un bouton ne fait rien | `node scripts/build.js --ou nom-du-bouton` doit trouver un `case` ; sinon `tapKey` (2e toucher ignoré) | Ajouter le `case` |
+| Une fenêtre reste bloquée | `modal`, `closeAll`, pile `modals` | `tests/tour-browser.js` ouvre toutes les fenêtres |
+| Écran de jeu visible sans le mode Aventure | `GAME()` oublié | Entourer de `GAME()` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+136 fonctions sur 147 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/stretch-video-browser.js`, `tests/data-integrity.js`, `tests/fam-voice-browser.js`, `tests/food-browser.js`, `tests/rf-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/commun/navigation.js` : onGV
+- `src/js/commun/sons.js` : vib
+- `src/js/commun/videos.js` : txtF
+- `src/js/commun/iphone.js` : iosHint
+- `src/js/commun/planning.js` : plItems, plOf, plName, openPlan, plDraw, plAct
+- `src/js/commun/vue-jour.js` : dayPv
+<!-- /mesure -->

@@ -40,6 +40,8 @@ jobs:
           git revert --no-edit HEAD
           git push
           echo "::error::Le dernier commit cassait la syntaxe (voir l'étape « Syntaxe ») : il a été annulé automatiquement."
+      - name: Analyse de toute l'appli (noms qui n'existent pas)
+        run: npm i --no-save eslint@9 globals@15 >/dev/null && node scripts/analyse.js
       - name: Tous les tests unitaires
         run: node --test tests/*.test.js
   ecrans:
@@ -91,7 +93,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       pages: write
       id-token: write
     environment:
@@ -123,3 +125,11 @@ jobs:
         id: dep
         if: steps.src.outputs.type == 'workflow'
         uses: actions/deploy-pages@v4
+      # Marque « v12.287.0 » : preuve que cette version a passé tous les tests et a été publiée ; sert au retour en arrière (retour.yml).
+      - name: Marquer la version publiée
+        if: steps.dep.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=v$(node -p "require('./version.json').v")
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$v" -f sha="$GITHUB_SHA" >/dev/null 2>&1 && echo "marquée $v" || echo "$v déjà marquée"

@@ -1,0 +1,9 @@
+Une note par changement visible par les joueurs, écrite par la conversation qui fait le changement.
+Nom : <domaine>-<sujet>.md (exemple : cardio-voix-kilometre.md). Aucun numéro de version : scripts/publier.js le donne.
+
+  type: nouveau            (ou « correctif » : 12.287.0 devient 12.287.1 au lieu de 12.288.0)
+  fr: Une phrase simple, comme un joueur la lirait.
+  en: The same sentence in natural English.
+  journal: Pour les prochaines conversations : quoi et où (fonctions, fichiers).
+
+Plusieurs lignes « fr: » et « en: » sont permises (autant de fr que de en). La note est effacée à la publication : son texte part dans les Nouveautés et le journal.

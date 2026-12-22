@@ -307,7 +307,7 @@ function gldWatch() {
       const g = S.guild; if (!g || g.id !== gldSubId) return;
       const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
       g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
-      saveLocal(); RC = {}; DV++; if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (['guild', 'village'].includes(cur().v)) render(); }
+      saveLocal(); RC = {}; DV++; if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox') || ['guild', 'village'].includes(cur().v)) render(); }
     }, () => { gldSub = null; gldSubId = ''; });
   } catch (e) {}
 }
@@ -348,7 +348,7 @@ async function gldSync(force) {
     /* Demandes pour rejoindre (guilde sur demande) : lues seulement par le Chef et les Officiers, à la synchro */
     try { if (GuildRules.isStaff(g, u.uid) && !g.op && !window.gldNoReq) { const rq = await ref.collection('req').limit(20).get(); g.req = rq.docs.map(x => ({uid: x.id, n: String((x.data() || {}).n || '?').slice(0, 24)})); } else g.req = []; } catch (e) { window.gldNoReq = 1; g.req = []; }
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
-    save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
+    save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) render(); raNotif();
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {

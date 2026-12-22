@@ -56,11 +56,11 @@ Laisser de la place libre autour de chaque poste (le repère, une étiquette, s'
 Dossier `assets/amb/` : une liste de lecture pour tout le Village (12.60.3), une piste par morceau, nommée d'après son titre (`cradled-by-stone.mp3`, `beside-the-dying-embers.mp3`, `breath-of-the-hearth.mp3`, `seven-drops-of-nightshade.mp3`, `where-the-creatures-sleep.mp3`, `gilded-hall-of-stillness.mp3`, `beneath-the-high-banner.mp3`, `the-traders-exchange.mp3`, `altar-of-the-waning-sun.mp3`). Recette : morceau complet, silences de début et de fin retirés, −14 LUFS, stéréo 96 kb/s (≈ 2 Mo pour 3 min). Ajouter une piste : déposer le fichier et ajouter son nom à `LIST` dans `Amb` (`index.html`).
 
 ## Arène (`assets/arena/`, 12.100.0)
-Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_<id>.webp`, Styles `style_<k>.webp`, Paliers `tier_<n>.webp`, médaille `feat.webp`, fonds `bg_title.webp` et `bg_win.webp`. Détail : `.claude/modules/arene.md`.
+Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_<id>.webp`, Styles `style_<k>.webp`, Paliers `tier_<n>.webp`, médaille `feat.webp`, fonds `bg_title.webp` et `bg_win.webp`. Détail : `.claude/domaines/donjon.md`.
 **Portes (12.195.0)** : `doors.webp` (1200 × 800, trois portes en tiers : Combat, Élite, Feu de camp ; chaque tiers se touche, `doorHtml`). **12.196.0 (faites par le propriétaire)** : les 11 Runes légendaires `rune_<id>.webp` (recadrées sur le cadre doré, 192 px), Feu de camp `camp.webp` (1200 × 800 : lit à gauche = Repos, enclume à droite = Affûter), Autel des Runes `altar.webp` (1200 × 800 : 3 socles en tiers, les Runes proposées posées dessus), défaite `bg_lose.webp` (720 × 1280). Faces spéciales (facultatif, aujourd'hui l'image de base + pastille) : `face_venin`, `face_vampire`, `face_soinbouclier`, `face_fauchetox`.
 
 ## Équipement (`assets/gear/`, 12.108.0)
-Armes `w_<modèle>.webp`, armures et anneaux `g_<clé>.webp`, Gemmes `gem_<sorte>.webp`. Détail : `.claude/modules/heros-progression.md`.
+Armes `w_<modèle>.webp`, armures et anneaux `g_<clé>.webp`, Gemmes `gem_<sorte>.webp`. Détail : `.claude/domaines/heros.md`.
 
 ## Puits des Runes (`assets/rf/`, 12.214.0, Runes en 12.221.0)
 Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.webp`, police `pixelify-sans-*.woff2`.

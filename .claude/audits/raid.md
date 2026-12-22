@@ -1,0 +1,28 @@
+# Audit : Raid de guilde
+
+Le raid de guilde, joué dans le Puits avec un boss partagé.
+Comment c'est fait : `.claude/domaines/raid.md`.
+
+## Fragile (à lire avant de toucher)
+- Le document du raid est partagé : l'envoi se fait dans une transaction (`r11Submit`), jamais autrement.
+- Les règles de `raid-dice.js` et de `firestore.rules` doivent dire la même chose, sinon l'envoi est refusé.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Dégâts perdus | `r11After`, `r11Submit`, `r11Resume` | `tests/raid-dice-browser.js` |
+| Énergie à zéro | `r11Energy`, séances de la semaine | `tests/raid-dice.test.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+23 fonctions sur 43 tournent dans au moins un test d'écran (53 %). Tests à lancer d'abord : `tests/raid-dice-browser.js`, `tests/en-scan.js`, `tests/tour-browser.js`, `tests/v2-browser.js`, `tests/data-integrity.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/raid/oeuf-parasite.js` : eggEnd, eggImg, eggResources, eggGoldTotal, eggRates, EGG_RULES, eggReturn, eggInfo
+- `raid-dice.js` : validStep
+- `raid-familiars.js` : RaidFamiliars, hasSpecies, element, validMark, profile, actionError, prepare, strikeProtection, strikeLoss, craft
+- `raid-talents.js` : RaidTalents
+<!-- /mesure -->

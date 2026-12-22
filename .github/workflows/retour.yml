@@ -1,0 +1,36 @@
+name: Revenir à une version d'avant
+# Bouton d'urgence, utilisable depuis un téléphone : Actions > ce nom > Run workflow > écrire le numéro (ex. 12.287.0).
+# Remet l'appli comme à cette version sous un nouveau numéro, puis lance la vérification, qui met en ligne si tout passe (environ 10 minutes).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version qui marchait bien (ex. 12.287.0)"
+        required: true
+permissions:
+  contents: write
+  actions: write
+concurrency: retour
+jobs:
+  retour:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Remettre la version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "gavaliagb-source"
+          git config user.email "runelift.app@gmail.com"
+          node scripts/retour.js "$VERSION"
+          node scripts/publier.js
+      - name: Vérifier et mettre en ligne
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run verif.yml --ref main

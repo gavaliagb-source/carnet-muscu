@@ -1,0 +1,15 @@
+# Socle commun
+
+Code : `src/js/commun/`, `src/css/commun/`. Audit, dépannage : `.claude/audits/commun.md`.
+
+## Fichiers
+- `demarrage.js` : première ligne du grand script (`'use strict'`), petites aides (`uid`, `$`, `esc`, `norm`, `dkey`).
+- `etat.js` : `S`, `seed()`, `migrate()`, `save()`, `saveLocal()`.
+- `navigation.js` : `VIEWS` se remplit dans `rendu.js` ; ici la pile d'écrans, `go()`, `setRoot()`, `back`.
+- `messages-fenetres.js` : `toast()`, `notice()`, `modal()`, `closeAll()`, `askText()`, `askConfirm()`.
+- `evenements.js` : `onClickAct`, un `case` par bouton `data-act`. Mettre l'aiguillage ici, le travail dans le fichier du domaine.
+- `rendu.js`, `ecran-deplie.js` : `render()`, grand écran (Fold), `morphTo`.
+- `sons.js`, `icones.js`, `videos.js`, `glisser.js`, `iphone.js`, `planning.js`, `vue-jour.js`, `semaine.js`.
+- `nouveautes-liste.js` : écrit par `scripts/publier.js`, jamais à la main.
+
+Règles communes (saisie, touchers rapides, calendrier, photos, barres de séance…) : `.claude/ponts.md`.

@@ -1,0 +1,30 @@
+# Audit : Bibliothèque d'exercices
+
+La bibliothèque, le sélecteur, les fiches, les photos perso et les exercices créés par les joueurs.
+Comment c'est fait : `.claude/domaines/exercices.md`.
+
+## Fragile (à lire avant de toucher)
+- Les consignes (`exos-fr.json`, `exos-en.json`) sont lues par position : même nombre et même ordre que `EXOS`, sinon toutes les consignes se décalent.
+- Un exercice se reconnaît par `exerciseKey`, jamais par son nom affiché.
+- Une image remplacée garde l'ancienne en cache : changer le nom ou ajouter `?v=`.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Mauvaise consigne sous un exercice | Longueur des deux JSON contre `EXOS` | `loadTxt` refuse une longueur différente |
+| Pas d'image | `exMediaImg`, `libEntry`, `imgOk` | `tests/exos-plus-browser.js` |
+| Exercice partagé invisible | `exos-share.js`, règle `exos` de `firestore.rules` | `tests/exos-share-browser.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+84 fonctions sur 90 tournent dans au moins un test d'écran (93 %). Tests à lancer d'abord : `tests/exos-share-browser.js`, `tests/moderation-browser.js`, `tests/exercise-identity.js`, `tests/exos-plus-browser.js`, `tests/food-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/exercices/selecteur.js` : rdAddEx, rdPk, rdCatHtml
+- `src/js/exercices/liste-exercices.js` : wgb
+- `src/js/exercices/photos-videos.js` : exmPick
+- `exos-share.js` : xsPhoto
+<!-- /mesure -->

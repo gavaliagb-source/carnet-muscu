@@ -1,0 +1,32 @@
+# Audit : Coach IA, programmes, import vidéo
+
+Le Coach IA (Gemini), les programmes, l'import vidéo, l'analyse de technique par la caméra.
+Comment c'est fait : `.claude/domaines/coach.md`.
+
+## Fragile (à lire avant de toucher)
+- L'IA partagée a une limite commune à tous les joueurs : elle peut s'épuiser le jour de la sortie. Sans IA, l'appli doit continuer.
+- Le coach ne change rien tout seul : chaque bloc `<<<TYPE` devient une carte à confirmer (`coachCard`, `coachDo`).
+- La clé personnelle reste dans `localStorage` `rl-gem`, jamais dans `S`.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Le coach ne répond plus | `gemAsk`, `gemShared` (limite, App Check), console Firebase | Dire d'utiliser une clé perso ; tout le reste marche sans |
+| Réponse affichée avec du code brut | `coachCard`, lecteurs de blocs dans `coach.js` | `tests/v2-browser.js`, `tests/quoi-manger-browser.js` |
+| Import vidéo vide | `vidParse` | `tests/video-import.test.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+258 fonctions sur 286 tournent dans au moins un test d'écran (90 %). Tests à lancer d'abord : `tests/food-browser.js`, `tests/playstore-browser.js`, `tests/form-browser.js`, `tests/wobar-browser.js`, `tests/muscu-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/coach/format-texte.js` : freshPrompt, blobB64, shareOut, shareText, ownW, applyPaste, openEdit
+- `src/js/coach/assistant-guide.js` : transferPrompt, aiGuide, aiGuideOld, aiGuideBody
+- `src/js/coach/programmes.js` : openPrograms, addProgram
+- `src/js/coach/import-video.js` : vidToRoutine
+- `coach.js` : ver, gemWebNote, gemExtPaste, gemDlgGo, gemShow, aiSend, cNm, coachAdTarget, coachVidSum, names, bar
+- `pose.js` : PoseRules, PoseDraw, PoseKit
+<!-- /mesure -->

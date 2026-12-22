@@ -1,0 +1,25 @@
+# Audit : Quêtes, boss du mois, bestiaire, histoire
+
+Quêtes, boss du mois, bestiaire, titres, histoire.
+Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
+
+## Fragile (à lire avant de toucher)
+- Tout dépend de la date : `wkKey` (lundi) et `dkey`. Tester un dimanche soir et un lundi matin.
+- Les quêtes du jour doivent rester identiques si on rouvre l'appli.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Quête non comptée | `gqTick` | `tests/audit-browser.js` |
+| Boss du mois non battu malgré le record | `monthBoss`, `bossKill` | `tests/event-browser.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+60 fonctions sur 68 tournent dans au moins un test d'écran (88 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/tour-browser.js`, `tests/audit-browser.js`, `tests/guild-chat-browser.js`, `tests/taps-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/jeu-hebdo/quetes-titres.js` : hsCardio, cmin, qfXP, qfMsg, qUnfair, dgGold, dgChest, prExplain
+<!-- /mesure -->

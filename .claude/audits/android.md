@@ -1,0 +1,32 @@
+# Audit : Android, notifications, Health Connect, montre
+
+Pont avec l'appli Android : notifications, écran verrouillé, Health Connect, montre, push. Le code natif est sur la branche `android`.
+Comment c'est fait : `.claude/domaines/android.md`.
+
+## Fragile (à lire avant de toucher)
+- La page change tout de suite, l'APK non : toute fonction native doit être testée avant d'être appelée (`isNative`, version de l'extension).
+- La montre refait certains calculs de son côté (repos, superset).
+- L'essai de la montre n'existe que sur Android 13 (émulateur) : rien n'est vérifié sur une vraie montre récente.
+
+## Si ça casse
+| Signe | Où regarder | Quoi faire |
+|---|---|---|
+| Pas de notification | Permission du téléphone, `remindSync`, `sw.js` | Réglages > Notifications |
+| Montre muette | `wearPush`, `wearCmd`, `wearState` | Réglages > Montre > Vérifier la connexion |
+| Health Connect vide | `hcStatus`, permissions | `tests/playstore-browser.js` |
+
+## Trouvé par les audits
+- 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+
+<!-- mesure -->
+## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)
+61 fonctions sur 109 tournent dans au moins un test d'écran (56 %). Tests à lancer d'abord : `tests/en-scan.js`, `tests/data-integrity.js`, `tests/workout-sets-browser.js`, `tests/fam-voice-browser.js`, `tests/tour-browser.js`.
+
+Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou écrire le test) :
+- `src/js/android/notifications-telephone.js` : nextSetInfo, notify, askNotif, timerDone
+- `src/js/android/rappels.js` : remindTest
+- `src/js/android/health-connect.js` : hcStatus, hcKcal, hcSave, hcSyncAll, hcWeights
+- `src/js/android/montre.js` : wearNo, wearImg, wearAlt, wearMine, wearAcc, wearPrev, wearExtra, wearRb, wearLists, wearRbStart, wearDay, wearDayCmd, wearRbCmd, wearState, hrLive, wearCmd, yes, wearImport
+- `src/js/android/telephone.js` : accRgb, accInt, onAccInt, liveCur, lockSync0, widgetSync, widgetSync0, bgSync, liveAct, liveDone, launchAct, chk, phoneBody
+- `src/js/android/seances-montre.js` : HCX_APP, hcxAdd, hm2, recMore, hcHrFill, X, hcBody
+<!-- /mesure -->
