@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [33, 36]
+        api: [33] # aucune image de montre 35 ni 36 (android-wear, x86_64) chez Google le 21 déc. 2026
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
