@@ -18,7 +18,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
         const r = await p.evaluate(s => { const e = document.querySelector(s).getBoundingClientRect(), hd = document.querySelector('header').getBoundingClientRect(); return {top: e.top, hb: hd.bottom, y: scrollY}; }, sel);
         assert.ok(r.y > 100, what + ' : page défilée'); assert.ok(r.top >= r.hb - 1 && r.top <= r.hb + 12, `${what} ${w}x${h} sat ${sat} : ${JSON.stringify(r)}`); };
       await under('.fjselbar', 'sélection'); if (process.env.SHOT) await p.screenshot({path: `${process.env.SHOT}/sticky-${w}-${sat}.png`});
-      await p.locator('[data-act="fd-sel-all"]').click(); assert.match(await p.locator('.fjselbar').innerText(), /16 · 1600 kcal/);
+      await p.locator('[data-act="fd-sel-all"]').click(); assert.match(await p.locator('.fjselbar').innerText(), /16 · 1\s600 kcal/);
       await p.locator('[data-act="fd-sel-end"]').click(); assert.equal(await p.locator('.fjselbar').count(), 0);
       assert.deepEqual(err, []); await ctx.close();
     }

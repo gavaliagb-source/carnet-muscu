@@ -151,7 +151,7 @@ async function verifyWorkout(browser, lang) {
     const title = card.locator('h3');
     const expected = lang === 'fr' ? french : 'Lying Leg Curl (Machine)';
     assert.equal(await title.innerText(), expected);
-    assert.equal(await card.locator('[data-in="w"]').first().inputValue(), '47.5');
+    assert.equal(await card.locator('[data-in="w"]').first().inputValue(), lang === 'fr' ? '47,5' : '47.5');
     assert.match(await card.innerText(), /47[,.]5×12/);
     assert.match(await card.innerText(), /Réglage 3/);
 
