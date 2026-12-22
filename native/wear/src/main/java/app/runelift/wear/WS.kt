@@ -157,26 +157,70 @@ object WS {
         return null
     }
 
-    /* Écart entre l'horloge de la montre et celle du téléphone (12.273.0). Le téléphone envoie son heure (pn) ; la plus petite
-       différence vue (délai de transmission le plus court) donne l'écart. Toute heure du téléphone (fin du repos, fin d'étape) passe par ptime()
-       pour que montre et téléphone vibrent à la même seconde. Un échantillon de plus de 60 s est ignoré (état ancien rechargé). */
-    private var off = 0L; private var offT = 0L; private var offOk = false
-    fun ptime(x: Long): Long = if (x > 0L) x + off else x
-    private fun offSample(pn: Long) {
-        if (pn <= 0L) return
-        val now = System.currentTimeMillis(); val s = now - pn
-        if (kotlin.math.abs(s) > 60_000L) return
-        if (!offOk || s < off || now - offT > 10 * 60_000L) { off = s; offT = now; offOk = true }
+    /* Toute heure du téléphone (repos, étape, départ de séance) passe par ptime() avant d'être comparée à l'heure de la montre ; phoneNow() = l'heure du téléphone. */
+    fun ptime(x: Long): Long = if (x > 0L) x + Clock.off else x
+    fun phoneNow(): Long = System.currentTimeMillis() - Clock.off
+    private var pingT = 0L; private var pingG = 0; private var pongG = 0; private var miss = 0
+    /* Rafale de 4 « ping » : à l'ouverture, puis toutes les 3 min pendant une séance (10 min si le téléphone ne répond pas : vieille appli). */
+    fun sync(ctx: Context, force: Boolean = false) {
+        val el = android.os.SystemClock.elapsedRealtime(); val wait = if (miss > 1) 600_000L else if (force) 5_000L else 180_000L
+        if (pingT != 0L && el - pingT < wait) return
+        miss = if (pingG != 0 && pongG != pingG) miss + 1 else 0
+        pingT = el; pingG = (el / 1000L).toInt() + 1; val g = pingG; val a = ctx.applicationContext
+        for (k in 0 until 4) main.postDelayed({
+            Wearable.getNodeClient(a).connectedNodes.addOnSuccessListener { nodes -> nodes.forEach {
+                /* l'heure est prise au tout dernier moment, juste avant l'envoi */
+                Wearable.getMessageClient(a).sendMessage(it.id, "/rl/cmd", JSONObject().put("a", "ping").put("g", g).put("t", System.currentTimeMillis()).toString().toByteArray(Charsets.UTF_8))
+            } }
+        }, k * 300L)
+    }
+    fun pong(o: JSONObject, now: Long) {
+        val g = o.optInt("g"); if (g != pingG) return
+        pongG = g; miss = 0
+        reclock(Clock.pong(o.optLong("t"), o.optLong("p"), now, g))
+    }
+    /* L'écart a changé : le repos et le réveil d'étape déjà posés sont décalés d'autant. */
+    private fun reclock(d: Long) {
+        if (kotlin.math.abs(d) < 15L) return
+        if (local == null && restPhone && restEnd > 0L) { val same = restBuzzed == restEnd; restEnd += d; if (same) restBuzzed = restEnd }
+        phone?.let { rbChanged(it, it) }
+        changed()
+    }
+    private var restPhone = false   // restEnd vient du téléphone (et non d'une série cochée ici à l'instant)
+
+    /* Petit message « live » : seulement les heures des minuteurs, reçu bien avant l'état complet. Ignoré si la montre n'a pas encore cette séance. */
+    private var liveO: JSONObject? = null
+    /* a est parti du téléphone avant b (au-delà d'une minute : l'horloge du téléphone a été changée, on ne compare plus). */
+    private fun older(a: JSONObject, b: JSONObject?): Boolean { val d = (b?.optLong("pn", 0L) ?: 0L) - a.optLong("pn", 0L); return a.optLong("pn", 0L) > 0L && d in 1L..60_000L }
+    private fun sameWo(a: JSONObject, b: JSONObject) = a.optInt("on", 0) == b.optInt("on", 0) && (a.optInt("on", 0) == 0 || a.optString("id") == b.optString("id"))
+    private fun over(o: JSONObject, l: JSONObject): JSONObject {
+        if (l.optInt("on", 0) == 1) {
+            o.put("re", l.optLong("re", 0L)).put("rt", l.optInt("rt", 0))
+            val c = o.optJSONObject("cl"); val n = l.optJSONObject("cl")
+            if (c != null && n != null) for (k in listOf("t0", "pms", "pat")) c.put(k, n.optLong(k))
+        } else { val r = l.optJSONObject("rb"); if (r != null) o.put("rb", r) else o.remove("rb") }
+        return o.put("pn", l.optLong("pn", 0L))
+    }
+    fun live(j: String) {
+        val l = try { JSONObject(j) } catch (e: Exception) { return }
+        if (older(l, liveO)) return
+        liveO = l
+        val p = phone ?: return
+        if (older(l, p) || !sameWo(p, l)) return
+        update(over(JSONObject(p.toString()), l).toString())
     }
 
-    fun update(j: String) {
+    /* fresh = reçu à l'instant (et non relu à l'ouverture : son âge n'est pas un écart d'horloge). */
+    fun update(j: String, fresh: Boolean = true) {
         val o = try { JSONObject(j) } catch (e: Exception) { return }
-        offSample(o.optLong("pn", 0L))
+        /* État complet parti avant le dernier petit message : les heures du message, plus récentes, gagnent. */
+        liveO?.let { if (older(o, it) && sameWo(o, it)) over(o, it) }
+        if (fresh) Clock.sample(o.optLong("pn", 0L), System.currentTimeMillis())
         val old = phone
         phone = o
         rbChanged(old, o)
         ver++
-        app?.let { try { it.getSharedPreferences("rl_ws", Context.MODE_PRIVATE).edit().putString("phone", j).apply() } catch (e: Exception) {} }
+        app?.let { try { it.getSharedPreferences("rl_ws", Context.MODE_PRIVATE).edit().putString("phone", o.toString()).apply() } catch (e: Exception) {} }
         val now = System.currentTimeMillis()
         lastState = now
         val pt = o.optLong("pr", 0L)
@@ -195,7 +239,7 @@ object WS {
             x == null || x.optInt("h", 0) == 1 || x.optInt("d", 0) == 1 || now - t0 > 30000
         }
         val re = ptime(o.optLong("re", 0))
-        if (re > now) { restEnd = re; restTot = o.optInt("rt", restTot) }
+        if (re > now) { restEnd = re; restPhone = true; restTot = o.optInt("rt", restTot) }
         else if (pending.isEmpty() && halfP.isEmpty() && restEnd > now) restEnd = 0
         if (!on()) { restEnd = 0; pending.clear(); halfP.clear(); exSel = -1; edits.clear() }
         changed()
@@ -207,9 +251,9 @@ object WS {
             var j: String? = null
             for (it in buf) if (it.uri.path == "/rl/state") j = DataMapItem.fromDataItem(it).dataMap.getString("j")
             buf.release()
-            if (j != null) update(j)
+            if (j != null) update(j, false)
         }
-        flush(ctx)
+        flush(ctx); sync(ctx, true)
     }
 
     fun send(ctx: Context, body: JSONObject) {
@@ -248,12 +292,12 @@ object WS {
         return android.graphics.Color.parseColor("#C6F135")
     }
     fun onAcc(): Int { val c = acc(); val l = 0.299 * android.graphics.Color.red(c) + 0.587 * android.graphics.Color.green(c) + 0.114 * android.graphics.Color.blue(c); return if (l > 150) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
-    fun startMs(): Long = try { java.time.Instant.parse(st?.optString("st")).toEpochMilli() } catch (e: Exception) { System.currentTimeMillis() }
+    fun startMs(): Long = try { java.time.Instant.parse(st?.optString("st")).toEpochMilli().let { if (local == null) ptime(it) else it } } catch (e: Exception) { System.currentTimeMillis() }
     /* Séance cardio en direct lancée depuis le téléphone (null sinon) */
     fun cl(): JSONObject? = if (local == null) phone?.optJSONObject("cl") else null
     /* Séance du téléphone hors musculation (étirements, minuteur d'intervalles, méditation, chronomètre) : la montre la suit. */
     fun rb(): JSONObject? = if (local == null && !phoneOn()) phone?.optJSONObject("rb") else null
-    fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c).put("t", System.currentTimeMillis())) }
+    fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c).put("t", phoneNow())) }
     fun clPause(ctx: Context) { send(ctx, JSONObject().put("a", "clpause")) }
     fun clFinish(ctx: Context) { send(ctx, JSONObject().put("a", "clfinish")) }
     fun elapsedMs(): Long = System.currentTimeMillis() - startMs()
@@ -327,7 +371,7 @@ object WS {
             if (local != null) { val x = set(e, s) ?: return; edits["$e:$s"]?.applyTo(x); x.put("h", 1); saveLocal() }
             else { halfP["$e:$s"] = now; val m = JSONObject().put("a", "done").put("e", e).put("s", s); edits["$e:$s"]?.applyTo(m); send(ctx, m); ver++ }
             val ur = ex(e)?.optInt("ur", 30) ?: 30
-            if (ur > 0) { restTot = ur; restEnd = now + ur * 1000L } else restEnd = 0
+            if (ur > 0) { restTot = ur; restEnd = now + ur * 1000L; restPhone = false } else restEnd = 0
             exSel = e; selE = e; selS = s
             changed()
             return
@@ -360,7 +404,7 @@ object WS {
             else if (grp.size > 1 && nx >= 0 && smart && tp != "W") (Math.round(r.toFloat() / grp.size)).let { if (it >= 5) it else 0 }
             else if (grp.size > 1 && e != grp[grp.size - 1]) rss
             else r
-        if (rr > 0) { restTot = rr; restEnd = now + rr * 1000L } else restEnd = 0
+        if (rr > 0) { restTot = rr; restEnd = now + rr * 1000L; restPhone = false } else restEnd = 0
         if (nx >= 0 && nx != e) { exSel = nx; selE = -1 }
         else if (exSel == e && (0 until nSets(e)).all { isDone(e, it) }) exSel = -1
         changed()
@@ -431,7 +475,7 @@ object WS {
     /* Cardio : envoyé en direct au téléphone, ou gardé dans la séance locale. */
     fun hr(ctx: Context, b: Int, now: Long) {
         val l = local
-        if (l == null) { send(ctx, JSONObject().put("a", "hr").put("bpm", b).put("t", now)); return }
+        if (l == null) { send(ctx, JSONObject().put("a", "hr").put("bpm", b).put("t", now - Clock.off)); return }
         hrl.put(JSONArray().put((now - startMs()) / 1000).put(b))
         if (hrl.length() % 12 == 0) saveLocal()
     }
@@ -479,7 +523,7 @@ object WS {
        même écran éteint ; avant, la vibration attendait que la montre se réveille (vérification toutes les 5 s, retardée en veille). */
     private var restArmed = -1L
     private fun restArm(ctx: Context) {
-        val e = if (restEnd > System.currentTimeMillis() && restBuzzed != restEnd) restEnd else 0L
+        val e = if (restEnd > System.currentTimeMillis() && !buzzed()) restEnd else 0L
         if (e == restArmed) return
         restArmed = e
         try {
@@ -494,9 +538,11 @@ object WS {
         } catch (x: Exception) {}
     }
 
+    /* Le même repos peut revenir décalé de quelques millisecondes : jamais deux vibrations pour lui. */
+    private fun buzzed() = kotlin.math.abs(restBuzzed - restEnd) < 1500L
     fun checkRest(ctx: Context) {
         val now = System.currentTimeMillis()
-        if (restEnd > 0 && now >= restEnd - 300 && restBuzzed != restEnd) {
+        if (restEnd > 0 && now >= restEnd - 300 && !buzzed()) {
             restBuzzed = restEnd
             buzz(ctx, longArrayOf(0, 350, 180, 350, 180, 700), true)
             changed()
@@ -551,17 +597,17 @@ object WS {
     fun day(): JSONObject? = if (phoneOn()) null else phone?.optJSONObject("day")
     /* Ajout rapide avec macros (glucides envoyés en c2 : c est le nom de la commande), et aliment fréquent touché. */
     fun dayKcal(ctx: Context, k: Int, p: Int, cb: Int, f: Int) {
-        send(ctx, JSONObject().put("a", "day").put("c", "kcal").put("v", k).put("p", p).put("c2", cb).put("f", f).put("t", System.currentTimeMillis()))
+        send(ctx, JSONObject().put("a", "day").put("c", "kcal").put("v", k).put("p", p).put("c2", cb).put("f", f).put("t", phoneNow()))
         try { val o = phone?.optJSONObject("day")?.optJSONObject("fd"); if (o != null) { o.put("k", o.optInt("k") + k); o.put("p", o.optInt("p") + p); o.put("c", o.optInt("c") + cb); o.put("f", o.optInt("f") + f) } } catch (e: Exception) {}
         ver++; changed(); app?.let { RLTile.refresh(it) }
     }
     fun dayFood(ctx: Context, id: String, k: Int) {
-        send(ctx, JSONObject().put("a", "day").put("c", "food").put("v", id).put("t", System.currentTimeMillis()))
+        send(ctx, JSONObject().put("a", "day").put("c", "food").put("v", id).put("t", phoneNow()))
         try { val o = phone?.optJSONObject("day")?.optJSONObject("fd"); if (o != null) o.put("k", o.optInt("k") + k) } catch (e: Exception) {}
         ver++; changed(); app?.let { RLTile.refresh(it) }
     }
     fun dayCmd(ctx: Context, c: String, v: Int) {
-        send(ctx, JSONObject().put("a", "day").put("c", c).put("v", v).put("t", System.currentTimeMillis()))
+        send(ctx, JSONObject().put("a", "day").put("c", c).put("v", v).put("t", phoneNow()))
         try { val f = phone?.optJSONObject("day")?.optJSONObject("fd"); if (f != null) { if (c == "water") f.put("w", (f.optInt("w") + v * f.optInt("gl", 250)).coerceAtLeast(0)) else f.put("k", f.optInt("k") + v) } } catch (e: Exception) {}
         ver++; changed(); app?.let { RLTile.refresh(it) }
     }
@@ -573,7 +619,7 @@ object WS {
     fun pageMove(k: String, d: Int) { val l = pageOrder().toMutableList(); val i = l.indexOf(k); val j = i + d; if (i < 0 || j !in l.indices) return; l[i] = l[j]; l[j] = k; try { prefs().edit().putString("pgs", l.joinToString(",")).apply() } catch (e: Exception) {}; changed() }
     fun pageToggle(k: String) { val h = pageHidden().toMutableSet(); if (!h.remove(k)) { if (pagesShown().size <= 1) return; h.add(k) }; try { prefs().edit().putString("pgh", h.joinToString(",")).apply() } catch (e: Exception) {}; changed() }
     fun tms(): JSONArray? = phone?.optJSONArray("tms")
-    fun rbStart(ctx: Context, k: String, id: String) { send(ctx, JSONObject().put("a", "rbstart").put("k", k).put("id", id).put("t", System.currentTimeMillis())) }
+    fun rbStart(ctx: Context, k: String, id: String) { send(ctx, JSONObject().put("a", "rbstart").put("k", k).put("id", id).put("t", phoneNow())) }
 
     fun num(v: Any?): String {
         val d = (v as? Number)?.toDouble() ?: v?.toString()?.toDoubleOrNull() ?: return ""

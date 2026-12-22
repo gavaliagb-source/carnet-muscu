@@ -89,6 +89,18 @@ class RLWearPlugin : Plugin() {
         } catch (e: Exception) { call.reject(e.message ?: "error") }
     }
 
+    /* Heures des minuteurs seulement, en message direct : arrive bien avant l'état complet. */
+    @PluginMethod
+    fun live(call: PluginCall) {
+        val data = (call.getString("json") ?: "{}").toByteArray(Charsets.UTF_8)
+        call.resolve()
+        try {
+            Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
+                nodes.forEach { Wearable.getMessageClient(context).sendMessage(it.id, "/rl/live", data) }
+            }
+        } catch (e: Exception) {}
+    }
+
     /* Images des exercices : le téléphone les télécharge et les envoie à la montre (une seule fois chacune). */
     @PluginMethod
     fun sendImages(call: PluginCall) {

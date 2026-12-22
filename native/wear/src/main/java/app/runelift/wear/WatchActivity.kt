@@ -49,12 +49,27 @@ class WatchActivity : Activity() {
     private lateinit var col: LinearLayout
     private val h = Handler(Looper.getMainLooper())
     private val uiCb: () -> Unit = { paint() }
+    /* Prochain passage : juste après le prochain changement de chiffre du minuteur affiché. */
+    private fun beat(): Long {
+        val now = System.currentTimeMillis(); var d = 500L
+        if (WS.on()) {
+            if (!WS.isLocal()) WS.sync(this)
+            val c = WS.cl()
+            if (WS.restEnd > now) d = minOf(d, Clock.nextDown(WS.restEnd - now))
+            d = minOf(d, Clock.nextUp(if (c != null) clMs(c) else WS.elapsedMs()))
+        } else WS.rb()?.let { rb ->
+            WS.sync(this)
+            val e = WS.ptime(rb.optLong("e", 0L)); val t0 = WS.ptime(rb.optLong("t0", 0L))
+            if (e > now) d = minOf(d, Clock.nextDown(e - now)) else if (t0 > 0L) d = minOf(d, Clock.nextUp(now - t0))
+        }
+        return (d + 4L).coerceIn(20L, 500L)
+    }
     private val loop = object : Runnable {
         override fun run() {
             WS.checkRest(this@WatchActivity)
             if (WS.prFlash) { WS.prFlash = false; halo.flash(WS.t("Record", "Record"), ACC, ON_ACC); WS.buzz(this@WatchActivity, longArrayOf(0, 70, 110, 70)) }
             breathTick(); paintLight(); haloSync()
-            h.postDelayed(this, if (breathEnd > 0) 60L else 500L)
+            h.postDelayed(this, if (breathEnd > 0) 60L else beat())
         }
     }
     private var page = 1
@@ -189,6 +204,7 @@ class WatchActivity : Activity() {
         // Tests sur émulateur seulement : « touche » le bouton qui contient ce texte.
         val t = intent.getStringExtra("rl_tap")
         if (demoMode && !t.isNullOrEmpty()) h.postDelayed({ tapText(t) }, 300)
+        if (demoMode) intent.getStringExtra("rl_live")?.let { WS.live(it) }
     }
     private fun tapText(t: String) {
         fun find(v: View): View? {
@@ -446,7 +462,7 @@ class WatchActivity : Activity() {
 
     /* ---------- Cardio en direct (lancé depuis le téléphone) ---------- */
     private fun clMs(c: org.json.JSONObject): Long {
-        val pat = c.optLong("pat"); val end = if (pat > 0) pat else System.currentTimeMillis()
+        val pat = c.optLong("pat"); val end = if (pat > 0) pat else WS.phoneNow()
         return (end - c.optLong("t0") - c.optLong("pms")).coerceAtLeast(0)
     }
     private fun clZone(b: Int, mx: Int): Pair<String, Int> {
@@ -725,7 +741,7 @@ class WatchActivity : Activity() {
         section(WS.t("Cardio", "Cardio"), "e")
         for (k in CL_KINDS) add(pill(WS.t(k.third[0], k.third[1]), CARD, Color.WHITE, 13f, 8f) { v ->
             v.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            WS.send(this, JSONObject().put("a", "clstart").put("k", k.first).put("gps", k.second).put("t", System.currentTimeMillis()))
+            WS.send(this, JSONObject().put("a", "clstart").put("k", k.first).put("gps", k.second).put("t", WS.phoneNow()))
             (v as TextView).text = WS.t("Démarrage…", "Starting…")
         }, 6f)
     }

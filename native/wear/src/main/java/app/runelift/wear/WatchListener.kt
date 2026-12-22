@@ -33,6 +33,7 @@ class WatchListener : WearableListenerService() {
             if (path != "/rl/state") continue
             val wasOn = WS.on(); val wasRb = WS.rb() != null
             WS.update(DataMapItem.fromDataItem(ev.dataItem).dataMap.getString("j") ?: "{}")
+            if (WS.on() || WS.rb() != null) WS.sync(this)
             RLTile.refresh(this)
             if (((!wasOn && WS.on()) || (!wasRb && WS.rb() != null)) && !WatchActivity.visible) { openNow(); notifyStart() }
             if (WS.on() && HrService.idle && checkSelfPermission(android.Manifest.permission.BODY_SENSORS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { // relancé à la série suivante
@@ -45,8 +46,16 @@ class WatchListener : WearableListenerService() {
     }
 
     override fun onMessageReceived(e: MessageEvent) {
+        val now = System.currentTimeMillis()   // tout de suite : sert à mesurer l'aller-retour
         WS.init(this)
         if (!e.path.startsWith("/rl/")) return
+        if (e.path == "/rl/pong") { try { WS.pong(JSONObject(String(e.data, Charsets.UTF_8)), now) } catch (x: Exception) {}; return }
+        if (e.path == "/rl/live") {
+            val wasRb = WS.rb() != null
+            WS.live(String(e.data, Charsets.UTF_8))
+            if (!wasRb && WS.rb() != null && !WatchActivity.visible) { openNow(); notifyStart() }
+            return
+        }
         val a = try { JSONObject(String(e.data, Charsets.UTF_8)).optString("a") } catch (x: Exception) { "" }
         if (a == "nophone") { WS.noPhone(this); RLTile.refresh(this) }
         if (a == "open" && !WatchActivity.visible) openNow()

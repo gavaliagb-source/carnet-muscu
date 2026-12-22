@@ -20,9 +20,15 @@ class PhoneWearListener : WearableListenerService() {
     }
 
     override fun onMessageReceived(e: MessageEvent) {
+        val now = System.currentTimeMillis()
         if (!e.path.startsWith("/rl/")) return
         val j = String(e.data, Charsets.UTF_8)
         val a = try { JSONObject(j).optString("a") } catch (x: Exception) { "" }
+        /* Mesure d'horloge de la montre : réponse immédiate avec l'heure du téléphone, même appli fermée (Clock.kt côté montre). */
+        if (a == "ping") {
+            try { val o = JSONObject(j); com.google.android.gms.wearable.Wearable.getMessageClient(this).sendMessage(e.sourceNodeId, "/rl/pong", JSONObject().put("t", o.optLong("t")).put("g", o.optInt("g")).put("p", now).toString().toByteArray(Charsets.UTF_8)) } catch (x: Exception) {}
+            return
+        }
         if (a == "img") { try { RLWearPlugin.pushImage(this, JSONObject(j).optString("u")) } catch (x: Exception) {}; return }
         val p = RLWearPlugin.instance
         if (p == null && a == "start") {

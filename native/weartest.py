@@ -182,6 +182,9 @@ for k, txt in (('st', 'Suivant'), ('pz', 'Reprendre'), ('tm', 'Fait'), ('ch', 'T
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_rb {k}')
     time.sleep(5); wait_app(20); shot('suivi_' + k); expect_text(txt)
     if k == 'st': tap_text('Arrêter', 2); shot('suivi_arreter'); expect_text('Terminer et enregistrer'); tap_text('Continuer', 2)
+# Petit message « live » : la montre change d'étape sans attendre l'état complet
+sh(f"""am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_live '{{"on":0,"pn":5,"rb":{{"k":"st","n":"Direct","s":"1/2","p":1,"nx":1,"l":77}}}}'""")
+time.sleep(3); shot('suivi_direct'); expect_text('1:17')
 # Lien que le téléphone lance pour ouvrir la montre toute seule
 sh(f'am force-stop {PKG}'); r = sh('am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d runelift://montre/ouvrir')
 log('lien montre :', ' '.join(r.split())[:160]); time.sleep(4); wait_app(20); shot('lien_ouvre_la_montre')
