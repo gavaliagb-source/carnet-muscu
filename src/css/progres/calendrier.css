@@ -1,0 +1,18 @@
+/* 12.17.3 : calendrier aux 4 activités (couleurs des catégories ; muscu = accent du thème) */
+:root{--c-lift:var(--accent);--c-cardio:#fb923c;--c-st:#60a5fa;--c-med:#a78bfa}
+.calbar>div{display:flex;align-items:center;justify-content:center;gap:6px}.calbar .ico{color:#fb923c}
+.calf{padding:8px 12px 0;border-bottom:1px solid var(--line)}.calf .hfilt{margin:0;padding:0 0 8px;overflow:visible;gap:5px}.calf .hfilt .chip{flex:1 1 auto;min-width:0;padding:7px 4px;text-align:center;font-size:clamp(11px,3.25vw,14px);white-space:nowrap}
+.calleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 2px;font-size:12px;color:var(--muted)}.calleg span{display:inline-flex;align-items:center;gap:5px}.calleg span.off{opacity:.4}.calleg i{width:9px;height:9px;border-radius:50%}
+.calnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.calnav h3{margin:0;text-align:center;flex:1}.calnav h3::first-letter{text-transform:uppercase}
+.calwk{margin:0 0 12px}.calwk .cday{border-top:0}
+.calday{display:flex;align-items:center;gap:16px}.calbig{position:relative;flex:none;width:112px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.calbig::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}.calbig b{font-size:19px}
+.calsps{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.calsp{display:flex;align-items:center;gap:8px;font-size:14px}.calsp i{flex:none;width:10px;height:10px;border-radius:50%}.calsp span{flex:1;min-width:0}.calsp b{white-space:nowrap}
+.mitem.mon{color:var(--accent)}.mitem.mon>.ico{color:var(--accent)}
+.pfwk{display:block;width:100%;text-align:left;font:inherit;color:var(--text);cursor:pointer;margin-top:18px}
+.pfwk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.pfwk-h>span{display:flex;flex-direction:column;gap:2px}.pfwk-h>.ico{color:var(--muted);flex:none}
+.pfwk-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:12px}
+.pfwk-d>span{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.pfwk-d small{font-size:11px;color:var(--muted)}
+.pfwk-d i{position:relative;font-style:normal;width:clamp(32px,9vw,38px);height:clamp(32px,9vw,38px);display:grid;place-items:center;font-size:14px;color:var(--muted)}
+.pfwk-d .on i{color:var(--text);font-weight:700}.pfwk-d .td i{color:var(--accent);font-weight:800}
+.pfwk-d .on i::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}

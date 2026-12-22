@@ -1,0 +1,15 @@
+/* 12.17.7 : Amis refait (variables du thème seulement) */
+.sheet .row.between>.btn.sm[data-act="close"]{flex:none;width:34px;height:34px;min-height:0;border-radius:50%;border:0;background:var(--card2);color:var(--muted);padding:0;display:grid;place-items:center;font-size:14px;box-shadow:none}
+.sheet .row.between>.btn.sm[data-act="close"]:focus{outline:none}
+.sheet textarea{font-family:inherit}
+.frlist{margin:0 -16px;padding:2px 16px 10px;scroll-padding:0 16px}
+.chcard .chh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.chcard .chh b{font-size:17px}.chcard .chh .ico{color:var(--muted)}
+.chgo{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+.chseg{display:flex;margin-top:12px}.chseg .chip{flex:1;margin:0;border:0;background:none;text-align:center}.chseg .chip.on{background:var(--accent);color:var(--accent-ink)}
+.frpriv .mgrp{margin-top:6px}.privrow{justify-content:space-between;min-height:44px;padding:9px 12px;font-size:14px}.privrow .mil{flex-direction:row;gap:4px;display:block}
+.privst{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}.privrow.off .privst{color:var(--warm)}
+.frstop{margin-top:12px;color:var(--danger)!important;border-color:color-mix(in srgb,var(--danger) 40%,transparent)!important;background:color-mix(in srgb,var(--danger) 10%,transparent)!important}
+.frx{position:absolute;top:12px;right:12px;z-index:5}
+.sheet:has(>.frx){position:relative}
+.frcmin{align-items:flex-end}.frcmin .btn.primary{flex:none;width:46px;height:46px;padding:0;display:grid;place-items:center}
+.frrank .sysh{text-align:left}

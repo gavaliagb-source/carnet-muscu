@@ -1,5 +1,6 @@
 name: Vérification Runelift
 # À chaque changement sur main (ou demande de fusion) : syntaxe, tous les tests, PUIS la mise en ligne.
+# index.html n'est pas dans le dépôt : il est fabriqué ici à partir de src/ (scripts/build.js).
 # Rien n'est publié tant qu'un test échoue (réglage GitHub : Settings > Pages > Source = « GitHub Actions »).
 # Tous les fichiers de tests/ sont pris tout seuls : tests/*.test.js, tests/*-browser.js et les trois nommés plus bas.
 # Si un push direct sur main casse la syntaxe, le commit est annulé tout seul.
@@ -30,7 +31,7 @@ jobs:
           node-version: '20'
       - name: Syntaxe
         id: syn
-        run: python3 scripts/check_syntax.py
+        run: node scripts/build.js --verifier && python3 scripts/check_syntax.py
       - name: Annuler le commit cassé (push direct seulement)
         if: failure() && steps.syn.outcome == 'failure' && github.event_name == 'push'
         run: |
@@ -38,7 +39,7 @@ jobs:
           git config user.email "runelift.app@gmail.com"
           git revert --no-edit HEAD
           git push
-          echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
+          echo "::error::Le dernier commit cassait la syntaxe (voir l'étape « Syntaxe ») : il a été annulé automatiquement."
       - name: Tous les tests unitaires
         run: node --test tests/*.test.js
   ecrans:
@@ -53,6 +54,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Fabriquer index.html (src/)
+        run: node scripts/build.js
       - name: Installer Chromium pour les tests
         run: |
           npm i --no-save playwright@1.48.2 >/dev/null
@@ -108,8 +111,9 @@ jobs:
       - name: Préparer le site
         if: steps.src.outputs.type == 'workflow'
         run: |
+          node scripts/build.js
           mkdir /tmp/site
-          rsync -a --exclude='.*' --exclude=/tests --exclude=/scripts --exclude=/hosting --exclude='*.md' ./ /tmp/site/
+          rsync -a --exclude='.*' --exclude=/src --exclude=/a-publier --exclude=/tests --exclude=/scripts --exclude=/hosting --exclude='*.md' ./ /tmp/site/
           test -s /tmp/site/index.html && test -s /tmp/site/version.json && test -s /tmp/site/sw.js
       - uses: actions/upload-pages-artifact@v3
         if: steps.src.outputs.type == 'workflow'

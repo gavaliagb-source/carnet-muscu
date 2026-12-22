@@ -1,0 +1,6 @@
+# Fabriqué par scripts/build.js à partir de src/ : ne jamais l'ajouter au dépôt
+/index.html
+/.build/
+node_modules/
+__pycache__/
+*.tmp.js

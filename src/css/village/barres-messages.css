@@ -1,0 +1,13 @@
+/* 12.57.2 : dans les écrans du jeu, l'en-tête et la barre du bas prennent aussi le bois et la braise */
+body.gmskin header{background:linear-gradient(180deg,#1d150d,#140e09);border-bottom:1px solid #4b3922}
+body.gmskin header h1{font-family:Georgia,'Times New Roman',serif;color:#f1dfbd;letter-spacing:.02em;font-weight:600}
+body.gmskin nav,body.gmskin nav::after{background:linear-gradient(180deg,#1b140e,#120c08)}
+body.gmskin nav{border-top:1px solid #5a4327;box-shadow:0 -1px 0 #0c0805,0 -8px 18px -10px #000}
+body.gmskin nav button{color:#a8946f} /* 12.127.0 : même police que le côté forme ; seule la couleur change (or ici, couleur choisie côté forme) */
+body.gmskin nav button.on{color:#e2a24c;text-shadow:0 0 10px #e2833a66}
+/* 12.58.0 : avec une fenêtre ouverte, le message reste petit, tout en haut, pour ne pas cacher son titre ; style du jeu dans les écrans du jeu */
+body:has(.modal) #toast{top:calc(6px + var(--sat));padding:6px 12px;font-size:13px;line-height:1.3;max-width:78vw;box-shadow:0 6px 18px #000a}
+body.gmskin #toast{background:linear-gradient(180deg,#2e2014,#1c130b);border-color:#9a7444;color:#f3dfb8;font-family:Georgia,'Times New Roman',serif}
+.card.nag1{display:flex;align-items:center;gap:10px;padding:10px 12px}.card.nag1>b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card.nag1 .btn{flex:none}.card.nag1 .nagx{flex:none;background:none;border:0;color:var(--muted);padding:6px;margin:-6px -4px -6px 0;cursor:pointer}
+.dyplan .dyplb{display:flex;flex-wrap:wrap;gap:8px}.dyplan .dyplb .btn{flex:1 1 calc(50% - 8px)}
+.gadvnote{display:flex;gap:6px;align-items:flex-start;margin:4px 2px 12px;line-height:1.4}.twseg button{font-size:12px;padding-left:4px;padding-right:4px}

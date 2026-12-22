@@ -1,0 +1,67 @@
+</style>
+</head>
+<body>
+<header><button id="back" data-act="back" aria-label="Retour" style="visibility:hidden;display:none">←</button><h1 id="title">Runelift</h1><div id="hdr"></div></header>
+<main id="app"></main>
+<div id="timer"><span data-act="timer-go" style="flex:1;cursor:pointer" title="Agrandir / retour à la séance"><span id="tlab">Repos</span> <span class="t" id="tval">0:00</span></span>
+  <span class="row" id="tbtns"><button data-act="timer-add">+30 s</button><button data-act="timer-stop">Passer</button></span></div>
+<nav id="nav"><button data-tab="train"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.4 14.4 9.6 9.6"></path><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"></path><path d="m21.5 21.5-1.4-1.4"></path><path d="M3.9 3.9 2.5 2.5"></path><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"></path></svg></span>Entraînement</button><button data-tab="profile"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>Profil</button></nav>
+<div id="wobar" data-act="go-workout"></div><div id="runbars"></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json,.csv,text/csv" hidden>
+
+<script src="exos.js"></script>
+<script src="exos-plus.js"></script>
+<script src="runelift-config.js"></script>
+<script>/* 12.166.0 : iPhone : pas de zoom automatique quand on touche un champ de moins de 16 px (le pincement pour zoomer reste permis sur iPhone) */
+(function () { try { var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), v = document.querySelector('meta[name="viewport"]'); if (ios && v && !/maximum-scale/.test(v.content)) v.content += ',maximum-scale=1'; document.documentElement.classList.toggle('ios', ios); } catch (e) {} })();</script>
+<script>/* 12.178.0 : installe une version complète. GitHub Pages peut servir les vieux fichiers jusqu'à 10 minutes après un déploiement : chaque fichier est demandé avec « ?u=… » (directement à la source),
+   la page et runelift-config.js doivent porter le même numéro, puis tout est gardé ensemble avec __pin.json : sw.js sert ces copies sans réseau pendant 15 minutes. v vide = la version de la page à la source. */
+window.rlInstall = function (v) {
+  if (!('caches' in window)) return Promise.resolve();
+  var tok = (v || 'p') + '-' + Math.floor(Date.now() / 6e4), get = function (f) { return fetch('./' + f + '?u=' + tok, {cache: 'no-store'}).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r; }); };
+  var work = caches.keys().then(function (ks) {
+    ks = ks.filter(function (x) { return /^carnet-muscu-/.test(x); }); if (!ks.length) return;
+    return get('index.html').then(function (r) { return r.text(); }).then(function (html) {
+      var m = /<meta name="rl-page" content="([^"]+)"/.exec(html), pv = m && m[1]; if (!pv || (v && pv !== v)) throw new Error('page ' + pv);
+      var fs = [], re = /<script src="([\w./-]+\.js)"/g, x; while ((x = re.exec(html))) if (fs.indexOf(x[1]) < 0) fs.push(x[1]);
+      return Promise.all(fs.map(function (f) { return get(f).then(function (r) { return f === 'runelift-config.js' ? r.clone().text().then(function (t) { if (t.indexOf("'" + pv + "'") < 0) throw new Error('config'); return r; }) : r; }); })).then(function (rs) {
+        return Promise.all(ks.map(function (k) { return caches.open(k).then(function (c) {
+          var pg = function () { return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8'}}); };
+          return Promise.all(fs.map(function (f, i) { return c.put('./' + f, rs[i].clone()); }).concat([c.put('./index.html', pg()), c.put('./', pg())])).then(function () { return c.put('./__pin.json', new Response(JSON.stringify({v: pv, t: Date.now()}), {headers: {'content-type': 'application/json'}})); }); }); }));
+      }); }); });
+  return Promise.race([work, new Promise(function (ok, no) { setTimeout(function () { no(new Error('délai')); }, 30000); })]);
+};</script>
+<script>/* 12.166.0 : page et scripts de versions différentes (vu sur iPhone : nouveau coach.js, ancien style) : on installe une version complète (rlInstall), puis on recharge une fois */
+(function () { try { var m = document.querySelector('meta[name="rl-page"]'), p = m && m.content; if (!p || typeof APP_VERSION !== 'string' || p === APP_VERSION) return; var k = 'rl-pagefix-' + APP_VERSION; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); document.documentElement.style.visibility = 'hidden';
+  var go = function () { location.reload(); }; window.rlInstall().then(go, go);
+  setTimeout(function () { document.documentElement.style.visibility = ''; }, 6000); } catch (e) {} })();</script>
+<script src="runelift-v2.js"></script>
+<script src="raid-talents.js"></script>
+<script src="raid-familiars.js"></script>
+<script src="raid-dice.js"></script>
+<script src="rogue-sfx.js"></script>
+<script src="rogue-music.js"></script>
+<script src="fam-voice.js"></script>
+<script src="rogue-ui.js"></script>
+<script src="rf-engine.js"></script>
+<script src="rf-icons.js"></script>
+<script src="rf-fx.js"></script>
+<script src="rf-ui.js"></script>
+<script src="village.js"></script>
+<script src="gear.js"></script>
+<script src="interiors.js"></script>
+<script src="grimoire.js"></script>
+<script src="guild.js"></script>
+<script src="i18n-en.js"></script>
+<script src="food-import.js"></script>
+<script src="restos.js"></script>
+<script src="cardio-track.js"></script>
+<script src="food.js"></script>
+<script src="pose.js"></script>
+<script src="gage-cam.js"></script>
+<script src="coach.js"></script>
+<script src="exos-share.js"></script>
+<script src="moderation.js"></script>
+<script src="stats.js"></script>
+<script>

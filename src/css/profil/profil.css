@@ -1,0 +1,15 @@
+/* 12.17.2 : Profil refait (variables du thème seulement) */
+.pfhead{position:relative}.pfinfo{padding-right:34px}
+.pfcust{position:absolute;top:2px;right:2px;z-index:2;width:32px;height:32px;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 80%,transparent);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.pfgrad{display:none}.pfhead.bn>.pfgrad{display:block;position:absolute;left:0;right:0;bottom:0;height:62%;border-radius:inherit;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 82%,transparent));pointer-events:none;z-index:0}
+.pfhead.bn>:not(.pfgrad):not(.pfcust){position:relative;z-index:1}.pfhead.bn .pfcust{top:8px;right:8px}
+.wcgo{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-height:40px}.wcgo .ico{color:var(--muted);flex:none}
+.yban{position:relative;margin-bottom:12px}.yban>.btn{border-color:var(--accent);padding-right:44px}.ybx{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:var(--card2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.hfilt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}.hfilt::-webkit-scrollbar{display:none}.hfilt .chip{flex:none;margin:0}
+.medh h3{margin:0 0 2px}
+.stkpi .sysstats>div[data-act]{cursor:pointer}.stkpi .sysstats span{letter-spacing:.02em;font-size:clamp(8.5px,2.55vw,10px);overflow:visible;text-overflow:clip}
+.st4{min-height:72px}.st4 .mic{display:grid;place-items:center;color:var(--accent)}.st4c{color:var(--muted);display:flex}
+.pgseg{margin-bottom:12px}.pgseg.pgsub{margin-top:-4px}.pgseg button{white-space:nowrap}
+.phh{margin:2px 0 12px;gap:10px}.phtab .phgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.phadd{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));margin-top:14px;z-index:2}
+.yrpg{padding-bottom:4px}

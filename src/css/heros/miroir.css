@@ -1,0 +1,27 @@
+/* 12.52.0 : Miroir illustré (fond assets/village/mirror.webp, zones en %) */
+.modal.mirmodal{align-items:center;background:#000e}
+.modal.mirmodal>.sheet{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;width:auto!important;max-width:none!important;max-height:none!important;overflow:visible!important;border-radius:0!important;animation:none}
+.mirst{position:relative;width:min(100vw,calc(100dvh * 1449 / 2576));aspect-ratio:1449/2576;background:url(assets/village/mirror.webp) center/100% 100% no-repeat;container-type:inline-size;font-family:Georgia,'Times New Roman',serif}
+.mirst .mz{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;margin:0;border:0;background:none;color:#f3dfb8}
+.mirst button.mz{cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.mirst .mzplate h2{margin:0;font-size:4.6cqw;letter-spacing:.22em;text-transform:uppercase;color:#3a2410;text-shadow:0 1px 0 #f6dea0;font-family:inherit}
+.mirst .mzglass{align-items:flex-end;overflow:hidden;padding-bottom:3%}
+.mirst .mzglass .pclimg.full,.mirst .mzglass .pclau{height:94%!important;width:auto!important;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 10px #000c)}
+.mirst .mzglass .pclau .pclimg.full{height:100%!important}
+.mirst .mzscroll>div{display:flex;flex-direction:column;gap:.4cqw;max-height:100%;overflow:auto;padding:0 2cqw;color:#2b1c0e;line-height:1.25}
+.mirst .mzscroll b{font-size:4cqw;color:#3a1d08;letter-spacing:.04em}.mirst .mzscroll span{font-size:2.65cqw;color:#4a3420}
+.mirst .mzlab{font-size:3cqw;letter-spacing:.18em;text-transform:uppercase;color:#d9b77a}
+.mirst .mzlook{font-size:3.6cqw;color:#e8d3aa;border-radius:20%/50%;transition:box-shadow .2s,color .2s}
+.mirst .mzlook.on{color:#fff3d6;text-shadow:0 0 6px #ffb050;box-shadow:0 0 0 .5cqw #f0a040,0 0 4cqw #e2833acc,inset 0 0 4cqw #e2833a88;background:radial-gradient(60% 70% at 50% 50%,#e2833a44,transparent)}
+.mirst .mzskin{border-radius:50%;overflow:hidden;transition:box-shadow .2s}.mirst .mzskin img{width:100%;height:100%;object-fit:cover;border-radius:50%;opacity:.85}
+.mirst .mzskin.on{box-shadow:0 0 0 .6cqw #f0b060,0 0 4cqw #e2833a}.mirst .mzskin.on img{opacity:1}
+.mirst .mzbtn{font-size:3.4cqw;letter-spacing:.1em;text-transform:uppercase;color:#f0dfbf;text-shadow:0 1px 2px #000}
+.mirst .mzx{right:2%;top:1.2%;width:44px;height:44px;border-radius:50%;background:#1a120bcc;box-shadow:0 0 0 1px #8a6a3a}
+.vlgain{display:block;margin-top:6px;color:#f3dfb8}.vlgain>*{display:block}.vlgain b{font-size:inherit!important}.txcl{display:flex;align-items:center;gap:12px;margin:0 0 10px}.txcl label{flex:1;min-width:0}.txcl select{width:100%;margin-top:3px}.txn{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 6px}.txn b{font-size:20px;min-width:84px;text-align:center}#attxr{width:100%}
+.mirst .mzbtn.ember{color:#fff6e6;text-shadow:0 1px 2px #5a2405,0 0 6px #ffb050}
+.mirst button.mz:focus{outline:none}.mirst button.mz:focus-visible{outline:2px solid #f0b06088;outline-offset:2px}.mirst button.mz:active{filter:brightness(1.2)}
+.modal .sheet.tipsheet{background:radial-gradient(80% 60% at 50% 0%,#3a2614,transparent),linear-gradient(180deg,#221810,#120c07)!important;border-top:1px solid #9a7444;color:#f1e2c2;font-family:Georgia,'Times New Roman',serif}
+.tipsheet .sysh{color:#e0a85a!important;letter-spacing:.2em}.tipsheet h2{color:#f0d49c;font-family:inherit}.tipsheet p{color:#e9d8b4}
+.tipsheet .btn.primary{background:linear-gradient(180deg,#d98b35,#9a4a17)!important;border:1px solid #f0b060!important;color:#fff6e6!important;font-family:inherit;letter-spacing:.06em;box-shadow:inset 0 1px 0 #ffe0a855,0 0 14px -2px #e2833a88}
+.actgain{display:flex;gap:6px;align-items:flex-start;margin:8px 2px 4px;color:var(--muted)}.actgain .ico{flex:none;color:#e2a24c;margin-top:2px}
+.finloot{display:flex;flex-direction:column;gap:3px;margin:10px 0;padding:10px 12px;border:1px solid color-mix(in srgb,#e2a24c 55%,transparent);border-radius:10px;background:linear-gradient(180deg,#2a1d10,#1a120a);color:#f3dfb8;text-align:center}.finloot .sysh{color:#e2a24c;font-size:11px;letter-spacing:.18em}.finloot b{font-size:15px}.finloot small{color:#c9a86a}

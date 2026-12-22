@@ -3,6 +3,9 @@
 Appli de musculation + jeu de rôle (PWA statique, GitHub Pages). Tout l'écran principal est dans `index.html` ; le raid, la guilde (`guild.js`, chargé avant le script principal : rien ne doit y appeler `index.html` au chargement) et le Donjon (l'Arène) ont leurs propres fichiers JS à la racine.
 Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 
+## IMPORTANT (22 déc. 2026) : `index.html` est fabriqué, ne le modifie jamais
+Son code est dans `src/` (un fichier par chose, rangé par domaine : `src/js/<domaine>/`, `src/css/<domaine>/`, ordre dans `src/ordre.txt`). Après chaque changement : `node scripts/build.js --verifier`, puis les tests. Trouver une fonction ou la ligne d'un bug : `node scripts/build.js --ou nomDeFonction` ou `--ou 12345`. Partout plus bas, « `index.html` : `maFonction` » veut dire « dans `src/` ».
+
 ## Règles de travail automatiques (sans que le propriétaire le demande)
 1. **Avant de coder** : lis `STATUS.md`, puis seulement la fiche du domaine touché (pas les autres). Pour tout ce qui touche au jeu, lis aussi `.claude/plan-revue-2026-12-12.md` (décisions du propriétaire, elles passent avant les fiches).
 2. **Règle permanente : à chaque modification ou déploiement, mets toujours à jour `STATUS.md` avant de conclure, sans attendre qu'on le demande** (version, ligne du domaine, En cours, Prochaines étapes), et inclus-le dans le même commit. Remplace les vieilles infos : le fichier reste sous 80 lignes.

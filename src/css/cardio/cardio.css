@@ -1,0 +1,26 @@
+/* 12.16.4 : onglet Cardio aligné sur l'accueil des étirements (variables du thème seulement) */
+.cdhome .sh-card{padding:16px}
+.cd-tag{display:block;color:var(--muted);margin-bottom:6px}
+.cd-wrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.cd-stats{display:flex;gap:clamp(10px,3.4vw,26px);min-width:0;flex:1}.cd-stats div{display:flex;flex-direction:column;min-width:0}.cd-stats b{font-size:clamp(18px,5.3vw,26px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.cd-stats span{color:var(--muted);font-size:13px;white-space:nowrap}
+.cd-bars{display:flex;gap:clamp(4px,1.4vw,7px);flex:none}.cd-bars span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
+.cd-bars i{position:relative;width:clamp(9px,2.6vw,11px);height:34px;border-radius:99px;background:var(--card2);overflow:hidden;display:block}
+.cd-bars em{position:absolute;left:0;right:0;bottom:0;border-radius:99px;background:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 40%,transparent)}.cd-bars .td{color:var(--text);font-weight:700}
+.cd-h{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.cd-h>b{font-size:18px;font-weight:700}.cd-kn{color:var(--accent);font-weight:600}
+.cd-kinds{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 4px;scrollbar-width:none;scroll-padding:0 16px;-webkit-mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent)}.cd-kinds::-webkit-scrollbar{display:none}
+.cd-k{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;line-height:1.15;text-align:center;white-space:normal;padding:0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.cd-k span{width:56px;height:52px;flex:none;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:var(--card2);color:var(--text);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s}
+.cd-k.on{color:var(--accent);font-weight:600}.cd-k.on span{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.cd-gps{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--card2) 55%,transparent)}
+.cd-gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.cd-gt b{font-weight:600;font-size:15px}.cd-gt .sh-sub{font-size:13px}
+.cd-sw{position:relative;width:46px;height:28px;flex:none;border-radius:99px;border:1px solid var(--line);background:var(--card2);padding:0;cursor:pointer;transition:background .2s,border-color .2s}
+.cd-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+.cd-sw.on{background:color-mix(in srgb,var(--accent) 30%,var(--card2));border-color:var(--accent)}.cd-sw.on i{transform:translateX(18px);background:var(--accent)}
+.cd-go{margin-top:14px;height:50px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}.cd-go .ico{fill:currentColor}
+.cd-seg{margin:0 0 12px}.cd-seg button{flex:1}
+.cd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cd-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cd-f label{margin:0 0 6px;font-size:13px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.cd-f input{width:100%}
+.cd-est{display:flex;align-items:center;gap:6px;margin-top:12px;color:var(--muted);font-size:14px;line-height:1.4}.cd-est b{color:var(--text);font-weight:600}.cd-est .ibtn{flex:none}
+.cd-eq{margin:6px 0 0;font-size:13px;color:var(--muted)}.cd-eq b{color:var(--accent)}
+.cd-save{margin-top:14px;height:48px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none}
+@media (max-width:370px){.cd-stats{gap:12px}.cd-bars{gap:3px}.cd-k span{width:54px;height:50px}.cd-grid{gap:8px}.cd-f label{font-size:12px}}
