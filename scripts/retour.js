@@ -6,7 +6,7 @@
    Ne touche ni aux notes, ni aux scripts, ni aux règles Firebase, ni aux données des joueurs. Le travail retiré reste dans l'historique : « git revert » du commit de retour le remet. */
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..'), git = (...a) => cp.execFileSync('git', a, {cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28}).trim(), stop = m => { console.error('ARRÊT : ' + m); process.exit(1); };
-git('fetch', '-q', '--tags', 'origin'); const want = (process.argv[2] || '').replace(/^v/, '');
+git('fetch', '-q', '--force', 'origin', 'refs/tags/v*:refs/tags/v*'); /* pas « android-test », une marque qui bouge à chaque APK */ const want = (process.argv[2] || '').replace(/^v/, '');
 if (!want) { console.log(git('tag', '--list', 'v*', '--sort=-creatordate', '--format=%(refname:short)  %(creatordate:short)').split('\n').slice(0, 20).join('\n') || 'aucune version marquée'); process.exit(0); }
 if (!/^\d+\.\d+\.\d+$/.test(want)) stop('écris un numéro comme 12.287.0');
 const tag = 'v' + want; try { git('rev-parse', '--verify', tag + '^{commit}'); } catch (e) { stop(`la version ${want} n'est pas marquée. Liste : node scripts/retour.js`); }
