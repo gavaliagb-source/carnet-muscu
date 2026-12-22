@@ -4,6 +4,7 @@ Code : `src/js/musculation/`, `src/css/musculation/` et les fichiers JS listés 
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- « Trouver ma charge » refait (22 déc., choix du propriétaire) : série test jusqu'au bout sauf à la barre (`flHeavy` : reps restantes 0 à 4+), charge visée au BAS de la plage avec 2 en réserve, cran `flStep`, série test gardée comme échauffement coché (`flKeep`, `ft: 1`) + repos 2 min ; trop léger (> max(15, haut + 5) reps) → `fl-again` ; ajustement des séries suivantes pendant les 2 premières séances de l'exercice (`flAdjust`, appelé par `case 'done'`). Test `tests/charge-browser.js`
 - 12.270.0 : glisser à droite pour cocher remet la ligne en place avant le clic (effet au bon endroit)
 - 12.269.0 : séance redessinée sur place (`morphTo`), « série faite » environ deux fois plus rapide sur un téléphone d'entrée de gamme
 - 12.207.0 : boutons Série et Échauffement pleine largeur
@@ -85,7 +86,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 
 ## 12.92.0
 - Vue Jour `vDay` (vue `day`, 1er sous-onglet de `TR_SUB`) : l'appli et l'onglet Entraînement s'ouvrent dessus (plus de retour au dernier sous-onglet). Muscu lue dans `weekPlan()`.
-- « Trouver ma charge » (ligne « Première fois », hors poids du corps) : `openFirstLoad`, `flCalc` (Epley avec reps en réserve `FL_RIR`, vise le haut de la plage avec 2 en réserve, arrondi haltère ou `incFor`), actions `fl-open`, `fl-rir`, `fl-apply`.
+- « Trouver ma charge » (ligne « Première fois », hors poids du corps) : `openFirstLoad`, `flDraw`, `flCalc` (Epley avec les reps faites + reps restantes, vise le bas de la plage avec 2 en réserve, arrondi `flStep` = haltère ou `incFor`), `flKeep` (série test = échauffement coché), actions `fl-open`, `fl-rir` (barre seulement), `fl-again`, `fl-apply`. Charge en réglage : `flAdjust` (1re et 2e séance de l'exercice : `exSessions(name).length < 2` ; +1 cran au-dessus de la plage, +2 si 3 reps de trop, −1 s'il manque 2 reps ; jamais une série changée à la main, jamais après la dernière série).
 - 12.93.0 : `todayCard()` n'est plus affiché dans `vTrain` ; calendrier (`sched-edit`) dans l'en-tête Routines. Jour : `dayEdit`, `S.settings.dayHide`.
 - 12.101.0 : charge par côté (`sideOf`) : dans la séance, note « Charge par côté » sans total ; `suggestFor` applique le saut (`incFor`, `dbStep`) à chaque côté et écrit `from` par côté ; bannière : « Essaie X lb par côté ». Le total stocké (`s.w`) reste pour le volume, les records et les stats.
 - 12.103.0 : `fmtSet(s, short, n)` écrit la charge par côté (« /côté ») quand `sideOf(n)` ; passé par l'historique, la fiche d'exercice, le Focus et les exports texte.

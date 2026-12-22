@@ -113,33 +113,61 @@ function repRange(reps) {
   return [Math.min(a, b), Math.max(a, b)];
 }
 /* Double progression : si toutes les séries de travail de la dernière fois ont atteint le haut de la fourchette, on monte la charge */
-/* 12.92 : premier essai d'un exercice. Série test légère → charge de travail estimée (Epley avec les reps en réserve),
-   pour finir la plage de reps visée avec environ 2 reps en réserve. Arrondie à l'haltère ou à l'augmentation de l'exercice. */
-const FL_RIR = [[4, ['Facile', 'Easy'], ['4 reps ou plus en réserve', '4+ reps left']], [2, ['Correct', 'OK'], ['2 ou 3 en réserve', '2 or 3 left']], [1, ['Dur', 'Hard'], ['1 en réserve', '1 left']], [0, ['À l’échec', 'To failure'], ['plus une seule', 'not one more']]];
+/* 12.92 : premier essai d'un exercice. 12.291 : série test jusqu'au bout (rien à deviner), sauf à la barre lourde où l'on
+   demande les reps qui restaient (0 à 4+). Epley, précise entre 5 et 12 reps : au-delà de 15 reps (ou du haut de la plage + 5) on propose une 2e série test.
+   Visée = le BAS de la plage de la routine avec 2 reps en réserve (choix du propriétaire : on monte ensuite les reps jusqu'au haut,
+   puis la double progression monte la charge), arrondie au cran de l'exercice. */
+const flHeavy = e => { const L = typeof libEntry === 'function' ? libEntry(e.name) : null; return !!(L && ['barbell', 'smith'].includes(L.eq)) || /barbell|\bbarre\b|soulevé de terre|deadlift/i.test(e.name || ''); };
+const flStep = e => { const db = isDB(e.name) && +S.settings.dbStep > 0 ? +S.settings.dbStep : 0; return db || incFor(e.name) || (U() === 'kg' ? 2.5 : 5); };
 let flCtx = null;
 function flCalc(e, w, r, rir) {
   if (!(w > 0) || !(r > 0)) return null;
-  const rg = repRange(e.target && e.target.reps) || [8, 12], hi = rg[1], one = w * (1 + (r + rir) / 30), raw = one / (1 + (hi + 2) / 30);
-  const db = isDB(e.name) && +S.settings.dbStep > 0 ? +S.settings.dbStep : 0, st = db || incFor(e.name) || (U() === 'kg' ? 2.5 : 5);
-  return {w: Math.max(st, Math.round(raw / st) * st), lo: rg[0], hi};
+  const rg = repRange(e.target && e.target.reps) || [8, 12], hi = rg[1], one = w * (1 + (r + rir) / 30), raw = one / (1 + (rg[0] + 2) / 30), st = flStep(e);
+  const rd = x => Math.max(st, Math.round(x / st) * st);
+  return {w: rd(raw), lo: rg[0], hi, st, light: r + rir > Math.max(15, hi + 5) ? rd(one / (1 + 10 / 30)) : 0};
 }
 function openFirstLoad(ei) {
-  flCtx = {ei, w: '', r: '', rir: 2};
+  const e = S.active && S.active.exercises[ei]; if (!e) return;
+  flCtx = {ei, w: '', r: '', rir: flHeavy(e) ? 2 : 0};
   modal(`${shHead(T('Trouver ma charge', 'Find my weight'))}<div id="flbox"></div>`, {id: 'flsheet'});
   flDraw();
 }
 function flDraw() {
   const b = $('#flbox'), A = S.active; if (!b || !flCtx || !A) return;
   const e = A.exercises[flCtx.ei]; if (!e) return;
-  const res = flCalc(e, +flCtx.w, +flCtx.r, flCtx.rir);
-  b.innerHTML = `<p class="small muted" style="margin:0 0 10px">${T('Fais une série test avec une charge que tu crois légère (environ 10 reps faciles), avec une belle forme. Note ce que tu as fait : l’appli calcule ta charge de travail.', 'Do a test set with a weight you think is light (about 10 easy reps), with good form. Enter what you did: the app works out your working weight.')}</p>
-    <div class="grid2"><div><label>${T('Charge', 'Weight')} (${U()}${sideOf(e.name) ? T(' par côté', ' per side') : ''})</label><input id="flw" inputmode="decimal" value="${esc(flCtx.w)}"></div><div><label>${T('Reps faites', 'Reps done')}</label><input id="flr" inputmode="numeric" value="${esc(flCtx.r)}"></div></div>
-    <label>${T('C’était comment?', 'How did it feel?')}</label>
-    <div class="chips">${FL_RIR.map(([v, n, d]) => `<button class="chip${flCtx.rir === v ? ' on' : ''}" data-act="fl-rir" data-v="${v}" title="${esc(T(...d))}">${T(...n)}</button>`).join('')}</div>
-    <p class="small muted" style="margin:4px 0 12px">${esc(T(...FL_RIR.find(x => x[0] === flCtx.rir)[2]))}</p>
-    ${res ? `<div class="sug sug2"><span>${T('Charge de travail conseillée', 'Suggested working weight')} : <b>${dec1(res.w)} ${U()}</b> ${T(`pour ${res.lo} à ${res.hi} reps`, `for ${res.lo} to ${res.hi} reps`)}.<br><span class="small muted">${T('Si la 1re série est trop facile ou trop dure, ajuste d’un cran à la suivante.', 'If the 1st set is too easy or too hard, adjust one step on the next one.')}</span></span><span class="sugr"><button class="btn primary sm" data-act="fl-apply">${T('Appliquer aux séries', 'Apply to sets')}</button></span></div>` : `<p class="small muted">${T('Entre la charge et les reps de ta série test.', 'Enter the weight and reps of your test set.')}</p>`}`;
+  const hv = flHeavy(e), rg = repRange(e.target && e.target.reps) || [8, 12], st = flStep(e), res = flCalc(e, +flCtx.w, +flCtx.r, hv ? flCtx.rir : 0);
+  const tag = t => `<span class="pill" style="margin:0 6px 6px 0;display:inline-block">${t}</span>`;
+  b.innerHTML = `<div>${tag(T(`Objectif : ${rg[0]} à ${rg[1]} reps`, `Goal: ${rg[0]} to ${rg[1]} reps`))}${tag(T(`Cran : ${dec1(st)} ${U()}`, `Step: ${dec1(st)} ${U()}`))}</div>
+    <p class="small muted" style="margin:4px 0 10px">${hv ? T('Prends une charge que tu crois pouvoir faire 6 à 10 fois. Fais tes reps avec une belle forme, sans aller à l’échec à la barre.', 'Pick a weight you think you can do 6 to 10 times. Do your reps with good form, without going to failure on the barbell.') : T('Prends une charge que tu crois pouvoir faire 8 à 12 fois. Fais le maximum de reps avec une belle forme, jusqu’au bout.', 'Pick a weight you think you can do 8 to 12 times. Do as many reps as you can with good form, all the way.')}</p>
+    <div class="grid2"><div><label>${T('Charge', 'Weight')} (${U()}${sideOf(e.name) ? T(' par côté', ' per side') : ''})</label><input id="flw" inputmode="decimal" value="${esc(flCtx.w)}"></div><div><label>${hv ? T('Reps faites', 'Reps done') : T('Reps faites (max)', 'Reps done (max)')}</label><input id="flr" inputmode="numeric" value="${esc(flCtx.r)}"></div></div>
+    ${hv ? `<label>${T('Combien de reps de plus tu aurais pu faire, avec une belle forme ?', 'How many more reps could you have done with good form?')}</label>
+    <div class="chips">${[0, 1, 2, 3, 4].map(v => `<button class="chip${flCtx.rir === v ? ' on' : ''}" data-act="fl-rir" data-v="${v}">${v === 4 ? '4+' : v}</button>`).join('')}</div>
+    <p class="small muted" style="margin:4px 0 12px">${T('0 = tu ne pouvais plus en faire une seule.', '0 = you could not do a single one more.')}</p>` : ''}
+    ${res ? res.light ? `<div class="sug sug2"><span>${T(`C’était trop léger pour être précis. Refais une série test à <b>${dec1(res.light)} ${U()}</b> après 2 minutes de repos.`, `That was too light to be accurate. Do another test set at <b>${dec1(res.light)} ${U()}</b> after a 2-minute rest.`)}<br><button class="btn small" data-act="fl-again" style="margin-top:8px">${T('Garder cette série et refaire un test', 'Keep this set and test again')}</button></span></div>`
+      : `<div class="sug sug2"><span>${T('Charge conseillée', 'Suggested weight')} : <b>${dec1(res.w)} ${U()}</b> ${T(`pour ${res.lo} reps`, `for ${res.lo} reps`)}${res.hi > res.lo ? T(`, puis monte jusqu’à ${res.hi} avant d’ajouter du poids`, `, then build up to ${res.hi} before adding weight`) : ''}.<br><span class="small muted">${T('Ta série test est gardée comme échauffement. Repose-toi 2 min avant la série 1.', 'Your test set is kept as a warm-up. Rest 2 min before set 1.')}</span><br><button class="btn primary small" data-act="fl-apply" style="margin-top:8px">${T('Appliquer et lancer le repos', 'Apply and start rest')}</button></span></div>`
+      : `<p class="small muted">${T('Entre la charge et les reps de ta série test.', 'Enter the weight and reps of your test set.')}</p>`}`;
   try { iconize(b); } catch (e2) {}
   ['flw', 'flr'].forEach(id => { const i = $('#' + id); if (i) i.addEventListener('change', () => { flCtx[id === 'flw' ? 'w' : 'r'] = i.value.replace(',', '.'); flDraw(); }); });
+}
+/* La série test entre dans la séance comme échauffement coché (gardée dans l'historique, jamais une série de travail). */
+function flKeep(e) {
+  const w = +flCtx.w, r = +flCtx.r; if (!(w > 0) || !(r > 0)) return;
+  const k = e.sets.findIndex(x => x.t !== 'W');
+  e.sets.splice(k < 0 ? e.sets.length : k, 0, {w: String(w), r: String(r), ph: String(r), t: 'W', done: true, ta: Date.now(), ft: 1});
+}
+/* 12.291 : charge en réglage (1re et 2e fois qu'on fait l'exercice). Après une série de travail cochée, les séries suivantes
+   pas encore faites (et pas changées à la main) montent d'un cran au-dessus de la plage (deux si 3 reps de trop ou plus),
+   et descendent d'un cran seulement s'il manque 2 reps ou plus. La dernière série ne change rien : la fatigue y est normale. */
+function flAdjust(e, si) {
+  const s = e.sets[si]; if (!s || !s.done || s.t === 'W' || s.t === 'D' || s.u === 's') return;
+  if (isTimed(e) || isCardio(e) || isBWEx(e.name) || exSessions(e.name).length >= 2) return;
+  const rg = repRange(e.target && e.target.reps); if (!rg) return;
+  const w = +String(s.w).replace(',', '.'), r = +s.r; if (!(w > 0) || !(r > 0)) return;
+  const next = e.sets.filter((x, i) => i > si && !x.done && x.t !== 'W' && x.t !== 'D'); if (!next.length) return;
+  const d = r > rg[1] ? (r - rg[1] >= 3 ? 2 : 1) : r <= rg[0] - 2 ? -1 : 0; if (!d) return;
+  const st = flStep(e), nw = Math.max(st, Math.round((w + d * st) / st) * st);
+  let n = 0; next.forEach(x => { const xw = +String(x.w).replace(',', '.'); if (x.w === '' || x.w == null || xw === w) { setLiveWeight(x, String(nw)); n++; } });
+  if (n) toast(d > 0 ? T(`${r} reps, au-dessus de ${rg[1]} : séries suivantes à ${dec1(nw)} ${U()}`, `${r} reps, above ${rg[1]}: next sets at ${dec1(nw)} ${U()}`) : T(`${r} reps, sous ${rg[0]} : séries suivantes à ${dec1(nw)} ${U()}`, `${r} reps, below ${rg[0]}: next sets at ${dec1(nw)} ${U()}`));
 }
 /* 12.170.0 : quand proposer plus lourd, au choix par exercice (S.prog, sinon S.settings.prog pour tous).
    all = toutes les séries au haut de la plage · first = la 1re série suffit · rir = toutes au haut, avec 2 reps en réserve (RPE 8 ou moins) · off = jamais */

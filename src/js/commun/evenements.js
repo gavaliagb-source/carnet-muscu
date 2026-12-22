@@ -925,6 +925,7 @@ break; }
       s.pr = s.done && livePR(ei, si);
       if (s.done) { s.ta = Date.now(); justChk = ei + '-' + si; if (S.settings.haptic !== false) haptic([45]); }
       if (s.done) autoNext(ei);
+      if (s.done) { try { flAdjust(e, si); } catch (er) {} } /* 12.291 : charge en réglage */
       if (!s.pr) delete s.pr;
       if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && +s.r > 0) { const v = bossVal(b, s), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
       save(); render();
@@ -1168,13 +1169,14 @@ break; }
     }
     case 'fl-open': openFirstLoad(ei); break;
     case 'fl-rir': if (flCtx) { const w = $('#flw'), r = $('#flr'); if (w) flCtx.w = w.value.replace(',', '.'); if (r) flCtx.r = r.value; flCtx.rir = +b.dataset.v; flDraw(); } break;
+    case 'fl-again': if (flCtx && A) { const w0 = $('#flw'), r0 = $('#flr'); if (w0) flCtx.w = w0.value.replace(',', '.'); if (r0) flCtx.r = r0.value; const e = A.exercises[flCtx.ei], res = e && flCalc(e, +flCtx.w, +flCtx.r, flHeavy(e) ? flCtx.rir : 0); if (!res) break; flKeep(e); save(); render(); flCtx.w = String(res.light); flCtx.r = ''; flDraw(); startTimer(120); } break;
     case 'fl-apply': {
       const w0 = $('#flw'), r0 = $('#flr'); if (w0) flCtx.w = w0.value.replace(',', '.'); if (r0) flCtx.r = r0.value;
-      const e = A.exercises[flCtx.ei], res = e && flCalc(e, +flCtx.w, +flCtx.r, flCtx.rir); if (!res) break;
+      const e = A.exercises[flCtx.ei], res = e && flCalc(e, +flCtx.w, +flCtx.r, flHeavy(e) ? flCtx.rir : 0); if (!res) break;
       const ref = warmRef(e), from = ref ? +ref.w : 0;
-      e.sets.forEach(s => { if (s.t === 'W' || s.done) return; setLiveWeight(s, res.w); s.ph = String(res.lo); });
+      e.sets.forEach(s => { if (s.t === 'W' || s.done) return; setLiveWeight(s, String(res.w)); s.ph = String(res.lo); });
       if (ref && from > 0) warmRescale(e, from, +ref.w);
-      save(); closeAll(); render(); toast(T(`${dec1(res.w)} ${U()} appliqué aux séries`, `${dec1(res.w)} ${U()} applied to sets`)); break;
+      flKeep(e); save(); closeAll(); render(); startTimer(120); toast(T(`${dec1(res.w)} ${U()} appliqué aux séries`, `${dec1(res.w)} ${U()} applied to sets`)); break;
     }
     case 'warm-auto': openWarmAuto(ei); break;
     case 'warm-auto-m': closeModal(); openWarmAuto(ei); break;
