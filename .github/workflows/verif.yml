@@ -1,6 +1,8 @@
 name: Vérification Runelift
-# À chaque changement sur main (ou demande de fusion) : syntaxe, anglais et intégrité des données.
-# Si un push direct sur main casse la syntaxe, le commit est annulé tout seul (l'appli en ligne reste saine).
+# À chaque changement sur main (ou demande de fusion) : syntaxe, tous les tests, PUIS la mise en ligne.
+# Rien n'est publié tant qu'un test échoue (réglage GitHub : Settings > Pages > Source = « GitHub Actions »).
+# Tous les fichiers de tests/ sont pris tout seuls : tests/*.test.js, tests/*-browser.js et les trois nommés plus bas.
+# Si un push direct sur main casse la syntaxe, le commit est annulé tout seul.
 on:
   push:
     branches: [main]
@@ -8,10 +10,17 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+# Un nouveau changement remplace la vérification en cours : une vieille version ne peut jamais être publiée après une plus récente.
+concurrency:
+  group: verif-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  verif:
+  code:
+    name: Syntaxe et règles
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,28 +39,83 @@ jobs:
           git revert --no-edit HEAD
           git push
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
-      - name: Tests unitaires du raid et de l’interface
-        run: node --test tests/xp-history.test.js tests/firestore-rules.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js tests/sync-conflict.test.js tests/workout-sets.test.js tests/notifications.test.js tests/video-import.test.js
+      - name: Tous les tests unitaires
+        run: node --test tests/*.test.js
+  ecrans:
+    name: Écrans (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Installer Chromium pour les tests
-        if: steps.syn.outcome == 'success'
         run: |
           npm i --no-save playwright@1.48.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
       - name: Tests dans le navigateur
-        if: steps.syn.outcome == 'success'
+        env:
+          PART: ${{ matrix.part }}
         run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
-          for test in seance-morph-browser meditation-guided-browser cardio-track-browser photo-pick-browser playstore-browser audit-browser data-integrity v2-browser village-browser rf-browser familiers-browser fam-voice-browser share-link-browser grenier-browser raid-dice-browser exercise-identity muscle-recovery-browser exos-share-browser exos-plus-browser moderation-browser wobar-browser runbar-browser form-browser stale-page-browser update-browser update-stale-browser ux-browser guild-chat-browser workout-polish-browser workout-sets-browser stretch-video-browser stretch-player-browser cardio-browser intervals-browser history-browser meditation-browser meditation-audio-browser muscu-browser profil-browser seance-browser amis-browser reglages-browser food-browser cnf-browser quoi-manger-browser sticky-browser maison-browser butin-browser attributs-browser gage-cam-browser taps-browser tour-browser event-browser saisie-browser en-scan; do
-            if output=$(node "tests/$test.js" http://localhost:8770/ 2>&1); then
-              printf '%s\n' "$output"
-            else
-              printf '%s\n' "$output"
-              detail=$(printf '%s\n' "$output" | tail -25)
-              detail=${detail//'%'/'%25'}
-              detail=${detail//$'\r'/'%0D'}
-              detail=${detail//$'\n'/'%0A'}
-              printf '::error title=%s::%s\n' "$test" "$detail"
-              exit 1
+          i=0; bad=0
+          for f in tests/*-browser.js tests/data-integrity.js tests/exercise-identity.js tests/en-scan.js; do
+            i=$((i+1)); if [ $((i % 4 + 1)) -ne "$PART" ]; then continue; fi
+            test=$(basename "$f" .js)
+            if output=$(node "$f" http://localhost:8770/ 2>&1); then printf '%s\n' "$output"; continue; fi
+            printf '%s\n' "$output"
+            # Un seul deuxième essai : s'il passe, on publie quand même mais l'échec reste signalé (test instable à regarder).
+            if again=$(node "$f" http://localhost:8770/ 2>&1); then
+              echo "::warning title=$test instable::échec puis réussite au deuxième essai"
+              continue
             fi
+            detail=$(printf '%s\n' "$again" | tail -25)
+            detail=${detail//'%'/'%25'}
+            detail=${detail//$'\r'/'%0D'}
+            detail=${detail//$'\n'/'%0A'}
+            printf '::error title=%s::%s\n' "$test" "$detail"
+            bad=1
           done
+          exit $bad
+  publier:
+    name: Mise en ligne
+    needs: [code, ecrans]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - name: Réglage de GitHub Pages
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          t=$(gh api "repos/$GITHUB_REPOSITORY/pages" -q .build_type || echo inconnu)
+          echo "type=$t" >> "$GITHUB_OUTPUT"
+          if [ "$t" != workflow ]; then echo "::warning::Pages publie encore la branche directement ($t), sans attendre les tests. À changer : Settings > Pages > Source = GitHub Actions."; fi
+      - uses: actions/checkout@v4
+        if: steps.src.outputs.type == 'workflow'
+      - name: Préparer le site
+        if: steps.src.outputs.type == 'workflow'
+        run: |
+          mkdir /tmp/site
+          rsync -a --exclude='.*' --exclude=/tests --exclude=/scripts --exclude=/hosting --exclude='*.md' ./ /tmp/site/
+          test -s /tmp/site/index.html && test -s /tmp/site/version.json && test -s /tmp/site/sw.js
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.src.outputs.type == 'workflow'
+        with:
+          path: /tmp/site
+      - name: Publier
+        id: dep
+        if: steps.src.outputs.type == 'workflow'
+        uses: actions/deploy-pages@v4

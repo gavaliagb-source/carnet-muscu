@@ -69,3 +69,10 @@
 - `tests/playstore-browser.js` (12.171.0) : Signaler du Coach (courriel sans compte), règles de la communauté (refus, acceptation, moins de 16 ans), signalement depuis le chat de guilde, avertissement santé une fois (`window.hlthTest`).
 - Fiche Play Store : `scripts/store-shots.js <url> <dossier> fr|en` (données d'exemple, captures 1080 × 1920) puis `scripts/store-compose.js <captures> <sortie>` (titres, image de présentation 1024 × 500).
 - **12.178.0 : vieux fichiers de GitHub Pages** : jusqu'à 10 minutes après un déploiement, une adresse sans « ? » peut rendre l'ancien fichier alors que `version.json?t=` annonce le nouveau. `rlInstall(v)` (tête d'`index.html`) prend tout avec `?u=`, vérifie le numéro de la page et de `runelift-config.js`, écrit les caches `carnet-muscu-*` et `__pin.json` ; `sw.js` (`pinned`) sert ces copies 15 minutes ; toute demande avec `?u=` passe sans cache. Les scripts doivent rester écrits `<script src="nom.js"` (lus par une expression régulière). Test : `update-stale-browser` (son propre serveur).
+
+## Publier seulement si les tests passent (2026-12-21, choix du propriétaire)
+- `verif.yml` : `code` (syntaxe, **tous** les `tests/*.test.js`), `ecrans` (tous les `tests/*-browser.js` + `data-integrity`, `exercise-identity`, `en-scan`, en 4 parts parallèles), puis `publier` (envoie le site à GitHub Pages) seulement si les deux passent. Un nouveau fichier de test est pris tout seul, rien à ajouter.
+- Un test d'écran raté est réessayé une fois ; s'il passe alors, avertissement « instable » (à corriger), mais la mise en ligne continue.
+- Un nouveau push remplace la vérification en cours : la version publiée est toujours la plus récente qui a tout passé.
+- Marche seulement si GitHub → Settings → Pages → Source = « GitHub Actions » (réglage du propriétaire). Tant que c'est « Deploy from a branch », Pages publie sans attendre et `publier` se contente d'un avertissement.
+- Le site publié n'a pas `tests/`, `scripts/`, `hosting/`, les `.md` ni les fichiers cachés. Les règles Firestore (`rules.yml`) et `hosting/` gardent leur propre publication, sans attendre ces tests.

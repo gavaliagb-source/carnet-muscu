@@ -115,8 +115,8 @@ python3 -m http.server 8770                          # serveur local, depuis la 
 node tests/donjon-browser.js http://localhost:8770/  # tests navigateur (Playwright 1.48.2 + Chromium)
 #   autres : data-integrity, audit-browser, food-browser, raid-dice-browser, exercise-identity, ux-browser, guild-chat-browser, workout-polish-browser, workout-sets-browser, en-scan
 node -e "const RF=require('./rf-engine.js'); console.log(RF.botRun(7, 'g', {hero: {hp: .05, ch: 2}}))"   # une run du Puits jouée par le robot (équilibrage)
-git push origin main                                 # déploiement : GitHub Pages, environ 1 min
-gh run list -R gavaliagb-source/carnet-muscu --limit 2       # attendre « Vérification Runelift » et « pages build and deployment »
+git push origin main                                 # tests d'abord, mise en ligne seulement si tout passe (job « Mise en ligne » de verif.yml)
+gh run list -R gavaliagb-source/carnet-muscu --limit 2       # attendre « Vérification Runelift » : si elle échoue, rien n'est publié
 ```
 - La vérification GitHub joue les tests navigateur avec Playwright 1.48.2 (Chromium 130) : un test qui passe ici sur un Chromium plus récent peut y échouer (12.228.0 : image neuve pas encore « complete »). Attendre son résultat avant de conclure.
 - Pas d'étape de build : le site est servi tel quel. Vérifier ensuite `https://gavaliagb-source.github.io/carnet-muscu/version.json`.
