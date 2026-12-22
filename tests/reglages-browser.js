@@ -42,7 +42,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       await page.goto(BASE + 'privacy.html');
       const pv = await page.evaluate(() => ({cards: document.querySelectorAll('.dcard').length, table: document.querySelectorAll('table').length, pos: getComputedStyle(document.querySelector('.phd')).position,
         btn: [...document.querySelectorAll('.pbtn')].map(a => a.textContent), wide: document.documentElement.scrollWidth <= innerWidth}));
-      assert.deepEqual(pv, {cards: 11, table: 0, pos: 'sticky', btn: ['Retour à l\'appli', 'Back to the app'], wide: true});
+      assert.deepEqual(pv, {cards: 12, table: 0, pos: 'sticky', btn: ['Retour à l\'appli', 'Back to the app'], wide: true});
       await page.evaluate(() => window.scrollTo(0, 1e6)); await page.waitForTimeout(150);
       assert.equal(await page.textContent('#ptl'), 'Privacy policy');
       assert.deepEqual(errors, []);

@@ -14,6 +14,8 @@ Comment c'est fait : `.claude/domaines/infra.md`.
 |---|---|---|
 | La mise à jour n'arrive pas | `checkUpdate`, `rlInstall`, GitHub Actions | `node scripts/en-ligne.js` |
 | Vérification rouge | Le nom du test et son message sont dans `en-ligne.js` | Rien n'est publié tant que c'est rouge |
+| Un joueur ne peut pas envoyer son bug | `brSend`, règle `tickets` (5 par jour, 300 ko par capture) | `tests/signaler-bug-browser.js`, `tests/rules-emulator.mjs` |
+| Secousse qui ne marche pas | `shkUse`, `shkFree`, `shkFeed` | Réglages > Aide ; `DeviceMotionEvent.requestPermission` existe aussi dans Chrome : ne jamais s'en servir pour reconnaître un iPhone |
 | Rapports de bugs vides | `bugSend`, règle `bugs` | Réglages, mode test allumé (`S.settings.lab`) : Rapports de bugs > Copier pour Claude |
 
 ## Trouvé par les audits

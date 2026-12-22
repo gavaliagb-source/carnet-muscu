@@ -142,7 +142,7 @@ function setLook() {
 }
 const TOUR_IC = {main: 'dumbbell', wo: 'checksq', stretch: 'yoga', cardio: 'heart', timers: 'timer', profile: 'chart', body: 'camera', friends: 'users', guild: 'swords'};
 function setAide() {
-  return sGrp(T('Un problème ?', 'Something wrong?'), sBtn('bug-new', T('Signaler un bug', 'Report a bug'), {ic: 'alert', sub: T('Avec tes captures d’écran', 'With your screenshots')}) + (shkHas() ? sTog('shakeOn', shkOn(), T('Secouer pour signaler', 'Shake to report'), T('Jamais pendant une séance ou un minuteur', 'Never during a workout or a timer')) : '')) +
+  return sGrp(T('Un problème ?', 'Something wrong?'), sBtn('bug-new', T('Signaler un bug', 'Report a bug'), {ic: 'alert', sub: T('Avec tes captures d’écran', 'With your screenshots')}) + (shkHas() ? sTog('shakeOn', shkUse(), T('Secouer pour signaler', 'Shake to report'), T('Jamais pendant une séance ou un minuteur', 'Never during a workout or a timer')) : '')) +
     sGrp(T('Visites guidées', 'Guided tours'), TOUR_LIST.map(([k, n]) => sBtn('tour', T(n[0], n[1]), {x: `data-k="${k}"`, ic: TOUR_IC[k] || 'bookopen', sub: (S.settings.tour || {})[k] ? '' : T('Pas encore vue', 'Not seen yet')})).join('')) +
     sGrp('Runelift', sBtn('news', T('Nouveautés', 'What\'s new'), {ic: 'spark', val: `${APP_DISPLAY_VERSION}${newsPending() ? ' <i class="armdot"></i>' : ''}`}) + sBtn('upd-check', T('Rechercher une mise à jour', 'Check for updates'), {ic: 'refresh'}) +
       sLink('mailto:runelift.app@gmail.com', T('Nous écrire', 'Contact us'), {ic: 'mail', sub: 'runelift.app@gmail.com'}));

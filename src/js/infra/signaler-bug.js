@@ -13,7 +13,7 @@ function brOpen() {
   brD = {im: [], w: w.slice(0, 80), busy: 0};
   modal(`${shHead(T('Signaler un bug', 'Report a bug'))}<div class="sbd">
     <label for="brt">${T('Qu’est-ce qui s’est passé ?', 'What happened?')}</label>
-    <textarea id="brt" rows="5" maxlength="${BUG_TXT}" placeholder="${T('Exemple : j’ai touché « Terminer » et l’écran est resté vide', 'Example: I tapped "Finish" and the screen stayed blank')}">${esc(brGet('rl-brd', ''))}</textarea>
+    <textarea id="brt" rows="5" maxlength="${BUG_TXT}" placeholder="${T('Exemple : j’ai touché « Terminer » et l’écran est resté vide', 'Example: I tapped “Finish” and the screen stayed blank')}">${esc(brGet('rl-brd', ''))}</textarea>
     <div class="brl">${T('Captures d’écran', 'Screenshots')} <span class="muted small">${T(`(optionnel, ${BUG_IMG} au plus)`, `(optional, up to ${BUG_IMG})`)}</span></div>
     <div class="brims" id="brims"></div>
     <p class="small muted">${T('On reçoit aussi l’écran où tu étais, la version, le type de téléphone et les dernières erreurs. Jamais tes séances. Vérifie que tes captures ne montrent rien de privé.', 'We also get the screen you were on, the version, the phone type and the latest errors. Never your workouts. Check that your screenshots show nothing private.')}</p></div>
@@ -114,12 +114,12 @@ async function brAct(a, t) {
 }
 
 /* ---------- Secouer le téléphone ---------- */
-const shkAsk = () => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'; /* iPhone : permission demandée quand on allume le réglage */
+const shkAsk = () => isIOS && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'; /* iPhone : permission demandée quand on allume le réglage. Chrome a la même fonction, mais n'en a pas besoin. */
 const shkHas = () => typeof DeviceMotionEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const shkOn = () => shkHas() && (shkAsk() ? S.settings.shake === 1 : S.settings.shake !== 0);
+const shkUse = () => shkHas() && (shkAsk() ? S.settings.shake === 1 : S.settings.shake !== 0);
 /* Jamais pendant une séance, un repos, un étirement, un minuteur, une méditation ou un chronomètre, ni pendant qu'on écrit */
 function shkFree() {
-  try { const f = document.activeElement; return shkOn() && !!S.settings.onboarded && !S.active && !(timerEnd > Date.now()) && !(stp && !stp.done) && !(tmp && !tmp.done) && !(medp && !medp.done) && !chr.start && !document.hidden && !$('#brs') && !$('#shk') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); } catch (e) { return false; }
+  try { const f = document.activeElement; return shkUse() && !!S.settings.onboarded && !S.active && !(timerEnd > Date.now()) && !(stp && !stp.done) && !(tmp && !tmp.done) && !(medp && !medp.done) && !chr.start && !document.hidden && !$('#brs') && !$('#shk') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); } catch (e) { return false; }
 }
 /* Secousse voulue = 5 allers-retours francs en 1,2 s. En courant ou en marchant, le téléphone ne dépasse jamais 1 g vers le bas : aucun aller-retour ne compte. */
 const SHK = {v: null, L: [], end: 0};
@@ -141,8 +141,8 @@ async function shkSet(on) {
   S.settings.shake = on ? 1 : 0; save(); shkSync(); render();
 }
 let shkL = false;
-function shkSync() { const w = shkOn() && !document.hidden; if (w === shkL) return; shkL = w; window[w ? 'addEventListener' : 'removeEventListener']('devicemotion', shkMove); }
+function shkSync() { const w = shkUse() && !document.hidden; if (w === shkL) return; shkL = w; window[w ? 'addEventListener' : 'removeEventListener']('devicemotion', shkMove); }
 document.addEventListener('visibilitychange', () => { shkSync(); if (!document.hidden) setTimeout(brCheck, 4000); });
 /* iPhone : la permission se redemande à chaque ouverture, au premier toucher (sans question si elle est déjà donnée) */
-document.addEventListener('click', () => { if (shkAsk() && shkOn()) DeviceMotionEvent.requestPermission().catch(() => {}); }, {once: true});
+document.addEventListener('click', () => { if (shkAsk() && shkUse()) DeviceMotionEvent.requestPermission().catch(() => {}); }, {once: true});
 setTimeout(shkSync, 4000); setTimeout(() => { brCheck(); brCount(); }, 14000);

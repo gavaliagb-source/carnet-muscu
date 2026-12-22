@@ -189,9 +189,9 @@ function onClickAct0(e) {
     case 'br-shk': closeModal(); brOpen(); break;
     case 'br-shkoff': closeModal(); shkSet(false); toast(T('Coupé. Tu peux le rallumer dans Réglages > Aide.', 'Turned off. You can turn it back on in Settings > Help.')); break;
     case 'br-send': brSend(); break;
-    case 'br-rm': if (brD) { brD.im.splice(+t.dataset.i, 1); brImgs(); } break;
+    case 'br-rm': if (brD) { brD.im.splice(+b.dataset.i, 1); brImgs(); } break;
     case 'br-list': brList(); break;
-    case 'br-img': case 'br-see': case 'br-share': case 'br-done': case 'br-del': brAct(act, t); break;
+    case 'br-img': case 'br-see': case 'br-share': case 'br-done': case 'br-del': brAct(act, b); break;
     case 'bug-copy': navigator.clipboard.writeText(window._bugTxt || '').then(() => toast(T('📋 Copié', '📋 Copied')), () => {}); break;
     case 'cb-popup-restore': closeAll(); cbRestore.popup = true; cbRestore().finally(() => { cbRestore.popup = false; }); break;
     case 'fr-cheer': frCheer(b.dataset.c); break;
