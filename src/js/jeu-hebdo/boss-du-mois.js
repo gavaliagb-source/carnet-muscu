@@ -101,9 +101,12 @@ function bossKill(b) {
   confetti();
   if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); }
   haptic([120, 80, 120, 80, 400]);
-  modal(`<div class="bosskill">${bossArt(bossIdxOf(b.nm), 'kill')}<div class="sysh">[ ${T('BOSS VAINCU', 'BOSS DEFEATED')} ]</div><h2 style="margin:6px 0">${esc(b.name)}</h2>
-    <p class="small muted" style="margin:0 0 14px">${T('Tu l\'as abattu au', 'You took it down on')} <b>${esc(b.ex)}</b>. <b style="color:var(--ok)">+${GOLD.boss} ${T('Or', 'Gold')}</b> ${T('à la fin de ta séance.', 'when you finish your workout.')}</p>
+  /* 12.292.0 : le boss tombe et sa carte gravée apparaît, animée */
+  const i = bossIdxOf(b.nm), m = modal(`<div class="bosskill"><div class="sysh">[ ${T('BOSS VAINCU', 'BOSS DEFEATED')} ]</div>${bcStage(i)}
+    <p class="small" style="margin:14px 0 4px"><b>${T('Sa carte est à toi.', 'Its card is yours.')}</b> ${T('Elle sera au Mur des trophées à la fin de ta séance.', 'It will be on the Trophy wall when you finish your workout.')}</p>
+    <p class="small muted" style="margin:0 0 14px">${T('Tu l\'as abattu au', 'You took it down on')} <b>${esc(b.ex)}</b> · <b style="color:var(--ok)">+${GOLD.boss} ${T('Or', 'Gold')}</b></p>
     <button class="btn primary block" data-act="close">${T('Continuer', 'Continue')}</button></div>`);
+  bcPlay(m, i, new Date().getFullYear());
 }
 function bossRow() {
   const b = monthBoss(); if (!b) return '';

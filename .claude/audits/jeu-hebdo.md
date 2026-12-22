@@ -7,10 +7,13 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 - Tout dépend de la date : `wkKey` (lundi) et `dkey`. Tester un dimanche soir et un lundi matin.
 - Les quêtes du jour doivent rester identiques si on rouvre l'appli.
 
+- Cartes gravées : un seul contexte WebGL à la fois, fermé dès que la carte quitte l'écran ; trop lent, perdu ou refusé = l'image fixe reste. Changer un dessin `boss/bc<n>.webp` = refaire aussi `assets/cartes/c<n>.webp` et `ban/bn-mb<n>.webp`.
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Quête non comptée | `gqTick` | `tests/audit-browser.js` |
+| Carte de boss immobile ou vide | `bcPlay` | `tests/cartes-boss-browser.js` |
 | Boss du mois non battu malgré le record | `monthBoss`, `bossKill` | `tests/event-browser.js` |
 
 ## Trouvé par les audits

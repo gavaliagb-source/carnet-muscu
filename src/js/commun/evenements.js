@@ -982,6 +982,9 @@ break; }
     case 'hero-look': closeAll(); heroMirror(); break;
     case 'mir-stat': mirrorOn = false; closeAll(); if (cur().v !== 'ghero') go('ghero'); break; /* 12.190.0 : niveau et XP depuis le Miroir */
     case 'q-tab': S.settings.qTab = b.dataset.k; save(); render(); break;
+    case 'bc-open': bcOpen(+b.dataset.i); break;
+    case 'bc-hit': bcHit(); break;
+    case 'bc-use': bcUse(+b.dataset.i); break;
     case 'tw-tab': S.settings.twTab = b.dataset.k; if (cur().k) delete cur().k; save(); render(); window.scrollTo(0, 0); break;
     case 'rk-tab': S.settings.rkTab = b.dataset.k; save(); render(); break;
     case 'gox': closeAll(); go(b.dataset.v, b.dataset.k ? {k: b.dataset.k} : {}); break; /* 12.127.0 : ouvrir une vue depuis un panneau d'intérieur */

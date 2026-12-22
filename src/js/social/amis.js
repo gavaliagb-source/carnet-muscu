@@ -113,7 +113,7 @@ const frLv = (d, big) => GAME() && d && d.hu && d.hu.r ? (big ? `<span class="fr
 function vTrophyWall() {
   const k = ['tro', 'med', 'best', 'coll'].includes(cur().k) ? cur().k : (['tro', 'med', 'best', 'coll'].includes(S.settings.twTab) ? S.settings.twTab : 'tro');
   const bar = `<div class="seg gseg twseg">${[['tro', T('Trophées', 'Trophies')], ['med', T('Médailles', 'Medals')], ['best', T('Bestiaire', 'Bestiary')], ['coll', T('Collection', 'Collection')]].map(([x, l]) => `<button class="${k === x ? 'on' : ''}" data-act="tw-tab" data-k="${x}">${l}</button>`).join('')}</div>`;
-  let body = ''; try { body = k === 'med' ? vMedals() : k === 'best' ? vBestiary() : k === 'coll' ? vGArmory() : vShadows(); } catch (e) { body = `<p class="small muted">${T('Indisponible pour l’instant.', 'Unavailable right now.')}</p>`; }
+  let body = ''; try { body = k === 'med' ? vMedals() : k === 'best' ? vBestiary() : k === 'coll' ? vGArmory() : bcWall() + vShadows(); } catch (e) { body = `<p class="small muted">${T('Indisponible pour l’instant.', 'Unavailable right now.')}</p>`; }
   return bar + body;
 }
 /* 12.127.0 : Classements (Table de guerre du Monument) = ligue de la semaine, saison du mois, guildes */

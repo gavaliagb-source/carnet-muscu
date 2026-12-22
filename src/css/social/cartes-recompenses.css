@@ -87,3 +87,15 @@ html.moving .hcglare::after{animation-play-state:paused!important}
 @keyframes bpSide{to{transform:translate3d(-300px,0,0)}}@keyframes bpTw{0%{opacity:.15}100%{opacity:1}}
 html.moving .bnp::before,html.moving .bnp::after{animation-play-state:paused}
 @media (prefers-reduced-motion: reduce){.bnp::before,.bnp::after{animation:none!important}}
+@font-face{font-family:'Fell SC';src:url(assets/cartes/fell-sc.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Fell';src:url(assets/cartes/fell-i.woff2) format('woff2');font-style:italic;font-display:swap}
+.bcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 10px}
+.bcth{display:block;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.bcth small{display:block;margin-top:5px;color:var(--muted);font-size:.78rem}.bcth.now small{color:var(--accent);font-weight:700}
+.bcim{position:relative;display:block;aspect-ratio:5/7;container-type:inline-size;filter:drop-shadow(0 4px 6px #0009)}.bcim img{width:100%;height:100%;display:block}
+.bcim b{position:absolute;left:7%;right:7%;bottom:9.5%;color:#e7dcc3;font:400 13px/1 'Fell SC',Georgia,serif;font-size:min(13cqw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcth.lk .bcim{opacity:.62}.bcim i{position:absolute;top:7%;right:9%;width:24px;height:24px;border-radius:50%;background:#1b1714;color:#e7dcc3;display:grid;place-items:center}
+.bcbig{position:relative;display:block;width:min(80vw,46vh,340px);aspect-ratio:5/7;margin:12px auto 0;border:0;padding:0;background:none;cursor:pointer;container-type:inline-size;filter:drop-shadow(0 12px 18px #000b);-webkit-tap-highlight-color:transparent}
+.bcbig img,.bcbig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.bcbig.on img,.bcbig.on .bcnm{visibility:hidden}
+.bcnm{position:absolute;left:7%;right:7%;bottom:7%;color:#e7dcc3;text-align:center}.bcnm b{display:block;font:400 11.5cqw/1 'Fell SC',Georgia,serif;white-space:nowrap}.bcnm em{display:block;font:italic 4.6cqw/1.3 'Fell',Georgia,serif}
+.hcwrap.big .hcbn[class*="bn-mb"]{background-size:auto 64%!important;background-position:100% 6%!important;background-color:#1b1716!important}.hcwrap.big .hcbn[class*="bn-mb"]::after{display:none!important}

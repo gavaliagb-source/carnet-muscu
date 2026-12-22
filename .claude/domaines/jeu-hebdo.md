@@ -4,6 +4,7 @@ Code : `src/js/jeu-hebdo/`, `src/css/jeu-hebdo/` et les fichiers JS listés dans
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.292.0 : cartes gravées des boss du mois (`cartes-boss.js`) : mur (`bcWall`, onglet Trophées), carte animée en WebGL (`bcOpen`, `bcPlay`, shader `bcFs`), gagnée à la victoire (`bossKill`) ; les 12 bannières `mb0` à `mb11` ont la même gravure. Suite prévue avec le propriétaire : piste du mois à points avec 3 boss et médaille au bout, défi de la semaine selon l'horaire, quête du jour adaptée, tri des anciens cosmétiques (attend son accord)
 - 12.127.0 : quêtes au Tableau des quêtes du Monument (onglets Jour, Semaine, Mois) ; Donjon de la semaine, Boss du mois, bestiaire
 
 ## Points d'entrée (ancien index)
