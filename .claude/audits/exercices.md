@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/exercices.md`.
 | Exercice partagé invisible | `exos-share.js`, règle `exos` de `firestore.rules` | `tests/exos-share-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Non relu ligne par ligne (surtout des listes) ; robot et tests seulement. Corrigé : un exercice dont le nom contient un mot réservé (« constructor ») faisait planter la recherche.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

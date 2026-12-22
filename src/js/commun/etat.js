@@ -17,6 +17,7 @@ function seed() {
   };
 }
 function migrate(s) {
+  carnetRepare(s);
   s.version = 3;
   delete s.fragSpent; // ancien marchand à fragments (retiré en 9.182)
   delete s.raidTacticalClaims; delete s.raidBetaSessions; delete s.raidNotice; /* 12.128.0 : données de l'ancien raid, plus lues */
@@ -49,7 +50,7 @@ function loadText(txt) {
 function load() {
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const raw = get(KEY), sos = get(KEY_SOS); let now = null;
-  if (raw) try { now = loadText(raw); } catch (e) {
+  if (raw) try { now = loadText(raw); rpKeep(); } catch (e) {
     loadErr = e;
     if (!sos) try { localStorage.removeItem(KEY); localStorage.setItem(KEY_SOS, raw); } catch (x) { try { localStorage.setItem(KEY, raw); } catch (y) {} }
   }

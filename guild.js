@@ -836,7 +836,7 @@ function gldInvite() {
 function gldInviteShare() {
   const g = S.guild; if (!g) return;
   const txt = T(`Rejoins ma guilde « ${g.name} » sur Runelift : touche ce lien et accepte.`, `Join my guild "${g.name}" on Runelift: tap this link and accept.`) + `\n${APP_URL}#guilde=${g.id}`;
-  if (isNative() && LV() && LV().shareText) LV().shareText({text: txt}).catch(() => {}); else if (navigator.share) navigator.share({text: txt}).catch(() => {}); else { try { navigator.clipboard.writeText(txt); toast(T('Invitation copiée', 'Invite copied')); } catch (e) { toast(g.id); } }
+  if (isNative() && LV() && LV().shareText) LV().shareText({text: txt}).catch(() => {}); else if (navigator.share) navigator.share({text: txt}).catch(() => {}); else copyTxt(txt, T('Invitation copiée', 'Invite copied'));
 }
 
 /* ----- Mode développeur : tous les boss et leurs états, pour vérifier les images et les effets ----- */

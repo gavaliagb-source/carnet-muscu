@@ -114,7 +114,7 @@ function startTimerRun(id, snapshot) {
   closeAll(); ensureAudio();
   tmp = {t, seq, i: 0, end: Date.now() + (seq[0].reps ? 864e5 : seq[0].sec * 1000), dur: seq[0].sec, paused: null, last: -1, t0: Date.now()};
   if (snapshot && seq[snapshot.i]) {
-    tmp.i = snapshot.i; tmp.t0 = snapshot.t0; tmp.end = snapshot.end;
+    tmp.i = snapshot.i; tmp.t0 = snapshot.t0; tmp.end = snapshot.end; tmp.off = (+snapshot.off || 0) + (snapshot.updatedAt ? Math.max(0, Date.now() - snapshot.updatedAt) : 0);
     tmp.paused = snapshot.paused ?? Math.max(1000, Math.min(seq[tmp.i].sec * 1000, snapshot.end - Date.now()));
     tmp.dur = Math.max(seq[tmp.i].sec, Math.ceil((tmp.paused ?? 0) / 1000));
   }
@@ -129,7 +129,7 @@ function tmWakeOff() { try { if (tmWake) tmWake.release(); } catch (e) {} tmWake
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ((tmp && !tmp.done) || ($('#chrplayer') && chr.start))) tmWakeOn(); });
 function tmSave() {
   if (!tmp || tmp.done) saveSessionState('syncInterval', null);
-  else { const {t, i, end, paused, t0} = tmp; saveSessionState('syncInterval', {t, i, end, paused, t0}); }
+  else { const {t, i, end, paused, t0, off} = tmp; saveSessionState('syncInterval', {t, i, end, paused, t0, ...(off ? {off: Math.round(off)} : {})}); }
 }
 const tmRemTxt = remain => tmp && tmp.t.inf ? T('Tours illimités', 'Unlimited rounds') : `${T('Reste', 'Left')} ${mmss(Math.ceil(remain))}`;
 function stopTimerRun() { stfLog(); if (tmp) clearInterval(tmp.int); tmp = null; tmSave(); tmWakeOff(); }
@@ -179,7 +179,10 @@ function tmDraw(full) {
   if (rm) rm.textContent = tmRemTxt(remain);
 }
 function tmGoto(i) { tmp.i = i; tmp.end = Date.now() + (tmp.seq[i].reps ? 864e5 : tmp.seq[i].sec * 1000); tmp.dur = tmp.seq[i].sec; tmp.last = -1; if (tmp.paused != null) tmp.paused = tmp.seq[i].sec * 1000; tmSave(); tmDraw(true); }
+/* Durée vraiment faite : sans les pauses ni le temps où l'appli était fermée ou endormie (même règle que stSec, lecteur-guide.js) */
+const tmSec = () => Math.max(0, Math.round((Date.now() - tmp.t0 - (tmp.off || 0)) / 1000));
 function tmTick() {
+  if (tmp && !tmp.done) { const now = Date.now(), dt = now - (tmp.lt || now); tmp.lt = now; if (tmp.paused != null || dt > 120000) tmp.off = (tmp.off || 0) + dt; }
   if (!tmp || tmp.paused != null || tmp.seq[tmp.i].reps) return;
   const left = (tmp.end - Date.now()) / 1000, s = Math.ceil(left);
   if (s !== tmp.last && s <= 3 && s >= 1 && tmp.seq[tmp.i].sec > 3 && S.settings.sound !== false) { try { playSnd(false, actx.currentTime, false); } catch (e) {} }
@@ -197,7 +200,7 @@ function tmTick() {
 }
 function tmFinish() {
   if (!$('#tmpl')) tmModal(); /* 12.185.0 : fini pendant que le lecteur était fermé : il se rouvre sur « Terminé » */
-  stfLog(); const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int); tmp.done = true; tmSave(); tmWakeOff();
+  stfLog(); const sec = tmSec(); clearInterval(tmp.int); tmp.done = true; tmSave(); tmWakeOff();
   try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
   haptic([300, 120, 300, 120, 500]);
   $('#tmpl').innerHTML = `<div class="stp art-none tmrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>${sec >= 60 ? (() => { try { return FamVoice.fin('cd_end'); } catch (e) { return ''; } })() : ''}

@@ -20,7 +20,7 @@ function clsBase(k) { // attributs de départ de la classe (total 34) ; classe �
 function attrSt() {
   if (!S.pcl) S.pcl = {mode: 'auto'};
   if (!S.attr) S.attr = {p: {}, cls: '', pp: (S.prestige || []).length, v2: 1};
-  const A = S.attr, pr = (S.prestige || []).length;
+  const A = S.attr, pr = (S.prestige || []).length; if (!A.p || typeof A.p !== 'object') A.p = {};
   if (!A.v2) { A.v2 = 1; if (A.cls) A.pcls = [...new Set([...(A.pcls || []), A.cls])]; A.p = {}; A.cls = ''; A.fresh = 1; } // nouveau système : tout le monde rechoisit sa classe de départ, points rendus
   if (!A.v3) { A.v3 = 1; if (A.manual === 1) A.pm = 'man'; else if (Object.keys(A.p || {}).length) A.free = 1; delete A.manual; } // 9.153.1 : le placement auto doit être choisi ; ceux dont les points ont été placés tout seuls peuvent les replacer gratuitement une fois
   if (!A.v4) { A.v4 = 1; if (Object.keys(A.p || {}).length && !A.freeUsed) A.free = 1; } // 9.153.3 : ceux qui étaient passés en « je place moi-même » après un placement auto ont aussi droit au replacement gratuit

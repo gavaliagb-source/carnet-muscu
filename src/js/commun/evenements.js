@@ -31,7 +31,7 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
 })();
 function onClickAct(e) {
   const b0 = e.target && e.target.closest && e.target.closest('[data-act]'); actCtx = b0 ? {b: b0} : null;
-  try { return onClickAct0(e); } finally { actCtx = null; }
+  try { return onClickAct0(e); } catch (err) { setTimeout(() => { try { render(); } catch (x) {} }, 0); throw err; /* l'écran se remet à jour au lieu de rester figé sur un bouton périmé */ } finally { actCtx = null; }
 }
 function onClickAct0(e) {
   const gs = e.target.closest('[data-gsec]');
@@ -129,7 +129,7 @@ function onClickAct0(e) {
       const d = dkey(new Date()); let e = S.body.find(x => x.d === d); if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); }
       e.n = Object.assign(e.n || {}, k != null ? {kcal: k} : {}, pr != null ? {prot: pr} : {}); save(); closeAll(); render(); toast(T('Noté', 'Logged')); break; }
     case 'nck-ok': S.settings.nckSeen = S.settings.nck && S.settings.nck.wk; save(); render(); break;
-    case 'bw-quick-ok': { const v = ($('#bwq').value || '').replace(',', '.').trim(), d = $('#bwqd').value || dkey(new Date()); if (!v || isNaN(v)) { toast(T('Entre ton poids', 'Enter your weight')); break; } let e2 = S.body.find(x => x.d === d); if (!e2) { e2 = {id: uid(), d, w: null, m: {}}; S.body.push(e2); } e2.w = +v; save(); closeAll(); render(); toast(T('✅ Poids enregistré', '✅ Weight saved')); break; }
+    case 'bw-quick-ok': { const v = ($('#bwq').value || '').replace(',', '.').trim(), d = $('#bwqd').value || dkey(new Date()); if (!okKg(v)) { toast(T('Entre ton poids', 'Enter your weight')); break; } let e2 = S.body.find(x => x.d === d); if (!e2) { e2 = {id: uid(), d, w: null, m: {}}; S.body.push(e2); } e2.w = +v; save(); closeAll(); render(); toast(T('✅ Poids enregistré', '✅ Weight saved')); break; }
     case 'ph-add': addProgressPhoto(); break;
     case 'ph-all': phPage = 30; phAll(); break;
     case 'ph-more': phPage += 30; closeAll(); phAll(); break;
@@ -149,11 +149,11 @@ function onClickAct0(e) {
     case 'fr-train-save': frTrainSave(b.dataset.c, b.dataset.s); break;
     case 'fr-stjoin': { const l = frLive(b.dataset.c); if (!l || l.k !== 'st' || !(l.it || []).length) { toast(T('Ses étirements sont terminés', 'Their stretching is over')); break; } const nm = (frData[b.dataset.c] && frData[b.dataset.c].d && frData[b.dataset.c].d.name) || '?'; startStretchObj({id: 'live', n: [l.r, l.r], items: l.it.map(x => ({n: [x.n, x.n], k: x.k, sec: x.sec, sets: x.sets, sides: x.sides, reps: x.reps || undefined, hold: x.hold || undefined}))}); toast(T(`Tu t'étires avec ${nm}`, `Stretching with ${nm}`)); break; }
     case 'fr-join': { const w = frLw(b.dataset.c), d = frData[b.dataset.c] && frData[b.dataset.c].d; if (w) frTrainFrom(w.n || T('Séance', 'Workout'), w.ex, (d && d.name) || '?'); else toast(T('Sa séance n\'est plus en cours', 'Their workout is no longer in progress')); break; }
-    case 'fr-copy': try { navigator.clipboard.writeText(frMsg()); toast(T('📋 Code copié : colle-le à ton ami', '📋 Code copied: paste it to your friend')); } catch (e) { toast(FRS().file); } break;
+    case 'fr-copy': copyTxt(frMsg(), T('📋 Code copié : colle-le à ton ami', '📋 Code copied: paste it to your friend')); break;
     case 'fr-share': shareText(frMsg()); break;
     case 'fr-add': openFrAdd(); break;
     case 'fr-paste': (async () => { try { const t = await navigator.clipboard.readText(); const i = $('#frin'); if (i) i.value = t.trim(); if (frCodeOf(t)) frAdd(t); else toast(T('⚠️ Aucun code ami dans le presse-papiers', '⚠️ No friend code in clipboard')); } catch (e) { toast(T('Garde le doigt dans la case, puis « Coller »', 'Long-press the box, then “Paste”')); const i = $('#frin'); if (i) i.focus(); } })(); break;
-    case 'frl-copy': try { navigator.clipboard.writeText(window._frPend); toast(T('📋 Code copié! Ouvre ton appli Runelift', '📋 Code copied! Open your Runelift app')); } catch (e) { toast(window._frPend); } break;
+    case 'frl-copy': copyTxt(window._frPend, T('📋 Code copié! Ouvre ton appli Runelift', '📋 Code copied! Open your Runelift app')); break;
     case 'frl-here': closeModal(); frAdd(window._frPend); break;
     case 'ph-share': { const id = b.dataset.id, fr = FRS(); fr.ph = fr.ph || [];
       if (fr.ph.includes(id)) { fr.ph = fr.ph.filter(x => x !== id); save(); closeAll(); render(); toast(T('🔒 Photo retirée de ta carte Amis', '🔒 Photo removed from your Friends card')); if (frOn()) frPublish(true); break; }
@@ -346,7 +346,6 @@ break; }
     case 'hist-more': { const y = scrollY; histLim += 60; render(); window.scrollTo(0, y); break; }
     case 'ch-new': closeAll(); chNew(b.dataset.c, b.dataset.k, b.dataset.g); break;
     case 'ch-hist': chHist(); break;
-    case 'rk-tab': S.settings.rkTab = b.dataset.t; saveLocal(); render(); break;
     case 'rk-gld': e.preventDefault(); S.settings.rkGld = !S.settings.rkGld; saveLocal(); render(); break;
     case 'gld-all': gldAll = !gldAll; render(); break;
     case 'fr-rkall': frRkAll = !frRkAll; render(); break;
@@ -473,7 +472,7 @@ break; }
     case 'h2r-after-import': closeAll(); go('history'); setTimeout(h2rLatest, 200); break;
     case 'selh-t': { const id = b.dataset.hid; selH.has(id) ? selH.delete(id) : selH.add(id); render(); selHBar(); break; }
     case 'selh-end': selHEnd(); break;
-    case 'selh-del': { const n = selH.size; if (!n || !ask(T(`Supprimer ${n} séance${n > 1 ? 's' : ''} de ton historique?`, `Delete ${n} workout${n > 1 ? 's' : ''} from your history?`))) break; snap(); hTomb([...selH]); S.history = S.history.filter(x => !selH.has(x.id)); save(); selHEnd(); undoToast(T(`🗑 ${n} séance${n > 1 ? 's' : ''} supprimée${n > 1 ? 's' : ''}`, `🗑 ${n} workout${n > 1 ? 's' : ''} deleted`)); break; }
+    case 'selh-del': { const n = selH.size; if (!n || !ask(T(`Supprimer ${n} séance${n > 1 ? 's' : ''} de ton historique?`, `Delete ${n} workout${n > 1 ? 's' : ''} from your history?`))) break; snap(); [...selH].filter(id => S.gk && S.gk['w' + id] != null || (S.xpb || []).some(x => x.id === id)).forEach(forgetSession); /* une par une : l'Or et l'XP de ces séances repartent aussi */ hTomb([...selH]); S.history = S.history.filter(x => !selH.has(x.id)); RC = {}; DV++; PC = {}; prcMemo = null; save(); selHEnd(); undoToast(T(`🗑 ${n} séance${n > 1 ? 's' : ''} supprimée${n > 1 ? 's' : ''}`, `🗑 ${n} workout${n > 1 ? 's' : ''} deleted`)); break; }
     case 'selx-start': closeAll(); selXStart(b.dataset.k, b.dataset.id); break;
     case 'selx-t': { if (e.target.closest('.handle')) break; const id = b.dataset.id; selX.ids.has(id) ? selX.ids.delete(id) : selX.ids.add(id); render(); selXBar(); break; }
     case 'selx-all': { const all = selXAll(); if (all.every(id => selX.ids.has(id))) selX.ids.clear(); else all.forEach(id => selX.ids.add(id)); render(); selXBar(); break; }
@@ -890,8 +889,9 @@ break; }
     case 'del-routine': if (r) { snap(); S.routines = S.routines.filter(x => x.id !== rid); rdraft = null; rdirty = false; save(); closeAll(); setRoot('train'); render(); undoToast(T(`« ${r.name} » supprimée`, `“${r.name}” deleted`)); } break;
     case 'close': closeModal(); break;
     case 'undo': if (undoSnap) {
-      const {cloud, appMessages} = S;
-      S = migrate({...JSON.parse(undoSnap), cloud, appMessages});
+      /* l'état des sauvegardes reste celui de maintenant : sinon, si la sauvegarde est partie entre les deux, la séance rendue par « Annuler » était effacée de nouveau à la synchro (12.289.0) */
+      const keep = {}; ['cloud', 'appMessages', 'cb', 'gd'].forEach(k => { if (S[k] !== undefined) keep[k] = S[k]; });
+      S = migrate({...JSON.parse(undoSnap), ...keep});
       undoSnap = null; save(); closeAll(); render();
       clearTimeout(toastT); toastOn = false; $('#toast').classList.remove('show');
       toast(T('↩ Annulé', '↩ Undone'));
@@ -1126,7 +1126,6 @@ break; }
     case 'h-filt': histF = b.dataset.k; try { localStorage.setItem('rl-hf', histF); } catch (e) {} histLim = 40; render(); break;
     case 'ph-tabmore': phTabN += 30; render(); break;
     case 'medh-del': if (ask(T('Supprimer cette séance de méditation?', 'Delete this meditation session?'))) { snap(); S.medLog = (S.medLog || []).filter(x => (x.id || x.date) !== b.dataset.id); save(); render(); undoToast(T('Séance supprimée', 'Session deleted')); } break;
-    case 'st-more': e.preventDefault(); { const k = b.dataset.k; if (k === 'stMr' || k === 'stYr') { S.settings[k] = !S.settings[k]; saveLocal(); render(); } } break;
     case 'yr-share': shareYearImage(+b.dataset.y); break;
     case 'yr-text': shareText(yearText(+b.dataset.y)); break;
     case 'hist-share': { if ($('#shmenu')) closeModal(); const hh = S.history.find(x => x.id === b.dataset.hid); if (hh) shareText(workoutText(hh)); break; }
@@ -1172,7 +1171,6 @@ break; }
     }
     case 'warm-auto': openWarmAuto(ei); break;
     case 'warm-auto-m': closeModal(); openWarmAuto(ei); break;
-    case 'warm-auto': openWarmAuto(ei); break;
     case 'warm-apply': {
       const {ei: wi, plans} = warmCtx; const arr = plans[+b.dataset.k][1]; const e = A.exercises[wi];
       e.sets = e.sets.filter(s => !(s.t === 'W' && !s.done));
@@ -1231,6 +1229,7 @@ document.addEventListener('input', e => {
   if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); const v = t.closest('details') && t.closest('details').querySelector('.xmv'); if (v) v.textContent = x.note || T('Ajouter', 'Add'); }
   if (t.dataset.set) {
     if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
+    if (t.dataset.set === 'dist') { convertDist(t.value); render(); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }
     if (t.dataset.set === 'stagOn') S.settings.stagOff = !t.checked;

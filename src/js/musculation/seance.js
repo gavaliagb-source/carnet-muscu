@@ -53,6 +53,17 @@ function scaleStateWeights(state, unit, extraRoutine) {
   if (state.settings.recomp) { scale(state.settings.recomp, 'v'); state.settings.recomp.u = unit; }
   state.settings.unit = unit;
 }
+/* 12.289.0 : passer de km à milles convertit les distances déjà notées (avant, une course de 5 km devenait « 5 mi »). Les plans cardio et les tracés GPS restent en km. */
+const MI = 1.609344;
+function scaleStateDist(state, dist) {
+  if (!['km', 'mi'].includes(dist) || dist === (state.settings.dist || 'km')) return;
+  const f = dist === 'mi' ? 1 / MI : MI, one = w => (w && w.exercises || []).forEach(e => (e.sets || []).forEach(s => scaleAmount(s, 'km', f)));
+  (state.history || []).forEach(one); one(state.active || state.syncWorkout);
+  state.settings.dist = dist;
+}
+function convertDist(dist) { if (dist === kmU()) return; scaleStateDist(S, dist); RC = {}; DV++; PC = {}; prcMemo = null; save(); }
+/* deux carnets dans les mêmes unités avant de les comparer ou de les fusionner */
+function scaleState(state, unit, dist) { scaleStateWeights(state, unit); scaleStateDist(state, dist); }
 function convertWeightUnit(unit) {
   if (!['lb', 'kg'].includes(unit) || unit === U()) return;
   scaleStateWeights(S, unit, cur().v === 'redit' ? rdraft : null);

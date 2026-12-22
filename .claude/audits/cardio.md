@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/cardio.md`.
 | Score du matin absent | `recScore`, `formeData`, accès Health Connect | Vérifier les permissions sur le téléphone |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Tout le domaine relu, `cardio-track.js` compris. Corrigé : passer de km à milles ne convertissait pas les distances déjà notées (5 km devenait 5 mi ; `convertDist`, et `scaleState` à la synchro) ; en milles, une étape de plan de 1 km durait 1 mille. Test : `durees-unites-browser`.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

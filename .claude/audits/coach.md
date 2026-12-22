@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/coach.md`.
 | Import vidéo vide | `vidParse` | `tests/video-import.test.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Appels à l'IA, application des plans du Coach, programmes et import vidéo relus. 12 000 réponses d'IA abîmées au hasard passées dans tous les lecteurs (`node scripts/robot.js textes`) : rien ne plante, rien d'invalide n'entre dans le carnet. L'analyse de technique (`pose.js`) n'a pas été relue.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

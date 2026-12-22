@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/heros.md`.
 | Points de talent faux | `attrPts`, `attrSpent` | `tests/attributs-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Événements, fantôme, attributs, Forge et Coffre (`gear.js`, actions) relus ; Arbre, talents, cosmétiques et médailles seulement par le robot et les tests. Corrigé : les médailles de distance comptent toujours en km.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

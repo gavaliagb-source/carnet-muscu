@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/compagnon.md`.
 | Il ne parle plus | `FamVoice`, réglage des sons | `tests/fam-voice-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Cœurs, cadeaux et œufs relus : rien à corriger. Voix : tests seulement.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

@@ -16,7 +16,7 @@ function vRecords() {
         <div class="stat"><span class="muted small">1RM estimé</span><b>${Math.round(r.best.v)}</b></div>
         <div class="stat"><span class="muted small">Charge max</span><b>${r.heavy ? DN(r.heavy.w) + '×' + r.heavy.r : '—'}</b></div>` : r.cardio ? `
         <div class="stat"><span class="muted small">${T('Durée max', 'Longest')}</span><b class="pr">${hm(r.cmin)}</b></div>
-        ${r.ckm ? `<div class="stat"><span class="muted small">${T('Distance max', 'Longest distance')}</span><b>${DN(r.ckm)} km</b></div>` : ''}
+        ${r.ckm ? `<div class="stat"><span class="muted small">${T('Distance max', 'Longest distance')}</span><b>${DN(Math.round(r.ckm * 100) / 100)} ${kmU()}</b></div>` : ''}
         <div class="stat"><span class="muted small">${T('Séances', 'Sessions')}</span><b>${r.count}</b></div>` : `
         <div class="stat"><span class="muted small">${r.timed ? 'Durée max' : 'Reps max'}</span><b class="pr">${r.timed ? fmtSec(r.reps.r) : r.reps.r}</b></div>
         <div class="stat"><span class="muted small">Séances</span><b>${r.count}</b></div>`}

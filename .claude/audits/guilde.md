@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/guilde.md`.
 | Impossible d'entrer | `gldAct`, demandes `req` | `tests/guild-rules.test.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Raid de guilde relu (énergie, envoi, butin, reprise) ; chat, coffre de guilde et rôles seulement par les tests.
 - 22 déc. 2026 : la mise à jour en direct d'un raid affiché appelait `raRefresh`, une fonction retirée. Corrigé en 12.287.0.
 
 <!-- mesure -->

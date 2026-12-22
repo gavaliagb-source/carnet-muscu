@@ -102,7 +102,7 @@ function cdpGo(id) {
 /* En direct : étape en cours, ce qui reste, passage automatique (temps, distance si GPS ou podomètre), bip et vibration */
 let cdpBeep = '';
 function cdpTick(c, ms, km) {
-  const w = c.ws; if (!w || !w.f) return null;
+  const w = c.ws; if (!w || !w.f) return null; km = (c.m || 0) / 1000; /* les étapes sont en km, même quand l'affichage est en milles (avant, une étape de 1 km durait 1 mille) */
   const distOk = !!(c.gps || clStepsOn(c));
   let st = w.f[w.i];
   if (st && !c.pat) {
@@ -115,7 +115,7 @@ function cdpTick(c, ms, km) {
   return {st, left, distOk, nx: w.f[w.i + 1]};
 }
 function cdpNext(c, ms, km) {
-  const w = c.ws; if (!w || w.i >= w.f.length) return;
+  const w = c.ws; if (!w || w.i >= w.f.length) return; km = (c.m || 0) / 1000;
   w.i++; w.at = ms; w.km = km; try { beep(true); haptic([200, 100, 200]); } catch (e) {} saveLocal();
   if (w.i < w.f.length && w.i % 2 === 1) try { FamVoice.say('cd_step'); } catch (e) {} /* 12.208.0 : une étape sur deux */
 }

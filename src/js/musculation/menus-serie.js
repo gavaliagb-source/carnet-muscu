@@ -1,6 +1,7 @@
 /* ---------- Menus de série / d'exercice ---------- */
 let setCtx = null;
 function openSetMenu(sets, si, name, onchange) {
+  if (!sets || !sets[si]) { render(); return; } /* série retirée entre-temps */
   setCtx = {sets, si, name, onchange};
   const s = sets[si];
   const TYPES = [['N', 'Normale'], ['W', 'Échauffement'], ['F', "À l'échec"], ['D', 'Dropset']];

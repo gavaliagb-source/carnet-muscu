@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/profil.md`.
 | Connexion demandée sans arrêt | `authGate` | Audit synchro |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Accueil, compte, photos, disposition, niveau et réglages relus ; visite guidée et guide de départ seulement par les tests.
 - 22 déc. 2026 (12.288.0) : suppression du compte relue et testée : Google refusait souvent d'effacer la connexion (compte connecté depuis plus de 5 minutes), sans le dire ; la clé Gemini, la discussion du coach et les photos pouvaient rester sur le téléphone. La reconnexion est demandée AVANT d'effacer (`delAccount`). « Tout effacer » efface aussi les photos.
 - Pas encore relus ligne par ligne : accueil, réglages, visite.
 

@@ -19,7 +19,7 @@ const LIB = EXOS.map((r, i) => {
   return o;
 });
 const LIBMAP = Object.fromEntries(LIB.map(l => [l.id, l]));
-const LIBBYNAME = Object.fromEntries(LIB.map(l => [l.key, l.id]));
+const LIBBYNAME = Object.assign(Object.create(null), Object.fromEntries(LIB.map(l => [l.key, l.id])));
 
 /* Exercices populaires absents de la base */
 const EXTRA = [
@@ -377,7 +377,7 @@ function qAlts(q) {
     const a = new Set([w]);
     const forms = [w];
     if (w.length > 3) { forms.push(w.replace(/s$/, ''), w.replace(/(es|s|x)$/, '')); }
-    forms.forEach(k => { a.add(k); if (FR_TOK[k]) FR_TOK[k].forEach(x => a.add(x)); });
+    forms.forEach(k => { a.add(k); if (Object.hasOwn(FR_TOK, k)) FR_TOK[k].forEach(x => a.add(x)); });
     return [...a];
   });
 }

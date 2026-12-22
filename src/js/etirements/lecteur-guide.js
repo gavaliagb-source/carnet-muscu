@@ -24,14 +24,14 @@ function saveSessionState(key, value) {
 function stSave() {
   if (!stp || stp.done) saveSessionState('syncStretch', null);
   else {
-    const {rt, i, phase, end, dur, paused, t0, held, r0} = stp;
-    saveSessionState('syncStretch', {rt, i, phase, end, dur, paused, t0, held, ...(r0 ? {r0} : {})});
+    const {rt, i, phase, end, dur, paused, t0, held, r0, off} = stp;
+    saveSessionState('syncStretch', {rt, i, phase, end, dur, paused, t0, held, ...(r0 ? {r0} : {}), ...(off ? {off: Math.round(off)} : {})});
   }
   try { localStorage.removeItem('rn_st'); } catch (e) {}
 }
 function stRestore(snapshot) {
   try { const o = snapshot ?? (S.syncStretch === undefined ? JSON.parse(localStorage.getItem('rn_st') || 'null') : null); if (!o || !o.rt || !Array.isArray(o.rt.items) || !o.rt.items.length || stp) return;
-    stp = {...o, steps: stSteps(o.rt), last: -1}; if (stp.i >= stp.steps.length) stp.i = stp.steps.length - 1;
+    stp = {...o, steps: stSteps(o.rt), last: -1, off: (+o.off || 0) + (o.updatedAt ? Math.max(0, Date.now() - o.updatedAt) : 0)}; if (stp.i >= stp.steps.length) stp.i = stp.steps.length - 1;
     if (stp.paused == null) { const left = stp.end - Date.now(); if (left > 0 && stp.phase !== 'reps') stp.paused = left; else if (stp.phase !== 'reps') { stp.phase = 'prep'; stp.dur = stPrep(); stp.paused = stp.dur * 1000; } }
     stRun(); stSave();
   } catch (e) {}
@@ -269,9 +269,13 @@ function stGoto(i) {
 /* 12.185.0 : pause et « Fait » partagés par le lecteur et la barre du bas (lecteur fermé : rien à redessiner, on enregistre quand même) */
 function stPauseTog() { if (!stp || stp.done) return; if (stp.paused) { stp.end = Date.now() + stp.paused; stp.paused = null; vidLofiBack(); } else stp.paused = Math.max(0, stp.end - Date.now()); stDraw(true); stSave(); }
 function stNextStep() { if (!stp || stp.done) return; stFreeMore(); if (stp.phase === 'reps') { stp.held += Math.round((Date.now() - (stp.r0 || Date.now())) / 1000); haptic([60, 40, 60]); } if (stp.i + 1 >= stp.steps.length) stFinish(); else stGoto(stp.i + 1); }
+/* 12.289.0 : durée vraiment faite. stp.off = temps à ne pas compter : pauses, et appli fermée ou endormie (plus de 2 min sans battement).
+   Avant, une séance mise en pause ou reprise le lendemain s'enregistrait avec toutes ces heures. */
+const stSec = () => Math.max(0, Math.round((Date.now() - stp.t0 - (stp.off || 0)) / 1000));
 function stTick() {
   if (!stp || stp.done) return;
-  { const el = $('#stel'); if (el) { const t = Math.floor((Date.now() - stp.t0) / 1000); el.textContent = t >= 3600 ? `${Math.floor(t / 3600)}:${pad2(Math.floor(t / 60) % 60)}:${pad2(t % 60)}` : `${Math.floor(t / 60)}:${pad2(t % 60)}`; } }
+  { const now = Date.now(), dt = now - (stp.lt || now); stp.lt = now; if (stp.paused != null || dt > 120000) stp.off = (stp.off || 0) + dt; }
+  { const el = $('#stel'); if (el) { const t = stSec(); el.textContent = t >= 3600 ? `${Math.floor(t / 3600)}:${pad2(Math.floor(t / 60) % 60)}:${pad2(t % 60)}` : `${Math.floor(t / 60)}:${pad2(t % 60)}`; } }
   if (stp.paused || stp.phase === 'reps') return;
   const left = (stp.end - Date.now()) / 1000, s = Math.ceil(left);
   if (s !== stp.last && s <= 3 && s >= 1 && S.settings.sound !== false) { try { playSnd(false, actx.currentTime, false); } catch (e) {} }
@@ -297,7 +301,7 @@ function stTick() {
 }
 function stFinish() {
   if (!stp || stp.done) return;
-  const sec = Math.round((Date.now() - stp.t0) / 1000), rt = stp.rt;
+  const sec = stSec(), rt = stp.rt;
   const rounds = rt.free ? Math.max(1, stp.steps[stp.i].set) : 0;
   const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets: rt.free ? rounds : sets, reps, hold, sides, sec}));
   setTimeout(() => { try { stCheck(); } catch (e) {} }, 800);

@@ -95,7 +95,24 @@ function startEmpty() {
   ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); ghostNight();
   setTimeout(() => openPicker({title: 'Ajouter un exercice', cb: addExercise}), 150);
 }
+/* 12.289.0 : une séance terminée n'est jamais perdue ni comptée deux fois. Si une récompense ou un calcul plante après l'enregistrement,
+   la séance est quand même gardée, fermée et sauvegardée ; l'erreur part dans les rapports de bugs. */
 function finishWorkout() {
+  const a = S.active, id = a && a.syncId;
+  try { finishWorkout0(); }
+  catch (e) {
+    const saved = a && S.history.some(h => h.date === a.start && (!id || h.id === id)); if (!saved) throw e;
+    console.warn('fin de séance', e); focusOn = false; S.active = null; RC = {}; DV++;
+    try { save(); } catch (x) {} saveLocalNow(); try { stopTimer(); clearNotif(); } catch (x) {} setRoot('profile'); render();
+    modal(`<h2>${T('Séance enregistrée', 'Workout saved')}</h2><p class="small">${T('Le bilan n’a pas pu s’afficher, mais ta séance est bien gardée.', 'The summary couldn’t be shown, but your workout is safely saved.')}</p><button class="btn primary block" data-act="close">OK</button>`);
+  }
+}
+/* Fin réelle d'une séance : si « Terminer » a été oublié (dernière série cochée il y a plus de 90 min), la séance finit 5 min après cette série, pas maintenant */
+function woEnd(a) {
+  if (+a.endAt) return +a.endAt; const last = Math.max(0, ...a.exercises.flatMap(e => e.sets.map(s => s.done ? +s.ta || 0 : 0)));
+  return last > +new Date(a.start) && Date.now() - last > 90 * 60e3 ? last + 5 * 60e3 : Date.now();
+}
+function finishWorkout0() {
   const a = S.active; if (!a) return;
   if (a.exercises.some(e => e.sets.some(s => (s.done || +s.r > 0) && s.w && !Number.isFinite(+s.w)))) {
     toast(T('Corrige la charge invalide avant de terminer la séance.', 'Correct the invalid weight before finishing the workout.'));
@@ -137,7 +154,8 @@ function finishWorkout() {
     else if (nv === 0 && pv === 0) { const nr = Math.max(...ws.map(s => +s.r)), pr = Math.max(...prevSets.map(s => +s.r)); if (nr > pr) prs.push({name: e.name, from: pr + ' reps', to: nr + ' reps'}); }
   });
   const meBefore = medalsEarned(), medBefore = meBefore.got, huBefore = hunter(meBefore);
-  S.history.push({id, routineId: a.routineId, routineName: a.routineName, date: a.start, duration: Math.round(((+a.endAt || Date.now()) - new Date(a.start)) / 60000), exercises, ...(hrSum(a.hrl) ? {hr: hrSum(a.hrl)} : {}), ...(a.wid ? {wid: a.wid} : {})}); RC = {}; DV++;
+  S.history = S.history.filter(h => h.id !== id); /* même séance déjà enregistrée : remplacée, jamais doublée */
+  S.history.push({id, routineId: a.routineId, routineName: a.routineName, date: a.start, duration: Math.max(0, Math.round((woEnd(a) - new Date(a.start)) / 60000)), exercises, ...(hrSum(a.hrl) ? {hr: hrSum(a.hrl)} : {}), ...(a.wid ? {wid: a.wid} : {})}); RC = {}; DV++;
   const wasFree = !a.routineId;
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
@@ -167,7 +185,7 @@ function finishWorkout() {
   const fvM = (() => { try { const H = S.history, nh = H[H.length - 1]; if (nh.exercises.length && nh.exercises.every(isCardio)) return 'cd_end'; const prev = H.slice(-6, -1).map(sessVol).filter(v => v > 0); return prev.length >= 3 && sessVol(nh) >= 1.3 * prev.reduce((x, v) => x + v, 0) / prev.length ? 'big' : 'end'; } catch (e) { return 'end'; } })();
   const fvQ = cpBond && (cpBond.add || cpBond.gift) ? (() => { try { return FamVoice.fin(fvM, {}, {bare: 1, wait: 700}); } catch (e) { return ''; } })() : '', fvB = fvQ || !GAME() ? '' : (() => { try { return FamVoice.fin(fvM, {}, {wait: 700}); } catch (e) { return ''; } })();
   modal(`<h2>Séance enregistrée 💪</h2><span data-wfin hidden></span>
-    <div class="row" style="margin:10px 0"><div class="stat"><span class="muted small">Durée</span><b>${hm((Date.now() - new Date(a.start)) / 60000)}</b></div><div class="stat"><span class="muted small">Exercices</span><b data-cnt="${exercises.length}">${exercises.length}</b></div><div class="stat"><span class="muted small">Séries</span><b data-cnt="${exercises.reduce((n, e) => n + work(e.sets).length, 0)}">${exercises.reduce((n, e) => n + work(e.sets).length, 0)}</b></div></div>
+    <div class="row" style="margin:10px 0"><div class="stat"><span class="muted small">Durée</span><b>${hm(S.history[S.history.length - 1].duration)}</b></div><div class="stat"><span class="muted small">Exercices</span><b data-cnt="${exercises.length}">${exercises.length}</b></div><div class="stat"><span class="muted small">Séries</span><b data-cnt="${exercises.reduce((n, e) => n + work(e.sets).length, 0)}">${exercises.reduce((n, e) => n + work(e.sets).length, 0)}</b></div></div>
     ${cdTkLast()}
     ${prs.length ? `<div class="pr" style="margin:10px 0 4px">🏆 ${prs.length > 1 ? prs.length + ' nouveaux records' : 'Nouveau record'}!</div>${prs.map(r => `<p style="margin:4px 0">${esc(r.name)} : <span class="muted">${esc(r.from)}</span> → <b class="pr">${esc(r.to)}</b></p>`).join('')}` : ''}
     ${(() => { if (!prevH) return ''; const nh = S.history[S.history.length - 1];

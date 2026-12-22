@@ -43,7 +43,7 @@ function medalDefs() {
     one('dbl1', 'dbl', 1, 'qst', '⚡', 'C', 'Double séance', 'Two-a-day', ['Deux séances le même jour', 'Two workouts on the same day']),
     one('nyd1', 'nyd', 1, 'qst', '🎉', 'B', 'Pas de pause au Nouvel An', 'No break on New Year\'s', ['Une séance le 1er janvier', 'A workout on January 1st']),
     ...L('cmin', 'car', '🏃', '# minutes de cardio', '# minutes of cardio', [60, 300, 1000, 3000, 10000], [60, 300, 1000, 3000, 10000]),
-    ...L('ckm', 'car', '🚴', `# ${kmU()} parcourus`, `# ${kmU()} covered`, [10, 50, 100, 500, 1000], [10, 50, 100, 500, 1000]),
+    ...L('ckm', 'car', '🚴', `# km parcourus`, `# km covered`, [10, 50, 100, 500, 1000], [10, 50, 100, 500, 1000]),
     ...L('csess', 'car', '❤️', '# séances avec du cardio', '# workouts with cardio', [10, 50, 100, 250], [10, 50, 100, 250]),
     // ----- La Guilde (mode jeu) -----
     ...L('lvl', 'sys', '⭐', 'Niveau #', 'Level #', [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], ['Atteins ce niveau de héros', 'Reach this hero level']),
@@ -92,7 +92,7 @@ function medalsEarned0(hist) {
     dayN[dk] = (dayN[dk] || 0) + 1; if (dayN[dk] >= 2) st.dbl = 1; if (d.getMonth() === 0 && d.getDate() === 1) st.nyd = 1;
     let push = 0, spr = 0, sset = 0, car = 0;
     h.exercises.forEach(e => {
-      e.sets.forEach(x => { if (x.u === 'c' && x.done !== false) { car += +x.r || 0; st.ckm += +x.km || 0; } });
+      e.sets.forEach(x => { if (x.u === 'c' && x.done !== false) { car += +x.r || 0; st.ckm += (+x.km || 0) * (kmU() === 'mi' ? MI : 1); /* toujours en km : changer d'unité ne retire aucune médaille */ } });
       const nn = norm(e.name), ws0 = work(e.sets);
       if (ws0.length) exs.add(nn);
       st.sets += ws0.length; sset += ws0.length;

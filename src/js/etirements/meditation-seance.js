@@ -95,7 +95,7 @@ function medTick() {
 }
 function medFinish(auto) {
   if (!medp || medp.done) return;
-  const sec = Math.round(medEl() / 1000), br = BREATH[medp.kind];
+  const sec = Math.round(Math.min(medEl(), medp.dur || 4 * 3600e3) / 1000), /* téléphone endormi : jamais plus que la durée choisie */ br = BREATH[medp.kind];
   if (medp.run) { medp.acc = medEl(); medp.run = null; }
   if (medp.g) { medp.acc = medEl(); MedGuide.stop(); }
   medp.done = true; cancelAnimationFrame(medRaf); MedAmb.stop(); tmWakeOff();

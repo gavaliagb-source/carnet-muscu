@@ -46,7 +46,7 @@ function stFreeLeft() {
 /* Une séance libre d'au moins 30 s compte dans la semaine d'étirements (une seule fois) */
 function stfLog() {
   if (!tmp || !tmp.t || !tmp.t.free || tmp.logged) return;
-  const sec = Math.round((Date.now() - tmp.t0) / 1000); if (sec < 30) return; tmp.logged = true;
+  const sec = tmSec(); if (sec < 30) return; tmp.logged = true;
   const ph = tmp.seq[Math.min(tmp.i, tmp.seq.length - 1)] || {}, sets = Math.max(1, Math.min(99, ph.r || 1));
   (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + tmp.t0, date: new Date().toISOString(), rid: 'st_free', name: T('Étirement libre', 'Free stretch'), sec, items: [{n: ['Étirement libre', 'Free stretch'], k: 'hold', sets, sec: tmp.t.h, sides: false}]});
   try { actGrant('st', {id: 'stretch-' + tmp.t0, sec}); } catch (e) {}

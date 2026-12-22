@@ -69,6 +69,7 @@ node --test tests/*.test.js                          # tests rapides
 python3 -m http.server 8770                          # serveur local, depuis la racine (refaire build.js après chaque changement)
 node tests/tous-ecrans-browser.js http://localhost:8770/   # tests d'écran (Playwright 1.48.2 + Chromium)
 node scripts/build.js --reprendre                    # index.html modifié à la main par erreur : reporte dans src/
+node scripts/robot.js 900 10                         # cherche des bogues au hasard ; aussi « robot.js abime 900 20 » et « robot.js textes 900 200 »
 node scripts/publier.js --essai                      # montre la publication sans rien envoyer
 ```
 GitHub joue tous les tests avec Chromium 130 : un test peut y échouer alors qu'il passe ici. Android : l'APK n'est à réinstaller que si la branche `android` a changé.

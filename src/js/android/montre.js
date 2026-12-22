@@ -183,15 +183,14 @@ function wearCmd(d) {
   if (d.a === 'rbstart') { wearRbStart(d); wearRbLast = null; wearPush(true, 1); return; }
   if (d.a === 'rb') { if (!A) wearRbCmd(d); wearPush(true, 1); return; }
   if (d.a === 'hello' || !A) { wearPush(true); return; }
-  const yes = f => { const c0 = window.confirm; window.confirm = () => true; try { f(); } finally { window.confirm = c0; } };
-  if (d.a === 'cancel') { yes(() => fakeAct('cancel-workout', {})); if (!S.active) clStop(); wearPush(true); return; }
+  if (d.a === 'cancel') { sayYes(() => fakeAct('cancel-workout', {})); if (!S.active) clStop(); wearPush(true); return; }
   if (d.a === 'clpause') { fakeAct('cl-pause', {}); wearPush(true); return; }
   if (d.a === 'clfinish') { if (A.cl) { clFinish(true); } wearPush(true); return; }
   if (d.a === 'swap') { const e = A.exercises[+d.e]; if (e && d.n) replaceExercise(+d.e, {name: String(d.n), lib: d.l || undefined}); wearPush(true); return; }
   if (d.a === 'add-set') { const e = A.exercises[+d.e]; if (e) fakeAct('add-set', {e: +d.e}); wearPush(true); return; }
   if (d.a === 'del-set') { const e = A.exercises[+d.e]; if (e && e.sets[+d.s] && e.sets.length > 1) { e.sets.splice(+d.s, 1); save(); render(); } wearPush(true); return; }
   if (d.a === 'type') { const x = A.exercises[+d.e] && A.exercises[+d.e].sets[+d.s]; if (x) { if (['W', 'D', 'F'].includes(d.t)) x.t = d.t; else delete x.t; save(); render(); } wearPush(true); return; }
-  if (d.a === 'finish') { const c0 = window.confirm; window.confirm = () => true; try { fakeAct('finish', {}); } finally { window.confirm = c0; } wearPush(true); return; }
+  if (d.a === 'finish') { sayYes(() => fakeAct('finish', {})); wearPush(true); return; }
   if (d.a === 'done') {
     const e = A.exercises[+d.e], x = e && e.sets[+d.s];
     if (x && !x.done) {
@@ -227,8 +226,8 @@ function wearImport(x) {
   S.active = {routineId: rt ? rt.id : null, routineName: x.n || T('Séance montre', 'Watch workout'), start: x.st || x.id, endAt: +x.end > new Date(x.st || x.id).getTime() ? +x.end : Date.now(), wid: x.id, hrl: Array.isArray(x.hr) ? x.hr : [],
     exercises: x.ex.map(e => { const r = rt && (rt.exercises || []).find(y => y.name === e.n) || {}; return {name: e.n, orig: e.n, n0: (e.s || []).length, ss: r.ss, rest: r.rest, note: '', target: {...r},
       sets: (e.s || []).map(z => ({w: z.w === '' || z.w == null ? '' : String(wSave(e.n, String(z.w))), r: z.d ? String(z.r) : '', ph: String(z.r || ''), done: !!z.d, ...(z.t ? {t: z.t} : {})}))}; })};
-  const c0 = window.confirm; window.confirm = () => true;
-  try { fakeAct('finish', {}); } finally { window.confirm = c0; }
+  try { sayYes(() => fakeAct('finish', {})); } catch (e) { console.warn('import montre', e); }
+  S.history.sort((p, q) => String(p.date).localeCompare(String(q.date))); RC = {}; DV++; save(); /* faite il y a longtemps, reçue maintenant : à sa place dans l'historique */
   if (S.active && S.active.wid === x.id) S.active = null;
   if (keep && !S.active) { S.active = keep; save(); render(); }
   toast(T('⌚ Séance de la montre ajoutée', '⌚ Watch workout added'));

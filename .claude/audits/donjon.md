@@ -17,6 +17,7 @@ Comment c'est fait : `.claude/domaines/donjon.md`.
 | Trop facile ou trop dur | `TUNE` | 500 parties du robot, comparer à la fiche |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Récompenses, Clés, reprise de run et raid dans `rf-ui.js` relus ; le moteur `rf-engine.js` par ses 500 parties simulées et 18 runs du robot (`PUITS=1`) : 0 erreur.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

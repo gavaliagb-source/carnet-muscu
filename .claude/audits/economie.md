@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/economie.md`.
 | Coffre qui ne s'ouvre pas | `chestRoll`, `chestFill` | `tests/butin-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Tous les endroits qui donnent ou prennent de l'Or, des matériaux ou de l'XP ont été listés et relus (village, Forge, Atelier, Coffre, Puits, raid, coffres) : prix vérifié avant de payer, clé unique partout. Supprimer une séance reprend maintenant aussi l'XP de classe, de retour et d'activité, et son Or d'activité (`forgetSession`), même pour plusieurs séances supprimées d'un coup.
 - 22 déc. 2026 (12.288.0) : `economie-v2.js`, `coffres.js` et `or-marchand.js` relus. La mise d'un défi est payée avec une clé (`goldAdd('bet|…')`), donc une seule fois sur deux appareils. Rien d'autre.
 
 <!-- mesure -->

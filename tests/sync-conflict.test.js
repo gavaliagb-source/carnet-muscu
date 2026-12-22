@@ -25,7 +25,7 @@ function load(globals = {}) {
   ].map(block).join('\n');
   const scope = vm.createContext({
     clone: v => structuredClone(v), norm: s => String(s).toLowerCase().trim(),
-    scaleStateWeights: () => {}, mergeData: b => b, EX_TERMS: new Map(), GOLD2: {med: 20}, ...globals
+    scaleStateWeights: () => {}, scaleState: () => {}, mergeData: b => b, EX_TERMS: new Map(), GOLD2: {med: 20}, ...globals
   });
   const api = vm.runInContext(code + '\n({conflictPaths, accountConflicts, reconcileAccount, exYt, exYtSet})', scope);
   const plain = v => v === undefined ? v : JSON.parse(JSON.stringify(v)); /* objets créés dans le contexte vm → objets ordinaires */

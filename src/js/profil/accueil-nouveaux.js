@@ -158,7 +158,7 @@ function obApply() {
   if (d.exp) st.exp = d.exp;
   if (d.sex) st.sex = d.sex; if (d.dob) { st.dob = d.dob; st.by = +d.dob.slice(0, 4); } else if (d.age) st.by = new Date().getFullYear() - d.age; if (d.ht) st.ht = d.ht;
   st.obj = d.obj; st.goal = +d.days;
-  if (d.w) { const k = dkey(new Date()), lastW = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)).pop(); if (!lastW || +lastW.w !== +d.w) { let e = S.body.find(x => x.d === k); if (!e) { e = {id: uid(), d: k, w: null, m: {}}; S.body.push(e); } e.w = +d.w; } }
+  if (d.w && okKg(d.w)) { const k = dkey(new Date()), lastW = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)).pop(); if (!lastW || +lastW.w !== +d.w) { let e = S.body.find(x => x.d === k); if (!e) { e = {id: uid(), d: k, w: null, m: {}}; S.body.push(e); } e.w = +d.w; } }
 }
 async function obGoogle() {
   let u; try { u = await fbSignIn(true, true); } catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; }

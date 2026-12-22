@@ -15,8 +15,8 @@ function saveMe() {
   const num = id => { const el = $('#' + id); const v = el ? (el.value || '').replace(',', '.').trim() : ''; return v !== '' && !isNaN(v) ? +v : null; };
   const me = S.settings.me = S.settings.me || {};
   const cm = U() === 'kg' ? num('me_cm') : (num('me_ft') != null ? Math.round(((num('me_ft') || 0) * 12 + (num('me_in') || 0)) * 2.54) : null);
-  if (cm) me.h = cm; const db = ($('#me_dob') || {}).value || ''; if (dobAge(db)) { S.settings.dob = db; S.settings.by = +db.slice(0, 4); delete me.age; } if (window._meSex) me.sex = window._meSex;
-  const w = num('me_w'); if (w) { const d = dkey(new Date()); let e = S.body.find(x => x.d === d); if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); } e.w = w; }
+  if (cm >= 90 && cm <= 250) me.h = cm; const db = ($('#me_dob') || {}).value || ''; if (dobAge(db)) { S.settings.dob = db; S.settings.by = +db.slice(0, 4); delete me.age; } if (window._meSex) me.sex = window._meSex;
+  const w = num('me_w'); if (w && okKg(w)) { const d = dkey(new Date()); let e = S.body.find(x => x.d === d); if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); } e.w = w; }
   save(); closeAll(); render(); toast(T('✅ Infos enregistrées', '✅ Info saved'));
 }
 function cvInputs() {

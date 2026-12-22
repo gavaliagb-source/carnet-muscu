@@ -162,12 +162,15 @@ function wGoalOpen() {
     <button class="btn primary block" data-act="wg-save" style="margin-top:8px">${T('Enregistrer', 'Save')}</button>
     ${g ? `<button class="btn block" data-act="wg-del" style="margin-top:8px">${T('Retirer le poids visé', 'Remove the target weight')}</button>` : ''}`}`, {id: 'wgoal'});
 }
+/* un poids de personne : de 20 à 500 kg (sinon tous les calculs, calories et niveaux deviennent faux) */
+const okKg = v => { const k = +v / (U() === 'kg' ? 1 : KG); return k >= 20 && k <= 500; };
 function saveBody() {
   const d = $('#bd').value || dkey(new Date());
-  const num = id => { const v = ($('#' + id).value || '').replace(',', '.').trim(); return v !== '' && !isNaN(v) ? +v : null; };
+  const num = id => { const v = ($('#' + id).value || '').replace(',', '.').trim(); return v !== '' && !isNaN(v) && +v >= 0 ? +v : null; };
   const w = num('bw'), m = {}, nn = {};
   measAll().forEach(([k]) => { const v = num('bm_' + k); if (v != null) m[k] = v; });
   NUTRI.forEach(([k]) => { const v = num('bn_' + k); if (v != null) nn[k] = v; });
+  if (w != null && !okKg(w)) { toast(T('Vérifie le poids entré', 'Check the weight you entered')); return; }
   if (w == null && !Object.keys(m).length && !Object.keys(nn).length) { toast('Entre au moins une valeur'); return; }
   let e = S.body.find(x => x.d === d);
   if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); }

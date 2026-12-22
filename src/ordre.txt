@@ -35,6 +35,7 @@ page/corps.html
 js/commun/demarrage.js
 js/profil/langue.js
 js/exercices/bibliotheque.js
+js/commun/reparation.js
 js/commun/etat.js
 js/profil/themes.js
 js/commun/navigation.js
@@ -47,6 +48,7 @@ js/musculation/menus-serie.js
 js/musculation/seance.js
 js/musculation/seance-generee.js
 js/heros/fantome-cache.js
+js/musculation/ajout-exercice.js
 js/etirements/minuteur.js
 js/android/notifications-telephone.js
 js/musculation/vues.js

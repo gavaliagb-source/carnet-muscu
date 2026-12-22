@@ -17,6 +17,7 @@ Comment c'est fait : `.claude/domaines/infra.md`.
 | Rapports de bugs vides | `bugSend`, règle `bugs` | Réglages, mode test allumé (`S.settings.lab`) : Rapports de bugs > Copier pour Claude |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : `scripts/robot.js` ajouté : boutons au hasard, carnets abîmés, textes abîmés. `scripts/analyse.js` ne laisse plus passer une action écrite deux fois (la liste d'exceptions du 22 déc. cachait un vrai bogue : ne plus en faire).
 - 22 déc. 2026 (12.288.0) : `sw.js`, `rlInstall`, mises à jour et `moderation.js` relus : rien à corriger.
 
 <!-- mesure -->

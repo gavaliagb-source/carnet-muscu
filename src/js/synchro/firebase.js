@@ -131,21 +131,21 @@ function conflictPaths(base, here, there, path = '', out = [], item = '') {
 }
 /* Mêmes unités que la fusion, pour ne pas voir un faux conflit sur chaque charge quand un appareil est en kg. */
 function accountConflicts(base, here, there) {
-  const unit = (base ? mergeSnapshotValue(base.settings?.unit, here.settings?.unit, there.settings?.unit) : here.settings?.unit) || 'lb';
-  const [b, h, t] = [base, here, there].map(v => { if (!v) return v; const copy = clone(v); scaleStateWeights(copy, unit); return copy; });
+  const unit = (base ? mergeSnapshotValue(base.settings?.unit, here.settings?.unit, there.settings?.unit) : here.settings?.unit) || 'lb', dist = (base ? mergeSnapshotValue(base.settings?.dist, here.settings?.dist, there.settings?.dist) : here.settings?.dist) || 'km';
+  const [b, h, t] = [base, here, there].map(v => { if (!v) return v; const copy = clone(v); scaleState(copy, unit, dist); return copy; });
   return conflictPaths(b || undefined, h, t);
 }
 function reconcileAccount(base, here, there) {
   if (!base) {
     const copy = clone(here);
-    const unit = copy.settings.unit || 'lb';
+    const unit = copy.settings.unit || 'lb', dist = copy.settings.dist || 'km';
     const incoming = clone(there);
-    scaleStateWeights(incoming, unit);
+    scaleState(incoming, unit, dist);
     mergeData(copy, incoming);
     return mergeSnapshotValue(undefined, copy, incoming);
   }
-  const unit = mergeSnapshotValue(base.settings.unit, here.settings.unit, there.settings.unit) || 'lb';
-  const versions = [base, here, there].map(v => { const copy = clone(v); scaleStateWeights(copy, unit); return copy; });
+  const unit = mergeSnapshotValue(base.settings.unit, here.settings.unit, there.settings.unit) || 'lb', dist = mergeSnapshotValue(base.settings.dist, here.settings.dist, there.settings.dist) || 'km';
+  const versions = [base, here, there].map(v => { const copy = clone(v); scaleState(copy, unit, dist); return copy; });
   const result = mergeSnapshotValue(...versions);
   const dead = new Set(result.hDel || []);
   result.history = (result.history || []).filter(h => !dead.has(h.id)).sort((a, b) => new Date(a.date) - new Date(b.date));

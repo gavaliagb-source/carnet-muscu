@@ -14,6 +14,7 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 | Boss du mois non battu malgré le record | `monthBoss`, `bossKill` | `tests/event-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Quêtes, défi de la semaine, suppression d'une séance relus. Corrigé dans `forgetSession` (voir l'audit `economie`).
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

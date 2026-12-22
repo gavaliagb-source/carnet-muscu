@@ -153,12 +153,12 @@ function forgetSession(hid) {
   const wk = calendarWeekKey(d); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
   // boss du mois (si c'est cette séance qui l'avait vaincu)
   const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; }
-  goldRevert('w' + hid); // l'Or de cette séance
+  goldRevert('w' + hid); goldRevert('alift:' + hid); goldRevert('acardio:' + hid); // l'Or de cette séance
   // coffre de cette séance
   const ch = (S.chests || []).find(c => c.id === hid); if (ch) S.chests = S.chests.filter(c => c.id !== hid);
   // bonus d'XP liés à cette séance (coffre, double XP) et événements qui ne sont plus réussis
   RC = {}; DV++; const evs = typeof eventsAround === 'function' ? eventsAround() : [];
-  S.xpb = (S.xpb || []).filter(x => { if ((x.k === 'chest' || x.k === 'x2' || x.k === 'cls' || x.k === 'pow' || x.k === 'tal') && x.id === hid) return false; if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) { if (x.g) S.gold = Math.max(0, goldN() - x.g); return false; } } return true; });
+  S.xpb = (S.xpb || []).filter(x => { if (['chest', 'x2', 'cls', 'pow', 'tal', 'attr', 'back'].includes(x.k) && x.id === hid) return false; if (x.k === 'act' && (x.id === 'lift:' + hid || x.id === 'cardio:' + hid)) return false; /* 12.289.0 : l'XP de classe, de retour et d'activité part aussi avec la séance supprimée */ if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) { if (x.g) S.gold = Math.max(0, goldN() - x.g); return false; } } return true; });
   RC = {}; DV++; prcMemo = null;
 }
 /* Le coffre au bout du défi de la semaine (9.192) : chaque séance de la semaine ouvre une salle ; au bout, un coffre épique, à ouvrir comme ceux de fin de séance */

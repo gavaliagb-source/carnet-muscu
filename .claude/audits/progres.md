@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/progres.md`.
 | Page lente | `norm`, `exSessions` | Mesurer avec un gros historique |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Séance passée et prédiction relues ; graphiques et statistiques seulement par le robot et les tests. Corrigé : la distance maximum s'affichait toujours en km.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

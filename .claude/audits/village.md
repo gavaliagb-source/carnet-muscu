@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/village.md`.
 | Zone qui ne répond pas | `village.js`, taille d'écran | Fold ouvert et fermé |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Constructions, achats, Forge, Atelier, Sanctuaire, Refuge (toutes les actions de `village.js`) relus : rien à corriger.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

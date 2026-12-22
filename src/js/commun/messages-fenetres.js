@@ -47,10 +47,15 @@ function askText(msg, def, o = {}) {
 }
 /* ask() garde l'ancien fonctionnement « synchrone » de confirm() dans les actions : la 1re fois, il ouvre la confirmation maison et
    arrête l'action ; si on confirme, l'action est relancée et ask() répond oui. Hors d'une action (cas rares), la boîte du téléphone sert encore. */
+/* 12.289.0 : la réponse est déjà donnée sur la montre (« Terminer », « Oui, abandonner ») : aucune question sur le téléphone. Avant, la question restait
+   ouverte sur le téléphone, et une séance faite avec la montre seule était perdue s'il restait une série non cochée. */
+let askYes = 0;
+function sayYes(f) { askYes++; try { return f(); } finally { askYes--; } }
 let actCtx = null, askPass = null; const askOpen = new Set();
 /* Une action peut poser plusieurs questions de suite : chaque relance garde les réponses déjà données (askPass.msgs).
    Avant, la 2e question relançait l'action sans la 1re réponse : les deux confirmations alternaient sans fin. */
 function ask(msg) {
+  if (askYes) return true;
   if (askPass && askPass.msgs.includes(msg) && Date.now() - askPass.t < 4000) return true;
   if (!actCtx) return window.confirm(msg);
   const ctx = actCtx, prev = askPass ? askPass.msgs : [];
@@ -86,4 +91,8 @@ function closeModal() {
   try { updRunbars(); } catch (e) {} /* 12.185.0 : la barre d'un lecteur fermé apparaît tout de suite */
 }
 function closeAll() { while (modals.length) closeModal(); }
-
+/* Copier un texte : le message « copié » n'apparaît que si le téléphone a vraiment copié ; sinon le texte s'affiche pour être copié à la main */
+async function copyTxt(txt, msg) {
+  try { await navigator.clipboard.writeText(String(txt || '')); toast(msg || T('Copié', 'Copied')); return true; }
+  catch (e) { modal(`<h2>${T('Copie à la main', 'Copy by hand')}</h2><p class="small muted">${T('Ton téléphone a refusé la copie : garde le doigt sur le texte pour le copier.', 'Your phone refused to copy: press and hold the text to copy it.')}</p><textarea readonly rows="5" style="width:100%">${esc(txt || '')}</textarea><button class="btn primary block" data-act="close" style="margin-top:10px">OK</button>`); return false; }
+}

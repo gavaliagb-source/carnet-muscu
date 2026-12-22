@@ -17,6 +17,7 @@ Comment c'est fait : `.claude/domaines/commun.md`.
 | Écran de jeu visible sans le mode Aventure | `GAME()` oublié | Entourer de `GAME()` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : `evenements.js` relu en entier (tous les boutons), plus navigation, fenêtres, rendu. Corrigé : trois actions écrites deux fois (la première gagne : les onglets Saison et Guildes des Classements ne répondaient pas) ; « Annuler » après une sauvegarde perdait de nouveau la séance rendue ; un carnet avec une seule ligne abîmée empêchait l'appli de s'ouvrir (`carnetRepare`, `reparation.js`, appelé par `migrate`) ; une erreur dans un bouton redessine l'écran. Tests : `carnet-abime-browser`, `onglets-browser`, `scripts/robot.js`.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

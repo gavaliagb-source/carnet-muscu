@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/etirements.md`.
 | Séance d'étirement non comptée | `stFinish`, `medFinish`, `actGrant` | `tests/stretch-player-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : Lecteur guidé, intervalles, chronomètre, étirement libre et méditation relus. Corrigé : la durée comptait les pauses et les heures où l'appli était fermée ou endormie (`stSec`, `tmSec`, champ `off`) ; une méditation finie téléphone endormi durait toute la nuit (jamais plus que la durée choisie). Test : `durees-unites-browser`.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 
 <!-- mesure -->

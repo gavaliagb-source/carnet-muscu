@@ -18,6 +18,7 @@ Comment c'est fait : `.claude/domaines/musculation.md`.
 | Écran de séance figé ou mélangé | `morphTo` | `tests/seance-morph-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 (12.289.0) : `seance.js`, `series.js`, fin de séance, routines, dossiers, horaire, supersets, express, focus relus. Corrigé : un calcul de récompense qui plante à la fin ne fait plus perdre ni doubler la séance (`finishWorkout` protège `finishWorkout0`) ; « Terminer » oublié : la séance finit 5 min après la dernière série cochée (`woEnd`) ; `addExercise`, `replaceExercise` et le menu d'une série ne plantent plus si la séance est finie entre-temps. Test : `carnet-abime-browser`.
 - 22 déc. 2026 : séance sur grand écran (Fold ouvert) avec un exercice « un côté à la fois » : plantage (variable qui n'existait pas). Corrigé en 12.287.0, test `tests/tous-ecrans-browser.js`.
 
 <!-- mesure -->
