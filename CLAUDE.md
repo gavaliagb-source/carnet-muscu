@@ -37,7 +37,7 @@ Pour chacun : `.claude/domaines/<d>.md` (comment c'est fait, état) et `.claude/
 ## Travailler, dans l'ordre
 1. `git pull --rebase`, puis `node scripts/build.js`.
 2. Lis `STATUS.md` (En cours), la fiche et l'audit de TON domaine, pas les autres. Pour le jeu : aussi `.claude/plan-revue-2026-12-12.md` (décisions du propriétaire, elles passent avant les fiches).
-3. Vois si quelqu'un y travaille : `git log origin/main --since=2.days --oneline -- src/js/<domaine>` et `git ls-remote --heads origin 'travail/*'`. Pour un chantier de plus d'une heure, pousse une branche `travail/<domaine>-<sujet>` : c'est elle qui réserve la place ; efface-la à la fin.
+3. Vois si quelqu'un y travaille : `git log origin/main --since=2.days --oneline -- src/js/<domaine>` et `git ls-remote --heads origin 'travail/*'`. Pour un chantier de plus d'une heure, pousse une branche `travail/<domaine>-<sujet>` : c'est elle qui réserve la place. Depuis une conversation, l'effacer est souvent refusé : une branche dont tout est déjà dans `main` (`git log origin/main..origin/travail/…` vide) est une place libre.
 4. Cherche les liens avec les autres domaines : `grep -n -i "<sujet>" .claude/ponts.md`.
 5. Change le minimum, dans le fichier de la chose concernée. Un nouveau sujet = un nouveau fichier + une ligne dans `src/ordre.txt`.
 6. Vérifie : commandes plus bas, puis les tests cités dans l'audit du domaine. Un bug réparé = un test qui l'aurait vu.
