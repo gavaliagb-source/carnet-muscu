@@ -497,3 +497,4 @@
 | 2026-12-21 | 12.284.0 | Claude | Bouton Défausser violet au lieu de gris (retour du propriétaire) |
 | 2026-12-21 | 12.285.0 | Claude | Faux conflits de synchro (`notifs`, `notifSeen`, `medG`) corrigés, test à deux appareils stabilisé |
 | 2026-12-21 | 12.286.0 | Claude | Finitions repérées en comparant aux autres applis (`plurS`, `wIn`, `fdKc`, bande du journal) |
+| 2026-12-22 | 12.287.0 | Claude | Rangement par domaine (`src/`, `.claude/domaines/`, `.claude/audits/`, `scripts/build.js`, `publier.js`, `retour.js`, `analyse.js`, `couverture.js`). Bogues trouvés par l'analyse : `foldAct` (`s` au lieu de `nx`), `raRefresh` retiré de `guild.js`. Historique des Nouveautés : 30 versions dans la page, le reste dans `changelog.json`. Tests `structure` et `tous-ecrans`. |
