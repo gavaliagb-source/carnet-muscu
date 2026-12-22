@@ -590,3 +590,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-21 | 12.279.0 | Claude | Faiblesse `WEAKX` 1,2 / 1,35 / 1,5 : la Couleur écrasait les autres stratégies (mesures dans `arene.md`) |
 | 2026-12-21 | 12.280.0 | Claude | Vie des ennemis × 1,5 dès la Profondeur 2 (`TUNE.hpX`), comparaison avec un moteur de Balatro dans `arene.md` |
 | 2026-12-21 | 12.281.0 | Claude | 66 noms repris de Balatro remplacés par des noms à nous (seulement les noms affichés, clés inchangées) |
+| 2026-12-21 | 12.282.0 | Claude | Couleurs du calcul et des boutons du Puits à nous (sarcelle, violet, or, pierre) |
