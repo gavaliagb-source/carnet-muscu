@@ -213,7 +213,7 @@ test('Runes sans effet : le Voleur, une règle de Boss, un Miroir sans voisine (
   ({run, f} = rig(cards, {runes: ['fureur', 'glace', 'agate', 'couronne', 'miroir'], mod: 'mg'}));
   assert.deepEqual(RF.runeOff(run, f), {glace: 'deb', agate: 'deb', miroir: 'copy'}, 'le Dégel : les Runes de Givre ; le Miroir n’a rien à sa droite');
   ({run, f} = rig(cards, {runes: ['cerveau', 'miroir', 'couronne', 'baron'], mod: 'masque'}));
-  assert.deepEqual(RF.runeOff(run, f), {cerveau: 'copy', miroir: 'deb', couronne: 'deb', baron: 'deb'}, 'le Masque : les Runes de figures, et le Miroir qui en copie une');
+  assert.deepEqual(RF.runeOff(run, f), {cerveau: 'copy', miroir: 'deb', couronne: 'deb', baron: 'deb'}, 'le Sans-Visage : les Runes de figures, et le Miroir qui en copie une');
   assert.deepEqual(RF.runeOff(run, null), {cerveau: 'copy'}, 'hors combat : seulement ce qui ne copie rien');
   ({run, f} = rig(cards, {runes: ['alliage', 'braise'], mod: 'me'}));
   assert.deepEqual(RF.runeOff(run, f), {braise: 'deb'}, 'Alliage : Feu et Foudre ne font qu’un, la Terre éteint aussi la Braise');
@@ -442,7 +442,7 @@ test('héros : PV max, points par carte, Esquive, Parade qui soigne, bornes', ()
   /* cartes d'équipement : puissance jusqu'à 8 */
   const d = RF.newRun({seed: 2, arm: {w: 'spear', p: 99}, armor: {p: 8}}); assert.deepEqual(d.arms.map(x => x.p), [8, 8]);
 });
-test('Guerrier : +1 Frappe et 10 % de dégâts reçus en moins ; Paquet Bicolore : Résonance à moitié', () => {
+test('Guerrier : +1 Frappe et 10 % de dégâts reçus en moins ; Paquet du Solstice : Résonance à moitié', () => {
   const a = RF.newRun({seed: 4, cls: 'g'}), b = RF.newRun({seed: 4, cls: 'r'}), fa = RF.startFight(a), fb = RF.startFight(b);
   fa.foe.hp = fb.foe.hp = fa.foe.max = fb.foe.max = 1e9; fa.hands = fb.hands = 1;
   assert.equal(RF.intent(a, fa).v, Math.round(RF.intent(b, fb).v * .9));

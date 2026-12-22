@@ -268,7 +268,7 @@ async function main() {
     const alb = await st(() => { const b = document.querySelector('#rf .rf-shb'); b.scrollTop = 260; const c = getComputedStyle(b); return [b.scrollHeight > b.clientHeight + 200, b.scrollTop, c.touchAction, c.overflowY]; });
     assert.deepEqual(alb, [true, 260, 'pan-y', 'auto']);
     await press('#rf .rf-alb [data-rid="baron"]');
-    assert.deepEqual(await st(() => [/Baron/.test(document.querySelector('#rf-adet').textContent), Math.abs(document.querySelector('#rf .rf-shb').scrollTop - 260) < 40]), [true, true]);
+    assert.deepEqual(await st(() => [/Suzerain/.test(document.querySelector('#rf-adet').textContent), Math.abs(document.querySelector('#rf .rf-shb').scrollTop - 260) < 40]), [true, true]);
     await snap('album'); await page.click('#rf .rf-sheet [data-rf="popx"]');
     /* l'effet coupé reste coupé quand on rouvre le Puits */
     await page.click('#rf [data-rf="opts"]'); await page.click('#rf .rf-sheet [data-rf="crt"]'); await page.click('#rf .rf-sheet [data-rf="popx"]');
@@ -322,7 +322,7 @@ async function main() {
       assert.deepEqual(await st(() => { const n = [...document.querySelectorAll('#rf .rf-note')].pop(), f = document.querySelector('#rf .rf-stage .rf-pkfx'); return [RFUI._state().screen, n.style.top, n.textContent, n.querySelector('img').dataset.pic, !!f && f.querySelector('img').dataset.pic, n.style.getPropertyValue('--ov')]; }), ['pack', '64%', 'Tag de Runes', 'tags/runes', 'packs/pr', '']);
       await page.waitForFunction(() => !document.querySelector('#rf .rf-stage .rf-pkfx')); await press('#rf [data-rf="pskip"]'); await page.waitForFunction(() => RFUI._state().screen === 'select');
       await st(() => { const r = RFUI._state().run; r.kind = 1; RFUI._draw(); }); await press('#rf [data-rf="skip"]');
-      assert.deepEqual(await st(() => { const n = [...document.querySelectorAll('#rf .rf-note')].pop(); return [RFUI._state().screen, n.style.top, /^Tag d’investissement : /.test(n.textContent), n.style.getPropertyValue('--ov')]; }), ['select', '', true, '1.07']);
+      assert.deepEqual(await st(() => { const n = [...document.querySelectorAll('#rf .rf-note')].pop(); return [RFUI._state().screen, n.style.top, /^Tag d’épargne : /.test(n.textContent), n.style.getPropertyValue('--ov')]; }), ['select', '', true, '1.07']);
       /* une image qui n'arrive pas (réseau coupé avant qu'elle soit gardée) : son icône revient à sa place, les autres gardent leur image ; un Paquet sans image s'ouvre quand même.
          Dans une page neuve : ici ces images sont déjà en mémoire. */
       {

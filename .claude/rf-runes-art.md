@@ -21,75 +21,75 @@ Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.p
 | 9 | `serpent` | Serpent | un serpent vert enroulé, tête dressée | image |
 | 10 | `maree` | Marée | une grande vague bleue qui déferle, écume blanche | image |
 | 11 | `duelliste` | Duelliste | deux rapières croisées | image |
-| 12 | `sournois` | Sournois | une capuche sombre vide avec deux yeux jaunes qui brillent | image |
-| 13 | `ruse` | La Ruse | une tête de renard roux au regard malin | image |
+| 12 | `sournois` | Embusqué | une capuche sombre vide avec deux yeux jaunes qui brillent | image |
+| 13 | `ruse` | Stratège | une tête de renard roux au regard malin | image |
 | 14 | `devin` | Le Devin | un grand œil ouvert à l'iris doré, entouré de rayons | image |
-| 15 | `artisan` | L’Artisan | un marteau et un ciseau de sculpteur croisés | image |
+| 15 | `artisan` | Orfèvre | un marteau et un ciseau de sculpteur croisés | image |
 | 16 | `petite` | Petite main | une petite main verte de lutin, trois doigts levés | image |
-| 17 | `banniere` | Bannière | une bannière de guerre rouge déchirée sur sa hampe | image |
-| 18 | `cime` | Cime | un pic de montagne enneigé qui perce les nuages | image |
-| 19 | `pair` | Le Pair | une hache de guerre à double tranchant, parfaitement symétrique | image |
-| 20 | `impair` | L’Impair | un trident de fer à trois dents | image |
-| 21 | `savant` | Savant | une chouette perchée sur un gros livre fermé | image |
-| 22 | `masque` | Masque | un masque de théâtre blanc, sans expression | image |
-| 23 | `sourire` | Sourire | un large sourire plein de dents blanches et deux yeux, qui flottent dans le noir | image |
+| 17 | `banniere` | Étendard du camp | une bannière de guerre rouge déchirée sur sa hampe | image |
+| 18 | `cime` | Ascète | un pic de montagne enneigé qui perce les nuages | image |
+| 19 | `pair` | Symétrie | une hache de guerre à double tranchant, parfaitement symétrique | image |
+| 20 | `impair` | Asymétrie | un trident de fer à trois dents | image |
+| 21 | `savant` | Maître d’armes | une chouette perchée sur un gros livre fermé | image |
+| 22 | `masque` | Gargouille | un masque de théâtre blanc, sans expression | image |
+| 23 | `sourire` | Courtisan | un large sourire plein de dents blanches et deux yeux, qui flottent dans le noir | image |
 | 24 | `spirale` | Spirale | un coquillage en spirale (ammonite) doré | image |
 | 25 | `signal` | Signal | une tour de guet en pierre avec un feu allumé au sommet | image |
-| 26 | `agate` | Agate | une pierre d'agate polie, bandes bleues concentriques | image |
-| 27 | `pointe` | Pointe de flèche | une pointe de flèche en obsidienne noire aux reflets violets | image |
-| 28 | `poing` | Poing levé | un poing levé, poignet bandé de cuir | image |
+| 26 | `agate` | Jais | une pierre d'agate polie, bandes bleues concentriques | image |
+| 27 | `pointe` | Éclat de silex | une pointe de flèche en obsidienne noire aux reflets violets | image |
+| 28 | `poing` | Poigne de fer | un poing levé, poignet bandé de cuir | image |
 | 29 | `avare` | Avare | un gobelin avare qui serre un sac d'or contre lui | image |
 | 30 | `bottes` | Bottes ferrées | une paire de bottes de cuir à semelles ferrées | image |
 | 31 | `bourse` | Bourse | une bourse de cuir pleine d'où débordent des pièces d'or | image |
 | 32 | `patience` | Patience | un sablier en bois, sable doré qui coule | image |
-| 33 | `abstrait` | Abstrait | un cube, une sphère et une pyramide de couleurs vives qui flottent | image |
+| 33 | `abstrait` | Cercle de runes | un cube, une sphère et une pyramide de couleurs vives qui flottent | image |
 | 34 | `fruit` | Fruit mûr | une pêche bien mûre, rouge et orange, avec une feuille | image |
-| 35 | `mais` | Maïs grillé | un épi de maïs grillé sur une pique, fumant | image |
+| 35 | `mais` | Feu de paille | un épi de maïs grillé sur une pique, fumant | image |
 | 36 | `oeuf` | Œuf de dragon | un œuf de dragon écailleux vert, fissures orange lumineuses | image |
-| 37 | `nuage` | Nuage neuf | un nuage blanc moelleux traversé de rayons dorés | image |
+| 37 | `nuage` | Neuvaine | un nuage blanc moelleux traversé de rayons dorés | image |
 | 38 | `marchand` | Marchand | une balance de marchand en laiton, pièces d'or sur un plateau | image |
-| 39 | `jongleur` | Jongleur | trois quilles de jonglage colorées en l'air | image |
-| 40 | `ivrogne` | Ivrogne | une chope de bois qui déborde de mousse | image |
+| 39 | `jongleur` | Sac sans fond | trois quilles de jonglage colorées en l'air | image |
+| 40 | `ivrogne` | Tavernier | une chope de bois qui déborde de mousse | image |
 | 41 | `diligence` | Diligence | un chariot bâché à grandes roues de bois | image |
 | 42 | `bougie` | Bougie verte | une bougie verte à flamme verte, cire qui coule | image |
 | 43 | `glacon` | Glaçon | un cube de glace qui fond dans une petite flaque | image |
 | 44 | `echo` | Écho | une cloche de bronze avec des ondes sonores autour | image |
 | 45 | `lance` | Lance | une lance de fer pointe vers le haut, avec un fanion rouge | image |
 | 46 | `couronne` | Couronne | une couronne d'or sertie de rubis | image |
-| 47 | `quatre` | Quatre doigts | un gantelet de fer à quatre doigts écartés | image |
-| 48 | `raccourci` | Raccourci | une porte secrète entrouverte dans un mur de pierre, lumière dorée derrière | image |
+| 47 | `quatre` | Griffe | un gantelet de fer à quatre doigts écartés | image |
+| 48 | `raccourci` | Sentier caché | une porte secrète entrouverte dans un mur de pierre, lumière dorée derrière | image |
 | 49 | `alliage` | Alliage | deux lingots croisés, un d'or et un d'argent, soudés par du métal en fusion | image |
-| 50 | `eclaboussure` | Éclaboussure | une éclaboussure de gouttes rouges, bleues, jaunes et violettes | image |
-| 51 | `baron` | Baron | une pièce d'échecs : le roi, en ivoire | image |
+| 50 | `eclaboussure` | Raz-de-marée | une éclaboussure de gouttes rouges, bleues, jaunes et violettes | image |
+| 51 | `baron` | Suzerain | une pièce d'échecs : le roi, en ivoire | image |
 | 52 | `reine` | Reine de lune | une pièce d'échecs : la reine, en argent, coiffée d'un croissant de lune | image |
-| 53 | `constellation` | Constellation | des étoiles reliées par des traits lumineux qui dessinent un loup | image |
-| 54 | `devineresse` | Devineresse | une boule de cristal violette sur un socle doré | image |
+| 53 | `constellation` | Carte du ciel | des étoiles reliées par des traits lumineux qui dessinent un loup | image |
+| 54 | `devineresse` | Oracle | une boule de cristal violette sur un socle doré | image |
 | 55 | `forgeron` | Forgeron | une enclume et un marteau, gerbe d'étincelles | image |
-| 56 | `randonneur` | Randonneur | un sac à dos de voyageur avec une couverture roulée et un bâton | image |
+| 56 | `randonneur` | Pèlerin | un sac à dos de voyageur avec une couverture roulée et un bâton | image |
 | 57 | `tresor` | Trésor | un coffre au trésor ouvert, rempli d'or, d'où jaillit un éclair jaune | image |
 | 58 | `mystere` | Mystère | un coffret fermé par des chaînes, lueur violette qui s'en échappe | image |
-| 59 | `acrobate` | Acrobate | un acrobate masqué en plein saut périlleux | image |
-| 60 | `supernova` | Supernova | une étoile qui explose, blanc et orange | image |
-| 61 | `coureur` | Coureur | une sandale ailée | image |
+| 59 | `acrobate` | Coup de grâce | un acrobate masqué en plein saut périlleux | image |
+| 60 | `supernova` | Rémanence | une étoile qui explose, blanc et orange | image |
+| 61 | `coureur` | Marathonien | une sandale ailée | image |
 | 62 | `ceinture` | Ceinture de champion | une ceinture de champion en cuir, grande plaque d'or | image |
 | 63 | `puits` | Puits profond | un vieux puits de pierre avec son seau et sa corde | image |
 | 64 | `carriere` | Carrière | une pioche plantée dans un bloc de pierre grise | image |
-| 65 | `erosion` | Érosion | une colonne de pierre rongée par le vent, sable qui s'envole | image |
-| 66 | `portrait` | Portrait | un tableau au cadre doré qui montre le buste d'un noble | image |
-| 67 | `sanguine` | Pierre de sang | une gemme rouge sombre taillée en goutte | image |
+| 65 | `erosion` | Usure | une colonne de pierre rongée par le vent, sable qui s'envole | image |
+| 66 | `portrait` | Effigie | un tableau au cadre doré qui montre le buste d'un noble | image |
+| 67 | `sanguine` | Grenat | une gemme rouge sombre taillée en goutte | image |
 | 68 | `astrologue` | Astrologue | une longue-vue en laiton pointée vers trois étoiles | image |
-| 69 | `cambrioleur` | Cambrioleur | un pied-de-biche et un sac de butin rapiécé | image |
-| 70 | `troubadour` | Troubadour | un luth en bois | image |
-| 71 | `tricheur` | Tricheur | une manche de veste d'où glisse une carte à jouer vue de dos | image |
-| 72 | `tableau` | Tableau noir | une ardoise noire encadrée de bois, couverte de petits traits de craie | image |
-| 73 | `bouquet` | Bouquet | un bouquet de quatre fleurs : rouge, bleue, jaune et violette | image |
-| 74 | `double_vue` | Double vue | des lunettes rondes, un verre bleu glace et un verre rouge | image |
+| 69 | `cambrioleur` | Pillard | un pied-de-biche et un sac de butin rapiécé | image |
+| 70 | `troubadour` | Ménestrel | un luth en bois | image |
+| 71 | `tricheur` | Habitué | une manche de veste d'où glisse une carte à jouer vue de dos | image |
+| 72 | `tableau` | Nuit noire | une ardoise noire encadrée de bois, couverte de petits traits de craie | image |
+| 73 | `bouquet` | Rose des vents | un bouquet de quatre fleurs : rouge, bleue, jaune et violette | image |
+| 74 | `double_vue` | Dualité | des lunettes rondes, un verre bleu glace et un verre rouge | image |
 | 75 | `elixir` | Élixir | une fiole ronde de potion rose qui bouillonne | image |
-| 76 | `vampire` | Vampire | une chauve-souris aux ailes déployées, yeux rouges | image |
-| 77 | `midas` | Masque de Midas | un masque en or massif aux yeux vides (image du 1er lot, faite sous un autre nom) | image |
-| 78 | `fusee` | Fusée | une fusée de feu d'artifice, mèche allumée | image |
+| 76 | `vampire` | Strige | une chauve-souris aux ailes déployées, yeux rouges | image |
+| 77 | `midas` | Alchimie | un masque en or massif aux yeux vides (image du 1er lot, faite sous un autre nom) | image |
+| 78 | `fusee` | Comète | une fusée de feu d'artifice, mèche allumée | image |
 | 79 | `lune` | Lune d’argent | une pièce d'argent frappée d'un croissant de lune | image |
-| 80 | `chat` | Chat porte-bonheur | un chat noir assis, une patte levée, grelot doré au cou | image |
+| 80 | `chat` | Trèfle | un chat noir assis, une patte levée, grelot doré au cou | image |
 | 81 | `os` | Os du héros | un crâne et deux os croisés (image du 1er lot, faite sous un autre nom) | image |
 | 82 | `sangsue` | Sangsue | une sangsue noire gonflée, luisante de sang | image |
 | 83 | `souffle` | Second souffle | un cœur rouge avec deux petites ailes blanches | image |
@@ -100,14 +100,14 @@ Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.p
 | 88 | `catalyseur` | Catalyseur | un alambic de cuivre au long col recourbé, une goutte lumineuse au bout | image |
 | 89 | `prisme` | Prisme | une pyramide de verre transparent d'où sortent quatre rayons de couleur : rouge, bleu, jaune, violet | image |
 | 90 | `berserker` | Berserker | une tête de loup-garou qui grogne (image du 1er lot, faite sous un autre nom) | image |
-| 91 | `cascadeur` | Cascadeur | un funambule sur sa corde (image du 1er lot, faite sous un autre nom ; source recadrée à 66 % et éclaircie de 35 % avant le script) | image |
+| 91 | `cascadeur` | Haltérophile | un funambule sur sa corde (image du 1er lot, faite sous un autre nom ; source recadrée à 66 % et éclaircie de 35 % avant le script) | image |
 | 92 | `miroir` | Miroir | un miroir à main ovale au cadre d'argent, reflet brillant | image |
 | 93 | `cerveau` | Grand esprit | un fantôme bleuté, bras levés (image du 1er lot, faite sous un autre nom ; nom anglais devenu « Great spirit ») | image |
-| 94 | `duo` | Le Duo | deux anneaux entrelacés, un en or et un en argent | image |
-| 95 | `trinite` | La Trinité | un nœud à trois boucles (triquetra) en or lumineux | image |
-| 96 | `famille` | La Famille | un blason en forme d'écu divisé en quatre quartiers : rouge, bleu, jaune, violet | image |
-| 97 | `ordre` | L’Ordre | un escalier de pierre de cinq marches qui monte vers une lumière | image |
-| 98 | `tribu` | La Tribu | un totem de bois sculpté à trois visages | image |
+| 94 | `duo` | Le Couple | deux anneaux entrelacés, un en or et un en argent | image |
+| 95 | `trinite` | Le Triskèle | un nœud à trois boucles (triquetra) en or lumineux | image |
+| 96 | `famille` | Le Clan | un blason en forme d'écu divisé en quatre quartiers : rouge, bleu, jaune, violet | image |
+| 97 | `ordre` | La Procession | un escalier de pierre de cinq marches qui monte vers une lumière | image |
+| 98 | `tribu` | La Horde | un totem de bois sculpté à trois visages | image |
 | 99 | `hydre` | Hydre | une hydre à trois têtes, écailles violettes, gueules ouvertes | image |
 | 100 | `phenix` | Phénix | un phénix de feu, ailes déployées | image |
 | 101 | `rois` | Le Trône | un trône de pierre vide à haut dossier, coussin rouge | image |

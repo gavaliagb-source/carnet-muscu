@@ -56,7 +56,7 @@ Liste (numéro. nom : sujet) :
 36. Bon Main agile : sur le coussin, un gant de cuir aux doigts écartés.
 37. Bon Mains de maître : sur le coussin, une paire de gants blancs brodés d'or.
 38. Bon Rabais : sur le coussin, une paire de ciseaux de fer qui coupe une pièce d'or en deux.
-39. Bon Liquidation : sur le coussin, un petit coffre renversé d'où roulent des pièces d'or.
+39. Bon Grande braderie : sur le coussin, un petit coffre renversé d'où roulent des pièces d'or.
 40. Bon Relance futée : sur le coussin, une petite roue de bois à manivelle.
 41. Bon Relance de maître : sur le coussin, une grande roue dorée ornée de gemmes.
 42. Bon Grande vitrine : sur le coussin, une petite vitrine de marchand en bois et en verre, vide.
@@ -64,7 +64,7 @@ Liste (numéro. nom : sujet) :
 44. Bon Coffre-fort : sur le coussin, un petit coffre-fort en fer à grosse serrure.
 45. Bon Banque runique : sur le coussin, une porte ronde de chambre forte gravée de signes dorés.
 46. Bon Bibliothèque : sur le coussin, une petite étagère pleine de vieux livres.
-47. Bon Observatoire : sur le coussin, un télescope en laiton sur trépied, pointé vers le haut.
+47. Bon Tour des astres : sur le coussin, un télescope en laiton sur trépied, pointé vers le haut.
 48. Bon Scriptorium : sur le coussin, un encrier et une grande plume d'oie.
 49. Bon Chasseur de reliques : sur le coussin, une loupe à manche de bois.
 50. Bon Cœur de fer : sur le coussin, un cœur en fer riveté.
@@ -72,14 +72,14 @@ Liste (numéro. nom : sujet) :
 52. Tag d'économie : médaillon gravé d'une bourse de pièces.
 53. Tag rare : médaillon serti d'un rubis rouge au centre.
 54. Tag peu commun : médaillon serti d'une émeraude verte au centre.
-55. Tag coupon : médaillon gravé d'un nœud de ruban.
+55. Tag d’aubaine : médaillon gravé d'un nœud de ruban.
 56. Tag de relance : médaillon gravé d'une roue à rayons.
-57. Tag céleste : médaillon gravé d'un livre fermé sous une étoile.
-58. Tag mystique : médaillon gravé d'un rouleau de parchemin.
+57. Tag des grimoires : médaillon gravé d'un livre fermé sous une étoile.
+58. Tag des parchemins : médaillon gravé d'un rouleau de parchemin.
 59. Tag des cartes : médaillon gravé de trois cartes en éventail, vues de dos.
 60. Tag de Runes : médaillon gravé d'une pierre dressée qui luit en bleu.
-61. Tag orbital : médaillon gravé d'une planète avec son anneau.
-62. Tag de jonglerie : médaillon gravé de trois balles en arc.
+61. Tag d’astre : médaillon gravé d'une planète avec son anneau.
+62. Tag de poche : médaillon gravé de trois balles en arc.
 63. Tag d'adresse : médaillon gravé d'une cible avec une flèche plantée au centre.
 64. Tag d'investissement : médaillon gravé d'une pousse verte qui sort d'une pile de pièces.
 65. Tag du Boss : médaillon gravé d'un crâne cornu.

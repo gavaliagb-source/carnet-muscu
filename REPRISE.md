@@ -589,3 +589,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-21 | 12.278.0 | Claude | Difficulté du Puits mesurée et réglée sur Balatro (`TUNE.fleeHp`, `TUNE.rest`, Guerrier, Bicolore ; mesures dans `arene.md`) |
 | 2026-12-21 | 12.279.0 | Claude | Faiblesse `WEAKX` 1,2 / 1,35 / 1,5 : la Couleur écrasait les autres stratégies (mesures dans `arene.md`) |
 | 2026-12-21 | 12.280.0 | Claude | Vie des ennemis × 1,5 dès la Profondeur 2 (`TUNE.hpX`), comparaison avec un moteur de Balatro dans `arene.md` |
+| 2026-12-21 | 12.281.0 | Claude | 66 noms repris de Balatro remplacés par des noms à nous (seulement les noms affichés, clés inchangées) |
