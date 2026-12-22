@@ -18,7 +18,7 @@ function vFocus() {
   const prev = prevFor(e.name); let pv = null;
   if (prev) { const list = s.t === 'W' ? prev.filter(x => x.t === 'W') : prev.filter(x => x.t !== 'W'); pv = list[e.sets.slice(0, si).filter(x => (x.t === 'W') === (s.t === 'W')).length]; }
   const resting = $('#timer') && $('#timer').classList.contains('show') && !$('#timer').classList.contains('fin');
-  const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+  const left = restLeft();
   return `<div class="card focus">
     <div class="row between" style="align-items:center"><button class="btn fnav" data-act="f-nav" data-d="-1" ${ei <= 0 ? 'disabled' : ''} aria-label="${T('Exercice précédent', 'Previous exercise')}">‹</button>
       <div style="text-align:center;min-width:0;flex:1"><div class="row fnrow">${thumb(e.name, 34)}<b class="fname">${esc(e.name)}</b></div><div class="small muted">${T('Exercice', 'Exercise')} ${ei + 1} / ${A.exercises.length}</div></div>

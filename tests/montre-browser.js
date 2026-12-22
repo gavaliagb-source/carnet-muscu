@@ -8,8 +8,8 @@ const {APP_VERSION} = require('../runelift-config');
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}), errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => { errors.push('boîte du téléphone : ' + d.message()); d.dismiss(); });
   await page.route(/^https:\/\//, r => r.abort());
-  await page.addInitScript(v => { window.HC_SENT = []; window.WEAR = []; const ok = x => Promise.resolve(x || {});
-    window.Capacitor = {isNativePlatform: () => true, Plugins: {RLWear: {addListener: (n, f) => { window.wearSend = f; }, status: () => ok({nodes: 1, names: ['Montre']}), setState: o => { WEAR.push(JSON.parse(o.json)); return ok(); }, open: () => ok(), sendImages: () => ok()},
+  await page.addInitScript(v => { window.HC_SENT = []; window.WEAR = []; window.LIVE = []; const ok = x => Promise.resolve(x || {});
+    window.Capacitor = {isNativePlatform: () => true, Plugins: {RLWear: {addListener: (n, f) => { window.wearSend = f; }, status: () => ok({nodes: 1, names: ['Montre']}), setState: o => { WEAR.push(JSON.parse(o.json)); return ok(); }, open: () => ok(), live: o => { LIVE.push(JSON.parse(o.json)); return ok(); }, sendImages: () => ok()},
       RLHealth: {status: () => ok({available: true, ver: 7, granted: ['workout', 'exr', 'weight']}), saveWorkout: o => { HC_SENT.push(o); return ok(); }, readWeight: () => ok({items: []}), readExercise: () => ok({items: [{id: 'hcx1', ty: 56, s: new Date(Date.now() - 5e7).toISOString(), e: new Date(Date.now() - 4.8e7).toISOString(), m: 6000, kc: 410, src: 'com.samsung.shealth'}]})}}};
     localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', unit: 'kg', seenVer: v, newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test', sfx: false, hc: true, hcType: 3, hcxAuto: true},
       routines: [{id: 'r1', name: 'Jour A', exercises: [{name: 'Squat (Barre)', sets: 2, reps: '5', weight: 100}]}], history: [{id: 'h1', date: new Date(Date.now() - 3600e3).toISOString(), routineName: 'Hier', duration: 40, hcOk: 1, exercises: [{name: 'Pompes', sets: [{w: '', r: 10}]}]}]})); }, APP_VERSION);
@@ -31,5 +31,19 @@ const {APP_VERSION} = require('../runelift-config');
   /* Health Connect : la course de la montre entre, et n'est pas renvoyée ; la séance de muscu part une fois */
   const hc = await page.evaluate(async () => { await hcStatus(); S.hcx = {seen: [], pend: [], t: 0}; await hcxFetch(true); const run = S.history.find(h => h.src === 'hc'); HC_SENT.length = 0; await hcCatchUp(); hcPush(run); await hcSyncAll(); return [run && run.exercises[0].sets[0].km, HC_SENT.some(x => x.id === run.id), HC_SENT.length > 0, WEAR.length > 0]; });
   assert.deepEqual(hc, [6, false, true, true]);
+  /* 12.290.0, minuteurs de la montre en retard : chaque changement du repos part tout de suite (sans attendre l'état complet), y compris « -15 s » que la montre ignorait */
+  const lv = await page.evaluate(() => { closeAll(); S.active = null; startWorkout('r1'); LIVE.length = 0; const last = () => LIVE.at(-1), out = [];
+    startTimer(90); out.push(last().re === timerEnd, Math.abs(last().pn - Date.now()) < 200);
+    fakeAct('timer-sub', {}); out.push(last().re === timerEnd); fakeAct('timer-add', {}); out.push(last().re === timerEnd, last().id === S.active.start);
+    const n = LIVE.length; wearPush(); wearPush(); out.push(LIVE.length === n); stopTimer(); out.push(last().re === 0); return out; });
+  assert.deepEqual(lv, Array(7).fill(true));
+  /* même arrondi que la montre et les autres minuteurs : 4,4 s restantes = « 5 », et la fin tombe à la vraie fin, pas une demi-seconde avant */
+  assert.deepEqual(await page.evaluate(() => { const o = []; timerEnd = Date.now() + 4400; o.push(restLeft()); timerEnd = Date.now() + 400; o.push(restLeft()); timerEnd = Date.now() - 1; o.push(restLeft()); timerEnd = 0; S.active = null; return o; }), [5, 1, 0]);
+  /* minuteur d'intervalles : l'étape suivante part en moins d'une demi-seconde, avec sa vraie heure de fin */
+  const st = await page.evaluate(async () => { const t = tmAll().find(x => x.id); wearRbStart({k: 'tm', id: t.id, t: Date.now()}); await new Promise(r => setTimeout(r, 500)); LIVE.length = 0; tmGoto(tmp.i + 1); const end = tmp.end; await new Promise(r => setTimeout(r, 450));
+    const l = LIVE.at(-1), ok = !!l && l.on === 0 && !!l.rb && (tmp.seq[tmp.i].reps ? !!l.rb.x : l.rb.e === end); fakeAct('tm-quit', {}); return ok; });
+  assert.equal(st, true);
+  /* la mesure d'horloge (ping) ne fait rien repartir dans l'appli */
+  assert.equal(await page.evaluate(() => { const n = LIVE.length + WEAR.length; wearSend({a: 'ping', t: 1, g: 1}); return LIVE.length + WEAR.length - n; }), 0);
   assert.deepEqual(errors, []); await browser.close(); console.log('Montre : séance sans téléphone gardée, terminer et abandonner sans question ; Health Connect : pas de doublon');
 })().catch(e => { console.error(e); process.exit(1); });

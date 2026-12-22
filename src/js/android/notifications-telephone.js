@@ -99,7 +99,7 @@ function scheduleBeeps(sec) {
   } catch (e) {}
 }
 function tickTimer() {
-  const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+  const left = restLeft();
   $('#tval').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const ftv = $('#ftv'); if (ftv) ftv.textContent = $('#tval').textContent;
   const fdv = $('#fdv'); if (fdv) fdv.textContent = $('#tval').textContent;

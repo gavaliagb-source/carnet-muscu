@@ -49,7 +49,7 @@ function wearRb() {
   } catch (e) {}
   return null;
 }
-/* Deux fois par seconde : n'envoie que si l'étape, la pause ou l'heure de fin a vraiment changé. */
+/* Cinq fois par seconde : n'envoie que si l'étape, la pause ou l'heure de fin a vraiment changé. */
 /* Listes pour les pages Étirements et Minuteurs de la montre : les routines du joueur d'abord, 14 au plus, noms courts. */
 function wearLists() {
   try {
@@ -100,10 +100,11 @@ function wearRbTick() {
   if (!WR() || wearNodes === 0 || S.active) { wearRbLast = null; return; }
   if (Date.now() - wearDayT > 3000) { wearDayT = Date.now(); const dj = JSON.stringify(wearDay()); if (dj !== wearDayLast) { const first = !wearDayLast; wearDayLast = dj; if (!first) { wearPush(true, 1); return; } } }
   const o = wearRb(), a = wearRbLast, sg = x => x ? [x.k, x.n, x.s, x.p, x.nx, x.x || '', x.l == null ? '' : x.l].join('|') : '';
-  if (sg(o) === sg(a) && (!o || (Math.abs((o.e || 0) - (a.e || 0)) < 1500 && Math.abs((o.t0 || 0) - (a.t0 || 0)) < 1500))) return;
+  const lim = o && o.k === 'md' ? 1000 : 250; /* méditation guidée : son heure vient de la lecture audio, qui avance par petits sauts */
+  if (sg(o) === sg(a) && (!o || (Math.abs((o.e || 0) - (a.e || 0)) < lim && Math.abs((o.t0 || 0) - (a.t0 || 0)) < lim))) return;
   wearRbLast = o; wearPush(true, 1);
 }
-setInterval(wearRbTick, 500);
+setInterval(wearRbTick, 200);
 function wearRbCmd(d) {
   /* Une commande gardée en attente (appli du téléphone fermée) ne doit pas mettre en pause une séance lancée plus tard. */
   if (+d.t && Math.abs(Date.now() - +d.t) > 20000) return;
@@ -144,8 +145,20 @@ function wearState() {
 let wearNodes = -1, wearNodesT = 0, wearKey = '', wearIdle = null;
 const ric = (f, o) => window.requestIdleCallback ? window.requestIdleCallback(f, o) : setTimeout(f, 50);
 function wearNodesChk() { if (!WR() || Date.now() - wearNodesT < 60000) return; wearNodesT = Date.now(); WR().status().then(r => { const was = wearNodes; wearNodes = +(r && r.nodes) || 0; wearNo(r); if ((was > 0) !== (wearNodes > 0) && cur().v === 'cardio') render(); }, e => { wearNodes = 0; wearNo(e); }); }
+/* 12.290.0 : les heures des minuteurs partent tout de suite dans un petit message. L'état complet (toute la séance, toutes les routines) suit, plus lourd et plus lent :
+   avant, la montre attendait cet envoi pour changer d'étape ou lancer le repos. Une vieille appli Android ne connaît pas « live » : l'état complet suffit alors. */
+let wearLvLast = '';
+function wearLive() {
+  try {
+    const W = WR(); if (!W || !W.live || wearNodes === 0) return;
+    const A = S.active, o = A ? {on: 1, id: A.start, re: timerEnd > Date.now() ? timerEnd : 0, rt: timerTot || 0, ...(A.cl ? {cl: {t0: A.cl.t0, pms: A.cl.pms || 0, pat: A.cl.pat || 0}} : {})} : {on: 0, rb: wearRb()};
+    const j = JSON.stringify(o); if (j === wearLvLast) return; wearLvLast = j;
+    W.live({json: JSON.stringify({...o, pn: Date.now()})}).catch(() => {});
+  } catch (e) {}
+}
 function wearPush(force, fast) {
   if (!WR()) return; clearTimeout(wearT); wearNodesChk();
+  wearLive();
   if (!force && wearNodes === 0) return; // aucune montre : rien à préparer
   const A = S.active, key = A ? '' : [S.routines.length, strHash(JSON.stringify(S.routines)), (S.stretches || []).length, (S.timers || []).length, S.history.length, S.settings.lang, U(), getComputedStyle(document.documentElement).getPropertyValue('--accent'), dkey(new Date())].join('|');
   if (!force && !A && key === wearKey) return; // rien n'a changé depuis le dernier envoi
@@ -170,6 +183,7 @@ function hrLiveTxt() { return wearBpm && Date.now() - wearBpmT < 20000 ? `<span 
 function hrLive() { const el = document.getElementById('hrlive'); if (el) el.innerHTML = hrLiveTxt(); }
 function wearCmd(d) {
   wearSeen = Date.now(); const A = S.active;
+  if (d.a === 'ping') return; /* mesure d'horloge : l'extension Android y répond elle-même */
   if (d.a === 'import') { wearImport(d.s); return; }
   if (d.a === 'imgs') { wearImgs.clear(); wearPush(true); return; }
   if (d.a === 'start' && +d.t && Date.now() - +d.t > 90000) return;

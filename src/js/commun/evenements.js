@@ -1072,7 +1072,7 @@ break; }
       save(); closeModal(); render();
       toast(`${dec1(v)} ${me} = ${dec1(e.mach.v)} ${other}${n ? T(', échauffement recalculé', ', warm-up updated') : ''}`); break;
     }
-    case 'timer-sub': timerEnd = Math.max(Date.now() + 1000, timerEnd - 15000); restSave(); scheduleBeeps(Math.max(0, (timerEnd - Date.now()) / 1000)); restSW(timerEnd); tickTimer(); break;
+    case 'timer-sub': timerEnd = Math.max(Date.now() + 1000, timerEnd - 15000); restSave(); wearPush(); lockSync(); scheduleBeeps(Math.max(0, (timerEnd - Date.now()) / 1000)); restSW(timerEnd); tickTimer(); break;
     case 'timer-stop-big': closeModal(); stopTimer(); break;
     case 'timer-add': timerTot += 30; timerEnd += 30000; restSave(); wearPush(); lockSync(); scheduleBeeps(Math.max(0, (timerEnd - Date.now()) / 1000)); restSW(timerEnd); tickTimer(); break;
     case 'timer-stop': stopTimer(); break;

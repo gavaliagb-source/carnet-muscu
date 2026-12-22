@@ -28,7 +28,7 @@ function foldSide() {
   let ei = foldEx != null && A.exercises[foldEx] ? foldEx : curEx(); if (ei < 0) ei = A.exercises.length - 1;
   const e = A.exercises[ei]; if (!e) return '';
   const tEl = $('#timer'), resting = tEl && tEl.classList.contains('show') && !tEl.classList.contains('fin');
-  const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+  const left = restLeft();
   let si = e.sets.findIndex(s => !s.done), works = e.sets.filter(x => x.t !== 'W');
   const nx = si >= 0 ? e.sets[si] : null, k = nx ? (nx.t === 'W' ? 0 : works.indexOf(nx) + 1) : 0;
   const top = resting

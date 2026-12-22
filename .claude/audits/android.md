@@ -5,6 +5,7 @@ Comment c'est fait : `.claude/domaines/android.md`.
 
 ## Fragile (à lire avant de toucher)
 - La page change tout de suite, l'APK non : toute fonction native doit être testée avant d'être appelée (`isNative`, version de l'extension).
+- Heures sur la montre : toute heure du téléphone passe par `WS.ptime()`, toute heure envoyée par `WS.phoneNow()`. Ne jamais déduire l'écart d'horloge de l'heure d'arrivée d'un état : le délai Bluetooth y compte comme un retard (c'était le bug du 22 déc.). Tout nouveau changement de `timerEnd` doit appeler `wearPush()`.
 - La montre refait certains calculs de son côté (repos, superset).
 - L'essai de la montre n'existe que sur Android 13 (émulateur) : rien n'est vérifié sur une vraie montre récente.
 
@@ -13,9 +14,11 @@ Comment c'est fait : `.claude/domaines/android.md`.
 |---|---|---|
 | Pas de notification | Permission du téléphone, `remindSync`, `sw.js` | Réglages > Notifications |
 | Montre muette | `wearPush`, `wearCmd`, `wearState` | Réglages > Montre > Vérifier la connexion |
+| Minuteur de la montre en retard | APK du téléphone ET de la montre à jour ? `Clock.kt`, `wearLive` | `bash native/clocktest.sh` (branche `android`), `tests/montre-browser.js` |
 | Health Connect vide | `hcStatus`, permissions | `tests/playstore-browser.js` |
 
 ## Trouvé par les audits
+- 22 déc. 2026 : minuteurs de la montre en retard. Causes : délai Bluetooth (ou âge d'un état relu à l'ouverture, jusqu'à 60 s) compté comme écart d'horloge ; étapes et repos envoyés avec toute la séance, lourde ; durée de séance et cardio sans correction ; repos du téléphone arrondi au plus proche (½ s d'avance) ; « -15 s » jamais envoyé à la montre. Non vérifié : une vraie paire téléphone + montre (l'émulateur n'a pas de téléphone).
 - 22 déc. 2026 (12.289.0) : Tout le code du téléphone, de la montre, des rappels et de Health Connect relu. Corrigé : une séance faite avec la montre SEULE était perdue s'il restait une série non cochée (la question restait sur le téléphone, `sayYes` y répond maintenant) ; pareil pour « Terminer » et « Abandonner » touchés sur la montre ; une séance venue de Health Connect y était renvoyée (doublon dans Samsung Health). Test : `montre-browser` (fausses extensions Android). La branche `android` n'a pas changé. Reste connu, rare : un assaut de raid envoyé juste avant une coupure peut compter deux fois.
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 

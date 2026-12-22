@@ -4,12 +4,12 @@ Code : `src/js/android/`, `src/css/android/` et les fichiers JS listés dans `sr
 
 ## État : Fonctionnel, à tester sur vrais appareils
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 22 déc. : minuteurs de la montre à l'heure du téléphone. Écart d'horloge mesuré par aller-retour (`Clock.kt`, messages `ping` → `/rl/pong`, réponse native de `PhoneWearListener`), heures envoyées tout de suite dans un petit message (`wearLive` → `RLWear.live` → `/rl/live` → `WS.live`), l'état complet suit ; repos arrondi vers le haut partout (`restLeft`) ; écran de la montre redessiné au changement de chiffre (`beat`)
 - 21 déc. (branche `android`) : montre sur Android 35 et numéro de version à elle (exigences Play Store)
 - 12.274.0 : montre refaite (pages Aujourd’hui, Entraînement, Récup, Nutrition ; cartes empilées ; ajout rapide avec macros `c2` ; aliments fréquents `fd.top`, commande `food`)
 - 12.273.0 : page et tuile « Aujourd'hui » sur la montre, ordre des pages, arrêter une séance suivie, horloges alignées
 - 12.264.0 : pages Étirements et Minuteurs sur la montre (`wearLists`, `rbstart`), vibration d'étape appli fermée
 - 12.260.0 : la montre suit étirements, minuteur, méditation et chronomètre du téléphone (`wearRb`, champ `rb`), s'ouvre seule au démarrage (`RLWear.open`), grand chrono ouvert en touchant les chiffres du repos (option dans Options) ; 12.171.0 (branche `android`) : version Play Store `runelift-play.aab` + `runelift-montre-play.aab` (`bundleRelease` signé, pas de débogage) publiées avec l'APK de test dans la Release `android-test`
-- 12.14.4 : centre réservé aux vrais événements (`notice()`), toasts d'action éphémères, anciennes entrées nettoyées
 
 ## Points d'entrée (ancien index)
 - `sw.js`, `scripts/fcm_send.py`, branche `android`
