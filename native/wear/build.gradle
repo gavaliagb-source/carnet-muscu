@@ -7,8 +7,8 @@ android {
     defaultConfig {
         applicationId "app.runelift"
         minSdkVersion 30
-        targetSdkVersion 34
-        versionCode 1
+        targetSdkVersion 35 // demandé par le Play Store pour une nouvelle appli de montre depuis le 31 août 2026
+        versionCode 1 // remplacé à la compilation (android.yml) : 1000000 + numéro de build, jamais celui du téléphone
         versionName "1.0"
     }
     compileOptions {
