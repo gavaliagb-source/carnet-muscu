@@ -25,7 +25,7 @@ function load(globals = {}) {
   ].map(block).join('\n');
   const scope = vm.createContext({
     clone: v => structuredClone(v), norm: s => String(s).toLowerCase().trim(),
-    scaleStateWeights: () => {}, mergeData: b => b, EX_TERMS: new Map(), ...globals
+    scaleStateWeights: () => {}, mergeData: b => b, EX_TERMS: new Map(), GOLD2: {med: 20}, ...globals
   });
   const api = vm.runInContext(code + '\n({conflictPaths, accountConflicts, reconcileAccount, exYt, exYtSet})', scope);
   const plain = v => v === undefined ? v : JSON.parse(JSON.stringify(v)); /* objets créés dans le contexte vm → objets ordinaires */
@@ -141,4 +141,21 @@ test('Journal alimentaire : deux appareils ajoutent au même jour, rien ne se pe
   assert.deepEqual(m.food.log['2026-12-14'].map(x => x.id).sort(), ['a', 'b', 'c']);
   assert.equal(m.food.w['2026-12-14'], 4);
   assert.equal(m.food.meals.length, 1);
+});
+
+test('Même notification créée sur les deux appareils : pas de conflit, une seule gardée, rien de perdu (12.285.0)', () => {
+  const {accountConflicts, reconcileAccount} = load();
+  const note = (id, t, key) => ({id, t, key, name: 'Ombre'});
+  const base = account({notifs: [], notifSeen: {}});
+  const here = account({notifs: [note('a', '2026-12-21T10:00:00Z', 'rw:fx:shadow'), note('c', '2026-12-21T09:00:00Z', 'pc')], notifSeen: {'rw:fx:shadow': 1, pc: 1}});
+  const there = account({notifs: [note('b', '2026-12-21T10:00:05Z', 'rw:fx:shadow')], notifSeen: {'rw:fx:shadow': 2}});
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  assert.deepEqual(reconcileAccount(base, here, there).notifs.map(n => n.key).sort(), ['pc', 'rw:fx:shadow']);
+});
+
+test('Même médaille payée sur les deux appareils : pas de conflit, payée une seule fois (12.285.0)', () => {
+  const {accountConflicts, reconcileAccount} = load();
+  const base = account({gold: 100, gk: {}, medG: ['x']}), here = account({gold: 140, gk: {}, medG: ['x', 'a', 'b']}), there = account({gold: 120, gk: {}, medG: ['x', 'a']});
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  const r = reconcileAccount(base, here, there); assert.deepEqual([...r.medG].sort(), ['a', 'b', 'x']); assert.equal(r.gold, 140);
 });

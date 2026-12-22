@@ -128,6 +128,8 @@ async function audit(browser, lang) {
   }
 }
 
+/* Appareils toujours à midi : une séance après 21 h ouvre la récompense « Aventurier de nuit », et la synchro attend sa fermeture. */
+const MIDI = (h => h ? `Etc/GMT${h > 0 ? '+' : ''}${h}` : 'UTC')(new Date().getUTCHours() - 12);
 /* Fausse base Firestore partagée entre plusieurs pages (appareils) du même compte. hooks.race simule une écriture concurrente. */
 async function connectDevices(pages, records, url, hooks = {}) {
   for (const page of pages) {
@@ -213,8 +215,8 @@ async function syncBetweenDevices(browser) {
   const records = new Map();
   const metaPath = 'private/test-account';
   const url = process.argv[2] || 'http://localhost:8770/';
-  const pc = await browser.newPage({serviceWorkers: 'block'});
-  const phone = await browser.newPage({serviceWorkers: 'block', viewport: {width: 390, height: 844}});
+  const pc = await browser.newPage({timezoneId: MIDI, serviceWorkers: 'block'});
+  const phone = await browser.newPage({timezoneId: MIDI, serviceWorkers: 'block', viewport: {width: 390, height: 844}});
   const name = 'Hack Squat (Machine)';
   const hooks = {};
   try {
@@ -260,7 +262,7 @@ async function syncBetweenDevices(browser) {
       S.body = [{id: 'measure', d: '2026-12-01', w: 175}];
       S.settings.theme = 'noir';
       S.exNotes = {[norm(name)]: 'Réglage 2'};
-      S.comp = {own: {panda: {h: 12}}, act: 'panda'};
+      S.comp = {rz: 1, own: {panda: {h: 12}}, act: 'panda'}; /* rz : remise à zéro des familiers déjà faite, sinon un affichage tardif efface le panda */
       save();
     }, name);
     await phone.evaluate(() => {
@@ -399,8 +401,8 @@ async function syncBetweenDevices(browser) {
 async function conflictBetweenDevices(browser) {
   const records = new Map(), metaPath = 'private/test-account';
   const url = process.argv[2] || 'http://localhost:8770/';
-  const pc = await browser.newPage({serviceWorkers: 'block'});
-  const phone = await browser.newPage({serviceWorkers: 'block', viewport: {width: 390, height: 844}});
+  const pc = await browser.newPage({timezoneId: MIDI, serviceWorkers: 'block'});
+  const phone = await browser.newPage({timezoneId: MIDI, serviceWorkers: 'block', viewport: {width: 390, height: 844}});
   const bench = 'Développé couché (Barre)', video = 'https://youtu.be/runelift-bench';
   const errors = [];
   for (const page of [pc, phone]) page.on('pageerror', error => errors.push(error.message));

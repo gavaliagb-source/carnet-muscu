@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.284.0">
+<meta name="rl-page" content="12.285.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11311,7 +11311,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Donjon : le bouton Défausser est maintenant violet (en gris, il avait l’air désactivé)'], en: ['Dungeon: the Discard button is now purple (in grey, it looked disabled)']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-21', fr: ['Synchro : gagner la même récompense ou la même médaille sur deux appareils ne crée plus un faux conflit, et l’Or de la médaille n’est payé qu’une fois'], en: ['Sync: earning the same reward or medal on two devices no longer causes a false conflict, and the medal’s Gold is only paid once']},
+  {v: '12.284.0', display: 'v12.284-beta', d: '2026-12-21', fr: ['Donjon : le bouton Défausser est maintenant violet (en gris, il avait l’air désactivé)'], en: ['Dungeon: the Discard button is now purple (in grey, it looked disabled)']},
   {v: '12.283.0', display: 'v12.283-beta', d: '2026-12-21', fr: ['Donjon : la Parade de ton familier ne sert plus qu’une fois par Profondeur (ses 3 combats) au lieu d’une fois par combat. Garde-la pour le Boss. Si tu l’armes et qu’elle ne bloque rien, elle n’est pas perdue'], en: ['Dungeon: your familiar’s Parry now works once per Depth (its 3 fights) instead of once per fight. Save it for the Boss. If you ready it and it blocks nothing, it isn’t spent']},
   {v: '12.282.0', display: 'v12.282-beta', d: '2026-12-21', fr: ['Donjon : nouvelles couleurs pour le calcul des dégâts (points en sarcelle, multi en violet) et pour les boutons (Frapper en or, Défausser en pierre)'], en: ['Dungeon: new colors for the damage math (chips in teal, mult in purple) and for the buttons (Strike in gold, Discard in stone)']},
   {v: '12.281.0', display: 'v12.281-beta', d: '2026-12-21', fr: ['Donjon : de nouveaux noms pour 66 Runes, Boss, paquets, bons et Tags, plus dans l’univers du Puits (par exemple La Horde, Le Bastion, Le Veilleur, Paquet du Solstice, Haltérophile, Marathonien). Leurs effets ne changent pas'], en: ['Dungeon: new names for 66 Runes, Bosses, decks, vouchers and Tags, closer to the Well’s own world (for example The Horde, The Bastion, The Watcher, Solstice deck, Weightlifter, Marathoner). Their effects don’t change']},
@@ -14547,7 +14548,7 @@ const CB_LIST_KEYS = {
   body: x => x.id || x.d, photos: x => x.id, chests: x => x.id,
   stretchLog: x => x.id || x.date, medLog: x => x.id || x.date, custom: x => norm(x.name), coachMem: x => x.id, coachSw: x => x.id, coachFu: x => x.id,
   xpb: x => x.k + '|' + x.id, folders: x => x, hDel: x => x, 'settings.fr.list': x => x.c,
-  'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id
+  'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id, medG: x => x
 };
 const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h|mats\.[^.]+|familiars\.list\.[^.]+\.xp)$/;
 const CB_HIGHEST = /^(?:village\.[^.]+|inv\.weapons\.[^.]+\.lv|food\.w\.[^.]+|food\.wm\.[^.]+)$/; /* Runelift 2.0 : un niveau de bâtiment ou d'arme ne redescend jamais */
@@ -14599,7 +14600,7 @@ function mergeSnapshotValue(base, here, there, path = '') {
    Avant, l'appareil qui synchronisait gagnait sans rien dire, même avec une version plus vieille. Maintenant on demande.
    Ces chemins se règlent seuls sans perte : soldes additionnés, séances (la plus récente modification gagne),
    séance ou minuteur en cours, données que l'appli génère toute seule (quêtes du jour, semaine vue). */
-const CB_AUTO = /^(?:gold|aiq(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|(?:qPick|qPickR|dgR)\.[^.]+)$/;
+const CB_AUTO = /^(?:gold|aiq(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|notifs(?:\..*)?|notifSeen(?:\..*)?|(?:qPick|qPickR|dgR)\.[^.]+)$/;
 function conflictPaths(base, here, there, path = '', out = [], item = '') {
   if (out.length >= 40 || sameData(here, base) || sameData(there, base) || sameData(here, there)) return out;
   if (CB_AUTO.test(path) || CB_BALANCES.test(path) || CB_HIGHEST.test(path)) return out;
@@ -14656,7 +14657,9 @@ function reconcileAccount(base, here, there) {
     if (!sameData(here.gold, there.gold) || !sameData(local, remote)) {
       const duplicate = Object.keys(local).reduce((sum, k) =>
         sum + (!Object.hasOwn(old, k) && Object.hasOwn(remote, k) ? Math.max(0, Math.min(+local[k] || 0, +remote[k] || 0)) : 0), 0);
-      result.gold = Math.max(0, here.gold + there.gold - base.gold - duplicate);
+      /* Médaille payée par les deux appareils (12.285.0) : une seule fois. */
+      const paid = x => Array.isArray(x.medG) ? x.medG : [], twice = paid(here).filter(k => paid(there).includes(k) && !paid(base).includes(k)).length;
+      result.gold = Math.max(0, here.gold + there.gold - base.gold - duplicate - (twice ? twice * GOLD2.med : 0));
     }
   }
   return result;

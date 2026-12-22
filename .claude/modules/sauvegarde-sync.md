@@ -31,5 +31,6 @@
 - Plan Spark : lecture avant écriture, écritures groupées, pas de boucle de lecture.
 - Tout nouveau champ de `S` doit rester petit et survivre à `migrate()` et à la fusion.
 - Modèle v2 (12.19) : `migrate()` appelle `migrateToV2()` (sans effet la deuxième fois ; ce qu'un appareil pas à jour renvoie, `attr.stones`, `forge.lv`, `eq`, est repris puis retiré). Fusion : `mats.*` et `familiars.list.*.xp` s'additionnent (`CB_BALANCES`), `village.*` et `inv.weapons.*.lv` gardent le plus haut (`CB_HIGHEST`), `act` et `v2` sont dans `CB_AUTO`.
+- 12.285.0 : `notifs` et `notifSeen` sont dans `CB_AUTO` ; `medG` (médailles payées) est une liste à clé (`CB_LIST_KEYS`) et `reconcileAccount` ne compte l'Or d'une même médaille qu'une fois. Avant, une même récompense obtenue sur deux appareils bloquait la synchro (échecs au hasard de `data-integrity.js`). Une fenêtre ouverte met la synchro en attente (`cbDeferred`) : dans les tests à deux appareils, l'heure est fixée à midi (`MIDI`), car une séance après 21 h ouvre une récompense.
 - Un champ que l'appli change toute seule sur chaque appareil doit aller dans `CB_AUTO`, sinon il déclenche un faux conflit à chaque synchro.
 - Préférences par exercice (`exYt`, `exerciseMedia`, `side`…) : clé `exerciseKey(nom)` et lecture par `exercisePreference`, jamais le nom affiché (il change avec la langue).
