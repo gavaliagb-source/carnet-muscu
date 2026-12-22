@@ -1,6 +1,6 @@
 /* ===================== Signalement automatique des bugs =====================
    Une erreur dans l'appli est envoyée (sans tes séances ni tes données) pour que les bugs soient corrigés sans avoir à les décrire. */
-const BUG = {n: 0, seen: new Set(), q: [], t: null};
+const BUG = {n: 0, seen: new Set(), q: [], t: null, log: []};
 function bugCatch(msg, line, col, err) {
   try {
     const m = String(msg || (err && err.message) || '').slice(0, 300); if (!m) return;
@@ -8,6 +8,7 @@ function bugCatch(msg, line, col, err) {
     const k = m + '|' + line; if (BUG.seen.has(k) || BUG.n >= 15) return; BUG.seen.add(k); BUG.n++;
     BUG.q.push({m, s: String((err && err.stack) || '').slice(0, 1500), l: (line || 0) + ':' + (col || 0), v: APP_VERSION, w: String((stack && stack.length && cur().v) || ''), a: S && S.active ? 1 : 0,
       p: isNative() ? 'android' : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
+    BUG.log = [...BUG.log, BUG.q[BUG.q.length - 1]].slice(-5); /* joint au rapport écrit par le joueur (signaler-bug.js) */
     clearTimeout(BUG.t); BUG.t = setTimeout(bugSend, 5000);
   } catch (e) {}
 }
@@ -21,6 +22,7 @@ function bugNote(tag, detail) {
     let vue = ''; try { vue = String((stack && stack.length && cur().v) || ''); } catch (e) {}
     BUG.q.push({m, s: '', l: 'gere', v: APP_VERSION, w: vue, a: S && S.active ? 1 : 0,
       p: isNative() ? 'android' : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
+    BUG.log = [...BUG.log, BUG.q[BUG.q.length - 1]].slice(-5); /* joint au rapport écrit par le joueur (signaler-bug.js) */
     clearTimeout(BUG.t); BUG.t = setTimeout(bugSend, 5000);
   } catch (e) {}
 }

@@ -83,4 +83,12 @@ label.srow,.srow.sbtn{cursor:pointer}
 .toolt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px}.toolt .ico{color:var(--accent);margin:0 0 2px}
 .chrono{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent);font-size:15px}
 .cday .dl{font-size:11px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
-
+.brl{margin:14px 0 6px;font-weight:600}
+.brims{display:flex;gap:10px;margin:6px 0 10px}
+.brim{position:relative;flex:0 0 88px;height:132px;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:none}
+.brim img{width:100%;height:100%;object-fit:cover;display:block}
+.brim button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:flex-start;justify-content:flex-end;padding:6px}
+.brim button svg{background:rgba(0,0,0,.7);border-radius:50%;padding:3px;width:22px;height:22px}
+.bradd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-style:dashed;color:var(--muted);cursor:pointer;font-size:.85rem}
+.brx{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px}
+.brbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}

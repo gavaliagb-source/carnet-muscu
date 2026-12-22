@@ -185,6 +185,13 @@ function onClickAct0(e) {
     case 'cb-keep': { const keep = b.dataset.v; closeAll(); cbConflictPick(keep).then(done => { render(); toast(done ? (keep === 'there' ? T('Version du cloud gardée', 'Cloud version kept') : T('Version de cet appareil gardée', 'This device’s version kept')) : CB().err || T('Synchro en attente', 'Sync pending')); }); break; }
     case 'cp-drive': cpFromDrive(); break;
     case 'bug-list': bugList(); break;
+    case 'bug-new': brOpen(); break;
+    case 'br-shk': closeModal(); brOpen(); break;
+    case 'br-shkoff': closeModal(); shkSet(false); toast(T('Coupé. Tu peux le rallumer dans Réglages > Aide.', 'Turned off. You can turn it back on in Settings > Help.')); break;
+    case 'br-send': brSend(); break;
+    case 'br-rm': if (brD) { brD.im.splice(+t.dataset.i, 1); brImgs(); } break;
+    case 'br-list': brList(); break;
+    case 'br-img': case 'br-see': case 'br-share': case 'br-done': case 'br-del': brAct(act, t); break;
     case 'bug-copy': navigator.clipboard.writeText(window._bugTxt || '').then(() => toast(T('📋 Copié', '📋 Copied')), () => {}); break;
     case 'cb-popup-restore': closeAll(); cbRestore.popup = true; cbRestore().finally(() => { cbRestore.popup = false; }); break;
     case 'fr-cheer': frCheer(b.dataset.c); break;
@@ -1233,6 +1240,7 @@ document.addEventListener('input', e => {
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }
     if (t.dataset.set === 'stagOn') S.settings.stagOff = !t.checked;
+    else if (t.dataset.set === 'shakeOn') { shkSet(t.checked); return; }
     else if (t.dataset.set === 'bugOn') S.settings.bugOff = !t.checked;
     else if (t.dataset.set === 'useStats') S.settings.useStats = t.checked; // mesure d'usage anonyme (9.193)
     else if (t.dataset.set === 'notif') { if (t.checked) { askNotif().then(ok => { S.settings.notif = ok; save(); render(); if (ok) toast(T('⌚ Notifications activées', '⌚ Notifications on')); }); return; } S.settings.notif = false; save(); render(); return; }

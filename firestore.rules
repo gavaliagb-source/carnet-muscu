@@ -264,6 +264,26 @@ service cloud.firestore {
         && optStr('ua', 200) && optStr('t', 40) && optStr('u', 10) && (!('a' in d()) || num(d().a));
     }
 
+    // 12.290.0 : bug écrit par un joueur, avec 3 captures au plus. 5 par jour (identifiant imposé) ; lu par son auteur et l'administrateur.
+    match /tickets/{id} {
+      allow get, list: if admin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if free() && d().by == request.auth.uid
+        && id.matches(request.auth.uid + '_' + string(request.time.date().toMillis()) + '_[0-4]')
+        && d().keys().hasOnly(['by','txt','w','v','p','ua','log','ni','st','ts'])
+        && str(d().txt, 1500) && d().txt.size() > 3 && optStr('w', 80) && optStr('v', 20) && optStr('p', 20) && optStr('ua', 200) && optStr('log', 1500)
+        && d().ni is int && d().ni >= 0 && d().ni <= 3 && d().st == 'new' && d().ts == request.time;
+      allow update: if admin() && d().diff(old()).affectedKeys().hasOnly(['st']) && d().st in ['new','done'];
+      allow delete: if admin() || (signedIn() && old().by == request.auth.uid);
+      match /i/{n} {
+        allow get: if admin();
+        allow create: if free() && n in ['0','1','2'] && d().keys().hasOnly(['d','by']) && d().by == request.auth.uid
+          && getAfter(/databases/$(database)/documents/tickets/$(id)).data.by == request.auth.uid
+          && getAfter(/databases/$(database)/documents/tickets/$(id)).data.ts == request.time
+          && str(d().d, 300000) && d().d.size() > 100 && d().d[0:23] == 'data:image/jpeg;base64,';
+        allow delete: if admin() || (signedIn() && old().by == request.auth.uid);
+      }
+    }
+
     // ---------- Base commune d'aliments (12.117.0, consensus en 12.127.0) : un document par code-barres, valeurs pour 100 g ----------
     // Lecture d'une fiche à la fois (jamais de liste). Création par un joueur connecté ; seul l'auteur la réécrit.
     // « rp » = joueurs qui l'ont signalée (chacun une fois) : signalée, la fiche est cachée par l'appli.

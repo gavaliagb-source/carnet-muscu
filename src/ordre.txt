@@ -134,6 +134,7 @@ js/android/health-connect.js
 js/android/montre.js
 js/android/telephone.js
 js/infra/bugs.js
+js/infra/signaler-bug.js
 js/cardio/recuperation-matin.js
 js/android/seances-montre.js
 js/social/amis-firebase.js
