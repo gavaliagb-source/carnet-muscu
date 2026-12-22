@@ -594,3 +594,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-21 | 12.283.0 | Claude | Parade une fois par Profondeur (`run.pAnte`), choix du propriétaire |
 | 2026-12-21 | 12.284.0 | Claude | Bouton Défausser violet au lieu de gris (retour du propriétaire) |
 | 2026-12-21 | 12.285.0 | Claude | Faux conflits de synchro (`notifs`, `notifSeen`, `medG`) corrigés, test à deux appareils stabilisé |
+| 2026-12-21 | 12.286.0 | Claude | Finitions repérées en comparant aux autres applis (`plurS`, `wIn`, `fdKc`, bande du journal) |

@@ -166,7 +166,7 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.285-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.286-beta');
   /* 12.166.0 : la page porte sa version (meta rl-page) : sinon une page en cache plus vieille que les scripts n'est pas vue */
   assert.equal(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/<meta name="rl-page" content="([^"]+)">/)[1], APP_VERSION);
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
@@ -232,4 +232,11 @@ test('12.252.0 : plus aucune boîte du téléphone pour écrire un nom ou une va
   }
   assert.match(source, /function askText\(msg, def, o = \{\}\) \{/);
   assert.ok((source.match(/askText\(T\(/g) || []).length >= 10, 'les dix saisies passent par askText');
+});
+
+test('Accord : « 3 séance(s) » s’affiche « 3 séances », « 1 séance(s) » « 1 séance » (12.286.0)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8'), i = src.indexOf('const plurS = ');
+  const plurS = new Function(src.slice(i, src.indexOf('const T = ', i)) + '; return plurS;')();
+  assert.equal(plurS('3 séance(s), 1 jour(s)', false), '3 séances, 1 jour'); assert.equal(plurS('1 aliment(s) importé(s)', false), '1 aliment importé');
+  assert.equal(plurS('0 food(s)', true), '0 foods'); assert.equal(plurS('1,5 portion(s)', false), '1,5 portion'); assert.equal(plurS('Push (s)', false), 'Push (s)');
 });

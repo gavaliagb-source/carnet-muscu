@@ -40,7 +40,7 @@ async function audit(browser, lang) {
     await page.waitForFunction(() => navigator.serviceWorker.controller);
     await page.context().setOffline(true);
     await page.reload();
-    assert.equal(await weight.inputValue(), '20.41');
+    assert.equal(await weight.inputValue(), lang === 'en' ? '20.41' : '20,41');
     await page.context().setOffline(false);
     await reps.fill('8');
     await page.evaluate(() => { go('setp', {k: 'seance'}); });

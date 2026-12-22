@@ -40,3 +40,4 @@
 - « Continuer avec Google » (`obGoogle`) : compte connu → étape `back`, sinon les mêmes étapes.
 - **Calendrier de l'appli (12.152.0)** : tout `<input type="date">` ouvre `dpOpen(input)` (index.html) au lieu du calendrier du téléphone ; rien à coder de plus pour un nouveau champ date. `data-dots="food"` = points du journal alimentaire.
 - **Menu Photo (12.158.0)** : `picOpen(input)` / `picNeed` dans index.html ; `capture="environment"` posé seulement pour « Prendre une photo » (`data-pkcap`), retiré sinon ; `data-nopick` pour un champ qui ne doit pas ouvrir le menu.
+- **12.286.0** : `T()` accorde tout seul « (s) » d'après le dernier nombre écrit avant dans le même texte (`plurS`) : mettre le nombre DANS le texte de `T`, jamais à côté. Champ de charge : afficher par `wIn` (virgule en français). Calories : `fdKc` (`food.js`).

@@ -547,7 +547,7 @@ async function main() {
       gem.calls.length = 0; await page.waitForSelector('[data-act="coach-wk"]'); assert.equal(gem.calls.length, 0);
       gem.reply = 'Belle semaine.'; await tap(page, '[data-act="coach-wk"]');
       await page.waitForFunction(() => cur().v === 'coach' && !coachS.busy && coachS.msgs.length === 2);
-      assert.match(gem.calls[0].body.contents.slice(-1)[0].parts.slice(-1)[0].text, /1 séance\(s\) de muscu/);
+      assert.match(gem.calls[0].body.contents.slice(-1)[0].parts.slice(-1)[0].text, /1 séance de muscu/);
       assert.equal(await page.evaluate(() => { S.history = S.history.filter(h => h.id !== 'wkb'); return coachWkCard(); }), '', 'carte fermée pour la semaine');
 
       /* 12.136 : un vrai coach qui relie tout. Douleur à l'épaule → carte Plan (douleur, remplacement temporaire, suivi, mobilité) → séance, écran Jour, guérison */
