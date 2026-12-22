@@ -36,9 +36,31 @@ function migrate(s) {
   if (V2_READY) try { xpCompact(s); } catch (e) {} /* 12.128.0 : gains de plus d'un an regroupés par mois */
   return s;
 }
+/* Un carnet présent mais illisible (données abîmées, ou erreur d'une nouvelle version dans migrate) n'est JAMAIS écrasé : il est mis de côté
+   sous KEY_SOS, l'appli s'ouvre quand même, et le carnet revient tout seul dès qu'une ouverture réussit à le lire (avec les séances faites entre-temps). */
+const KEY_SOS = KEY + '-secours';
+let loadErr = null;
+function loadText(txt) {
+  const s = JSON.parse(txt); if (!s || !(Array.isArray(s.routines) || Array.isArray(s.history))) throw new Error('carnet sans routines ni séances');
+  if (!Array.isArray(s.routines)) s.routines = []; /* 12.128.0 : sans routines, la sauvegarde n'est plus ignorée */
+  return migrate(s);
+}
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && (Array.isArray(s.routines) || Array.isArray(s.history))) { if (!Array.isArray(s.routines)) s.routines = []; return migrate(s); } } catch (e) {} /* 12.128.0 : sans routines, la sauvegarde n'est plus ignorée */
-  return migrate(seed());
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const raw = get(KEY), sos = get(KEY_SOS); let now = null;
+  if (raw) try { now = loadText(raw); } catch (e) {
+    loadErr = e;
+    if (!sos) try { localStorage.removeItem(KEY); localStorage.setItem(KEY_SOS, raw); } catch (x) { try { localStorage.setItem(KEY, raw); } catch (y) {} }
+  }
+  if (sos || loadErr) try {
+    const old = loadText(sos || raw), best = now && now.history.length >= old.history.length ? now : old, other = best === old ? now : old; /* déjà restauré depuis le cloud : on garde cette version */
+    const ids = new Set(best.history.map(h => h && h.id));
+    if (other) best.history.push(...other.history.filter(h => h && !ids.has(h.id)));
+    best.history.sort((a, b) => new Date(a.date) - new Date(b.date));
+    localStorage.setItem(KEY, JSON.stringify(best)); localStorage.removeItem(KEY_SOS); loadErr = null; return best;
+  } catch (e) { loadErr = loadErr || e; }
+  if (now) return now;
+  const s = migrate(seed()); if (loadErr) { s.settings.onboarded = true; s.routines = []; } return s; /* pas un nouveau joueur : pas d'accueil */
 }
 let S = load();
 // Langue d'un nouvel utilisateur : celle du lien (?lang=), sinon celle choisie sur la page du site, sinon celle du téléphone. Ensuite, c'est son réglage qui compte.

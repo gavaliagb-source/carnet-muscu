@@ -84,6 +84,13 @@ async function delAccount(btn) {
   const v = (($('#delconf') || {}).value || '').trim().toUpperCase(); if (v !== T('SUPPRIMER', 'DELETE') && v !== 'SUPPRIMER' && v !== 'DELETE') { toast(T('Écris SUPPRIMER pour confirmer', 'Type DELETE to confirm')); return; }
   btn.disabled = true; btn.textContent = T('Suppression…', 'Deleting…');
   const u = fbMe(), errs = [];
+  /* Google refuse d'effacer un compte connecté depuis longtemps : on redemande la connexion AVANT d'effacer quoi que ce soit */
+  if (u && Date.now() - +new Date(u.metadata && u.metadata.lastSignInTime || Date.now()) > 4 * 60e3) {
+    try { const GP = firebase.auth.GoogleAuthProvider;
+      if (isNative()) { const tk = await natGoogleId(); if (!tk) throw new Error('auth'); await u.reauthenticateWithCredential(GP.credential(tk, null)); }
+      else { const pr = new GP(); if (u.email) pr.setCustomParameters({login_hint: u.email}); await u.reauthenticateWithPopup(pr); }
+    } catch (e) { btn.disabled = false; btn.textContent = T('Supprimer définitivement', 'Delete permanently'); toast(T('Rien n’a été effacé : reconnecte-toi avec le même compte Google pour confirmer', 'Nothing was erased: sign in again with the same Google account to confirm')); return; }
+  }
   if (u) { const db = fbDb(), id = u.uid, del = r => r.delete().catch(e => errs.push(e.code || e.message));
     try { const h = myH(); if (h) await del(db.collection('handles').doc(h)); } catch (e) {}
     try { if (S.guild) await gldLeave(); } catch (e) {} // quitte la guilde (le chef la passe au membre suivant)
@@ -95,12 +102,13 @@ async function delAccount(btn) {
     try { const ex = (S.custom || []).filter(c => c.sh === 1 && c.cid); if (ex.length) await xsWipe(ex); } catch (e) {} // exercices partagés et leurs photos (12.150.0)
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
     await del(db.collection('private').doc(id)); await del(db.collection('lb').doc(id)); await del(db.collection('users').doc(id));
-    try { await u.delete(); } catch (e) { try { await firebase.auth().signOut(); } catch (e2) {} } // si Google demande une reconnexion récente : on se déconnecte quand même
+    try { await u.delete(); } catch (e) { errs.push('compte'); try { await firebase.auth().signOut(); } catch (e2) {} }
   }
   clearTimeout(saveT); saveT = 0; // une sauvegarde différée en attente ne doit pas réécrire les données effacées
-  try { Object.keys(localStorage).filter(k => /^(carnet|cm-)/.test(k) || [KEY, TKEY, GDKEY, LBKEY, FRCACHE].includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => /^(carnet|cm-|rl-|rn_|runelift)/.test(k) || [KEY, TKEY, GDKEY, LBKEY, FRCACHE].includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { if (phDB) { phDB.close(); phDB = null; } } catch (e) {} /* une base ouverte bloque son effacement */
   try { indexedDB.deleteDatabase('carnet-muscu-photos'); indexedDB.deleteDatabase('rl-media'); } catch (e) {}
   closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY); } catch (e) {}
-  toast(errs.length ? T('Compte supprimé (certaines données en ligne seront effacées plus tard)', 'Account deleted (some online data will be erased later)') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
+  toast(errs.includes('compte') ? T('Tes données sont effacées, mais Google n’a pas pu fermer la connexion : écris à runelift.app@gmail.com', 'Your data is erased, but Google couldn’t close the sign-in: write to runelift.app@gmail.com') : errs.length ? T('Compte supprimé (certaines données en ligne seront effacées plus tard)', 'Account deleted (some online data will be erased later)') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
   setTimeout(() => location.reload(), 1200);
 }

@@ -88,7 +88,9 @@ service cloud.firestore {
       allow delete: if signedIn() && old().uid == request.auth.uid; // suppression du compte (Google Play)
     }
     match /handles/{h} {
-      allow read: if signedIn();
+      // 12.288.0 : une recherche rend 10 pseudos au plus : personne ne peut aspirer la liste des joueurs ni vider le quota de lectures du jour
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 10;
       // 12.252.0 : seulement uid, nom (n, nl) et niveau (l), bornés
       function handleOk() {
         return d().uid == request.auth.uid && d().keys().hasOnly(['uid','n','nl','l'])
@@ -101,7 +103,8 @@ service cloud.firestore {
 
     // ---------- Classement mondial, ligues et classement des guildes ----------
     match /lb/{uid} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 100;
       allow create, update: if isMe(uid) && free()
         && d().keys().hasOnly(['n','l','p','rk','xp','w','f','e','t','ts','lk','lx','lt','pk','px','gid','gn','ge','gl','gc','gs'])
         && str(d().n, 24) && capMax('l', 2000) && capMax('p', 999) && capMax('w', 99)
@@ -112,7 +115,7 @@ service cloud.firestore {
       allow delete: if isMe(uid) || admin();
     }
     match /lg/{id} {           // compteur pour répartir les joueurs en groupes de ligue
-      allow read: if signedIn();
+      allow get: if signedIn();
       allow create: if free() && d().keys().hasOnly(['n']) && d().n == 1;
       allow update: if free() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
     }
@@ -150,7 +153,8 @@ service cloud.firestore {
         && (!exists(memPath(gid, old().owner)) || get(memPath(gid, old().owner)).data.get('ts', timestamp.value(0)) < request.time - duration.value(14, 'd'));
     }
     match /guilds/{gid} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20; // l'appli ouvre toujours une guilde par son code
       allow create: if free() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0;
       allow update: if signedIn() && (d().owner != request.auth.uid || free()) && guildShape(d()) && !(d().owner in d().get('of', []))
         && (old().owner == request.auth.uid || (free() && (officerEdit() || heirEdit(gid))));

@@ -38,6 +38,7 @@ async function cloudFetch() {
 }
 /* Remet TOUTES les données d'une sauvegarde (routines, historique, étirements, minuteurs, exercices perso, réglages…) */
 function restoreAll(d) {
+  if (!d || !Array.isArray(d.history) || !Array.isArray(d.routines)) throw new Error(T('Cette sauvegarde est vide ou abîmée : rien n’a été changé', 'This backup is empty or damaged: nothing was changed'));
   const keep = {cloud: S.cloud, gd: S.gd, cb: S.cb, photos: S.photos || []}; const x = {...d}; delete x.exportedAt; delete x.photoData;
   const ph = [...(Array.isArray(d.photos) ? d.photos : [])]; keep.photos.forEach(p => { if (!ph.some(q => q.id === p.id)) ph.push(p); });
   ph.sort((a, b) => (a.d || '').localeCompare(b.d || ''));

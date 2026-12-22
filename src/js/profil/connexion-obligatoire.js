@@ -144,6 +144,9 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
 if (cloudOn()) setTimeout(() => cloudPush(), 4000);
 setTimeout(remindSync, 3000); setTimeout(() => xsRetry(), 25000); setTimeout(() => mdrLoad(), 8000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
+if (loadErr) setTimeout(() => { console.warn('carnet illisible', loadErr);
+  modal(`<h2>${T('Ton carnet n’a pas pu s’ouvrir', 'Your log couldn’t be opened')}</h2><p>${T('Rien n’est perdu : tes données sont gardées de côté sur ce téléphone et reviendront toutes seules avec la prochaine mise à jour. Tu peux aussi remettre ta sauvegarde en ligne.', 'Nothing is lost: your data is set aside on this phone and will come back by itself with the next update. You can also restore your online backup.')}</p>
+    <button class="btn primary block" data-act="cb-restore">${T('Restaurer ma sauvegarde', 'Restore my backup')}</button><button class="btn block" data-act="close" style="margin-top:8px">${T('Plus tard', 'Later')}</button>`); }, 1500);
 try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold = GOLD_CH[Math.max(0, Math.min(3, c.rar | 0))]; }); } catch (e) {}
 try { parGrant(false); } catch (e) {}
 V2_READY = true; ECO_READY = true; try { ecoMigrate(S); migrateToV2(S); potMigrate(); oldMigrate(); arsenalNotice(); attrNotice(); if (S.eco2 && !Array.isArray(S.eco2.med)) { medMemo = null; medalsEarned(); } saveLocal(); } catch (e) { console.warn('eco2', e); } // économie v2

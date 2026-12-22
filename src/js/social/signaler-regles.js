@@ -7,7 +7,7 @@ function usrBlock(u, n) {
   u = sUid(u); if (!u || isBlk(u)) return; const fr = FRS(), c = 'fb:' + u;
   BLK().push({u, n: String(n || '').slice(0, 40), t: new Date().toISOString()});
   fr.list = fr.list.filter(x => x.c !== c); fr.re = (fr.re || []).filter(x => x.to !== c); fr.reqIn = (fr.reqIn || []).filter(x => x.uid !== u); fr.reqOut = (fr.reqOut || []).filter(x => x.uid !== u); delete frData[c];
-  try { frSaveCache(); } catch (e) {} save(); fbAllowSync(); if (frOn()) frQueue(false); lgData = null; lbData = null;
+  try { frSaveCache(); } catch (e) {} save(); fbAllowSync(); fbWatch(); if (frOn()) frQueue(false); lgData = null; lbData = null;
   toast(T(`${n || 'Cette personne'} est bloquée`, `${n || 'This person'} is blocked`));
 }
 function usrUnblock(u) { FRS().block = BLK().filter(x => x.u !== u); save(); lgData = null; lbData = null; toast(T('Débloqué', 'Unblocked')); }

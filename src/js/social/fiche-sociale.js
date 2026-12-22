@@ -86,14 +86,21 @@ function fbWatch() {
     fbSocSubs[c] = fbDb().collection('users').doc(c.slice(3)).collection('x').doc('soc').onSnapshot(doc => {
       if (!doc.exists) return; const j = String(doc.data().j || ''); if (frSocPend[c] && frSocPend[c]._j === j) return;
       const o = frSocIn(c, j); if (!o) return; Object.defineProperty(o, '_j', {value: j, enumerable: false}); frSocPend[c] = o; frSocMerge(c); fbRerender();
-    }, () => {}); // règles pas encore là ou ami pas encore passé à la fiche sociale : rien à faire
+    }, () => { delete fbSocSubs[c]; }); // coupée : recréée au prochain fbWatch
   });
   if (!fbInbox) fbInbox = fbDb().collection('inbox').doc(u.uid).collection('m').onSnapshot(qs => {
     qs.docChanges().forEach(ch => {
       if (ch.type !== 'added') return; try { fbInboxMsg(ch.doc.data(), u.uid); } catch (e) { console.warn('msg', e); }
       ch.doc.ref.delete().catch(() => {});
     });
-  }, e => console.warn('inbox', e));
+  }, e => { console.warn('inbox', e); fbInbox = null; clearTimeout(fbWatch.retry); fbWatch.retry = setTimeout(fbWatch, 30000); }); /* une écoute coupée par une erreur ne revient jamais seule : sans ça, plus aucune demande d'ami avant de relancer l'appli */
+}
+/* Arrêt du partage : tout ce que mes amis pouvaient encore lire est effacé (carte, séance en direct, dernière séance, fiche sociale, photos) */
+async function fbUnshare(uid) {
+  const fr = FRS(), me = fbDb().collection('users').doc(uid), ok = p => p.catch(() => {});
+  await me.set({card: '', live: null, last: null}, {merge: true});
+  await Promise.all([ok(me.collection('x').doc('soc').delete()), ...Object.keys(fr.phSlot || {}).map(pid => ok(me.collection('ph').doc(pid).delete()))]);
+  delete fr.phSlot; delete fr.socJ; delete fr.cardJ; delete fr.lastId; fr.socOk = 0; liveLast = '';
 }
 /* Activer (ou passer à) l'amitié Firebase */
 /* Ancienne carte Drive : supprimée 30 jours après le passage au nouveau système (le temps que les amis suivent le lien) */

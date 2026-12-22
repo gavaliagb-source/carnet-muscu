@@ -28,7 +28,7 @@ function betEsc(id, b) { goldN(); S.gold = goldN() - b; (S.betEsc = S.betEsc || 
 function betCheck() {
   const E = S.betEsc || {}; let ch = false;
   Object.entries(E).forEach(([id, x]) => { if (x.done) { if (Date.now() - x.t > 60 * 864e5) { delete E[id]; ch = true; } return; }
-    const c = chList().find(y => y.id === id), fin = (k, g, msg) => { x.done = k; if (g) S.gold = goldN() + g; ch = true; if (msg) notifAdd({type: 'gg', key: 'bet:' + id, name: '', txt: msg}); };
+    const c = chList().find(y => y.id === id), fin = (k, g, msg) => { x.done = k; if (g) goldAdd('bet|' + id, g); /* clé : payée une seule fois, même sur deux appareils */ ch = true; if (msg) notifAdd({type: 'gg', key: 'bet:' + id, name: '', txt: msg}); };
     if (!c) { if (Date.now() - x.t > 25 * 864e5) fin('ref', x.b, T(`Mise de ${x.b} Or rendue (défi introuvable).`, `${x.b} Gold bet returned (challenge not found).`)); return; }
     if (c.st === 'no' || c.st === 'exp') { fin('ref', x.b, T(`Défi non accepté : tes ${x.b} Or te sont rendus.`, `Challenge not accepted: your ${x.b} Gold is returned.`)); return; }
     if (c.st !== 'on' || Date.now() < +new Date(c.until)) return;

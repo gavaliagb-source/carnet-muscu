@@ -411,7 +411,7 @@ break; }
         ${me ? `<button class="btn block" data-act="fr-code" style="margin-top:8px">${T('Mon code ami', 'My friend code')}</button>` : `<button class="btn primary block" data-act="ch-new" data-c="${f.c}" style="margin-top:8px">⚔️ ${T('Défier', 'Challenge')} ${esc((d && d.name) || f.n || '')}</button><button class="btn block" data-act="fr-del" data-c="${f.c}" style="color:var(--bad);margin-top:8px">${T('Retirer de mes amis', 'Remove friend')}</button>`}`);
       if (!me && fbIs(c)) { const sh = document.querySelector('.modal:last-child .sheet') || document.querySelector('.sheet'); if (sh) sh.insertAdjacentHTML('beforeend', `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="usr-rep" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}" data-x="profile">${T('Signaler', 'Report')}</button><button class="btn sm" style="flex:1;color:var(--bad)" data-act="usr-blk" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}">${T('Bloquer', 'Block')}</button></div>`); }
       setTimeout(phFill, 0); break; }
-    case 'fr-del': { const fr = FRS(); fr.list = fr.list.filter(x => x.c !== b.dataset.c); fr.re = (fr.re || []).filter(x => x.to !== b.dataset.c); delete frData[b.dataset.c]; frSaveCache(); save(); closeAll(); render(); if (frOn()) frQueue(false); fbAllowSync(); break; }
+    case 'fr-del': { const fr = FRS(); fr.list = fr.list.filter(x => x.c !== b.dataset.c); fr.re = (fr.re || []).filter(x => x.to !== b.dataset.c); delete frData[b.dataset.c]; frSaveCache(); save(); closeAll(); render(); if (frOn()) frQueue(false); fbAllowSync(); fbWatch(); break; }
     case 'cv-kind': { cv.k = clK = b.dataset.k; const y = scrollY, sl = ($('.cd-kinds') || {}).scrollLeft || 0; render(); window.scrollTo(0, y); const kk = $('.cd-kinds'); if (kk) kk.scrollLeft = sl; break; }
     case 'med-dur': medSet({dur: +b.dataset.v}); render(); break;
     case 'med-bell': { const L = MED_BELLS.map(x => x[0]), i = L.indexOf(medPref().bell); medSet({bell: L[(i + 1) % L.length]}); if (medPref().bell !== 'none') medBell(.6); render(); break; }
@@ -599,7 +599,7 @@ break; }
     case 'hc-settings': if (HC()) HC().openSettings().catch(() => {}); hcSt = null; break;
     case 'gd-push': gdSync(true).then(() => { render(); toast(S.gd && S.gd.err ? '⚠️ ' + S.gd.err : T('☁️ Sauvegardé dans Google Drive', '☁️ Saved to Google Drive')); }); break;
     case 'gd-restore': gdRestore(); break;
-    case 'gd-restore-ok': gdRestoreData(window._gdData); break;
+    case 'gd-restore-ok': try { gdRestoreData(window._gdData); } catch (e) { toast('⚠️ ' + e.message); } break;
     case 'gd-keep': closeAll(); gdPush(true).then(() => { render(); toast(T('☁️ Sauvegarde remplacée par ce téléphone', '☁️ Backup replaced with this phone')); }); break;
     case 'gd-off': if (ask(T('Arrêter la sauvegarde Google Drive sur ce téléphone? (la sauvegarde reste dans ton Drive)', 'Stop Google Drive backup on this phone? (the backup stays in your Drive)'))) { const t = gdTok(); try { localStorage.removeItem(GDKEY); if (t && window.google) google.accounts.oauth2.revoke(t, () => {}); } catch (e) {} S.gd = {}; saveLocal(); render(); } break;
     case 'delf-all': { const f = b.dataset.f; snap(); const ids = new Set(S.routines.filter(r => inFolder(r, f)).map(r => r.id)); S.routines = S.routines.filter(r => !ids.has(r.id)); if (S.schedule) S.schedule = S.schedule.map(x => ids.has(x) ? '' : x); dropFolder(f); save(); closeAll(); render(); undoToast(T(`🗑 « ${f} » supprimé`, `🗑 “${f}” deleted`)); break; }
@@ -988,7 +988,7 @@ break; }
     case 'cloud-new': cloudNew(); break;
     case 'cloud-push': cloudPush(true).then(() => toast(S.cloud && S.cloud.err ? '⚠️ ' + S.cloud.err : '☁️ Sauvegardé')); break;
     case 'cloud-restore': if (ask('Remplacer les données de ce téléphone par la sauvegarde GitHub?')) cloudFetch().then(cloudRestoreData).catch(err => toast('⚠️ ' + err.message)); break;
-    case 'cloud-restore-ok': cloudRestoreData(window._cloudData); break;
+    case 'cloud-restore-ok': try { cloudRestoreData(window._cloudData); } catch (e) { toast('⚠️ ' + e.message); } break;
     case 'cloud-keep': closeAll(); cloudPush(true).then(() => { render(); toast('☁️ Sauvegarde remplacée par ce téléphone'); }); break;
     case 'cloud-off': if (ask('Arrêter la sauvegarde automatique sur ce téléphone? (la sauvegarde reste sur GitHub)')) { try { localStorage.removeItem(TKEY); } catch (x) {} S.cloud = {}; saveLocal(); render(); } break;
     case 'rd-timed': { const e = rdraft.exercises[ei]; e.timed = !isTimed(e); if (!e.timed && TIMED_RE.test(e.name)) e.timed = false; rdirty = true; closeModal(); render(); break; }
@@ -1203,7 +1203,7 @@ break; }
     case 'plate-reset': if (S.settings.plates) delete S.settings.plates[U()]; save(); render(); break;
     case 'import': if (obSt && obSt.mode === 'demo') { toast(T('Dans l\'aperçu, rien n\'est importé', 'Nothing is imported in the preview')); break; } $('#fileIn').click(); break;
     case 'reset': openReset(); break;
-    case 'reset-go': closeAll(); S = migrate(seed()); save(); stack = [{v: 'train'}]; render(); toast(T('Tout a été effacé sur ce téléphone', 'Everything was erased on this phone')); break;
+    case 'reset-go': closeAll(); S = migrate(seed()); phTx('readwrite', st => st.clear()).catch(() => {}); Object.keys(phCache).forEach(k => delete phCache[k]); save(); stack = [{v: 'train'}]; render(); toast(T('Tout a été effacé sur ce téléphone', 'Everything was erased on this phone')); break;
   }
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('mcatd')) { S.settings.medOpen = S.settings.medOpen || {}; S.settings.medOpen[d.dataset.c] = d.open; saveLocal(); } }, true);

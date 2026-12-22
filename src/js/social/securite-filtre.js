@@ -41,6 +41,12 @@ function safeCard(raw) { // carte d'un ami
   d.p = sArr(d.p, 20).map(x => ({id: sStr(x.id, 60), d: sStr(x.d, 20), img: sImg(x.img), pi: sStr(x.pi, 80).replace(/[^A-Za-z0-9_-]/g, '')})).filter(x => x.id && (x.img || x.pi)); // pi : photo rangée à part (users/{uid}/ph)
   d.re = sArr(d.re, 400).map(x => ({to: sStr(x.to, 140), s: sStr(x.s, 60), e: sStr(x.e, 8), d: sStr(x.d, 40)}));
   d.cm = sArr(d.cm, 200).map(x => ({...x, to: sStr(x.to, 140), s: sStr(x.s, 60), t: sStr(x.t, 300), d: sStr(x.d, 40)}));
+  /* Défis, gages et réponses : une valeur abîmée ou piégée dans la fiche d'un ami ne doit jamais bloquer mon écran Amis */
+  const iso = v => { const s = sStr(v, 40); return s && isFinite(+new Date(s)) ? s : ''; }, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).slice(0, 200) : [], ids = v => (Array.isArray(v) ? v.slice(0, 200) : []).map(x => sStr(x, 80)).filter(Boolean);
+  if (d.ch != null) d.ch = sArr(d.ch, 40).map(c => ({...c, id: sStr(c.id, 80), to: sStr(c.to, 140), k: sStr(c.k, 12), g: sStr(c.g, 12), from: iso(c.from), until: iso(c.until), b: sInt(c.b, 0, 0, 1000)})).filter(c => c.id && c.from && c.until);
+  if (d.ca != null) d.ca = Object.fromEntries(obj(d.ca).map(([k, v]) => [k, iso(v)]).filter(x => x[1]));
+  ['cp', 'cb', 'gg'].forEach(k => { if (d[k] != null) d[k] = Object.fromEntries(obj(d[k]).map(([i, v]) => [i, sNum(v)])); });
+  ['cn', 'cpf', 'gv', 'cw'].forEach(k => { if (d[k] != null) d[k] = ids(d[k]); });
   return d;
 }
 function cardIn(raw, h) { // carte reçue → carte vérifiée (ou null si ce n'en est pas une)

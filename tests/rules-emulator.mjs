@@ -103,4 +103,17 @@ await t('refus photo : effacer celle d’un autre', no(deleteDoc(PD(D, PH)))); a
 await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'mod', 'dave'), {ban: true, n: 1, why: 'nude'}));
 await t('refus lien : banni', no(setDoc(SD(D, 'Abcdefg6'), SH('dave'))));
 await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('dave'))));
+/* 12.288.0 : aucune liste complète des joueurs, du classement ni des guildes ; les demandes de l'appli passent ; arrêt du partage et suppression du compte */
+{ const F = env.authenticatedContext('fanny').firestore(), G = env.authenticatedContext('gus').firestore();
+  await t('pseudo : le prendre', ok(setDoc(doc(F, 'handles', 'fanny.f'), {uid: 'fanny', n: 'Fanny', nl: 'fanny', l: 3})));
+  await t('pseudo : recherche de l’appli', ok(getDocs(query(collection(G, 'handles'), where('nl', '>=', 'fan'), where('nl', '<', 'fan\uf8ff'), limit(8)))));
+  await t('pseudo : par joueur', ok(getDocs(query(collection(G, 'handles'), where('uid', '==', 'fanny'), limit(1))))); await t('pseudo : un seul', ok(getDoc(doc(G, 'handles', 'fanny.f'))));
+  await t('refus : liste de tous les pseudos', no(getDocs(collection(G, 'handles')))); await t('refus : 500 pseudos', no(getDocs(query(collection(G, 'handles'), limit(500)))));
+  await t('classement : 100 au plus', ok(getDocs(query(collection(G, 'lb'), where('lk', '==', 'x'), limit(100))))); await t('refus : classement au complet', no(getDocs(collection(G, 'lb'))));
+  await t('guilde : par son code', ok(getDoc(doc(G, 'guilds', 'G1')))); await t('refus : liste des guildes', no(getDocs(collection(G, 'guilds')))); await t('refus : compteurs de ligue', no(getDocs(collection(G, 'lg'))));
+  await t('partage : carte et fiche', ok(Promise.all([setDoc(doc(F, 'users', 'fanny'), {card: 'x', name: 'F', code: 'FAN-1234', up: 'x', fr: ['gus'], live: {r: 'Push'}, last: {id: '1'}}), setDoc(doc(F, 'users', 'fanny', 'x', 'soc'), {j: '{}', up: 'x'}), setDoc(doc(F, 'users', 'fanny', 'ph', 's0'), {img: 'data:', d: ''})])));
+  await t('arrêt du partage', ok(Promise.all([setDoc(doc(F, 'users', 'fanny'), {card: '', live: null, last: null}, {merge: true}), deleteDoc(doc(F, 'users', 'fanny', 'x', 'soc')), deleteDoc(doc(F, 'users', 'fanny', 'ph', 's0'))])));
+  await t('compte : code ami, pseudo et fiche effacés', ok((async () => { await setDoc(doc(F, 'codes', 'FAN-1234'), {uid: 'fanny'}); for (const p of [['codes', 'FAN-1234'], ['handles', 'fanny.f'], ['users', 'fanny'], ['private', 'fanny']]) await deleteDoc(doc(F, ...p)); })()));
+  await t('refus : effacer le pseudo d’un autre', no((async () => { await setDoc(doc(G, 'handles', 'gus.g'), {uid: 'gus', n: 'G', nl: 'g', l: 1}); await deleteDoc(doc(F, 'handles', 'gus.g')); })()));
+}
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();

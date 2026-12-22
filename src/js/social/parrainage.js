@@ -15,7 +15,9 @@ async function frReqSend(id, name, h) {
   fr.reqOut = (fr.reqOut || []).filter(r => r.uid !== id); fr.reqOut.push({uid: id, name: name || '', h: h || '', t: new Date().toISOString()}); save(); fbAllowSync();
   try { const msg = inboxPayload(u.uid, myNm(), {type: 'req', h: myH()});
     if (ref) { try { await inboxAdd(id, {...msg, ref: 1}); } catch (e) { await inboxAdd(id, msg); } } else await inboxAdd(id, msg); /* règles qui refusent « ref » : la demande part quand même */ toast(T(`📨 Demande envoyée${name ? ' à ' + name : ''}`, `📨 Request sent${name ? ' to ' + name : ''}`)); }
-  catch (e) { toast('⚠️ ' + e.message); }
+  catch (e) { /* pas partie : on ne la montre pas comme envoyée, et le parrainage reste possible */
+    fr.reqOut = fr.reqOut.filter(r => r.uid !== id); if (ref) delete S.refBy; save(); fbAllowSync();
+    toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Cette personne ne peut pas recevoir de demande pour le moment : réessaie demain', '⚠️ This person can’t receive requests right now: try again tomorrow') : T('⚠️ Demande pas envoyée : vérifie ta connexion Internet', '⚠️ Request not sent: check your Internet connection')); }
   frSearchRender();
 }
 async function frReqAccept(id) {

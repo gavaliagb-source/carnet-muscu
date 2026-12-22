@@ -16,7 +16,7 @@ async function frStart() {
 }
 async function frStop() {
   if (FRS().fb) { if (!ask(T('Arrêter de partager tes séances? Tes amis ne verront plus tes séances.', 'Stop sharing your workouts? Your friends will no longer see your workouts.'))) return;
-    const fr = FRS(); try { const u = await fbSignIn(false); if (u) await fbDb().collection('users').doc(u.uid).set({card: ''}, {merge: true}); } catch (e) {}
+    const fr = FRS(); try { const u = await fbSignIn(false); if (!u) throw new Error(T('connexion requise', 'sign-in required')); fr.on = false; await fbUnshare(u.uid); } catch (e) { fr.on = true; toast(T('⚠️ Le partage n’a pas pu être arrêté : vérifie ta connexion Internet', '⚠️ Sharing couldn’t be stopped: check your Internet connection')); return; }
     fr.on = false; fr.pending = false; save(); render(); toast(T('🔒 Partage arrêté', '🔒 Sharing stopped')); return; }
   if (!ask(T('Arrêter de partager tes séances? Ta carte sera supprimée de ton Google Drive et tes amis ne verront plus tes séances.', 'Stop sharing your workouts? Your card will be deleted from your Google Drive and friends will no longer see your workouts.'))) return;
   const fr = FRS();

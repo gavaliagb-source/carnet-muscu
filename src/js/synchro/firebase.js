@@ -98,7 +98,7 @@ function mergeSnapshotValue(base, here, there, path = '') {
    Avant, l'appareil qui synchronisait gagnait sans rien dire, même avec une version plus vieille. Maintenant on demande.
    Ces chemins se règlent seuls sans perte : soldes additionnés, séances (la plus récente modification gagne),
    séance ou minuteur en cours, données que l'appli génère toute seule (quêtes du jour, semaine vue). */
-const CB_AUTO = /^(?:gold|aiq(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|notifs(?:\..*)?|notifSeen(?:\..*)?|(?:qPick|qPickR|dgR)\.[^.]+)$/;
+const CB_AUTO = /^(?:gold|aiq(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpb(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|notifs(?:\..*)?|notifSeen(?:\..*)?|(?:qPick|qPickR|dgR)\.[^.]+)$/;
 function conflictPaths(base, here, there, path = '', out = [], item = '') {
   if (out.length >= 40 || sameData(here, base) || sameData(there, base) || sameData(here, there)) return out;
   if (CB_AUTO.test(path) || CB_BALANCES.test(path) || CB_HIGHEST.test(path)) return out;
@@ -157,7 +157,10 @@ function reconcileAccount(base, here, there) {
         sum + (!Object.hasOwn(old, k) && Object.hasOwn(remote, k) ? Math.max(0, Math.min(+local[k] || 0, +remote[k] || 0)) : 0), 0);
       /* Médaille payée par les deux appareils (12.285.0) : une seule fois. */
       const paid = x => Array.isArray(x.medG) ? x.medG : [], twice = paid(here).filter(k => paid(there).includes(k) && !paid(base).includes(k)).length;
-      result.gold = Math.max(0, here.gold + there.gold - base.gold - duplicate - (twice ? twice * GOLD2.med : 0));
+      /* 12.288.0 : même gain daté (défi gagné, podium, parrainage : giveGold) reçu par les deux appareils : gardé une fois dans xpb, donc payé une fois */
+      const gains = x => new Map((Array.isArray(x.xpb) ? x.xpb : []).filter(e => e && +e.g > 0).map(e => [e.k + '|' + e.id, +e.g])), gb = gains(base), gt = gains(there);
+      const same = [...gains(here)].reduce((sum, [k, g]) => sum + (!gb.has(k) && gt.has(k) ? Math.min(g, gt.get(k)) : 0), 0);
+      result.gold = Math.max(0, here.gold + there.gold - base.gold - duplicate - same - (twice ? twice * GOLD2.med : 0));
     }
   }
   return result;
@@ -242,7 +245,10 @@ async function cbSyncBackup(force, pullOnly) {
       const checkpoint = await phGet(cbBaseKey(u.uid)).catch(() => null);
       if (!cbOn() || CB() !== c) return false;
       const mine = JSON.parse(accountBody()), theirs = accountSnapshot(remote);
-      const baseData = checkpoint?.data;
+      /* Le repère (dernière version commune) doit être celui que CE carnet connaît (c.br). Il peut être plus récent : appli ouverte dans deux onglets,
+         ou fermée par le téléphone juste avant d'enregistrer. S'en servir ferait passer notre vieux carnet pour une modification, et effacerait les séances de l'autre. */
+      const known = checkpoint && (c.br ? [c.br] : [c.rh, c.hash]).includes(checkpoint.revision), clean = strHash(JSON.stringify(mine)) === c.hash;
+      const baseData = known ? checkpoint.data : clean ? mine : undefined; /* rien changé ici depuis le dernier envoi : ce carnet est lui-même le repère */
       if (!remote.syncVersion && baseData) {
         for (const key of ['syncWorkout', 'syncStretch', 'syncInterval', 'syncChrono']) {
           if (!Object.hasOwn(remote, key) && baseData[key]) theirs[key] = baseData[key];
@@ -279,7 +285,7 @@ async function cbSyncBackup(force, pullOnly) {
       const changed = !sameData(mine, JSON.parse(JSON.stringify(next)));
       applyAccount(next);
       await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
-      c.rh = revision;
+      c.rh = revision; c.br = revision;
       c.last = meta.t || new Date().toISOString();
       c.err = '';
       if (sameData(accountSnapshot(), theirs)) c.hash = strHash(accountBody());
@@ -300,7 +306,7 @@ async function cbSyncBackup(force, pullOnly) {
       parts.forEach((part, i) => tx.set(base.collection('b').doc(String(i)), {d: part}));
       tx.set(base, saved, {merge: true});
     });
-    Object.assign(c, {hash, rh: hash, last: saved.t, err: ''});
+    Object.assign(c, {hash, rh: hash, br: hash, last: saved.t, err: ''});
     saveLocal(true); /* tout de suite : l'envoi part souvent à la mise en veille, un délai de 400 ms n'était jamais écrit */
     await phPut(cbBaseKey(u.uid), {revision: hash, data: JSON.parse(body)}).catch(() => {});
     if (strHash(accountBody()) !== hash) cbQueue();
@@ -447,7 +453,7 @@ async function cbRestore(ask = true) {
     const lt = S.cb?.lt ? cbWhen(S.cb.lt) : '';
     if (ask && !await askConfirm(T(`Remplacer les données de ce téléphone${lt ? ` (dernier changement : ${lt})` : ''} par la sauvegarde du cloud du ${cbWhen(m.t)} (${m.sess} séances)?`, `Replace this phone's data${lt ? ` (last change: ${lt})` : ''} with the cloud backup from ${cbWhen(m.t)} (${m.sess} workouts)?`))) return;
     const base = fbDb().collection('private').doc(u.uid), data = accountSnapshot(await cbReadData(base, m)), cb = CB();
-    applyAccount(data); S.cb = cb; S.cb.on = true; S.cb.uid = u.uid; S.cb.hash = strHash(accountBody()); S.cb.rh = cbRevision(m);
+    applyAccount(data); S.cb = cb; S.cb.on = true; S.cb.uid = u.uid; S.cb.hash = strHash(accountBody()); S.cb.rh = S.cb.br = cbRevision(m);
     await phPut(cbBaseKey(u.uid), {revision: cb.rh, data}).catch(() => {});
     saveLocal(); applyTheme(); setRoot('train'); closeAll(); render();
     setTimeout(() => cpPull().then(n => { if (!n && gdOn()) gdPullPhotos(); }), 400);

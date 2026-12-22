@@ -93,7 +93,7 @@ function importHevyCsv(txt) {
       if (cSS >= 0 && r[cSS] !== '') { const g = r[cSS]; if (!s._ss[g]) s._ss[g] = String.fromCharCode(65 + Object.keys(s._ss).length); e.ss = s._ss[g]; }
       s.exercises.push(e);
     }
-    const w = cW >= 0 && r[cW] !== '' ? Math.round(+r[cW] * toKg * 2) / 2 : '';
+    const w = cW >= 0 && r[cW] !== '' ? (toKg === 1 ? +r[cW] || 0 : Math.round(+r[cW] * toKg * 2) / 2) : ''; /* même unité : la vraie charge (11,25 kg reste 11,25) */
     const cD = col('duration_seconds'); const dsec = cD >= 0 ? +r[cD] || 0 : 0;
     const reps = +r[cR] || dsec || 0;
     if (reps > 0) {
@@ -135,6 +135,7 @@ function importOtherCsv(txt) {
   const map = new Map();
   rows.slice(1).forEach(r => {
     if (!r[cX] || !String(r[cX]).trim()) return;
+    if (cO >= 0 && /^(rest|note|repos)/i.test(String(r[cO] || '').trim())) return; /* Strong écrit aussi ses minuteurs de repos et ses notes : ce ne sont pas des séries */
     const day = String(r[cD] || '').trim(), clock = String(r[cClock] || '').trim();
     const stamp = ownFormat && r[cStamp] && new Date(r[cStamp]);
     const dRaw = stamp && Number.isFinite(+stamp) ? stamp.toISOString()
@@ -198,11 +199,11 @@ function importFile(file) {
       }
       const d = JSON.parse(txt);
       if (!d || !Array.isArray(d.routines) || !Array.isArray(d.history)) throw new Error('format');
-      if (!ask(`Remplacer tes données actuelles par ce fichier (${d.history.length} séances, ${d.routines.length} routines)?`)) return;
+      if (!ask(T(`Remplacer tes données actuelles par ce fichier (${d.history.length} séances, ${d.routines.length} routines)?`, `Replace your current data with this file (${d.history.length} workouts, ${d.routines.length} routines)?`))) return;
       restoreAll(d); if (obSt) obClose(); // une sauvegarde Runelift complète : l'accueil n'a plus de raison d'être
-      save(); applyTheme(); setRoot('train'); render(); toast('✅ Données importées');
+      save(); applyTheme(); setRoot('train'); render(); toast(T('✅ Données importées', '✅ Data imported'));
       if (d.photoData) phRestore(d.photoData).then(n => { if (n) { render(); toast(T(`✅ Données et ${n} photo${n > 1 ? 's' : ''} importées`, `✅ Data and ${n} photo${n > 1 ? 's' : ''} imported`)); } });
-    } catch (e) { toast('⚠️ Fichier non reconnu'); }
+    } catch (e) { toast(T('⚠️ Fichier non reconnu', '⚠️ File not recognized')); }
   };
   rd.readAsText(file);
 }

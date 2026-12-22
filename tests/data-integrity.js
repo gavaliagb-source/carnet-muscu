@@ -398,6 +398,28 @@ async function syncBetweenDevices(browser) {
 
 /* Conflit de synchro : l'appareil resté en retard ne doit plus écraser en silence ce qui a changé ailleurs.
    Vidéo d'exercice : le lien survit à la synchro, au rechargement et au changement de langue. */
+/* 12.288.0 : un vieux carnet du MÊME téléphone (deuxième onglet, ou appli fermée par le système juste avant d'écrire) ne doit jamais effacer
+   une séance déjà dans le cloud : le repère commun (IndexedDB, partagé) est alors plus récent que ce carnet. */
+async function staleTab(browser) {
+  const context = await browser.newContext({serviceWorkers: 'block'}), records = new Map(), url = process.argv[2] || 'http://localhost:8770/';
+  const [old, recent] = [await context.newPage(), await context.newPage()];
+  try {
+    await connectDevices([old, recent], records, url);
+    const h = id => ({id, routineName: id, date: '2026-12-01T18:00:00.000Z', duration: 30, exercises: [{name: 'Squat (Barre)', sets: [{w: 100, r: 5}]}]});
+    assert.equal(await old.evaluate(async h => { saveLocal = saveLocalNow = () => {}; S.history = [h]; return cbPush(true); }, h('lundi')), true);
+    assert.equal(await recent.evaluate(async h => { saveLocal = saveLocalNow = () => {}; await pullForTest(); S.history.push(h); return cbPush(true); }, h('mercredi')), true);
+    await old.evaluate(() => pullForTest());
+    assert.deepEqual(await old.evaluate(() => S.history.map(x => x.id).sort()), ['lundi', 'mercredi'], 'le vieil onglet reçoit la séance');
+    await old.evaluate(() => cbPush(true)); await recent.evaluate(() => pullForTest());
+    assert.deepEqual(await recent.evaluate(() => S.history.map(x => x.id).sort()), ['lundi', 'mercredi'], 'rien n’est effacé du cloud');
+    /* vieil onglet qui a en plus une séance à lui : les trois restent */
+    await recent.evaluate(async h => { S.history.push(h); await cbPush(true); }, h('vendredi'));
+    await old.evaluate(async h => { S.history.push(h); await cbPush(true); }, h('samedi')); await recent.evaluate(() => pullForTest());
+    for (const page of [old, recent]) assert.deepEqual(await page.evaluate(() => S.history.map(x => x.id).sort()), ['lundi', 'mercredi', 'samedi', 'vendredi']);
+    console.log('Vieil onglet du même téléphone : aucune séance effacée');
+  } finally { await context.close(); }
+}
+
 async function conflictBetweenDevices(browser) {
   const records = new Map(), metaPath = 'private/test-account';
   const url = process.argv[2] || 'http://localhost:8770/';
@@ -520,6 +542,7 @@ async function conflictBetweenDevices(browser) {
   try {
     for (const lang of ['fr', 'en']) await audit(browser, lang);
     await syncBetweenDevices(browser);
+    await staleTab(browser);
     await conflictBetweenDevices(browser);
   } finally {
     await browser.close();

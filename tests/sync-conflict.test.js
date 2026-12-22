@@ -159,3 +159,10 @@ test('Même médaille payée sur les deux appareils : pas de conflit, payée une
   assert.deepEqual(accountConflicts(base, here, there), []);
   const r = reconcileAccount(base, here, there); assert.deepEqual([...r.medG].sort(), ['a', 'b', 'x']); assert.equal(r.gold, 140);
 });
+
+test('Même gain reçu sur les deux appareils (défi, podium, mise) : pas de conflit, payé une seule fois (12.288.0)', () => {
+  const {accountConflicts, reconcileAccount} = load(), at = d => ({settings: {unit: 'lb'}, history: [], hDel: [], routines: [], ...d}), e = (g, d) => ({k: 'ch', id: 'duel1', xp: 0, g, d});
+  const base = at({gold: 100, xpb: [], gk: {}}), here = at({gold: 230, xpb: [e(20, '2026-12-22T10:00:00Z')], gk: {'bet|duel1': 100, a: 10}}), there = at({gold: 225, xpb: [e(20, '2026-12-22T11:00:00Z')], gk: {'bet|duel1': 100, b: 5}});
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  const r = reconcileAccount(base, here, there); assert.equal(r.gold, 235); assert.equal(r.xpb.length, 1);
+});
