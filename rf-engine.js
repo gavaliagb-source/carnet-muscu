@@ -561,7 +561,7 @@ const RF = (() => {
     const mod = kind === 2 && !raidOn(run) ? run.boss.mod : null, st = stats(run, mod === 'voleur' ? run.runes.slice(0, -1) : run.runes);
     const rd = raidOn(run) ? run.raid : null;
     let hp = hpOf(run.ante, kind, run.stake); if (mod === 'mur') hp *= 2; if (mod === 'aiguille') hp = Math.round(hp / 2); if (rd) hp = RAID.hp;
-    const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp, el: B.el, atk: atkOf(run.ante, kind), armor: 0, burn: 0, plan: pick(run, PLANS[kind]), pi: 0}, biome: B.k, mod, shield: 0, parade: 0, pUsed: 0, hits: 0, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
+    const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp, el: B.el, atk: atkOf(run.ante, kind), armor: 0, burn: 0, plan: pick(run, PLANS[kind]), pi: 0}, biome: B.k, mod, shield: 0, parade: 0, pUsed: run.pAnte === run.ante ? 1 : 0, hits: 0, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
       size: Math.max(3, st.size - (mod === 'poids' ? 1 : 0) + (run.nextSize | 0)), pile: shuffle(run, run.deck.map(c => c.id).concat((run.arms || []).map(a => a.id))), hand: [], sel: [], used: [], over: null, n: 0, sort: run.sort || 'r', arm: {}, rip: null};
     if (rd) { if (SK.includes(rd.el)) f.foe.el = rd.el; const rl = Array.isArray(rd.relays) ? rd.relays : []; if (rl.includes('mar')) f.hands++; if (rl.includes('poi')) f.foe.burn = RAID.burn; }   /* relais laissés par la guilde : une Frappe de plus, le boss brûle déjà */
     /* malédictions de l'équipement porté */
@@ -679,7 +679,7 @@ const RF = (() => {
     if (it === 'rage') return {t: it, v: Math.round(foe.atk * TUNE.rage)};
     const raw = rawOf(foe, it, run); return {t: it, raw, ...(f.rip ? {rip: ripOf(run, f, raw)} : {}), v: f.rip || f.parade ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
   }
-  /* La Parade (ton familier) : une fois par combat, elle bloque en entier la prochaine attaque. On peut la reprendre tant qu'elle n'a pas servi. */
+  /* La Parade (ton familier) : une fois par Profondeur (12.283.0, choix du propriétaire : avant, une fois par combat), elle bloque en entier la prochaine attaque. On peut la reprendre tant qu'elle n'a pas servi ; elle ne compte comme utilisée que quand elle bloque vraiment (`run.pAnte`). */
   function parade(run, f) { if (!f || f.over) return false; if (f.parade) { f.parade = 0; f.pUsed = 0; return true; } if (f.pUsed) return false; f.parade = 1; f.pUsed = 1; return true; }
   /* L'action annoncée de l'ennemi. flee = le héros est à bout de Frappes : coup dans le dos. Rend les étapes, pour l'écran. */
   function foeTurn(run, f, flee) {
@@ -692,7 +692,7 @@ const RF = (() => {
     else {
       const raw = rawOf(foe, it, run), step = {t: it, raw}; let d = raw;
       if (f.rip) { step.rip = ripOf(run, f, raw); f.rip = null; d = 0; foe.hp = Math.max(0, foe.hp - step.rip); }
-      else if (f.parade) { f.parade = 0; step.parade = 1; d = 0; if (run.hero && run.hero.ph > 0) step.heal = heal(run, run.hero.ph); }
+      else if (f.parade) { f.parade = 0; run.pAnte = run.ante; step.parade = 1; d = 0; if (run.hero && run.hero.ph > 0) step.heal = heal(run, run.hero.ph); }
       else if (run.hero && run.hero.dodge > 0 && raw > 0 && R(run) < run.hero.dodge) { step.dodge = 1; d = 0; }
       else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); const ap = armorPct(f); if (ap && raw > 0) step.arm = ap; }
       step.v = d; run.hp -= d; run.hurt = (run.hurt | 0) + d; if (d > 0) f.hits++;

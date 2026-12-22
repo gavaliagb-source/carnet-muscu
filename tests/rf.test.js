@@ -457,3 +457,10 @@ test('Faiblesse : une Couleur de l’élément qui bat l’ennemi multiplie la F
   f.hand = run.deck.filter(c => c.s === T).slice(0, 5).map(c => c.id);
   const rs = RF.resoOf(run, f, f.hand); assert.equal(rs.weak, true); assert.equal(rs.n, 5); assert.equal(rs.xw, 1.5);
 });
+test('Parade : une seule fois par Profondeur, comptée seulement quand elle bloque (12.283.0)', () => {
+  const run = RF.newRun({seed: 12, cls: 'r'}); let f = RF.startFight(run); f.foe.hp = f.foe.max = 1e9;
+  assert.equal(RF.parade(run, f), true); assert.equal(RF.parade(run, f), true, 'reprise'); assert.equal(run.pAnte, undefined, 'pas encore utilisée');
+  RF.parade(run, f); f.sel = f.hand.slice(0, 1); RF.play(run, f); assert.equal(run.pAnte, run.ante, 'elle a bloqué');
+  run.kind = 1; f = RF.startFight(run); assert.equal(f.pUsed, 1); assert.equal(RF.parade(run, f), false, 'pas deux fois dans la Profondeur');
+  run.ante++; run.kind = 0; f = RF.startFight(run); assert.equal(f.pUsed, 0); assert.equal(RF.parade(run, f), true, 'de retour à la Profondeur suivante');
+});
