@@ -13,9 +13,12 @@ Comment c'est fait : `.claude/domaines/raid.md`.
 | Dégâts perdus | `r11After`, `r11Submit`, `r11Resume` | `tests/raid-dice-browser.js` |
 | Erreur « reading 'n' » dans la boutique d'une expédition | Boss de raid sans modificateur (`run.boss.mod = null`, `raidOpen` de `rf-ui.js`) : tout `RF.MODS[…]` doit être gardé | `tests/rf-browser.js` (boutique de raid) |
 | Énergie à zéro | `r11Energy`, séances de la semaine | `tests/raid-dice.test.js` |
+| Écran figé après Encaisser en raid | aperçu du boss de `shopHtml` (`rf-ui.js`) : le boss de raid n'a pas de `mod` | `tests/raid-tour-browser.js` |
+| Le raid change le Donjon | `metaRun` et `chalCheck` sortent tout de suite si `run.raid` ; la run du raid vit dans `runelift-rf-raid` | `tests/raid-tour-browser.js` |
 
 ## Trouvé par les audits
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
+- 23 déc. 2026 : tour complet joué (2 combats, boutique, boss, mort, fuite, reprise du Donjon). Trouvé et réparé : la boutique plantait en raid (boss sans modificateur), Encaisser pouvait rester grisé, et le raid écrivait dans la progression du Donjon (record, niveaux de mains, album, Runes de défi).
 
 <!-- mesure -->
 ## Ce que les tests vérifient (mesuré le 2026-12-22, refaire avec `node scripts/couverture.js`)

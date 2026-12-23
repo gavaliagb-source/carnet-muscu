@@ -71,6 +71,8 @@ const RFUI = (() => {
   const metaFor = () => { const m = meta(); return {ante: m.ante, wins: m.wins, lvl: m.lvl, gym: gym(), decksWon: m.dw.length}; };
   const saveS = () => { try { save(); } catch (e) {} };
   function metaRun(r, won) {
+    /* 23 déc. : une expédition de raid ne touche pas la progression du Donjon (record, niveaux de mains, album, victoires, défis) */
+    if (r && r.raid) { tryDo(raidDone); saveS(); return; }
     const m = meta(); m.ante = Math.max(m.ante, r.ante); m.dmg = Math.max(m.dmg, r.best | 0); m.lvl = Math.max(m.lvl, ...RF.HK.map(k => r.hl[k].lv));
     (r.seen || []).forEach(id => { if (!m.al.includes(id)) { m.al.push(id); (m.nw = m.nw || []).push(id); } });
     if (won && !r.mw) { r.mw = 1; m.wins++; if (!m.dw.includes(r.deck0)) m.dw.push(r.deck0); m.st[r.deck0] = Math.max(m.st[r.deck0] == null ? -1 : m.st[r.deck0], r.stake); }
@@ -140,7 +142,7 @@ const RFUI = (() => {
   /* Défis (12.232.0) : Runes encore bloquées = défi pas réussi et Rune jamais obtenue (ce qui était déjà dans l'album reste débloqué) */
   const lockedIds = () => { const m = meta(); return Object.keys(RF.CHAL).filter(id => !m.ul.includes(id) && !m.al.includes(id)); };
   function chalCheck() {
-    if (!run || !el) return; const m = meta(), N = RF.chalNew(run, {wins: m.wins, dw: m.dw.length, dmg: m.dmg}, m.ul.concat(m.al)); if (!N.length) return;
+    if (!run || !el || run.raid) return; const m = meta(), N = RF.chalNew(run, {wins: m.wins, dw: m.dw.length, dmg: m.dmg}, m.ul.concat(m.al)); if (!N.length) return;
     N.forEach((id, i) => { m.ul.push(id); setTimeout(() => { if (!el) return; note(t(`Rune débloquée : ${nm(RF.RUNES[id].n)}`, `Rune unlocked: ${nm(RF.RUNES[id].n)}`), 'rf-l-big', 2800, runeTile(id, {plain: 1, sz: 52})); sfx('levelup'); }, 500 + i * 900); });
     run.lk = lockedIds(); saveS();
   }
@@ -1101,8 +1103,9 @@ const RFUI = (() => {
   }
   async function guard(fn) {
     const me = el;
-    try { await fn(me); } catch (e) { try { console.error(e); } catch (x) {} }
-    if (el === me && busy) { endBusy(); settle(); }
+    let bad = false; try { await fn(me); } catch (e) { bad = true; try { console.error(e); } catch (x) {} }
+    /* 23 déc. : après une erreur, on redessine toujours l'écran de la run (avant, il restait sur l'ancien écran si busy était déjà retombé) */
+    if (el === me && (busy || bad)) { endBusy(); try { settle(); } catch (x) { try { console.error(x); } catch (y) {} } }
   }
   const snapFight = () => { const f = run.fight, foe = f.foe; return {hp: run.hp, fhp: foe.hp, gold: run.gold, armor: foe.armor, burn: foe.burn, shield: f.shield, disc: f.discards, hands: f.hands, parade: f.parade, pUsed: f.pUsed, rip: f.rip ? 1 : 0, int: RF.intent(run, f), pend: 0, pile: f.pile.length}; };
   function strike() { armSel = null; if (busy || pop || !run || !run.fight || screen !== 'fight' || !RF.canPlay(run, run.fight).ok) return; busy = true; guard(turn); }

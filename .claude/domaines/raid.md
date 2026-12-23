@@ -4,6 +4,7 @@ Code : `src/js/raid/`, `src/css/raid/` et les fichiers JS listés dans `src/doma
 
 ## État : Bêta, joué dans le Puits
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 23 déc. : boutique du raid réparée (aperçu d'un boss sans modificateur), le raid n'écrit plus rien dans `S.rf` (record, niveaux, album, victoires, défis), `guard` redessine l'écran après toute erreur. Test `tests/raid-tour-browser.js`
 - 12.254.0 : expédition dans le Puits (`RFUI.raidOpen`, `RF.raidDmg`, boss cible), règles réparées (`r11-rules`)
 - 12.157.0 : butin de la semaine passée (`r11Prev`), « Finir l'expédition » si le boss est mort
 - 12.137.0 : restes de l'ancien raid retirés (`RA_ATK`, fil du chat), « Trouver une guilde »
