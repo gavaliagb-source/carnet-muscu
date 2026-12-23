@@ -1160,7 +1160,7 @@ break; }
     case 'cl-save': window._clPend = window._clRead ? window._clRead() : null; closeModal(); break;
     case 'cl-skip': window._clPend = null; closeModal(); break;
     case 'bm-pick': bodyMetric = b.dataset.k; render(); break;
-    case 'theme': S.settings.theme = b.dataset.t; save(); applyTheme(); render(); break;
+    case 'theme': themePick(b.dataset.t); save(); applyTheme(); render(); break;
     case 'rec-sort': recSort = b.dataset.s; render(); break;
     case 'apply-sug': {
       const e = A.exercises[ei], sg = suggestFor(e); if (!sg) break;

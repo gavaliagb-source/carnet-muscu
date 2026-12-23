@@ -2,7 +2,7 @@
   --bg:#0f1114;--card:#181b20;--card2:#20242b;--line:#2c313a;
   --text:#eef0f3;--muted:#8d95a3;--accent:#c6f135;--accent-ink:#141a00;
   --danger:#ff6b6b;--ok:#4ade80;--ss:#7dd3fc;--warm:#ffc857;--warm-ink:#2b1d00;--drop:#c4a4ff;--radius:14px;
-  --done-bg:#14251b;--has-bg:#1f2a0c;--has-line:#4a5a1d;--w-bg:#3a2e12;--w-line:#6b5420;--d-bg:#2a1f3d;--d-line:#4b3a78;
+  --bad:var(--danger);--done-bg:#14251b;--has-bg:#1f2a0c;--has-line:#4a5a1d;--w-bg:#3a2e12;--w-line:#6b5420;--d-bg:#2a1f3d;--d-line:#4b3a78;
 }
 [data-theme="oled"]{--bg:#000;--card:#0c0c0c;--card2:#171717;--line:#262626}
 [data-theme="clair"]{color-scheme:light;--bg:#f3f4f6;--card:#fff;--card2:#eceff3;--line:#d9dde3;--text:#14181f;--muted:#5f6b7a;
@@ -21,6 +21,19 @@
 [data-theme="foret"]{--bg:#0e120d;--card:#161c14;--card2:#1f281c;--line:#2e3b2a;--muted:#93a18e;--accent:#7bc96f;--accent-ink:#0b2306;--has-bg:#1b2e17;--has-line:#3f6b37}
 [data-theme="orange"]{--bg:#121010;--card:#1c1816;--card2:#272220;--line:#3a332f;--muted:#a39890;--accent:#ff9f1c;--accent-ink:#2b1700;
   --has-bg:#33200a;--has-line:#7a4a0c}
+/* Couleurs d'imprimerie (gravure) : papier, encre rouge, bleu de presse */
+[data-theme="papier"]{color-scheme:light;--bg:#ded5be;--card:#efe7d3;--card2:#e3d9c1;--line:#c3b797;--text:#1b1714;--muted:#61574a;
+  --accent:#a82a16;--accent-ink:#fff;--danger:#b3261e;--ok:#3f6b2a;--ss:#1d5f86;--warm:#80500a;--warm-ink:#fff6e4;--drop:#6d3f9c;
+  --done-bg:#e2dfc0;--has-bg:#f0d3bd;--has-line:#d09a7c;--w-bg:#f3dfa9;--w-line:#cfae5c;--d-bg:#e3d3e4;--d-line:#b795c2}
+[data-theme="encre"]{--bg:#120e0c;--card:#1f1814;--card2:#2b221c;--line:#40332a;--text:#efe6d2;--muted:#a89a84;--accent:#e0452a;--accent-ink:#fff;
+  --danger:#ff9f43;--ok:#c9a24a;--warm:#d9a441;--done-bg:#2b1712;--has-bg:#3a1710;--has-line:#7c3222}
+[data-theme="presse"]{--bg:#101f3f;--card:#182c57;--card2:#21396d;--line:#35518c;--text:#f0e8d4;--muted:#a9b6d2;--accent:#ece3cd;--accent-ink:#12244a;
+  --danger:#ff8a80;--ok:#ece3cd;--warm:#f0c667;--done-bg:#24406f;--has-bg:#2d4478;--has-line:#5a72ab;--w-bg:#4a4326;--w-line:#7a6d35;--d-bg:#3a3270;--d-line:#5d53a0}
+/* Fonds clairs : les couleurs vives (rang, récupération) sont foncées pour rester lisibles en texte */
+:is([data-theme="papier"],[data-theme="clair"]) body:not(.gmskin) .mrk{color:color-mix(in srgb,var(--rc) 55%,#000)}
+:is([data-theme="papier"],[data-theme="clair"]) .recovery-row strong{color:color-mix(in srgb,var(--tone) 50%,#000)}
+[data-theme="papier"] .done .check{color:#fff}
+[data-theme="encre"] .swdel,[data-theme="presse"] .swdel{color:#1a0a06}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}

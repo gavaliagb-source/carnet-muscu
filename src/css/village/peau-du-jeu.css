@@ -1,5 +1,7 @@
 /* ===== 12.49.0 : peau « registre d'expédition » (style Dark Fantasy) pour les écrans du jeu : Aventure, Statut, Quêtes, Raid, Guilde, Ligues, Armurerie… (body.gmskin, posé par render) ===== */
-body.gmskin #app,body.gmskin .modal .sheet{--card:#1b140e;--card2:#241a11;--line:#4b3922;--text:#efe2c8;--muted:#a8946f;--accent:#e2a24c;--accent-ink:#1d1006;--radius:8px}
+body.gmskin #app,body.gmskin .modal .sheet{color:#efe2c8;--card:#1b140e;--card2:#241a11;--line:#4b3922;--text:#efe2c8;--muted:#a8946f;--accent:#e2a24c;--accent-ink:#1d1006;--radius:8px}
+/* Le jeu reste sombre même avec un thème clair : ses couleurs d'état aussi */
+:is([data-theme="papier"],[data-theme="clair"]) body.gmskin :is(#app,.modal .sheet){--danger:#ff6b6b;--bad:#ff6b6b;--ok:#4ade80;--ss:#7dd3fc;--warm:#ffc857;--warm-ink:#2b1d00;--drop:#c4a4ff;--done-bg:#14251b;--w-bg:#3a2e12;--w-line:#6b5420;--d-bg:#2a1f3d;--d-line:#4b3a78}
 /* 12.63.0 : toutes les fenêtres ouvertes depuis le jeu (étal de Barnabé, Son, ressource…) prennent le bois et la braise */
 body.gmskin .modal .sheet{--bg:#17120d;background:linear-gradient(180deg,#2a2118,#17120d);border-color:#c9a86a55;box-shadow:0 -12px 40px #000c}
 body.gmskin #shopm .shit{background:linear-gradient(180deg,#261b11,#1a130c);box-shadow:inset 0 1px 0 #ffffff0d}

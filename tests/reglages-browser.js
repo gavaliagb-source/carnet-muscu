@@ -35,6 +35,21 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       const th = await page.evaluate(() => [...document.querySelectorAll('.mythn')].map(n => n.scrollWidth <= n.clientWidth + 1 && getComputedStyle(n).textOverflow !== 'ellipsis'));
       assert.deepEqual(th, [true, true], 'noms de thèmes entiers');
       assert.equal(await page.$$eval('.mythr .mythx', x => x.length), 2);
+      /* 12.293.0 : Papier, Encre rouge, Bleu de presse. Choisis au doigt, ils remplacent la couleur et le fond perso ; textes lisibles (contraste ≥ 4 sur la carte), y compris dans les écrans du jeu. */
+      for (const [k, bg] of [['papier', '#ded5be'], ['encre', '#120e0c'], ['presse', '#101f3f']]) {
+        await page.evaluate(() => { S.settings.accent = '#1e88ff'; S.settings.bg = '#0f1114'; applyTheme(); render(); });
+        await page.click(`[data-act="theme"][data-t="${k}"]`);
+        const r = await page.evaluate(() => {
+          const de = getComputedStyle(document.documentElement), v = n => de.getPropertyValue(n).trim();
+          const L = h => { h = h.slice(1); if (h.length === 3) h = [...h].map(c => c + c).join(''); const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+          const cr = (a, b) => { a = L(a); b = L(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+          return {bg: v('--bg'), a: S.settings.accent, b: S.settings.bg, low: ['--text', '--muted', '--accent', '--danger', '--ok', '--ss', '--warm', '--drop'].filter(n => cr(v(n), v('--card')) < 4), ink: cr(v('--accent-ink'), v('--accent')) >= 4, bad: v('--bad') !== ''};
+        });
+        assert.deepEqual(r, {bg, a: undefined, b: undefined, low: [], ink: true, bad: true}, 'thème ' + k);
+      }
+      await page.click('[data-act="theme"][data-t="papier"]');
+      const gm = await page.evaluate(() => { go('medals'); const c = e => getComputedStyle(e).color; const r = [document.body.classList.contains('gmskin'), c(document.querySelector('.mcatd summary span')), c(document.querySelector('#back'))]; back(); return r; });
+      assert.deepEqual(gm, [true, 'rgb(239, 226, 200)', 'rgb(241, 223, 189)'], 'écrans du jeu lisibles avec un thème clair');
       await page.evaluate(() => { back(); go('setp', {k: 'hurt'}); window.scrollTo(0, 1e6); });
       await page.waitForTimeout(200);
       const gap = await page.evaluate(() => { const ps = [...document.querySelectorAll('#app .spg .snote')]; const nav = document.querySelector('.nav, nav'); return nav.getBoundingClientRect().top - ps[ps.length - 1].getBoundingClientRect().bottom; });

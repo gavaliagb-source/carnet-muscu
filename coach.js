@@ -708,7 +708,7 @@ function coachSet(key, val) {
   if (/^(sons|sound|sfx)/.test(k)) return yn !== null && {lab: T(`Sons du jeu : ${yn ? 'activés' : 'coupés'}`, `Game sounds: ${yn ? 'on' : 'off'}`), go: () => { S.settings.sfx = yn; }};
   if (/^(mode_jeu|jeu|game)/.test(k)) return yn !== null && {lab: T(`Mode ${yn ? 'Carnet + Aventure' : 'Carnet seulement'}`, `${yn ? 'Log + Adventure' : 'Log only'} mode`), go: () => { S.settings.game = yn; }};
   if (/^(voix|voice)/.test(k)) return yn !== null && {lab: T(`Voix du coach : ${yn ? 'activée' : 'coupée'}`, `Coach voice: ${yn ? 'on' : 'off'}`), go: () => { S.settings.coachVoice = yn; }};
-  if (/^(theme)/.test(k)) { const t = THEMES.find(x => norm(x[0]) === norm(val) || norm(x[1]) === norm(val)) || THEMES.find(x => norm(x[1]).includes(norm(val)) && norm(val)); return t && {lab: T(`Thème : ${t[1]}`, `Theme: ${t[1]}`), go: () => { S.settings.theme = t[0]; applyTheme(); }}; }
+  if (/^(theme)/.test(k)) { const t = THEMES.find(x => norm(x[0]) === norm(val) || norm(x[1]) === norm(val)) || THEMES.find(x => norm(x[1]).includes(norm(val)) && norm(val)); return t && {lab: T(`Thème : ${t[1]}`, `Theme: ${t[1]}`), go: () => { themePick(t[0]); applyTheme(); }}; }
   return null;
 }
 /* Ce que chaque action fera, en clair (ou null si elle est illisible) */

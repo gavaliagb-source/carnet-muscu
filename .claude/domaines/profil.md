@@ -4,12 +4,12 @@ Code : `src/js/profil/`, `src/css/profil/` et les fichiers JS listés dans `src/
 
 ## État : Stable, FR et EN vérifiés en CI
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.293.0 : thèmes Papier, Encre rouge, Bleu de presse (`THEME_SETS`, `themePick` : les choisir enlève couleur et fond perso) ; `--bad` enfin défini ; textes vifs foncés sur fond clair, jeu sombre même avec un thème clair (`base.css`, `peau-du-jeu.css`)
 - 12.288.0 : suppression du compte : reconnexion Google demandée avant d'effacer, plus rien ne reste sur le téléphone
 - 12.286.0 : finitions (accord automatique des « (s) » par `T`, virgule dans les champs de charge, titre aligné sans flèche, bande « Ajouter un aliment », calories « 1 251 »)
 - 12.158.0 : menu Photo pour tout champ photo ou vidéo (`picOpen`, `picNeed`, `HTMLInputElement.click` relayé, `data-nopick`, test `photo-pick-browser`)
 - 12.152.0 : notre calendrier pour tous les `<input type="date">` (`dpOpen`, `dpDraw`, `#dpk`, écouteur `click` en capture, retour du téléphone le ferme)
 - 12.127.0 : `UI_EN` dans `i18n-en.js` ; bannière de sauvegarde sur une ligne, un jour par semaine ; barre du bas même police partout ; tablette en portrait à 640 px
-- 12.17.9 : Réglages nettoyés (un seul « Sons du jeu », `audioMute` migré vers `sfx`, disque `plN` = 1,25, Mes thèmes en liste `.mythl`, Mode test replié `details.slab`, Mes infos dans Compte, marge `.spg`, `privacy.html` en cartes `.dcard` + en-tête fixe `.phd`), test `reglages-browser` ; 10.5.8 : numéro de version complet dans Réglages
 
 ## Points d'entrée (ancien index)
 - `index.html` : `vProfile`, `vSettings`, `T`, `applyLang` ; table `UI_EN` dans `i18n-en.js`

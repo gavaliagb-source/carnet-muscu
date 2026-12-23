@@ -1,5 +1,6 @@
 /* 12.57.2 : dans les écrans du jeu, l'en-tête et la barre du bas prennent aussi le bois et la braise */
 body.gmskin header{background:linear-gradient(180deg,#1d150d,#140e09);border-bottom:1px solid #4b3922}
+body.gmskin header :is(#back,button.iconbtn,.bell){color:#f1dfbd}
 body.gmskin header h1{font-family:Georgia,'Times New Roman',serif;color:#f1dfbd;letter-spacing:.02em;font-weight:600}
 body.gmskin nav,body.gmskin nav::after{background:linear-gradient(180deg,#1b140e,#120c08)}
 body.gmskin nav{border-top:1px solid #5a4327;box-shadow:0 -1px 0 #0c0805,0 -8px 18px -10px #000}

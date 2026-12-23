@@ -153,7 +153,7 @@ function formeCard() {
   if (!S.history.length) return recCard(); // pas encore de séance : seulement l'invitation à connecter la montre, s'il y a lieu
   const d = formeData();
   if (d.done && !d.tired.length) return `<button class="card recc forme fline" data-act="go" data-v="recov" aria-label="${T('Détail des muscles', 'Muscle details')}"><span class="fl-t"><b>${T('Forme du jour', 'Today’s readiness')}</b><span class="muted"> · ${T('Récupération en cours', 'Recovering')}</span></span><span class="fl-c">${CHEV}</span></button>`;
-  const lvl = d.sc >= 75 ? 2 : d.sc >= 50 ? 1 : 0, col = ['var(--bad)', '#f5c542', 'var(--ok)'][lvl];
+  const lvl = d.sc >= 75 ? 2 : d.sc >= 50 ? 1 : 0, col = ['var(--bad)', 'var(--warm)', 'var(--ok)'][lvl];
   const light = !d.done && d.r?.id && lvl === 0 && (d.rs || d.tired.length > 0);
   const lab = d.rs
     ? [T('Forme faible', 'Low readiness'), T('Forme correcte', 'Okay'), T('Pleine forme', 'Fully charged')][lvl]
@@ -170,7 +170,7 @@ function formeCard() {
   return `<div class="card recc forme" style="--rc:${col}"><div class="row" style="gap:14px;align-items:center"><div class="recring" style="--p:${d.sc}"><b>${d.sc}</b><small>%</small></div>
     <div style="flex:1;min-width:0"><div class="row between"><span class="small muted">${d.rs ? T('Forme du jour', 'Today\'s readiness') : T('Récupération musculaire', 'Muscle recovery')}</span><button class="btn sm ghost" data-act="go" data-v="recov" aria-label="${T('Détail des muscles', 'Muscle details')}">${CHEV}</button></div>
     <b style="color:var(--rc)">${lab}</b><div class="small">${tip}</div>${det.length ? `<div class="small muted" style="margin-top:2px">${det.join(' · ')}</div>` : !d.rs ? `<div class="small muted" style="margin-top:2px">${T('D\'après tes séances des 4 derniers jours.', 'From your workouts of the last 4 days.')}</div>` : ''}</div></div>
-    ${d.r && d.tired.length ? `<div class="small" style="margin-top:8px;color:#f5c542">${d.done
+    ${d.r && d.tired.length ? `<div class="small" style="margin-top:8px;color:var(--warm)">${d.done
       ? T(`Pour ${esc(d.r.name)} demain · `, `For ${esc(d.r.name)} tomorrow · `)
       : T(`Encore fatigués pour ${esc(d.r.name)} : `, `Still tired for ${esc(d.r.name)}: `)}${d.tired.map(m => esc(musTN(m))).join(', ')}</div>` : !d.done && tired.length ? `<div class="rcchips" style="margin-top:8px">${tired.map(chip).join('')}</div>` : ''}
     ${light ? `<button class="btn primary block" data-act="light-go" data-rid="${d.r.id}" style="margin-top:10px">${T(`Séance allégée : ${esc(d.r.name)}`, `Light workout: ${esc(d.r.name)}`)}</button>` : ''}${HC() && !hcOn() && !S.settings.recHide ? `<button class="btn sm block" data-act="hc-on" style="margin-top:8px;background:none">${ic('heart', 14)} ${T('Ajouter le sommeil et le pouls (montre)', 'Add sleep and pulse (watch)')}</button>` : ''}</div>`;

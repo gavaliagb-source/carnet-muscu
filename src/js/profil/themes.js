@@ -20,7 +20,13 @@ function myThemesHtml() {
     <button class="btn sm block" data-act="mythm-save" style="margin-top:8px">＋ ${T('Enregistrer mes couleurs actuelles', 'Save my current colors')}</button>`;
 }
 const THEMES = [['noir', 'Noir & lime', '#c6f135'], ['oled', 'Noir OLED', '#c6f135'], ['clair', 'Clair', '#1f9d55'], ['bleu', 'Bleu glace', '#4cc9f0'],
-  ['hevy', 'Bleu électrique', '#1e88ff'], ['rouge', 'Rouge', '#ff5a5f'], ['violet', 'Violet', '#b388ff'], ['orange', 'Orange', '#ff9f1c'], ['rose', 'Rose', '#ff6fae'], ['menthe', 'Menthe', '#3ee6b0'], ['or', 'Or', '#f5c542'], ['foret', 'Forêt', '#7bc96f'], ['auto', 'Auto (système)', 'linear-gradient(90deg,#f3f4f6 50%,#0f1114 50%)']];
+  ['hevy', 'Bleu électrique', '#1e88ff'], ['rouge', 'Rouge', '#ff5a5f'], ['violet', 'Violet', '#b388ff'], ['orange', 'Orange', '#ff9f1c'], ['rose', 'Rose', '#ff6fae'], ['menthe', 'Menthe', '#3ee6b0'], ['or', 'Or', '#f5c542'], ['foret', 'Forêt', '#7bc96f'], ['papier', 'Papier', 'linear-gradient(90deg,#ded5be 50%,#a82a16 50%)'], ['encre', 'Encre rouge', 'linear-gradient(90deg,#1f1814 50%,#e0452a 50%)'], ['presse', 'Bleu de presse', 'linear-gradient(90deg,#182c57 50%,#ece3cd 50%)'], ['auto', 'Auto (système)', 'linear-gradient(90deg,#f3f4f6 50%,#0f1114 50%)']];
+/* Papier, encre rouge et bleu de presse sont des ensembles : les choisir enlève la couleur et le fond perso, sinon le thème ne se verrait pas. */
+const THEME_SETS = ['papier', 'encre', 'presse'];
+function themePick(k) {
+  S.settings.theme = k;
+  if (THEME_SETS.includes(k)) { delete S.settings.accent; delete S.settings.bg; }
+}
 function gcBubbleInk(accent) {
   const match = /^#([a-f0-9]{6})$/i.exec(accent);
   if (!match) return '#000000';
