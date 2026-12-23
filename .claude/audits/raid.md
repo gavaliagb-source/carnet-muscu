@@ -11,6 +11,7 @@ Comment c'est fait : `.claude/domaines/raid.md`.
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Dégâts perdus | `r11After`, `r11Submit`, `r11Resume` | `tests/raid-dice-browser.js` |
+| Erreur « reading 'n' » dans la boutique d'une expédition | Boss de raid sans modificateur (`run.boss.mod = null`, `raidOpen` de `rf-ui.js`) : tout `RF.MODS[…]` doit être gardé | `tests/rf-browser.js` (boutique de raid) |
 | Énergie à zéro | `r11Energy`, séances de la semaine | `tests/raid-dice.test.js` |
 
 ## Trouvé par les audits

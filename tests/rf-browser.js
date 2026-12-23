@@ -316,6 +316,8 @@ async function main() {
       const po = await pics('#rf-opts .rf-pk img'); assert.equal(po.length, 3); assert.ok(po.every(x => /^cons\/g_/.test(x)), po.join());
       assert.deepEqual(await st(() => [...document.querySelectorAll('#rf-opts .rf-it')].map(b => getComputedStyle(b).opacity + '|' + Math.round(b.querySelector('.rf-pk').getBoundingClientRect().width))), ['1|68', '1|68', '1|68']);
       await page.click('#rf [data-rf="popt"] >> nth=1'); assert.equal(await st(() => RFUI._state().run.pack.focus), 1);
+      /* 12.306.0 : boutique d'une expédition de raid (Boss sans modificateur) : plus d'erreur « reading 'n' » */
+      assert.equal(await st(() => { const r = RF.newRun({seed: 79, cls: 'r', deck: 'braise', forme: 15}); r.raid = {wk: 'x', n: 1, name: 'Hydre', relays: []}; r.boss = {ante: 1, mod: null, foe: 'raid'}; RF.startFight(r); r.fight.over = 'win'; r.kind = 0; r.gold = 40; RF.next(r); RFUI._set(r, 'shop'); return /Hydre/.test(document.querySelector('#rf').textContent); }), true);
       /* un Tag de Paquet l'ouvre tout de suite : le Paquet s'ouvre sur son image, le message du Tag est court et passe en dessous ; un long message ne grossit presque pas en arrivant */
       await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.tags = ['runes', 'invest']; RFUI._set(r, 'select'); });
       await press('#rf [data-rf="skip"]');
