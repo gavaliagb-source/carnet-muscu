@@ -171,6 +171,7 @@ function afterRender(c) {
       m => { if (res[m]) { mrSel = mrSel === m ? null : m; render(); } });
   }
   try { ghostPaint(c); } catch (e) {}
+  try { fdSelAct(); } catch (e) {}
   document.body.classList.toggle('rdw', c.v === 'redit' && rdWide());
   if (c.v === 'redit') { if (rdWas !== null && rdWas !== rdWide()) { render(); return; } rdCatRender(); }
   if (c.v === 'routine') { const r = S.routines.find(x => x.id === c.rid); if (r) drawChart(routinePoints(r)); }

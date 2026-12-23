@@ -31,6 +31,7 @@ css/social/victoires.css
 css/social/emblemes.css
 css/social/course.css
 css/entraineur/entraineur.css
+css/nutrition/selection.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/jeu-hebdo/defi-semaine.css

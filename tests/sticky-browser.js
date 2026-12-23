@@ -7,7 +7,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
 (async () => {
   const b = await chromium.launch();
   try {
-    for (const [w, h, sat] of [[360, 760, 45], [740, 820, 45], [360, 760, 0]]) {
+    for (const [w, h, sat] of [[320, 640, 0], [360, 760, 45], [740, 820, 45], [360, 760, 0]]) {
       const ctx = await b.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: true, locale: 'fr-CA', reducedMotion: 'reduce', serviceWorkers: 'block'}), p = await ctx.newPage(), err = []; p.setDefaultTimeout(7000); p.on('pageerror', e => err.push(e.message));
       await p.route(/^https:\/\//, r => r.abort());
       await p.addInitScript(v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], history: [], settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2026-12-08', obAsk: true, hlthOk: 1, tour: {main: 1, wo: 1}}})), APP_VERSION);
@@ -18,8 +18,10 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
         const r = await p.evaluate(s => { const e = document.querySelector(s).getBoundingClientRect(), hd = document.querySelector('header').getBoundingClientRect(); return {top: e.top, hb: hd.bottom, y: scrollY}; }, sel);
         assert.ok(r.y > 100, what + ' : page défilée'); assert.ok(r.top >= r.hb - 1 && r.top <= r.hb + 12, `${what} ${w}x${h} sat ${sat} : ${JSON.stringify(r)}`); };
       await under('.fjselbar', 'sélection'); if (process.env.SHOT) await p.screenshot({path: `${process.env.SHOT}/sticky-${w}-${sat}.png`});
-      await p.locator('[data-act="fd-sel-all"]').click(); assert.match(await p.locator('.fjselbar').innerText(), /16 · 1\s600 kcal/);
-      await p.locator('[data-act="fd-sel-end"]').click(); assert.equal(await p.locator('.fjselbar').count(), 0);
+      await p.locator('[data-act="fd-sel-all"]').click(); assert.match(await p.locator('.fjselbar').innerText(), /16 aliments choisis\s+1\s600 kcal\s+Aucun/);
+      { const r = await p.evaluate(() => { const q = s => document.querySelector(s), b = q('.fjsbr').getBoundingClientRect(), x = q('[data-act="fd-sel-end"]').getBoundingClientRect(), t = document.elementFromPoint(b.width / 8, b.top + 30); return {bas: Math.round(innerHeight - b.bottom), h: x.height, w: x.width, dessus: !!t.closest('.fjsb'), nav: getComputedStyle(q('nav')).visibility, deb: document.documentElement.scrollWidth > innerWidth, date: document.querySelectorAll('.fjnav').length}; }); assert.deepEqual({...r, h: r.h >= 48, w: r.w >= 80}, {bas: 0, h: true, w: true, dessus: true, nav: 'hidden', deb: false, date: 0}, JSON.stringify(r)); } /* actions au bord du bas, à la place du menu ; « Annuler » assez gros */
+      await p.locator('[data-act="fd-sel-all"]').click(); assert.match(await p.locator('.fjselbar').innerText(), /Choisis tes aliments/); await p.locator('.fjrow').first().click(); assert.equal(await p.locator('.fjrow.ch.on').count(), 1); await p.locator('[data-act="fd-sel-mv"]').click(); await p.waitForTimeout(400); assert.ok(await p.evaluate(() => { const r = document.querySelector('[data-act="fd-mv-go"]').getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t.closest('[data-act="fd-mv-go"]'); }), 'la fenêtre passe devant les actions'); await p.evaluate(() => closeAll()); await p.waitForTimeout(300);
+      await p.locator('[data-act="fd-sel-end"]').click(); assert.equal(await p.locator('.fjselbar').count(), 0); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('nav')).visibility), 'visible');
       assert.deepEqual(err, []); await ctx.close();
     }
     console.log('sticky-browser OK');

@@ -164,7 +164,7 @@ const fdNb = (n, fr, en) => `${n} ${T(n > 1 ? fr + 's' : fr, +n === 1 ? en : en 
 const FD_MC = {c: '#34d399', p: '#60a5fa', f: '#f472b6'};
 /* Une ligne de la journée, commune à la page du jour et à celle d'un repas */
 const fdEntRow = (e, sel) => { const on = sel && sel.includes(e.id);
-  return `<button class="fjrow" data-act="${sel ? 'fd-sel' : 'fd-ed'}" data-id="${e.id}">${sel ? `<span class="fjchk${on ? ' on' : ''}">${on ? ic('check', 14) : ''}</span>` : ''}${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${fdO('score') ? fdNsB(e.ns) : ''}${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`; };
+  return `<button class="fjrow${sel ? ' ch' + (on ? ' on' : '') : ''}"${sel ? ` aria-pressed="${!!on}"` : ''} data-act="${sel ? 'fd-sel' : 'fd-ed'}" data-id="${e.id}">${sel ? `<span class="fjchk${on ? ' on' : ''}">${on ? ic('check', 18) : ''}</span>` : ''}${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${fdO('score') ? fdNsB(e.ns) : ''}${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`; };
 /* Total du jour → S.body (la dépense réelle de nutriPlan s'en sert) ; jeu : un peu d'XP et d'Or quand la journée a 3 aliments */
 let fdRemT = 0;
 function fdSync(d, quiet) {
@@ -713,10 +713,9 @@ function vFood() {
   const c = stack[stack.length - 1], d = c.d || fdToday(), list = fdDay(d), t = fdSum(list), n = fdGoalFor(d), sel = c.sel || null, y = fdDay(fdShift(d, -1));
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
-  return `${fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
+  return `${sel ? fdSelBar(c) : fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
     ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${fdPlOn() ? T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.') : T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
     ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
-    ${sel ? fdSelBar(c) : ''}
     ${fdDash(d, t, n)}
     ${sel ? '' : fdPlLine(d, t, n)}
     ${sel ? '' : fdFastCard()}
@@ -757,7 +756,7 @@ function fdWeek(d, n) {
 const fdPh = (d, m) => (((FD().ph || {})[d] || {})[m] || []);
 function vFoodMeal() {
   const c = stack[stack.length - 1], d = c.d || fdToday(), m = Math.min(+c.m || 0, FDM().length - 1), L = fdDay(d).filter(e => e.m === m), t = fdSum(L), n = fdGoalFor(d), y = fdDay(fdShift(d, -1)).filter(e => e.m === m), mg = fdMealGoal(m, n), sel = c.sel || null;
-  return `${sel ? fdSelBar(c) : ''}${fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
+  return `${sel ? fdSelBar(c) : fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
     <div class="chips fjtabs" data-noswipe="1">${FDM().map((x, i) => `<button class="chip${i === m ? ' on' : ''}" data-act="fd-mtab" data-m="${i}">${esc(T(...x))}</button>`).join('')}<button class="chip" data-act="fd-open" data-d="${d}">${T('Tous les repas', 'All meals')}</button></div>
     <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}${sel ? '' : fdPlBlock(d, m)}
       <div class="row between" style="margin-top:8px"><b>${T('Total', 'Total')}</b><b style="font-size:20px;color:${mg && t.k > mg * 1.1 ? '#f97316' : '#22c55e'}">${Math.round(t.k)}${mg ? ' / ' + mg : ''} <small style="font-size:13px">kcal</small></b></div>
@@ -902,11 +901,18 @@ const fdSelOf = () => { const c = stack[stack.length - 1]; return c && (c.v === 
 function fdSelEnd() { const c = stack[stack.length - 1]; if (c && (c.v === 'food' || c.v === 'foodm')) delete c.sel; }
 const fdSelScope = c => { const L = fdDay(c.d || fdToday()); return c.v === 'foodm' ? L.filter(e => e.m === Math.min(+c.m || 0, FDM().length - 1)) : L; };
 function fdSelList() { const c = fdSelOf(); if (!c) return []; const d = c.d || fdToday(); return fdDay(d).filter(e => c.sel.includes(e.id)); }
+/* En haut : remplace la ligne de la date et reste visible (« Annuler » écrit, choix du propriétaire, 23 déc. 2026) */
 function fdSelBar(c) {
-  const L = fdSelList(), s = fdSum(L), dis = L.length ? '' : 'disabled', B = (a, i, l, x = '') => `<button class="fjsb${x}" data-act="${a}" ${dis}>${ic(i, 18)}<span>${l}</span></button>`;
-  return `<div class="fjselbar"><div class="row" style="gap:6px;align-items:center"><button class="btn sm ghost" data-act="fd-sel-end" aria-label="${T('Fermer la sélection', 'Close selection')}">✕</button><b style="flex:1">${L.length} · ${fdKc(s.k)} kcal</b><button class="btn sm ghost" data-act="fd-sel-all">${T('Tout', 'All')}</button></div>
-    <div class="fjsbr">${B('fd-sel-mv', 'move', T('Déplacer', 'Move'))}${B('fd-sel-cp', 'copy', T('Copier', 'Copy'))}${B('fd-sel-save', 'bookmark', T('Repas', 'Meal'))}${B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg')}</div>
-    ${L.length <= 1 ? `<p class="small muted" style="margin:4px 0 0">${T('Touche d’autres aliments pour les cocher.', 'Tap other foods to tick them.')}${c.v === 'food' ? ' ' + T('Garde le doigt dessus pour glisser vers un autre repas.', 'Hold one to drag it to another meal.') : ''}</p>` : ''}</div>`;
+  const L = fdSelList(), n = L.length, all = n && n === fdSelScope(c).length;
+  return `<div class="fjselbar"><button class="btn" data-act="fd-sel-end">${T('Annuler', 'Cancel')}</button><div class="fjseln" aria-live="polite"><b>${n ? T(`${n} aliment${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}`, `${n} food${n > 1 ? 's' : ''} selected`) : T('Choisis tes aliments', 'Pick your foods')}</b>${n ? `<small>${fdKc(fdSum(L).k)} kcal</small>` : ''}</div><button class="btn ghost" data-act="fd-sel-all">${all ? T('Aucun', 'None') : T('Tout', 'All')}</button></div>
+    ${n <= 1 && c.v === 'food' ? `<p class="small muted" style="margin:-4px 4px 10px">${T('Garde le doigt sur un aliment pour le glisser vers un autre repas.', 'Hold a food to drag it to another meal.')}</p>` : ''}`;
+}
+/* En bas, à la place du menu et près du pouce : hors de #app (un écran animé garderait la barre collée à la page). Appelé après chaque affichage (ecran-deplie.js) */
+function fdSelAct() {
+  let el = document.getElementById('fdact'); const c = fdSelOf(); if (!c) { if (el) el.remove(); return; }
+  const dis = fdSelList().length ? '' : 'disabled', B = (a, i, l, x = '') => `<button class="fjsb${x}" data-act="${a}" ${dis}>${ic(i, 24)}<span>${l}</span></button>`;
+  if (!el) { el = document.createElement('div'); el.id = 'fdact'; el.className = 'fjsbr'; el.setAttribute('role', 'toolbar'); document.body.appendChild(el); }
+  el.setAttribute('aria-label', T('Actions sur les aliments choisis', 'Actions for selected foods')); el.innerHTML = B('fd-sel-mv', 'move', T('Déplacer', 'Move')) + B('fd-sel-cp', 'copy', T('Copier', 'Copy')) + B('fd-sel-save', 'bookmark', T('Garder', 'Save')) + B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg');
 }
 function fdMoveAsk(ids, d) { fdCp = {mv: ids, d, to: d, m: -1}; modal(`${shHead(T('Déplacer vers', 'Move to'))}<div class="sbd" id="fdmvb"></div><div class="sft"><button class="btn primary block" data-act="fd-mv-go">${T('Déplacer', 'Move')}</button></div>`, {id: 'fdmv'}); fdMvDraw(); }
 function fdMvDraw() {
