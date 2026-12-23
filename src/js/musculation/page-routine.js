@@ -70,7 +70,7 @@ function vRoutineEditor0(d, RS, fl) {
       ${e.sl.map((s, si) => `<div class="setrow c3">
         <button class="nb t-${s.t || 'N'}" data-act="rd-set-type" data-e="${ei}" data-s="${si}" aria-label="Type de série">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : ++n}</button>
         <input inputmode="decimal" placeholder="—" value="${esc(weightText(s.w) ?? '')}" data-rdw="${ei}" data-s="${si}">
-        <div class="rng">${(() => { const [lo, hi] = String(s.r ?? '').split('-'); return `<input inputmode="numeric" placeholder="${isTimed(e) ? '30' : '8'}" value="${esc(lo || '')}" data-rdlo="${ei}" data-s="${si}"><span>à</span><input inputmode="numeric" placeholder="${isTimed(e) ? '60' : '12'}" value="${esc(hi || '')}" data-rdhi="${ei}" data-s="${si}">`; })()}</div>
+        <div class="rng">${(() => { const [lo, hi] = String(s.r ?? '').split('-'); return `<input inputmode="numeric" placeholder="${isTimed(e) ? '30' : '8'}" value="${esc(lo || '')}" data-rdlo="${ei}" data-s="${si}"><span>${T('à', 'to')}</span><input inputmode="numeric" placeholder="${isTimed(e) ? '60' : '12'}" value="${esc(hi || '')}" data-rdhi="${ei}" data-s="${si}">`; })()}</div>
         <button class="check" data-act="rd-set-del" data-e="${ei}" data-s="${si}" aria-label="Supprimer la série">✕</button></div>`).join('')}
       <button class="btn sm block" style="margin-top:10px" data-act="rd-add-set" data-e="${ei}">＋ Ajouter une série</button>
     </div>`; }).join('')}
