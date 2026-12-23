@@ -4,7 +4,9 @@ const GG = { // [nom, quantité, exercice reconnu dans tes séances, en secondes
   bu10: [['10 burpees', '10 burpees'], 10, /burpee/], pl60: [['1 min de gainage', '1 min plank'], 60, /planche|plank|gainage/, 1], no: [['Pas de gage', 'No forfeit'], 0]};
 const GG_PICK = ['no', 'pu10', 'pu20', 'sq30', 'lu20', 'bu10', 'pl60'];
 const GG_DAYS = 7;
-const ggOf = c => c && GG[c.g] && c.g !== 'no' ? c.g : '';
+/* 12.300.0 : gage écrit par le joueur (c.gx), validé sur l'honneur : rangé dans GG sous « x:texte » */
+const ggX = t => { const k = 'x:' + t; GG[k] = GG[k] || [[t, t], 1]; return k; }, ggOwn = g => String(g).startsWith('x:');
+const ggOf = c => c && c.gx ? ggX(c.gx) : c && GG[c.g] && c.g !== 'no' ? c.g : '';
 const ggName = g => T(GG[g][0][0], GG[g][0][1]);
 const ggUntil = c => +new Date(c.until) + GG_DAYS * 864e5;
 function ggProg(g, a, b, id) {
@@ -14,7 +16,7 @@ function ggProg(g, a, b, id) {
   if (GG[g][2]) { const re = GG[g][2], sec = GG[g][3]; let n = 0; H.forEach(h => h.exercises.forEach(e => { if (!re.test(norm(e.name))) return; work(e.sets).forEach(x => { if (sec ? x.u === 's' : x.u !== 's' && x.u !== 'c') n += +x.r || 0; }); })); return n + add; }
   return 0;
 }
-const ggFmt = (g, v) => GG[g][3] ? `${Math.min(v, GG[g][1])}/${GG[g][1]} s` : `${Math.min(v, GG[g][1])}/${GG[g][1]}`;
+const ggFmt = (g, v) => ggOwn(g) ? '' : GG[g][3] ? `${Math.min(v, GG[g][1])}/${GG[g][1]} s` : `${Math.min(v, GG[g][1])}/${GG[g][1]}`;
 const ggFriendName = c => { const d = frData[c.other] && frData[c.other].d, f = FRS().list.find(x => x.c === c.other); return (d && d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'); };
 function ggMine() { // défis perdus avec un gage : en cours, fait ou raté
   const out = []; chList().forEach(c => { const g = ggOf(c); if (!g || c.st !== 'on' || Date.now() < +new Date(c.until) || Date.now() - +new Date(c.until) > 21 * 864e5) return;
@@ -52,7 +54,8 @@ function ggTheirs() { // défis que j'ai gagnés : où en est le gage de mon ami
 function ggScan() { ggTheirs().forEach(x => { if (x.st === 1) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} a fait son gage : ${ggName(x.g)}`, `${x.nm} did their forfeit: ${ggName(x.g)}`)}); else if (x.st === 2) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} n'a pas fait son gage (${ggName(x.g)})`, `${x.nm} did not do their forfeit (${ggName(x.g)})`)}); }); }
 function ggRows() {
   const left = c => Math.max(1, Math.ceil((ggUntil(c) - Date.now()) / 864e5)), mine = ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c)), th = ggTheirs().filter(x => Date.now() - ggUntil(x.c) < 3 * 864e5);
-  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)}</div>${GG[x.g][2] ? `${ggCamOk() ? `<button class="btn primary block" style="margin-top:8px" data-act="ggc-open" data-id="${esc(x.c.id)}">${ic('camera', 18)} ${T('Le faire devant la caméra', 'Do it on camera')}</button><div class="small muted" style="margin-top:4px">${T('L’appli compte tes répétitions et valide ton gage toute seule.', 'The app counts your reps and completes your forfeit by itself.')}</div><details class="ggman"><summary class="small muted">${T('Je ne peux pas me filmer', 'I can’t use the camera')}</summary>` : ''}<div class="row" style="gap:8px;margin-top:8px;align-items:center"><input type="number" inputmode="numeric" min="1" max="999" id="gga-${esc(x.c.id)}" placeholder="${GG[x.g][3] ? T('secondes', 'seconds') : T('combien?', 'how many?')}" style="flex:1;min-width:0" data-noic><button class="btn sm primary" data-act="gg-add" data-id="${esc(x.c.id)}">${T('Ajouter', 'Add')}</button></div><div class="small muted" style="margin-top:4px">${T('Écris ce que tu as fait (tu peux le faire en plusieurs fois). Ce que tu notes dans une séance compte aussi.', 'Enter what you did (you can split it up). What you log in a workout counts too.')}</div>${ggCamOk() ? '</details>' : ''}` : ''}</div>`).join('')
+  const own = x => `<div class="chrow ggrow"><div class="row between small" style="gap:8px"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted" style="flex:none">${left(x.c)} ${T('j', 'd')}</span></div><div class="small muted" style="margin-top:4px">${T(`Vaincu par ${esc(ggFriendName(x.c))}. Validé sur l’honneur.`, `Beaten by ${esc(ggFriendName(x.c))}. On your honor.`)}</div><button class="btn primary block" style="margin-top:8px" data-act="gg-done" data-id="${esc(x.c.id)}">${T('Gage accompli', 'Forfeit done')}</button></div>`;
+  return mine.map(x => ggOwn(x.g) ? own(x) : `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)}</div>${GG[x.g][2] ? `${ggCamOk() ? `<button class="btn primary block" style="margin-top:8px" data-act="ggc-open" data-id="${esc(x.c.id)}">${ic('camera', 18)} ${T('Le faire devant la caméra', 'Do it on camera')}</button><div class="small muted" style="margin-top:4px">${T('L’appli compte tes répétitions et valide ton gage toute seule.', 'The app counts your reps and completes your forfeit by itself.')}</div><details class="ggman"><summary class="small muted">${T('Je ne peux pas me filmer', 'I can’t use the camera')}</summary>` : ''}<div class="row" style="gap:8px;margin-top:8px;align-items:center"><input type="number" inputmode="numeric" min="1" max="999" id="gga-${esc(x.c.id)}" placeholder="${GG[x.g][3] ? T('secondes', 'seconds') : T('combien?', 'how many?')}" style="flex:1;min-width:0" data-noic><button class="btn sm primary" data-act="gg-add" data-id="${esc(x.c.id)}">${T('Ajouter', 'Add')}</button></div><div class="small muted" style="margin-top:4px">${T('Écris ce que tu as fait (tu peux le faire en plusieurs fois). Ce que tu notes dans une séance compte aussi.', 'Enter what you did (you can split it up). What you log in a workout counts too.')}</div>${ggCamOk() ? '</details>' : ''}` : ''}</div>`).join('')
     + th.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${esc(x.nm)}${CLN()} ${esc(ggName(x.g))}</b><span class="${x.st === 1 ? 'okc' : 'muted'}">${x.st === 1 ? T('Gage fait', 'Done') : x.st === 2 ? T('Pas fait', 'Not done') : T('Gage en cours', 'In progress')}</span></div>${x.st === 1 && x.cam ? `<div class="small ${x.cam === 1 ? 'okc' : 'muted'}">${x.cam === 1 ? `${ic('camera', 14)} ${T('Vérifié par la caméra', 'Verified by camera')}` : T('Fait sans caméra', 'Done without camera')}</div>` : `<div class="small muted">${T('Tu as gagné ce défi : ton ami doit faire son gage.', 'You won this challenge: your friend owes a forfeit.')}</div>`}</div>`).join('');
 }
 /* Gage : il s’ajoute en haut de la prochaine séance. Cocher la série compte dans sa progression. */
@@ -83,14 +86,14 @@ function chRecent(exclude) {
     return now - end < 5 * 864e5 && !all.some(x => x.id !== c.id && x.other === c.other &&
       +new Date(x.c0) > end && (x.st === 'on' || x.st === 'wait'));
   });
-  return R.map(c => { const me = chMine(c), th = chTheirs(c), nm = ggFriendName(c), kn = `${CH_KINDS[c.k][1]} ${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}`;
+  return R.map(c => { const me = chMine(c), th = chTheirs(c), nm = ggFriendName(c), kn = esc(chName(c));
     const res = th == null ? T('résultat en attente', 'result pending') : me > th ? `<b style="color:var(--ok)">${T('Gagné', 'Won')}</b>` : me < th ? `<b style="color:var(--warm)">${T('Perdu', 'Lost')}</b>` : T('Égalité', 'Tie');
     return `<div class="chrow" data-challenge-id="${esc(c.id)}"><div class="row between small"><b>${kn}</b><span>${res}</span></div><div class="row between small" style="margin-top:4px;gap:8px;align-items:center"><span class="muted">${T('contre', 'vs')} ${esc(nm)} · ${chFmt(c, me)} / ${chFmt(c, th)}</span><button class="btn sm${me < th ? ' primary' : ''}" data-act="ch-new" data-c="${esc(c.other)}" data-k="${esc(c.k)}" data-g="${esc(c.g || 'no')}">${T('Revanche', 'Rematch')}</button></div>${ggCardAction(c)}</div>`; }).join('');
 }
 /* Alertes pendant un défi : ton ami te dépasse, ou tu reprends la tête */
 function chLeadCheck() {
   const L = S.chLead = S.chLead || {}; let ch = false;
-  chList().forEach(c => { if (c.st !== 'on' || Date.now() >= +new Date(c.until)) return; const th = chTheirs(c); if (th == null) return; const me = chMine(c), v = me > th ? 1 : me < th ? -1 : 0, was = L[c.id], nm = ggFriendName(c), kn = T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1]).toLowerCase();
+  chList().forEach(c => { if (c.st !== 'on' || Date.now() >= +new Date(c.until)) return; const th = chTheirs(c); if (th == null) return; const me = chMine(c), v = me > th ? 1 : me < th ? -1 : 0, was = L[c.id], nm = ggFriendName(c), kn = c.k === 'race' ? crName(c) : T(...CH_KINDS[c.k][0]).toLowerCase();
     if (was === 1 && v === -1) { notifAdd({type: 'chl', key: 'chl:' + c.id + ':' + Date.now(), name: nm, txt: T(`${nm} vient de te dépasser (${kn}) : ${chFmt(c, th)} contre ${chFmt(c, me)}`, `${nm} just passed you (${kn}): ${chFmt(c, th)} vs ${chFmt(c, me)}`)}); toast(T(`⚔️ ${nm} vient de te dépasser dans votre défi!`, `⚔️ ${nm} just passed you in your challenge!`), true, false); }
     if (was === -1 && v === 1) notifAdd({type: 'chl', key: 'chl:' + c.id + ':' + Date.now(), name: nm, txt: T(`Tu as repris la tête contre ${nm} (${kn})`, `You took the lead back against ${nm} (${kn})`)});
     if (v !== was && v !== 0) { L[c.id] = v; ch = true; }
@@ -114,7 +117,7 @@ async function inboxAdd(to, data) {
   M[key] = 10; keep(); throw last || new Error('inbox-full');
 }
 function inboxPayload(from, name, message, date = new Date()) {
-  const fields = {ch: ['id', 'k'], cha: ['id', 'k'], chn: ['id', 'k'], chx: ['id', 'e'], gage: ['id'],
+  const fields = {ch: ['id', 'k'], cha: ['id', 'k'], chn: ['id', 'k'], chx: ['id', 'e'], chr: ['id', 'k'], gage: ['id'],
     gi: ['gid', 'gn'], go: ['rn'], add: [], req: ['h'], acc: ['h'], cheer: ['e'], ty: [], sh: ['id', 'k', 'n']};
   const {type} = message;
   if (!Object.hasOwn(fields, type)) throw new Error('Unknown inbox message');
@@ -129,34 +132,40 @@ function chSend(c, m) {
     .then(() => true, () => false);
 }
 const CH_PRE = [
+  ['race', ['Premier à…', 'First to…'], ['Premier à 1000 pompes, à 20 km… La caméra compte pour toi.', 'First to 1000 push-ups, 20 km… The camera counts for you.']],
   ['prog', ['Progression', 'Progress'], ['Bats ta propre moyenne en pourcentage.', 'Beat your own average by percentage.']],
   ['duel', ["Duel d’énergie", 'Energy duel'], ['La muscu, le cardio et les étirements rapportent tous de l’énergie.', 'Strength, cardio and stretching all count for energy.']],
-  ['sess', ['Régularité', 'Consistency'], ['Chaque séance terminée compte.', 'Every completed workout counts.']]
+  ['sess', ['Régularité', 'Consistency'], ['Le plus de jours actifs. Une petite marche ne compte pas.', 'Most active days. A short walk doesn’t count.']]
 ];
 function chNew(pre, k, g) { useMark('ch');
   const fr = FRS();
   if (!frOn()) { toast(T('💡 Active d\'abord le partage pour lancer un défi', '💡 Turn on sharing first to start a challenge')); return; }
   if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'en lancer un autre.`, `You already have ${CH_ACT} challenges running: finish one first.`)); return; }
-  chDraft = {f: pre || fr.list.find(f => !f.gone)?.c, k: CH_CREATE.includes(k) ? k : 'prog',
+  chDraft = {f: pre || fr.list.find(f => !f.gone)?.c, k: CH_CREATE.includes(k) ? k : 'race', x: 'push', n: 300, gx: '', 
     g: GG_PICK.includes(g) ? g : 'no', d: 7, cu: CH_CREATE.includes(k) && !CH_PRE.some(x => x[0] === k)};
+  { const old = k && chList().find(c => c.other === pre && c.k === k); if (old) { chDraft.d = chDays(old); if (old.gx) { chDraft.g = 'x'; chDraft.gx = old.gx; } if (k === 'race') { chDraft.x = old.x; chDraft.n = Math.round(old.n * crK(old) * 10) / 10; } } } /* revanche : mêmes règles */
   modal(`${shHead(`⚔️ ${T('Lancer un défi', 'Start a challenge')}`)}<div id="chbox"></div>`, {id: 'chnew'});
   chPaint();
 }
 let chDraft = null;
+function chRead() { const n = $('#crn'), x = $('#chgx'); if (n) chDraft.n = n.value; if (x) chDraft.gx = x.value; }
 function chPaint() {
-  const box = $('#chbox'); if (!box || !chDraft) return; const fr = FRS();
+  const box = $('#chbox'); if (!box || !chDraft) return; const fr = FRS(); chRead();
   box.innerHTML = `<label>${T('Contre qui?', 'Against who?')}</label><div class="chips">${fr.list.filter(f => !f.gone).map(f => `<button class="chip ${chDraft.f === f.c ? 'on' : ''}" data-act="ch-f" data-c="${f.c}">${esc(f.n || '?')}</button>`).join('')}</div>
     <div class="seg chseg" role="group" aria-label="${T('Création du défi', 'Challenge setup')}">
       <button class="chip ${!chDraft.cu ? 'on' : ''}" aria-pressed="${!chDraft.cu}" data-act="ch-tab" data-mode="quick">${T('Rapide', 'Quick')}</button>
       <button class="chip ${chDraft.cu ? 'on' : ''}" aria-pressed="${chDraft.cu}" data-act="ch-tab" data-mode="custom">${T('Personnaliser', 'Customize')}</button></div>
     ${chDraft.cu ? `<label style="margin-top:10px">${T('Type', 'Type')}</label><div class="chips">${CH_CREATE.map(k => {
       const [label, icon] = CH_KINDS[k];
-      return `<button class="chip ${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}">${icon} ${T(...label)}</button>`;
+      return `<button class="chip ${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}">${icon ? icon + ' ' : ''}${T(...label)}</button>`;
     }).join('')}</div>` : `<div class="chpre">${CH_PRE.map(([k, title, detail]) =>
       `<button class="${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}"><b>${T(...title)}</b><small>${T(...detail)}</small></button>`).join('')}</div>`}
+    ${chDraft.k === 'race' ? crForm() : ''}
     <label style="margin-top:10px">${T('Durée', 'Length')}</label><div class="chips">${chDurations(chDraft.k).map(d => `<button class="chip ${chDraft.d === d ? 'on' : ''}" data-act="ch-d" data-d="${d}">${chDurLbl(d)}</button>`).join('')}</div>
-    <label style="margin-top:10px">${T('Le gage du perdant', "The loser's forfeit")}${ib(T('Gage', 'Forfeit'), T(`Le gage est facultatif et se valide sur l’honneur dans les ${GG_DAYS} jours. Ton ami le voit avant d’accepter.`, `The forfeit is optional and can be marked done on your honor within ${GG_DAYS} days. Your friend sees it before accepting.`))}</label><div class="chips">${GG_PICK.map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
+    <label style="margin-top:10px">${T('Le gage du perdant', "The loser's forfeit")}${ib(T('Gage', 'Forfeit'), T(`Le gage est facultatif et se valide sur l’honneur dans les ${GG_DAYS} jours. Ton ami le voit avant d’accepter.`, `The forfeit is optional and can be marked done on your honor within ${GG_DAYS} days. Your friend sees it before accepting.`))}</label><div class="chips">${GG_PICK.map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}<button class="chip ${chDraft.g === 'x' ? 'on' : ''}" data-act="ch-g" data-g="x">${T('Écris le tien', 'Write your own')}</button></div>
+    ${chDraft.g === 'x' ? `<input id="chgx" maxlength="60" value="${esc(chDraft.gx)}" placeholder="${T('Ex. : le perdant paye le shake', 'E.g. the loser buys the shake')}" style="margin-top:8px" data-noic>` : ''}
     <!-- économie v2 : plus de mises d'Or sur les défis (le gage suffit) -->
-    <p class="small muted">${T(`Ça commence dès que ton ami accepte et dure ${chDurLbl(chDraft.d).toLowerCase()}.` + ' Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', `It starts when your friend accepts and lasts ${chDurLbl(chDraft.d).toLowerCase()}. Your friend sees it in their Friends tab next time they open the app.`)}${GAME() ? T(` Le gagnant prend +${GOLD2.ch} Or (${CH_XPWK} victoires payées par semaine). ${CH_ACT} défis en cours au maximum.`, ` The winner gets +${GOLD2.ch} Gold (${CH_XPWK} paid wins per week). ${CH_ACT} running challenges max.`) : ''}</p>
+    <p class="small muted">${chDraft.k === 'race' ? T('Le premier arrivé gagne. Si personne n’arrive à temps, c’est celui qui en a fait le plus. ', 'First one there wins. If nobody makes it in time, whoever did the most wins. ') : ''}${T(`Ça commence dès que ton ami accepte et dure ${chDurLbl(chDraft.d).toLowerCase()}.` + ' Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', `It starts when your friend accepts and lasts ${chDurLbl(chDraft.d).toLowerCase()}. Your friend sees it in their Friends tab next time they open the app.`)}${GAME() ? T(` Le gagnant prend +${GOLD2.ch} Or (${CH_XPWK} victoires payées par semaine). ${CH_ACT} défis en cours au maximum.`, ` The winner gets +${GOLD2.ch} Gold (${CH_XPWK} paid wins per week). ${CH_ACT} running challenges max.`) : ''}</p>
     <button class="btn primary block" data-act="ch-go">${T('Lancer le défi', 'Start the challenge')}</button>`;
+  { const n = $('#crn'); if (n) n.addEventListener('input', () => { chRead(); const d = $('#crd'); if (d) d.innerHTML = crDraftTx(); box.querySelectorAll('[data-act="cr-n"]').forEach(b => b.classList.toggle('on', +b.dataset.n === +chDraft.n)); }); }
 }

@@ -49,7 +49,7 @@ async function main() {
       await page.click('#app .chgo');
       const ch = await page.evaluate(() => ({who: [...document.querySelectorAll('#chnew [data-act="ch-f"]')].map(b => b.textContent), seg: [...document.querySelectorAll('#chnew .chseg .chip')].map(b => b.textContent), x: !!document.querySelector('#chnew .fsx'), modes: document.querySelectorAll('#chnew .chpre button').length, go: !!document.querySelector('#chnew [data-act="ch-go"], #chnew .btn.primary')}));
       assert.deepEqual(ch.who, ['Alissa', 'Tania', 'Jimili', 'Roland Grondin', 'Christopher']);
-      assert.deepEqual(ch.seg, ['Rapide', 'Personnaliser']); assert.ok(ch.x && ch.go); assert.equal(ch.modes, 3);
+      assert.deepEqual(ch.seg, ['Rapide', 'Personnaliser']); assert.ok(ch.x && ch.go); assert.equal(ch.modes, 4);
       await page.click('#chnew .fsx');
       /* Commentaires */
       await page.evaluate(() => frCmOpen('fa', 'x1'));

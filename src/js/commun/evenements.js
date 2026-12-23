@@ -356,8 +356,11 @@ break; }
     case 'fr-rkall': frRkAll = !frRkAll; render(); break;
     case 'fr-feedmore': frFeedN += 6; render(); break;
     case 'ch-f': chDraft.f = b.dataset.c; chPaint(); break;
-    case 'ch-k': if (CH_CREATE.includes(b.dataset.k)) { chDraft.k = b.dataset.k; if (!chDurations(chDraft.k).includes(chDraft.d)) chDraft.d = 3; chPaint(); } break;
-    case 'ch-tab': chDraft.cu = b.dataset.mode === 'custom'; if (!chDraft.cu && !CH_PRE.some(x => x[0] === chDraft.k)) chDraft.k = 'prog'; chPaint(); break;
+    case 'ch-k': if (CH_CREATE.includes(b.dataset.k)) { chDraft.k = b.dataset.k; chRead(); chDraft.d = chDurations(chDraft.k).reduce((a, x) => Math.abs(x - chDraft.d) < Math.abs(a - chDraft.d) ? x : a); chPaint(); } break;
+    case 'ch-tab': chDraft.cu = b.dataset.mode === 'custom'; if (!chDraft.cu && !CH_PRE.some(x => x[0] === chDraft.k)) chDraft.k = 'race'; chPaint(); break;
+    case 'cr-x': chRead(); if (CRS[b.dataset.x]) { chDraft.x = b.dataset.x; chDraft.n = CRS[chDraft.x].pre[1]; const i = $('#crn'); if (i) i.value = chDraft.n; chPaint(); } break;
+    case 'cr-n': { const i = $('#crn'); if (i) i.value = b.dataset.n; chPaint(); break; }
+    case 'cr-cam': crCam(b.dataset.id); break;
     case 'ggc-open': ggCamOpen(b.dataset.id); break;
     case 'ggc-lab': ggCamLab(); break;
     case 'ggc-try': closeModal(); ggCamOpen('', b.dataset.g); break;
@@ -365,15 +368,18 @@ break; }
     case 'gg-add': { const x = ggMine().find(y => y.c.id === b.dataset.id), i = document.getElementById('gga-' + b.dataset.id), v = Math.round(+(i && i.value) || 0); if (!x) break; if (!(v > 0) || v > 999) { toast(T('Écris un nombre', 'Enter a number')); break; }
       const A = S.gageAdd = S.gageAdd || {}; A[x.c.id] = (+A[x.c.id] || 0) + v; save(); ggCheck(); const y = ggMine().find(z => z.c.id === x.c.id); if (y && !y.st) toast(T(`Gage : ${ggFmt(y.g, y.p)}`, `Forfeit: ${ggFmt(y.g, y.p)}`)); render(); break; }
     case 'gg-done': { const x = ggPending().find(y => y.c.id === b.dataset.id); if (!x || !ask(T(`Tu as fait ton gage : ${ggName(x.g)}?`, `Did you do your forfeit: ${ggName(x.g)}?`))) break; (S.gageSelf = S.gageSelf || {})[x.c.id] = 1; ggCheck(); ggSendPending(); render(); break; }
-    case 'ch-g': if (GG[b.dataset.g]) { chDraft.g = b.dataset.g; chPaint(); } break;
+    case 'ch-g': if (GG[b.dataset.g] || b.dataset.g === 'x') { chDraft.g = b.dataset.g; chPaint(); } break;
     case 'ch-d': { const v = +b.dataset.d; if (chDurations(chDraft.k).includes(v)) { chDraft.d = v; chPaint(); } break; }
     case 'ch-tx': chTaunt(b.dataset.id, b.dataset.e); break;
     case 'ch-b': { const v = +b.dataset.b; if (BET_OPTS.includes(v) && v <= goldN()) { chDraft.b = v; chPaint(); } break; }
     case 'ch-go': { const fr = FRS(); if (!chDraft || !fr.list.some(f => f.c === chDraft.f && !f.gone)) { toast(T('Choisis un ami', 'Pick a friend')); break; }
       if (chActive() >= CH_ACT) { toast(T('Tu as déjà 3 défis en cours', 'You already have 3 active challenges')); break; }
-      if (!CH_CREATE.includes(chDraft.k) || !chDurations(chDraft.k).includes(chDraft.d)) break;
+      if (!CH_CREATE.includes(chDraft.k) || !chDurations(chDraft.k).includes(chDraft.d)) break; chRead();
+      const race = chDraft.k === 'race' ? {x: chDraft.x, n: crTarget()} : null, gx = chDraft.g === 'x' ? safeIn(chDraft.gx.trim().slice(0, 60)) : '';
+      if (race && !crOk(race)) { toast(T(`Écris un nombre entre 1 et ${CRS_MAX}`, `Enter a number between 1 and ${CRS_MAX}`)); break; }
+      if (chDraft.g === 'x' && !gx) { toast(T('Écris ton gage, ou choisis « Pas de gage »', 'Write your forfeit, or pick “No forfeit”')); break; } if (gx && wMask(gx) !== gx) { toast(T('Ce gage contient un mot refusé. Change-le.', 'This forfeit contains a blocked word. Change it.')); break; }
       const bet = 0; /* économie v2 : plus de mises d'Or (les mises déjà en cours se règlent avec betCheck) */ if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
-      const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + uid(); if (bet) betEsc(cid, bet); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), ...(bet ? {b: bet} : {}), ...(chDraft.d !== 7 ? {d: chDraft.d} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 3});
+      const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + uid(); if (bet) betEsc(cid, bet); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(gx ? {gx} : GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), ...(race || {}), ...(bet ? {b: bet} : {}), ...(chDraft.d !== 7 ? {d: chDraft.d} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 4});
       save(); closeAll(); render(); frQueue(true); chSend(chDraft.f, {type: 'ch', id: cid, k: chDraft.k}); toast(T('⚔️ Défi envoyé! Il commence dès que ton ami accepte.', '⚔️ Challenge sent! It starts as soon as your friend accepts.')); break; }
     case 'ch-ok': { if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'accepter.`, `You already have ${CH_ACT} challenges running: finish one first.`)); break; } { const c0 = chList().find(x => x.id === b.dataset.id), bt = betOf(c0); if (bt) { if (goldN() < bt) { toast(T(`Il te faut ${bt} Or pour accepter cette mise`, `You need ${bt} Gold to accept this bet`)); break; } if (!(S.betEsc || {})[c0.id]) betEsc(c0.id, bt); const frb = FRS(); (frb.chB = frb.chB || {})[c0.id] = bt; } } const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); { const dd = (c && +c.d) || 7; toast(T(`⚔️ Défi accepté! ${dd} jour${dd > 1 ? 's' : ''}, que le meilleur gagne.`, `⚔️ Challenge accepted! ${dd} day${dd > 1 ? 's' : ''}, may the best win.`)); } break; }
     case 'ch-no': { const e0 = (S.betEsc || {})[b.dataset.id]; if (!ask(e0 && !e0.done ? T(`Abandonner ce défi? Ta mise de ${e0.b} Or sera perdue.`, `Quit this challenge? Your ${e0.b} Gold bet will be lost.`) : T('Refuser ce défi?', 'Decline this challenge?'))) break; if (e0 && !e0.done) { e0.done = 'quit'; } const fr = FRS(), c = chList().find(x => x.id === b.dataset.id); fr.chNo = fr.chNo || []; fr.chNo.push(b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'no'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'chn', id: c.id, k: c.k}); break; }

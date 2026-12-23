@@ -13,8 +13,9 @@ function wcMin(name, s) {
 }
 const wcCardio = h => (h.exercises || []).reduce((a, e) => a + (e.sets || []).reduce((b, s) => b + wcMin(e.name, s), 0), 0);
 /* Les jours actifs de [from, to[ : 3 séries de muscu, 15 min de cardio (ou 30 de marche), ou 5 min d'étirements dans la journée */
-function wcDays(from, to) {
-  const D = {}, at = d => { const k = dkey(new Date(d)); return k >= from && k < to ? (D[k] = D[k] || {s: 0, c: 0, e: 0}) : null; };
+const wcDays = (from, to) => wcAct((t, k) => k >= from && k < to);
+function wcAct(inn) { /* inn(instant, jour) : ce qui est dans la période */
+  const D = {}, at = d => { const k = dkey(new Date(d)); return inn(+new Date(d), k) ? (D[k] = D[k] || {s: 0, c: 0, e: 0}) : null; };
   S.history.forEach(h => { const o = h.date && at(h.date); if (o) { o.s += (h.exercises || []).reduce((a, e) => a + work(e.sets || []).filter(s => s.u !== 'c').length, 0); o.c += wcCardio(h); } });
   (S.stretchLog || []).forEach(x => { const o = x && x.date && at(x.date); if (o) o.e += (+x.sec || 0) / 60; });
   return new Set(Object.keys(D).filter(k => D[k].s >= 3 || D[k].c >= WKC.cardio - .01 || D[k].e >= WKC.stretch));

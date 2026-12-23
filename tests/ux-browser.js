@@ -166,18 +166,18 @@ async function main() {
     assert.equal(await page.locator('.ntf.unread').count(), 0);
     await page.evaluate(() => chNew('fb:friend'));
     const challenge = page.locator('#chbox');
-    assert.equal(await challenge.locator('.chpre button').count(), 3);
+    assert.equal(await challenge.locator('.chpre button').count(), 4);
     assert.equal(await challenge.locator('[data-act="ch-g"][data-g="no"].on').count(), 1);
     await challenge.locator('[data-act="ch-tab"][data-mode="custom"]').click();
     assert.equal(await challenge.locator('.chpre').count(), 0);
-    assert.equal(await challenge.locator('[data-act="ch-k"]').count(), 6);
+    assert.equal(await challenge.locator('[data-act="ch-k"]').count(), 7);
     assert.equal(await challenge.locator('[data-k="squat"], [data-k="push"]').count(), 0);
     await challenge.locator('[data-act="ch-d"][data-d="1"]').click();
     await challenge.locator('[data-act="ch-k"][data-k="sess"]').click();
     assert.equal(await challenge.locator('[data-act="ch-d"][data-d="1"]').count(), 0);
     assert.equal(await challenge.locator('[data-act="ch-d"][data-d="3"].on').count(), 1);
     await challenge.locator('[data-act="ch-tab"][data-mode="quick"]').click();
-    assert.equal(await challenge.locator('.chpre button').count(), 3);
+    assert.equal(await challenge.locator('.chpre button').count(), 4);
     await page.evaluate(() => {
       closeAll();
       const fr = FRS(), start = new Date(Date.now() - 9 * 864e5).toISOString();

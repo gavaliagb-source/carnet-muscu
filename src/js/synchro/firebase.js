@@ -434,6 +434,7 @@ function mergeData(B, R) {
   B.xpb = uni(B.xpb, R.xpb, x => x.k + '|' + x.id);
   { const o = xpOldMerge(B.xpbOld, R.xpbOld); if (o) B.xpbOld = o; } try { xpCompact(B); } catch (e) {} /* 12.128.0 : mois regroupés, sans recompter une entrée revenue */
   ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'raidChestLoot'].forEach(k => { const r = R[k]; if (!r || typeof r !== 'object' || Array.isArray(r)) return; const b = B[k] = B[k] && typeof B[k] === 'object' ? B[k] : {}; Object.keys(r).forEach(x => { if (!(x in b)) b[x] = r[x]; }); });
+  raceMerge(B, R); /* 12.300.0 : courses devant la caméra */
   if (R.bossX && typeof R.bossX === 'object') { const X = B.bossX = B.bossX && typeof B.bossX === 'object' ? B.bossX : {}; Object.entries(R.bossX).forEach(([k, r]) => { if (!r || typeof r !== 'object') return; const b = X[k]; if (!b) { X[k] = r; return; } const o = r.s && (!b.s || r.s < b.s) ? r : b; X[k] = {...r, ...b, ...(o.hp ? {s: o.s, n: o.n, hp: o.hp} : {})}; }); } /* 12.294.0 : boss du mois, victoires et récompenses réunies ; le départ le plus tôt gagne */
   if (R.raidLoot && B.raidLoot) B.raidLoot.mvp = Math.max(+B.raidLoot.mvp || 0, +R.raidLoot.mvp || 0) || undefined;
   B.powWeeks = [...new Set([...(B.powWeeks || []), ...(R.powWeeks || [])])].slice(-20);

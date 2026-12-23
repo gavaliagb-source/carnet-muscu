@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/social.md`.
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
+| Course : compte perdu, mauvais gagnant, jamais finie | `crMine`, `crScore`, `crEnd`, `crKeep`, `raceMerge`, `chFinal` (`src/js/social/course.js`, `defis.js`) | `tests/course-browser.js` |
 | Emblème absent ou figé | `emScan`, `rgScan`, `emblemOf`, `src/css/social/emblemes.css` | `tests/emblemes-browser.js` |
 | Victoire absente, saccadée ou qui reste affichée | `viPlay` (baisse la définition si le téléphone est lent), `confetti` (`seance.js`), `src/css/social/victoires.css` | `tests/victoires-browser.js` |
 | Aura absente, décalée ou qui reste affichée | `auPlay`, `setFx`, `src/css/social/auras.css` | `tests/auras-browser.js` |

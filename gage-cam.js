@@ -71,7 +71,7 @@ const GGC_HINT = {
   plank: ['Mets-toi en planche, bras ou avant-bras au sol', 'Get into a plank, hands or forearms down'], straight: ['Garde le corps bien droit', 'Keep your body straight']};
 const ggCamOk = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const ggCamOf = id => ggPending().find(x => x.c.id === id);
-function ggCamTip(g) { const k = GageCount.KIND[g];
+function ggCamTip(k) {
   return k === 'push' || k === 'plank' ? T('Pose ton téléphone au sol, debout contre un mur ou une bouteille, à environ 2 mètres. De côté, c’est encore mieux.', 'Stand your phone on the floor against a wall or a bottle, about 2 meters away. From the side is even better.')
     : T('Pose ton téléphone debout, à environ 2 mètres. On doit te voir de la tête aux pieds.', 'Stand your phone up, about 2 meters away. You should be visible from head to toe.'); }
 /* Mode test (S.settings.lab) : essayer le compteur sans gage en cours ; rien n'est enregistré */
@@ -79,28 +79,32 @@ function ggCamLab() {
   if (!S.settings.lab) return;
   modal(`<div class="row between"><h2 style="margin:0">${T('Essai de la caméra', 'Camera trial')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p class="small muted">${T('Choisis un gage. C’est un essai : rien n’est enregistré ni envoyé.', 'Pick a forfeit. This is a trial: nothing is saved or sent.')}</p><div class="menu">${GG_PICK.filter(g => GageCount.KIND[g]).map(g => `<button class="btn block" data-act="ggc-try" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>`, {id: 'ggclab'});
 }
-function ggCamOpen(id, g) {
+function ggCamOpen(id, g, race) { /* race : une course « Premier à… » (course.js) au lieu d'un gage */
+  if (race) { if (ggC) return; const kd = CRS[race.x].cam; ggC = {id, race, kd, nm: crName(race), tot: +race.n, p0: crMine(race).v, ck: Date.now().toString(36), n: 0, face: 'user', st: 'tip', mute: S.settings.ggMute === true, sec: kd === 'plank'}; ggCamShow(); return; }
   const x = g ? S.settings.lab && GageCount.KIND[g] ? {g, p: 0} : null : ggCamOf(id); if (!x || ggC) return; const tot = GG[x.g][1];
-  ggC = {id, free: !!g, g: x.g, tot, p0: Math.min(tot, x.p), n: 0, face: 'user', st: 'tip', mute: S.settings.ggMute === true, sec: !!GG[x.g][3]};
+  ggC = {id, free: !!g, g: x.g, kd: GageCount.KIND[x.g], nm: ggName(x.g), tot, p0: Math.min(tot, x.p), n: 0, face: 'user', st: 'tip', mute: S.settings.ggMute === true, sec: !!GG[x.g][3]}; ggCamShow();
+}
+function ggCamShow() {
   modal(`<div class="ggc"><video id="ggcv" playsinline muted></video><canvas id="ggcc"></canvas>
-    <div class="ggct"><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button><h2>${esc(ggName(x.g))}</h2><button class="btn sm" data-act="ggc-mute" id="ggcm"></button></div>
+    <div class="ggct"><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button><h2>${esc(ggC.nm)}</h2><button class="btn sm" data-act="ggc-mute" id="ggcm"></button></div>
     <div id="ggcb"></div></div>`, {fs: true, id: 'ggcam', onclose: ggCamEnd});
   ggCamDraw();
 }
+const ggCamTot = C => `${crNum(C.race, Math.min(C.tot, C.p0 + C.n))} / ${crNum(C.race, C.tot)}`;
 function ggCamDraw() {
   const C = ggC, b = $('#ggcb'), m = $('#ggcm'); if (!C || !b) return;
   if (m) { m.textContent = C.mute ? T('Son coupé', 'Sound off') : T('Son', 'Sound'); m.setAttribute('aria-pressed', String(!C.mute)); }
-  const v = C.p0 + C.n;
+  const v = C.race ? C.n : C.p0 + C.n;
   b.className = 'ggcb ' + C.st;
-  b.innerHTML = C.st === 'tip' ? `<div class="ggcard"><b>${T('Je compte pour toi', 'I count for you')}</b><p>${ggCamTip(C.g)}</p><p class="small muted">${T('Tout reste dans ton téléphone : aucune image n’est gardée ni envoyée. La première fois, il y a environ 20 Mo à télécharger.', 'Everything stays on your phone: no image is kept or sent. The first time needs a download of about 20 MB.')}</p><button class="btn primary block" data-act="ggc-go">${ic('camera', 18)} ${T('Ouvrir la caméra', 'Open the camera')}</button></div>`
+  b.innerHTML = C.st === 'tip' ? `<div class="ggcard"><b>${T('Je compte pour toi', 'I count for you')}</b><p>${ggCamTip(C.kd)}</p><p class="small muted">${T('Tout reste dans ton téléphone : aucune image n’est gardée ni envoyée. La première fois, il y a environ 20 Mo à télécharger.', 'Everything stays on your phone: no image is kept or sent. The first time needs a download of about 20 MB.')}</p><button class="btn primary block" data-act="ggc-go">${ic('camera', 18)} ${T('Ouvrir la caméra', 'Open the camera')}</button></div>`
     : C.st === 'load' ? `<div class="ggcard" role="status"><b>${T('Préparation…', 'Getting ready…')}</b><p>${T('Plus long la première fois.', 'Longer the first time.')}</p></div>`
     : C.st === 'err' ? `<div class="ggcard" role="alert"><b>${T('Ça n’a pas marché', 'That didn’t work')}</b><p>${esc(C.err)}</p><button class="btn primary block" data-act="ggc-go">${T('Réessayer', 'Try again')}</button></div>`
-    : C.st === 'done' ? `<div class="ggcard" role="status"><b class="ggcok">${C.free ? T('Essai réussi', 'Trial complete') : T('Gage validé', 'Forfeit complete')}</b><p>${esc(ggName(C.g))}${C.sec ? '' : T(` en ${fmtSec(C.took)}`, ` in ${fmtSec(C.took)}`)}</p><button class="btn primary block" data-act="close">${T('Terminer', 'Done')}</button></div>`
-    : `<div class="ggcn" aria-live="polite"><b id="ggcnum">${v}</b><small>/ ${C.tot}${C.sec ? ' s' : ''}</small></div><div class="ggch" id="ggch"></div><button class="btn sm" data-act="ggc-flip">${T('Autre caméra', 'Other camera')}</button>`;
+    : C.st === 'done' ? `<div class="ggcard" role="status"><b class="ggcok">${C.free ? T('Essai réussi', 'Trial complete') : C.race ? T('Tu es arrivé au bout !', 'You made it!') : T('Gage validé', 'Forfeit complete')}</b><p>${esc(C.nm)}${C.sec || C.race ? '' : T(` en ${fmtSec(C.took)}`, ` in ${fmtSec(C.took)}`)}</p><button class="btn primary block" data-act="close">${T('Terminer', 'Done')}</button></div>`
+    : `<div class="ggcn" aria-live="polite"><b id="ggcnum">${v}</b><small>${C.race ? `${C.sec ? 's' : ''}<span class="crs" id="crtot">${ggCamTot(C)}</span>` : `/ ${C.tot}${C.sec ? ' s' : ''}`}</small></div><div class="ggch" id="ggch"></div><button class="btn sm" data-act="ggc-flip">${T('Autre caméra', 'Other camera')}</button>`;
 }
 function ggCamSay(n, end) {
   const C = ggC; if (!C || C.mute) return; let ok = false;
-  try { const l = isEN() ? 'en' : 'fr'; if ('speechSynthesis' in window && speechSynthesis.getVoices().some(v => (v.lang || '').toLowerCase().startsWith(l))) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(end ? `${n}. ${C.free ? T('Essai réussi!', 'Trial complete!') : T('Gage validé!', 'Forfeit complete!')}` : String(n)); u.lang = isEN() ? 'en-US' : 'fr-FR'; u.rate = 1.15; speechSynthesis.speak(u); ok = true; } } catch (e) {}
+  try { const l = isEN() ? 'en' : 'fr'; if ('speechSynthesis' in window && speechSynthesis.getVoices().some(v => (v.lang || '').toLowerCase().startsWith(l))) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(end ? `${n}. ${C.free ? T('Essai réussi!', 'Trial complete!') : C.race ? T('Tu es arrivé au bout!', 'You made it!') : T('Gage validé!', 'Forfeit complete!')}` : String(n)); u.lang = isEN() ? 'en-US' : 'fr-FR'; u.rate = 1.15; speechSynthesis.speak(u); ok = true; } } catch (e) {}
   if (!ok) try { ensureAudio(); if (actx) { tone(end ? 880 : 620, actx.currentTime, end ? .5 : .14, .25); if (end) tone(1175, actx.currentTime + .18, .5, .25); } } catch (e) {}
 }
 function ggCamHalt(C) { clearTimeout(C.tm); C.run = 0; if (C.cam) { C.cam.getTracks().forEach(t => t.stop()); C.cam = null; } if (C.wl) { try { C.wl.release(); } catch (e) {} C.wl = null; } }
@@ -118,7 +122,7 @@ async function ggCamGo() {
   try { if (!await ggCamCam(C)) return; } catch (e) { return fail(T('Caméra refusée ou introuvable. Autorise la caméra pour Runelift dans les réglages du téléphone.', 'Camera denied or not found. Allow the camera for Runelift in your phone settings.')); }
   if (!C.pose) { let ps = null; try { ps = await PoseKit.live(); } catch (e) {} if (ggC !== C) { if (ps) ps.close(); return; } if (!ps) return fail(T('L’outil qui compte n’a pas pu se charger. Vérifie ta connexion.', 'The counting tool couldn’t load. Check your connection.')); C.pose = ps; }
   try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => { if (C.run) C.wl = w; else w.release(); }).catch(() => {}); } catch (e) {}
-  C.cnt = C.cnt || GageCount.make(GageCount.KIND[C.g]); C.st = 'on'; C.run = 1; C.bad = 0; ggCamDraw(); ggCamLoop(C);
+  C.cnt = C.cnt || GageCount.make(C.kd); C.st = 'on'; C.run = 1; C.bad = 0; ggCamDraw(); ggCamLoop(C);
 }
 /* 12.209.0 : garder la bonne personne dans un gym plein. Le suivi est regardé à neuf quand rien n'est compté depuis 2,5 s ou qu'il saute ; s'il est sur quelqu'un d'autre,
    le reste de l'image est caché un instant pour qu'il s'accroche au joueur. Pendant une série, rien ne change. Rend null quand il n'y a personne à compter. */
@@ -141,8 +145,9 @@ function ggCamLoop(C) {
     off.getContext('2d').drawImage(v, 0, 0, W, H); let r = null;
     try { r = ggCamWho(C, C.pose, off, t0); C.bad = 0; } catch (e) { if (++C.bad > 20) { C.st = 'err'; C.err = T('L’outil qui compte s’est arrêté.', 'The counting tool stopped.'); C.pose.close(); C.pose = null; ggCamHalt(C); ggCamDraw(); return; } }
     ggCamBones(cv, r && r.p); const s = C.cnt.push(t0, r && r.p, r && r.w); if (s.n > 0 && !C.t0) C.t0 = t0; if (s.ready && !C.tr) C.tr = t0;
-    if (s.hit) { C.n = s.n; C.hitT = t0; const num = $('#ggcnum'); if (num) { num.textContent = Math.min(C.tot, C.p0 + C.n); num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); }
-      if (C.p0 + C.n >= C.tot) { ggCamWin(C, t0); return; } if (!C.sec || (C.p0 + C.n) % 10 === 0 || C.tot - C.p0 - C.n <= 5) ggCamSay(C.p0 + C.n); C.hint = ''; }
+    if (s.hit) { C.n = s.n; C.hitT = t0; const num = $('#ggcnum'); if (num) { num.textContent = C.race ? C.n : Math.min(C.tot, C.p0 + C.n); num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); }
+      if (C.race) { const q = $('#crtot'); if (q) q.textContent = ggCamTot(C); if (C.n % 5 === 0) crKeep(C); }
+      if (C.p0 + C.n >= C.tot) { ggCamWin(C, t0); return; } if (!C.sec || (C.race ? C.n : C.p0 + C.n) % 10 === 0 || C.tot - C.p0 - C.n <= 5) ggCamSay(C.race ? C.n : C.p0 + C.n); C.hint = ''; }
     if (C.far && s.hint === 'body') s.hint = 'near';
     /* consigne : 0,7 s de suite avant de s'afficher, pour ne pas clignoter entre deux répétitions (« plus bas » tout de suite) */
     if (s.hint !== C.hw) { C.hw = s.hint; C.ht = t0; } if (s.hint === 'low' || s.hint === 'split') { C.hint = s.hint; C.hk = t0 + 1800; } else if (t0 > (C.hk || 0) && t0 - C.ht > 700) C.hint = s.hint;
@@ -156,11 +161,12 @@ function ggCamBones(cv, p) {
     for (const [a, b] of [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [23, 24], [11, 23], [12, 24], [23, 25], [25, 27], [24, 26], [26, 28]]) if (p[a][2] >= .5 && p[b][2] >= .5) { g.beginPath(); g.moveTo(p[a][0], p[a][1]); g.lineTo(p[b][0], p[b][1]); g.stroke(); } }
 }
 /* Ce qui est compté s'ajoute au gage, même si on arrête avant la fin (le reste se fait plus tard) */
-function ggCamKeep(C) { if (!(C.n > 0) || C.kept || C.free) return; C.kept = 1; const A = S.gageAdd = S.gageAdd || {}; A[C.id] = (+A[C.id] || 0) + Math.min(C.n, C.tot - C.p0); const V = S.gageCam = S.gageCam || {}; V[C.id] = (+V[C.id] || 0) + Math.min(C.n, C.tot - C.p0); save(); ggCheck(); ggSendPending(); }
-function ggCamWin(C, t) { C.took = Math.max(1, Math.round((t - (C.tr || t)) / 1000)); ggCamHalt(C); ggCamKeep(C); ggCamSay(C.tot, true); C.st = 'done'; const cv = $('#ggcc'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); ggCamDraw(); try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {} }
+function ggCamKeep(C) { if (!(C.n > 0) || C.kept || C.free) return; C.kept = 1; if (C.race) { crKeep(C, true); return; } const A = S.gageAdd = S.gageAdd || {}; A[C.id] = (+A[C.id] || 0) + Math.min(C.n, C.tot - C.p0); const V = S.gageCam = S.gageCam || {}; V[C.id] = (+V[C.id] || 0) + Math.min(C.n, C.tot - C.p0); save(); ggCheck(); ggSendPending(); }
+function ggCamWin(C, t) { C.took = Math.max(1, Math.round((t - (C.tr || t)) / 1000)); ggCamHalt(C); ggCamKeep(C); ggCamSay(C.race ? C.n : C.tot, true); C.st = 'done'; const cv = $('#ggcc'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); ggCamDraw(); try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {} }
 function ggCamEnd() {
   const C = ggC; if (!C) return; ggC = null; ggCamHalt(C); if (C.pose) C.pose.close(); const part = C.n > 0 && C.st !== 'done' && !C.free; ggCamKeep(C);
-  if (part) toast(T(`Gardé : ${Math.min(C.tot, C.p0 + C.n)} sur ${C.tot}. Tu peux finir plus tard.`, `Saved: ${Math.min(C.tot, C.p0 + C.n)} of ${C.tot}. You can finish later.`)); render();
+  if (part && C.race) toast(T(`+${crNum(C.race, C.n)} ${crUnit(C.race)} · ${ggCamTot(C)}`, `+${crNum(C.race, C.n)} ${crUnit(C.race)} · ${ggCamTot(C)}`));
+  else if (part) toast(T(`Gardé : ${Math.min(C.tot, C.p0 + C.n)} sur ${C.tot}. Tu peux finir plus tard.`, `Saved: ${Math.min(C.tot, C.p0 + C.n)} of ${C.tot}. You can finish later.`)); render();
 }
 function ggCamAct(a) {
   const C = ggC; if (!C) return;
