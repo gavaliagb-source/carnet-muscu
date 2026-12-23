@@ -8,7 +8,7 @@ function vDay() {
     if (hid.includes(key) && !edit) return '';
     const off = hid.includes(key);
     const pv = !edit && pid ? ` data-act="day-pv" data-k="${key}" data-id="${esc(pid)}" role="button" tabindex="0"` : '';
-    return `<div class="card sh-card dyrow${off ? ' off' : ''}${pv ? ' dypv' : ''}"${pv}><div class="row" style="gap:12px;align-items:center"><span class="sh-round">${ic(isDone ? 'check' : icn, 20)}</span><div style="flex:1;min-width:0"><span class="sh-sub">${lab}</span><b class="dyn">${what}${pv ? `<span class="dychev">${ic('chevr', 16)}</span>` : ''}</b></div>
+    return `<div class="card sh-card dyrow${off ? ' off' : ''}${pv ? ' dypv' : ''}"${pv}><div class="row" style="gap:12px;align-items:center"><span class="sh-round dyic">${ic(isDone ? 'check' : icn, 20)}</span><div style="flex:1;min-width:0"><span class="sh-sub">${lab}</span><b class="dyn">${what}${pv ? `<span class="dychev">${ic('chevr', 16)}</span>` : ''}</b></div>
       ${edit ? `<button class="btn sm" data-act="day-tog" data-k="${key}">${off ? T('Afficher', 'Show') : T('Masquer', 'Hide')}</button>` : `${plan}${isDone ? `<span class="small" style="color:var(--accent);font-weight:700">${T('Fait', 'Done')}</span>` : ''}`}</div>
       ${!edit && !isDone && go ? `<div style="margin-top:10px">${go}</div>` : ''}</div>`;
   };

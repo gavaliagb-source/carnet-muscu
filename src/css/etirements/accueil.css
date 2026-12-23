@@ -21,6 +21,7 @@
 .sh-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sh-ft b{font-size:16px;font-weight:600}
 .sh-round{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .sh-round .ico{fill:currentColor}.sh-round[data-act="st-go"] .ico,.sh-round[data-act="stf-go"] .ico,.strun .sh-round .ico{margin-left:2px}
+.sh-round.dyic .ico{fill:none} /* vue Jour : icônes en contour, comme le reste de l'appli (le crochet rempli avait l'air cassé) */
 .sh-round.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.sh-round.ghost .ico{fill:none}
 .stfree.open .sh-round.ghost{border-color:var(--accent);color:var(--accent)}
 .sh-fopts{padding:0 16px 14px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:10px}
