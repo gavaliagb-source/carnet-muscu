@@ -7,22 +7,6 @@ function notifChallengeId(n) {
   if (n.chid) return n.chid;
   return /^(?:ch|cha|chn|chx|ch-end|ggm|ggt|chl|chw|bet):([^:]+)/.exec(n.key || '')?.[1] || '';
 }
-function notifDestination(n) {
-  if (n.type === 'req' || n.type === 'acc') return {view: 'friends', target: 'requests'};
-  const challenge = notifChallengeId(n);
-  if (challenge || ['ch', 'cha', 'chn', 'chx', 'gg', 'chl'].includes(n.type)) return {view: 'friends', target: 'challenge', id: challenge};
-  if (['react', 'cmt'].includes(n.type)) return {view: 'history', target: 'workout', id: notifSid(n)};
-  if (n.type === 'raidCombo') return {view: 'graid', target: 'combo'};
-  if (['raidEvent', 'raid', 'raide', 'rah'].includes(n.type)) return {view: 'graid'};
-  if (n.type === 'moon' || (n.key || '').startsWith('raid-tiers:')) return {view: 'garmory', target: 'chests'};
-  if (n.type === 'league') return {view: 'gleague'};
-  if (n.type === 'dungeon') return {view: 'gquests'};
-  if (n.type === 'gi') return {view: 'guild', target: 'invite'};
-  if (n.type === 'egg') return {view: 'guild', target: 'egg'};
-  if (n.type === 'cheer' || n.type === 'ty') return {view: 'friends'};
-  if (n.type === 'reward') return {view: 'guild'};
-  return {view: n.view && n.view !== 'notifs' && Object.hasOwn(VIEWS, n.view) ? n.view : 'profile'};
-}
 /* Avant 12.14.4, chaque toast allait dans le centre. Les anciennes entrées sans « imp » ne s'affichent plus ;
    un seul passage garde celles qui ressemblent à un vrai événement et efface le reste du stockage local. */
 function ntfClean() {
@@ -60,7 +44,7 @@ function rememberToast(txt, persist = true) {
   if (obSt?.mode === 'demo') return;
   const now = Date.now();
   if (notifEntries().some(n => n.txt === txt && now - new Date(n.t).getTime() < 60000)) return;
-  (S.appMessages = S.appMessages || []).unshift({id: uid(), type: 'toast', imp: 1, txt, view: cur().v, t: new Date(now).toISOString(), read: false});
+  (S.appMessages = S.appMessages || []).unshift({id: uid(), type: 'toast', imp: 1, txt, t: new Date(now).toISOString(), read: false});
   notifTrim();
   if (persist) saveLocal();
   bellUpd();

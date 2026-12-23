@@ -54,6 +54,7 @@ js/exercices/fiche.js
 js/musculation/menus-serie.js
 js/musculation/seance.js
 js/musculation/seance-generee.js
+js/musculation/seance-oubliee.js
 js/heros/fantome-cache.js
 js/musculation/ajout-exercice.js
 js/etirements/minuteur.js
@@ -192,6 +193,7 @@ js/commun/evenements.js
 js/profil/accueil-compte.js
 js/profil/niveau-experience.js
 js/social/pseudo-demandes.js
+js/social/notifications-liens.js
 js/social/parrainage.js
 js/social/notifications-centre.js
 js/profil/accueil-nouveaux.js

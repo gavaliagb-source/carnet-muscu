@@ -1,0 +1,36 @@
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+
+/* 12.300.2 : toucher une notification ouvre l'écran dont elle parle, jamais celui où on se trouvait. Chaque notice(T('fr', 'en')) du code doit avoir un sujet dans NTF_LINKS, le même dans les deux langues ;
+   chaque sorte de notification est ouverte pour vrai, depuis trois écrans différents. Usage : node tests/notifications-liens-browser.js http://localhost:8770/ */
+const BASE = process.argv[2] || 'http://localhost:8770/', root = path.join(__dirname, '..');
+/* Les textes de tous les notice(…), les ${…} remplacés par un nombre */
+function texts() {
+  const files = ['moderation.js', 'gear.js', 'guild.js', 'interiors.js', 'village.js', ...fs.readdirSync(path.join(root, 'src/js'), {recursive: true}).filter(f => f.endsWith('.js')).map(f => 'src/js/' + f)], out = [];
+  const lit = (s, i) => { const q = s[i]; let o = '', j = i + 1; while (s[j] !== q) { if (s[j] === '\\') { o += s[j + 1]; j += 2; } else if (q === '`' && s[j] === '$' && s[j + 1] === '{') { let d = 1, k = j + 2; while (d) { if (s[k] === '`' || s[k] === "'") { k = lit(s, k)[1]; continue; } if (s[k] === '{') d++; if (s[k] === '}') d--; k++; } o += '7'; j = k; } else o += s[j++]; } return [o, j + 1]; };
+  for (const f of files) { const s = fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => ' '.repeat(m.length)); let i = -1; while ((i = s.indexOf('notice(', i + 1)) >= 0) { if (/[\w]/.test(s[i - 1] || '') || s.slice(i - 9, i) === 'function ') continue; let d = 1, k = i + 7; while (d) { const c = s[k]; if (s.startsWith('T(', k) && !/\w/.test(s[k - 1]) && '`\''.includes(s[k + 2])) { const [x, e] = lit(s, k + 2); if (/^,\s*[`']/.test(s.slice(e, e + 4))) { const [y, z] = lit(s, e + s.slice(e).search(/[`']/)); out.push([f, x, y]); k = z; d++; continue; } } if (c === '`' || c === "'") { k = lit(s, k)[1]; continue; } if (c === '(') d++; if (c === ')') d--; k++; } } }
+  return out;
+}
+(async () => {
+  const L = texts(); assert.ok(L.length > 45, 'messages trouvés ' + L.length);
+  const b = await chromium.launch(), p = await (await b.newContext({viewport: {width: 390, height: 844}, locale: 'fr-CA', serviceWorkers: 'block', reducedMotion: 'reduce'})).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/^https:/, r => r.abort());
+  await p.addInitScript(v => { if (localStorage.getItem('carnet-muscu-v1')) return; const h = Array.from({length: 40}, (_, i) => ({id: 'h' + i, date: new Date(Date.now() - (i + 1) * 2 * 864e5).toISOString(), routineName: 'A', duration: 50, exercises: [{name: 'Squat (Barre)', sets: Array.from({length: 5}, () => ({w: '225', r: '5'}))}]})); localStorage.setItem('carnet-muscu-v1', JSON.stringify({history: h, routines: [], gold: 100, goldVet: 1, ecoSeen: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, village: {lv: {house: 2, forge: 1, refuge: 1, sanctuary: 1, alchemy: 1, runes: 1, monument: 1}}, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01', obAsk: true, ugcOk: '2026-01-01', guideOff: 1, lab: true, tour: {main: 1, wo: 1, fr: 1, profile: 1, prof: 1, pf: 1, guild: 1}, name: 'G', sfx: false, fr: {list: [{c: 'fb:a', n: 'Ana'}], re: [], hide: [], on: true, fb: true, file: 'fb:moi', code: 'MOI-1234'}}})); }, APP_VERSION);
+  await p.goto(BASE); await p.waitForFunction(() => window.rlBoot && typeof notifShow === 'function'); await p.waitForTimeout(600); await p.evaluate(() => closeAll());
+  /* 1. Tous les textes ont un sujet, le même en français et en anglais */
+  const bad = await p.evaluate(L => L.map(([f, a, b]) => { const g = t => { const r = notifByText(t); return r ? JSON.stringify(r, (k, v) => typeof v === 'function' ? String(v) : v) : ''; }, x = g(a), y = g(b); return x && x === y ? null : [f, a, x, b, y]; }).filter(Boolean), L); assert.deepEqual(bad, [], 'messages sans destination, ou différente selon la langue');
+  /* 2. Ouvrir chaque sorte, depuis trois écrans : toujours le même endroit */
+  const cases = [
+    [{type: 'toast', imp: 1, txt: 'Nouveau record! 225×6'}, 'st-rec'], [{type: 'toast', imp: 1, view: 'cardio', txt: 'Séance terminée · +15 Or'}, 'history'], [{type: 'toast', imp: 1, view: 'notifs', txt: 'Mousselin : +5 cœurs à lui donner (caresse-le)'}, 'vint:refuge'], [{type: 'toast', imp: 1, txt: 'Coffre plein : Épée t’attend. Vends un objet pour le prendre.'}, 'vint:house'],
+    [{type: 'toast', imp: 1, txt: 'Boss de raid vaincu ! Ta part : 40 %.'}, 'graid'], [{type: 'toast', imp: 1, txt: 'Quête de jeu accomplie : +20 Or et des matériaux'}, 'gquests:d'], [{type: 'toast', imp: 1, txt: 'Mise à jour 12.300.1…'}, null], [{type: 'toast', imp: 1, view: 'food', txt: 'Bonjour'}, null], [{type: 'toast', imp: 1, txt: '📸 Limite de 80 photos sauvegardées atteinte'}, 'settings'],
+    [{type: 'reward', key: 'rw:fx:ice', name: 'Givre', txt: 'Niv. 10'}, 'trophies:fx'], [{type: 'reward', key: 'rw:emblem:ice', name: 'Givre', txt: 'Niv. 10'}, 'trophies:emblem'], [{type: 'dungeon', key: 'dgw:x', txt: 'x'}, 'gquests:w'], [{type: 'moon', key: 'moon:x', txt: 'x'}, 'guild'], [{type: 'league', key: 'league:x', txt: 'x'}, 'ranks:lg'], [{type: 'egg', key: 'glb:x', txt: 'x'}, 'ranks:gl'], [{type: 'egg', key: 'par:1', txt: 'x'}, 'vint:refuge'],
+    [{type: 'react', key: 'r:a:h3:x', s: 'h3', name: 'Ana', e: 'x'}, 'history'], [{type: 'cheer', name: 'Ana', e: 'x'}, 'friends'], [{type: 'acc', key: 'acc:a', name: 'Ana'}, 'friends'], [{type: 'gg', key: 'ggm:c1', name: 'Ana', txt: 'x'}, 'friends']];
+  const at = () => p.evaluate(() => { const c = cur(); return c.v === 'vint' ? 'vint:' + c.k : c.v === 'gquests' ? 'gquests:' + S.settings.qTab : c.v === 'ranks' ? 'ranks:' + S.settings.rkTab : c.v === 'trophies' ? 'trophies:' + armTab : c.v; });
+  for (const from of ['train', 'village', 'coach']) for (const [n, want] of cases) {
+    await p.evaluate(([n, from]) => { closeAll(); S.settings.qTab = 'm'; S.settings.rkTab = 'se'; armTab = 'theme'; S.notifs = []; S.appMessages = []; S.notifSeen = {}; const x = {id: 'n1', t: new Date().toISOString(), ...n}; if (n.type === 'toast') S.appMessages = [x]; else S.notifs = [x]; setRoot(from); render(); go('notifs'); }, [n, from]);
+    assert.equal(await p.locator('.ntf-hit[data-id="n1"] > .muted').count(), want ? 1 : 0, 'flèche ' + (n.key || n.txt)); await p.click('.ntf-hit[data-id="n1"]'); assert.equal(await at(), want || 'notifs', `${n.key || n.txt} depuis ${from}`); assert.equal(await p.evaluate(() => !!notifEntries().find(x => x.id === 'n1').read), true, 'marquée lue');
+    if (n.type === 'reward') assert.equal(await p.locator(`.armit.ntf-focus[data-id="ice"]`).count(), 1, 'récompense montrée');
+    if (want && !['friends'].includes(want)) { await p.evaluate(() => { closeAll(); back(); }); assert.ok(['village', 'profile', 'guild'].includes(await p.evaluate(() => cur().v)), 'retour logique ' + want); }
+  }
+  assert.deepEqual(errs, []); await b.close(); console.log(`Notifications : ${L.length} messages du code et ${cases.length} sortes ouvrent le bon écran, depuis trois endroits : OK`);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -76,8 +76,8 @@ test('12.134.0 : plus de maximum par potion, la place du Coffre décide ; potion
 test('Les entrées de la cloche routent vers l’objet précis et gardent trente lignes', () => {
   let nextId = 0;
   const S = {appMessages: [{id: 'text', type: 'toast', imp: 1, view: 'settings', t: '2026-12-04'}]};
-  const {call} = load(['NOTIFS', 'notifChallengeId', 'notifDestination', 'ntfClean', 'notifEntries', 'notifTrim', 'notifAdd', 'notifUnread'], {
-    S, notifSid: n => n.s, VIEWS: {settings: true}, uid: () => 'id-' + ++nextId,
+  const {call} = load(['NOTIFS', 'notifChallengeId', 'notifByText', 'vilTo', 'wallTo', 'notifDestination', 'ntfClean', 'notifEntries', 'notifTrim', 'notifAdd', 'notifUnread'], {
+    S, notifSid: n => n.s, RW_KINDS: ['fx'], NTF_LINKS: [[/record/, {view: 'st-rec'}]], VIEWS: {settings: true}, uid: () => 'id-' + ++nextId,
     saveLocal() {}, bellUpd() {}
   }, ['NOTIF_MAX', 'NTF_KEEP', 'NTF_NOISE', 'ntfShown']);
   for (const [n, view, target, id] of [
@@ -86,9 +86,9 @@ test('Les entrées de la cloche routent vers l’objet précis et gardent trente
     [{type: 'cha', chid: 'c43'}, 'friends', 'challenge', 'c43'],
     [{type: 'react', s: 'sess'}, 'history', 'workout', 'sess'],
     [{type: 'raidCombo'}, 'graid', 'combo'], [{type: 'raidEvent'}, 'graid'],
-    [{type: 'reward', key: 'raid-tiers:2026-12-07'}, 'garmory', 'chests'],
-    [{type: 'moon'}, 'garmory', 'chests'], [{type: 'league'}, 'gleague'],
-    [{type: 'toast', view: 'settings'}, 'settings']
+    [{type: 'reward', key: 'raid-tiers:2026-12-07'}, 'graid'],
+    [{type: 'moon'}, 'guild'], [{type: 'league'}, 'ranks'], [{type: 'reward', key: 'rw:fx:ice'}, 'trophies'],
+    [{type: 'toast', view: 'settings', txt: 'Nouveau record! 225×6'}, 'st-rec']
   ]) {
     const destination = call.notifDestination(n);
     assert.equal(destination.view, view);

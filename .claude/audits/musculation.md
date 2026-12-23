@@ -7,6 +7,7 @@ Comment c'est fait : `.claude/domaines/musculation.md`.
 - La séance en cours est `S.active` : jamais effacée ailleurs que dans `finishWorkout` ou l'abandon confirmé.
 - L'écran est redessiné sur place (`morphTo`) : une classe posée par script disparaît au dessin suivant.
 - Le grand écran (Fold ouvert) a son propre panneau (`foldSide`, `foldAct`) : tout changement de la ligne d'une série doit y être refait. Il plantait avec un exercice « un côté à la fois » jusqu'à la 12.287.0.
+- Fin d'une séance oubliée : `seance-oubliee.js` lit `s.ta` (heure de la série cochée). Une nouvelle façon de cocher une série doit aussi écrire `s.ta`. Un cardio en direct (`a.cl`) oublié n'est pas couvert. Test : `tests/seance-oubliee-browser.js`.
 - Le calcul du repos existe aussi sur la montre : changer l'un sans l'autre les désaccorde.
 
 ## Si ça casse

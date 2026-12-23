@@ -45,6 +45,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - Musculation : une séance terminée publie la carte du fil.
 - Guilde : même compte Firebase, fiches séparées (`guilde.md`).
 - Économie : défis et parrainage paient en Or.
+- Toucher une notification : `notifDestination` (selon la sorte, sinon le texte avec `NTF_LINKS`) puis `notifShow`, dans `notifications-liens.js`. Pas de sujet = marquée lue, pas de flèche.
 - Notifications push : `android.md`.
 
 ## Tests

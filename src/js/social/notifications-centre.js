@@ -30,7 +30,7 @@ function notifLine(n) {
     `<span class="frav sm">${n.name ? esc(n.name[0].toUpperCase()) : ic(n.type === 'reward' ? 'trophy' : 'bell', 16)}</span>`;
   return `<div class="ntf${n.read ? '' : ' unread'}"><button class="ntf-hit row" data-act="ntf-open" data-id="${esc(n.id)}">
     ${avatar}<span class="small" style="flex:1;min-width:0"><span class="ntf-message">${txt}</span><span class="muted" style="display:block">${frAgo(n.t)}</span></span>
-    ${n.read ? '' : '<i class="ndot"></i>'}<span class="muted" aria-hidden="true">›</span></button>
+    ${n.read ? '' : '<i class="ndot"></i>'}${notifDestination(n).none ? '' : '<span class="muted" aria-hidden="true">›</span>'}</button>
     ${(n.type === 'cheer' || n.type === 'react' && !n.actors?.length) && (n.uid || n.c) ? thankBtn(n) : ''}</div>`;
 }
 /* Ouvrir la séance (ou photo) que l'ami a likée ou commentée */
@@ -74,7 +74,8 @@ function notifOpen(id) {
   n.read = true;
   saveLocal(true);
   if (n.type === 'sh') { bellUpd(); if (/^[A-Za-z0-9]{8}$/.test(n.sid || '')) shOpen(n.sid); return; }
-  const {view, target, id: entity} = notifDestination(n);
+  const dest = notifDestination(n), {view, target, id: entity} = dest;
+  if (dest.none) { render(); return; }
   if (view === 'friends') {
     setRoot('friends');
     if (target === 'challenge') cur().challenge = entity;
@@ -104,16 +105,9 @@ function notifOpen(id) {
         (S.photos || []).some(x => x.id === entity)) mySessOpen(entity);
     return;
   }
-  if (target === 'chests') armTab = 'chest';
-  if (['guild', 'graid', 'garmory', 'gquests', 'gleague'].includes(view)) setRoot('guild');
-  if (view === 'guild') { render(); window.scrollTo(0, 0); hSync(); }
-  else {
-    go(view, {focusRaidCombo: target === 'combo'});
-    if (target === 'combo') focusRaidNotice();
-  }
-  if (target === 'chests') focusNotifTarget('#app .chbtn, #app .armbody');
+  if (target === 'combo') { setRoot('guild'); go(view, {focusRaidCombo: true}); focusRaidNotice(); return; }
+  notifShow(dest);
   if (target === 'invite' && !n.done) giShow(n, true);
-  if (target === 'egg') eggInfo();
 }
 function notifRestorePending() {
   const add = n => { if (!NOTIFS().some(x => x.key === n.key) && !Object.hasOwn(S.notifSeen || {}, n.key)) notifAdd(n); };

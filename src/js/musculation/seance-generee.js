@@ -107,11 +107,6 @@ function finishWorkout() {
     modal(`<h2>${T('Séance enregistrée', 'Workout saved')}</h2><p class="small">${T('Le bilan n’a pas pu s’afficher, mais ta séance est bien gardée.', 'The summary couldn’t be shown, but your workout is safely saved.')}</p><button class="btn primary block" data-act="close">OK</button>`);
   }
 }
-/* Fin réelle d'une séance : si « Terminer » a été oublié (dernière série cochée il y a plus de 90 min), la séance finit 5 min après cette série, pas maintenant */
-function woEnd(a) {
-  if (+a.endAt) return +a.endAt; const last = Math.max(0, ...a.exercises.flatMap(e => e.sets.map(s => s.done ? +s.ta || 0 : 0)));
-  return last > +new Date(a.start) && Date.now() - last > 90 * 60e3 ? last + 5 * 60e3 : Date.now();
-}
 function finishWorkout0() {
   const a = S.active; if (!a) return;
   if (a.exercises.some(e => e.sets.some(s => (s.done || +s.r > 0) && s.w && !Number.isFinite(+s.w)))) {
