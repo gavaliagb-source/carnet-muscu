@@ -52,6 +52,7 @@ js/commun/messages-fenetres.js
 js/musculation/series.js
 js/coach/format-texte.js
 js/coach/crise.js
+js/coach/ia-age.js
 js/exercices/selecteur.js
 js/exercices/fiche.js
 js/musculation/menus-serie.js

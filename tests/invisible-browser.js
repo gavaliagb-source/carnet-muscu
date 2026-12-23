@@ -20,7 +20,7 @@ async function main() {
     await page.waitForFunction(() => typeof invisNow === 'function' && typeof frGo === 'function');
     /* amis Firebase imités : on compte ce qui partirait vers leurs boîtes et vers « En direct » */
     await page.evaluate(() => { obClose(); closeAll(); window.frLoad = () => {};
-      S.settings.fr = {on: true, file: 'me1', fb: true, code: 'K7Q2', list: [{c: 'fb:alissa', n: 'Alissa'}]};
+      S.settings.goShare = true; S.settings.fr = {on: true, file: 'me1', fb: true, code: 'K7Q2', list: [{c: 'fb:alissa', n: 'Alissa'}]};
       window.__sent = []; window.__live = [];
       window.firebase = {apps: [1], auth: () => ({currentUser: {uid: 'me1'}}), firestore: () => ({collection: () => ({doc: () => ({set: async o => { __live.push(o.live); }})})})};
       inboxAdd = async (to, o) => { __sent.push([to, o.type]); };
@@ -28,6 +28,21 @@ async function main() {
     const run = async () => page.evaluate(async () => { __sent.length = 0; __live.length = 0; frGo.k = 0; await frGo(); liveLast = ''; await liveSync(true);
       return {sent: __sent.map(x => x[1]), live: __live.map(x => x ? x.r : null), lw: !!frSocial().lw}; });
 
+    /* 0. Premier départ avec des amis : le joueur choisit avant que quoi que ce soit parte */
+    await page.evaluate(() => { delete S.settings.goShare; delete S.settings.invis; startWorkout('r1'); });
+    await page.waitForFunction(() => S.active);
+    assert.equal(await page.evaluate(() => invisNow()), true, 'rien de montré avant le choix');
+    await page.evaluate(() => { __sent.length = 0; frGo.k = 0; frGo(); });
+    await page.locator('#shch').waitFor();
+    assert.deepEqual(await page.evaluate(() => __sent), [], 'aucune notification avant le choix');
+    await page.click('[data-act="sh-no"]');
+    assert.deepEqual(await page.evaluate(() => [S.settings.goShare, S.settings.invis].join()), 'false,true');
+    await page.evaluate(() => { delete S.settings.goShare; delete S.settings.invis; frGo.k = 0; frGo(); });
+    await page.locator('#shch').waitFor();
+    await page.click('[data-act="sh-yes"]');
+    await page.waitForFunction(() => __sent.length === 1);
+    assert.deepEqual(await page.evaluate(() => [S.settings.goShare, !!S.settings.invis, __sent[0][1]].join()), 'true,false,go');
+    await page.evaluate(() => { closeAll(); S.active = null; save(); });
     /* 1. Visible : notification, En direct, séance sur la fiche */
     await page.evaluate(() => { startWorkout('r1'); });
     await page.waitForFunction(() => S.active);

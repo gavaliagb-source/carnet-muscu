@@ -197,7 +197,7 @@ function onClickAct0(e) {
     case 'cb-popup-restore': closeAll(); cbRestore.popup = true; cbRestore().finally(() => { cbRestore.popup = false; }); break;
     case 'fr-cheer': frCheer(b.dataset.c); break;
     case 'fr-thank': frThank(b.dataset.u, b.dataset.id); break;
-    case 'lb-on': (async () => { try { const u = await fbSignIn(true, true); if (!u) return; S.settings.lbOn = true; delete S.settings.lbOff; save(); await lbPush(); lbData = null; try { localStorage.removeItem(LBKEY); } catch (e) {} render(); } catch (e) { toast('⚠️ ' + e.message); } })(); break;
+    case 'lb-on': (async () => { try { const u = await fbSignIn(true, true); if (!u) return; S.settings.lbOn = true; S.settings.lbJ = 1; delete S.settings.lbOff; delete S.settings.lbDel; save(); await lbPush(); lbData = null; try { localStorage.removeItem(LBKEY); } catch (e) {} render(); } catch (e) { toast('⚠️ ' + e.message); } })(); break;
     case 'lb-off': S.settings.lbOn = false; S.settings.lbOff = 1; save(); try { localStorage.removeItem(LBKEY); } catch (e) {} lbData = null; (async () => { try { const u = firebase.auth().currentUser; if (u) await fbDb().collection('lb').doc(u.uid).delete(); } catch (e) {} })(); render(); break;
     case 'lb-tab': lbTab = b.dataset.t; lbData = null; render(); break;
     case 'lb-refresh': toast('↻'); lbLoad(true); break;
@@ -527,6 +527,10 @@ break; }
     }
     case 'boss-fold': e.preventDefault(); if (S.active) { S.active.bossOpen = !S.active.bossOpen; saveLocal(); render(); } break;
     case 'wo-invis': invisTog(); break;
+    case 'sh-yes': shPick(true); break;
+    case 'sh-no': shPick(false); break;
+    case 'ai-age-ok': aiGateAct(true); break;
+    case 'ai-age-no': aiGateAct(false); break;
     case 'focus-tog': focusOn = !focusOn; focusKeep(); focusEx = null; focusWakeSet(focusOn); render(); window.scrollTo(0, 0); break;
     case 'f-go': focusEx = +b.dataset.e; render(); break;
     case 'f-nav': { const A2 = S.active; if (!A2) break; const c0 = focusEx != null ? focusEx : Math.max(0, curEx()); focusEx = Math.max(0, Math.min(A2.exercises.length - 1, c0 + +b.dataset.d)); render(); break; }
@@ -1250,6 +1254,7 @@ document.addEventListener('input', e => {
   if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); const v = t.closest('details') && t.closest('details').querySelector('.xmv'); if (v) v.textContent = x.note || T('Ajouter', 'Add'); }
   if (t.dataset.set) {
     if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
+    if (t.dataset.set === 'goShare' && t.checked) { S.settings.goShare = true; delete S.settings.invis; save(); render(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* montrer à mes amis : quitte aussi le mode invisible */
     if (t.dataset.set === 'invis') { S.settings.invis = !!t.checked; save(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* mode invisible : retire tout de suite « En direct » chez les amis */
     if (t.dataset.set === 'dist') { convertDist(t.value); render(); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }

@@ -9,8 +9,8 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, locale: 'fr-CA', serviceWorkers: 'block'});
   const page = await ctx.newPage(); page.setDefaultTimeout(7000); const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route(/^https:\/\//, r => r.abort());
-  await page.addInitScript(() => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: 'fr', unit: 'lb', newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}}})); });
-  await page.goto(BASE); await page.waitForFunction(() => typeof ugcGate === 'function' && typeof coachS === 'object');
+  await page.addInitScript(() => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, aiOk: 1, lang: 'fr', unit: 'lb', newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}}})); });
+  await page.goto(BASE); await page.waitForFunction(() => typeof ugcGate === 'function' && typeof coachS === 'object'); await page.evaluate(() => { S.settings.aiOk = 1; }); /* IA 18+ déjà confirmée */
   await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); });
 
   /* 1. Coach : « Signaler » sous une réponse de l'IA, pas sous un message local */

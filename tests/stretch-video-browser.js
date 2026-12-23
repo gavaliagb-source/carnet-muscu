@@ -45,7 +45,7 @@ async function main() {
       Object.defineProperty(Navigator.prototype, 'vibrate', {configurable: true, value: p => { window.__vib.push(p); return true; }});
       Object.defineProperty(Navigator.prototype, 'clipboard', {configurable: true, get: () => ({writeText: t => { window.__clip = t; return Promise.resolve(); }, readText: () => Promise.resolve(window.__clipIn)})});
       if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
-        settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: version,
+        settings: {onboarded: true, aiOk: 1, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: version,
           newsDay: '2026-12-07', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
       }));
     }, APP_VERSION);

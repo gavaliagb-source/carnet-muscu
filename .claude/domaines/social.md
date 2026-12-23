@@ -3,6 +3,7 @@
 Code : `src/js/social/`, `src/css/social/` et les fichiers JS listés dans `src/domaines.json`. Dans ce texte, « `index.html` : … » veut dire « dans `src/` » (`node scripts/build.js --ou nom`). Audit, dépannage : `.claude/audits/social.md`.
 
 ## État : Stable
+- **Choix avant la 1re utilisation (2026-12-23)** : `goShare` indéfini = rien n'est montré (`invisNow`). Au 1er départ de séance avec des amis en ligne, `frGo` ouvre `shChoose` (Oui : `goShare` + En direct ; Non : `invis`). Classement mondial et ligues : seulement par « Rejoindre les ligues » (`lbJ`) ; `lbMigS` (etat.js, dans `migrate`) sort une fois les inscrits automatiques et `lbClean` efface leur fiche `lb/{uid}`. Partage public d'un exercice décoché de base (`xsSh`).
 - **Mode invisible** (`src/js/social/invisible.js`, `invisNow()`) : `S.settings.invis` (Réglages > Notifications et rappels > Amis, géré dans `evenements.js` `data-set=invis`) ou `S.active.inv` (bouton œil `wo-invis` de la barre de séance, `vWorkout`, visible si on a des amis). Invisible : `frGo` n'envoie rien, `liveState()` rend `null` (`liveSync(true)` efface « En direct » tout de suite), `frSocial` n'ajoute pas `o.lw`. La séance finie reste visible (fil, défis, classements). Test `tests/invisible-browser.js`.
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
 - 12.300.1 : anneaux animés aussi dans les listes (dès 26 px) et pendant le défilement ; `rgSlow` revient aux images fixes sur un téléphone lent

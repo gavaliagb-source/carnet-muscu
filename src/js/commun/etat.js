@@ -16,6 +16,9 @@ function seed() {
     history: [], body: [], links: {}, active: null
   };
 }
+/* Loi 25 art. 9.1 (2026-12-23) : avant, tout le monde était inscrit au classement mondial sans rien faire. Une seule fois : ceux qui n'ont pas
+   choisi eux-mêmes (pas de lbJ, mis par « Rejoindre les ligues ») sortent ; lbDel fait effacer leur fiche publique lb/{uid} (lbClean). */
+function lbMigS(s) { const t = s && s.settings; if (!t || t.lbMig) return; t.lbMig = 1; if (t.lbOn && !t.lbJ) { t.lbOn = null; t.lbDel = 1; } }
 function migrate(s) {
   carnetRepare(s);
   s.version = 3;
@@ -30,6 +33,7 @@ function migrate(s) {
   if (!s.links || typeof s.links !== 'object') s.links = {};
   if (!s.settings.folded || typeof s.settings.folded !== 'object') s.settings.folded = {};
   if (s.settings.audioMute) { s.settings.sfx = false; delete s.settings.audioMute; } /* 12.17.9 : un seul interrupteur « Sons du jeu » */
+  lbMigS(s); /* Loi 25 art. 9.1 (2026-12-23) : sortie unique de l'inscription automatique au classement mondial, voir classements-ligues.js */
   if (s.settings.wakeV !== 2) { s.settings.wake = false; s.settings.wakeV = 2; }
   if (!Array.isArray(s.schedule) || s.schedule.length !== 7) s.schedule = ['', '', '', '', '', '', ''];
   if (ECO_READY) ecoMigrate(s); // économie v2 : fragments → Or (une seule fois ; au démarrage, appelée à la fin du script)

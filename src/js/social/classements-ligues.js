@@ -16,9 +16,19 @@ async function fsSetTs(ref, o, merge = false) {
     window.fsNoTs = 1;
   }
 }
+/* Loi 25, confidentialité par défaut (2026-12-23) : avant, tout le monde était inscrit au classement mondial sans rien faire.
+   Une seule fois : ceux qui n'ont pas choisi eux-mêmes (pas de lbJ) sortent, et leur fiche publique lb/{uid} est effacée dès qu'ils sont connectés.
+   « Rejoindre les ligues » (lb-on) met lbJ. */
+function lbMig() { lbMigS(S); }
+async function lbClean() {
+  lbMig(); if (!S.settings.lbDel || S.settings.lbOn) { if (S.settings.lbOn) delete S.settings.lbDel; return; }
+  try { const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
+    await fbDb().collection('lb').doc(u.uid).delete(); delete S.settings.lbDel; try { localStorage.removeItem(LBKEY); } catch (e) {} lbData = null; save(); } catch (e) {}
+}
+setTimeout(() => { try { lbClean(); } catch (e) {} }, 6000);
 async function lbPush() {
   if (Date.now() - lbLastOk < 65e3) { clearTimeout(lbRetryT); lbRetryT = setTimeout(lbPush, 66e3 - (Date.now() - lbLastOk)); return; } // les règles refusent plus d'une écriture par minute
-  if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; // tout le monde participe de base; on peut quitter
+  lbMig(); /* Loi 25 art. 9.1 (2026-12-23) : le classement mondial et les ligues se rejoignent par choix (« Rejoindre les ligues ») */
   if (!S.settings.lbOn || !GAME() || mdrBan()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
   const h = hunter(), wk = S.history.filter(x => Date.now() - new Date(x.date) < 7 * 864e5).length;
   const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ts: fsNow(), ...lgFields()}, gf = glbFields();

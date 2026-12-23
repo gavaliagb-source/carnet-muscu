@@ -1,5 +1,7 @@
 # Runelift : emplacements des images (Phase 6, Dark Fantasy)
 
+> **Provenance (dit par le propriétaire, 2026-12-23)** : musiques et sons faits avec Gemini (Google) ; voix des méditations faites avec Google AI Studio. Les conditions de Google disent que Google ne réclame pas la propriété du contenu généré. Tout nouveau son ou nouvelle musique : noter ici l'outil qui l'a fait.
+
 Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une image = déposer le fichier au bon chemin ; si une entrée de manifeste est demandée, l'ajouter aussi.
 
 ## Déjà en place

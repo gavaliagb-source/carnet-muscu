@@ -6,7 +6,7 @@ const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3]
   const b = await chromium.launch();
   try {
     const p = await b.newPage({viewport: {width: 360, height: 800}, locale: 'fr-CA', serviceWorkers: 'block'}), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/^https:\/\//, r => r.abort()); p.setDefaultTimeout(90000);
-    await p.addInitScript(() => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: 'fr', obAsk: true, name: 'T'}})); });
+    await p.addInitScript(() => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, aiOk: 1, lang: 'fr', obAsk: true, name: 'T'}})); });
     await p.goto(url); await p.waitForFunction(() => typeof coachFormOpen === 'function' && typeof render === 'function');
     /* moments choisis */
     assert.deepEqual(await p.evaluate(() => { const a = formTimes(9.6), l = formTimes(30), s = formTimes(1); return [a.length, l.length, s.length, l[0] < 3 && l[39] > 27, l.filter(x => x >= 11 && x < 19).length, Math.max(...a) < 9.6]; }), [38, 40, 6, true, 32, true]); assert.deepEqual(await p.evaluate(() => { const a = poseTimes(9.6), l = poseTimes(40); return [a.length, l.length, l[0] < .3, l[89] > 39.7, poseTimes(1).length]; }), [58, 90, true, true, 12]); /* 12.203.0 : toute la vidéo */

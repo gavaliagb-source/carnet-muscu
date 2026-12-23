@@ -32,7 +32,6 @@ function weekRecap(auto) {
 }
 setTimeout(() => { try { if (S.settings.onboarded && !S.active && !modals.length && !$('#ob')) weekRecap(true); } catch (e) {} }, 2600);
 setTimeout(() => { try { hlthNote(); } catch (e) {} }, 4200); /* 12.171.0 : une fois, après le bilan de la semaine s'il y en a un */
-try { if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; } catch (e) {} // classement : tout le monde participe de base
 setTimeout(() => { try { stRestore(S.syncStretch); if (stp && cur().v === 'stretch') render(); } catch (e) {} }, 400);
 /* Sous-onglets d'une page (Bilans, Muscles, Records, Mesures) */
 const pgSeg = (k, v, opts, cls = '') => `<div class="seg pgseg ${cls}" role="tablist">${opts.map(([x, l]) => `<button class="${String(v) === String(x) ? 'on' : ''}" role="tab" aria-selected="${String(v) === String(x)}" data-act="pg-tab" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;

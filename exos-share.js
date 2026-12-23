@@ -92,7 +92,7 @@ async function xsPics(en) {
 const xsSrc = g => !g ? '' : g.t === 'own' ? g.d : g.t === 'li' ? gifUrl(LIBMAP[g.id]) : g.t === 'wg' ? g.u : '';
 function xsOpen(o) {
   const c = xsFind(o.name) || {}, st = !!(o.st || c.st), own = (S.exerciseMedia || {})[exerciseKey(o.name)];
-  xsX = {name: o.name, name0: o.name, edit: !!o.edit, st, cb: o.cb || null, en: c.en || '', p: [...(c.p || [])], s: [...(c.s || [])], eq: c.eq || (st ? 'stretch' : ''), df: c.df || '', de: c.de || '', pics: [], pi: 0, share: S.settings.xsSh !== false, busy: false, err: '', t: {},
+  xsX = {name: o.name, name0: o.name, edit: !!o.edit, st, cb: o.cb || null, en: c.en || '', p: [...(c.p || [])], s: [...(c.s || [])], eq: c.eq || (st ? 'stretch' : ''), df: c.df || '', de: c.de || '', pics: [], pi: 0, share: S.settings.xsSh === true, /* Loi 25 art. 9.1 : décoché de base (2026-12-23) */ busy: false, err: '', t: {},
     img: own && phCache[own] ? {t: 'own', d: phCache[own]} : c.li ? {t: 'li', id: c.li} : c.wg ? {t: 'wg', u: c.wg, a: c.wa || ''} : null};
   modal(`${shHead(o.edit ? T('Compléter l’exercice', 'Complete the exercise') : st ? T('Créer un étirement', 'Create a stretch') : T('Créer un exercice', 'Create an exercise'))}<div class="sbd" id="xsb"></div><div class="sft"><button class="btn primary block" data-act="xs-save">${o.edit ? T('Enregistrer', 'Save') : T('Créer et ajouter', 'Create and add')}</button></div>`, {fs: true, id: 'xsd'});
   xsDraw(); if (!xsX.p.length || !xsX.df) { if (gemHas()) xsAi(); }

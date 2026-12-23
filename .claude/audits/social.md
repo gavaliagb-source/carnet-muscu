@@ -4,6 +4,7 @@ Amis, fil, commentaires, défis, gages, ligues, classements, partage, récompens
 Comment c'est fait : `.claude/domaines/social.md`.
 
 ## Fragile (à lire avant de toucher)
+- Loi 25 art. 9.1 : aucun partage avec d'autres joueurs ne doit être actif sans geste du joueur (pas de valeur par défaut « oui »). Ne jamais appeler `save()` au chargement d'un fichier : `S` n'est peut-être pas encore chargé et la sauvegarde serait écrasée (passer par `migrate`).
 - Mode invisible : tout nouvel endroit qui montre aux amis la séance EN COURS doit tester `invisNow()` (aujourd'hui `frGo`, `liveState`, `frSocial` `o.lw`). `tests/invisible-browser.js` le vérifie.
 - Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence.
 - Tout texte venu d'un autre joueur est échappé (`esc`) et filtré.

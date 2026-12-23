@@ -28,10 +28,10 @@ async function open(browser, w, h, lang) {
   /* IA partagée : comptée comme épuisée pour la journée, pour garder les parcours « clé perso » jusqu'à la section 24 */
   await page.addInitScript(() => { if (!sessionStorage.getItem('sh0')) { sessionStorage.setItem('sh0', '1'); const d = new Date(), p = n => String(n).padStart(2, '0'); localStorage.setItem('rl-gemsh', JSON.stringify({d: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), n: 15})); } });
   await page.addInitScript(([v, lang]) => localStorage.setItem('carnet-muscu-v1', JSON.stringify({
-    settings: {onboarded: true, game: false, lang, unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2026-12-08', obAsk: true, tour: {main: 1, wo: 1}, me: {h: 178, age: 30, sex: 'm'}},
+    settings: {onboarded: true, aiOk: 1, game: false, lang, unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2026-12-08', obAsk: true, tour: {main: 1, wo: 1}, me: {h: 178, age: 30, sex: 'm'}},
     body: [{id: 'b', d: '2026-12-01', w: 180, m: {}}]})), [APP_VERSION, lang]);
   await page.goto(BASE);
-  await page.waitForFunction(() => typeof vFood === 'function');
+  await page.waitForFunction(() => typeof vFood === 'function'); await page.evaluate(() => { S.settings.aiOk = 1; }); /* IA 18+ déjà confirmée */
   await page.evaluate(() => { obClose(); closeAll();
     const d = dkey(new Date()), y = fdShift(d, -1), e = (id, m, n, k) => ({id, m, n, ref: 'x' + id, per: {k, p: 10, c: 20, f: 5, fi: 3}, q: 1, ul: '100 g', ug: 100});
     S.food = {log: {[d]: [e('a', 0, 'Gruau', 300), e('b', 1, 'Riz', 200)], [y]: [e('c', 2, 'Poulet', 250)]}, mine: [], meals: []}; fdSync(d, true);
