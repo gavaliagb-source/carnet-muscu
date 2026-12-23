@@ -117,10 +117,10 @@ function trkShow() {
     const k = trkK(), x = trkX(k); if (!x || !x.m3 || !GAME()) return; if (modals.length || S.active || document.hidden) return trkShow();
     delete x.m3; save(); confetti(); haptic([120, 80, 120, 80, 400]); const i = bossMon(k);
     try { sfx(MB_SND[i], .6); sfx('kill', 1.6); } catch (e) {}
-    const m = modal(`<div class="bosskill"><div class="sysh">[ ${T('BOSS DU MOIS VAINCU', 'MONTHLY BOSS DEFEATED')} ]</div>${bcStage(i)}
-      <p class="small" style="margin:14px 0 14px"><b>${T('Sa carte est à toi.', 'Its card is yours.')}</b> ${T('Tu l’as gagnée en venant t’entraîner tout le mois.', 'You earned it by showing up all month.')}</p>
+    const m = modal(`<div class="bosskill"><div class="sysh">[ ${T('BOSS DU MOIS VAINCU', 'MONTHLY BOSS DEFEATED')} ]</div>${bcStage(i)}${bmStage(i)}
+      <p class="small" style="margin:14px 0 14px"><b>${T('Sa carte et sa médaille sont à toi.', 'Its card and medal are yours.')}</b> ${T('Tu les as gagnées en venant t’entraîner tout le mois.', 'You earned them by showing up all month.')}</p>
       ${x.r3 ? `<button class="btn primary block" data-act="close">${T('Continuer', 'Continue')}</button>` : `<button class="btn primary block" data-act="trk-rew" data-k="${k}" data-n="3" data-c="1">${T('Choisir ma récompense', 'Pick my reward')}</button>`}</div>`);
-    bcPlay(m, i, new Date().getFullYear());
+    bcPlay(m, i, +k.slice(0, 4)); bmPlay(m, +k.slice(0, 4));
   }, 1500);
 }
 /* ----- L'onglet Mois du Tableau des quêtes ----- */

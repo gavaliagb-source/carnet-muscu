@@ -55,7 +55,7 @@ function rgProg(id) {
 /* Dessine une image de l'anneau dans un canvas 2D carré */
 function rgDraw(id, cv, t) {
   const g = rgGl(); if (!g) return false; const P = rgProg(id), n = cv.width; if (!P) return false;
-  if (g.canvas.width !== n) { g.canvas.width = n; g.canvas.height = n; } g.viewport(0, 0, n, n); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+  if (g.canvas.width !== n) g.canvas.width = n; if (g.canvas.height !== n) g.canvas.height = n; g.viewport(0, 0, n, n); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
   g.useProgram(P.p); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.uniform1f(P.T, t); g.uniform1f(P.S, n); g.drawArrays(g.TRIANGLES, 0, 3);
   const x = cv.getContext('2d'); x.clearRect(0, 0, n, n); x.drawImage(g.canvas, 0, 0); return true;
 }
@@ -80,7 +80,7 @@ function rgScan() {
     const ox = img ? el.offsetLeft : -el.clientLeft, oy = img ? el.offsetTop : -el.clientTop; cv.style.cssText = `width:${k}px;height:${k}px;left:${ox - (k - w) / 2}px;top:${oy - (k - w) / 2}px`;
     q.appendChild(cv); rgOn.set(el, {el, id, cv, sm});
   });
-  emScan(); if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
+  emScan(); bbScan(); if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
 }
 let rgQ = 0;
 new MutationObserver(() => { if (!rgQ) rgQ = requestAnimationFrame(() => { rgQ = 0; try { rgScan(); auWarm(); viWarm(); } catch (e) {} }); }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});

@@ -98,6 +98,7 @@ js/compagnon/marionnette.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/cartes-boss.js
+js/jeu-hebdo/medailles-boss.js
 js/heros/niveau-calcul.js
 js/progres/rang-muscle.js
 js/jeu-hebdo/defi-semaine.js

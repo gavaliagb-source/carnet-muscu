@@ -989,6 +989,7 @@ break; }
     case 'trk-take': trkTake(b.dataset.k, +b.dataset.n, b.dataset.r); break;
     case 'bc-open': bcOpen(+b.dataset.i); break;
     case 'bc-hit': bcHit(); break;
+    case 'bm-spin': bmSpin(b); break;
     case 'bc-use': bcUse(+b.dataset.i); break;
     case 'tw-tab': S.settings.twTab = b.dataset.k; if (cur().k) delete cur().k; save(); render(); window.scrollTo(0, 0); break;
     case 'rk-tab': S.settings.rkTab = b.dataset.k; save(); render(); break;

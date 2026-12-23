@@ -1,4 +1,4 @@
-/* Refait les images fixes des anneaux (ring/<id>.webp), les vignettes des auras (aura/<id>.webp), des victoires (vic/<id>.webp) et les emblèmes (emb/<id>.webp) avec les programmes de src/js/social/anneaux.js, auras.js, victoires.js et emblemes.js.
+/* Refait les images fixes des anneaux (ring/<id>.webp), les vignettes des auras (aura/<id>.webp), des victoires (vic/<id>.webp) les emblèmes (emb/<id>.webp) et les médailles de boss (med/m<n>.webp, medailles-boss.js) avec les programmes de src/js/social/anneaux.js, auras.js, victoires.js et emblemes.js.
    Usage : node scripts/build.js, serveur local, puis node scripts/anneaux.js http://localhost:8770/ (Playwright + Chromium) */
 const fs = require('fs'), path = require('path'), {chromium} = require('playwright');
 (async () => {
@@ -23,6 +23,11 @@ const fs = require('fs'), path = require('path'), {chromium} = require('playwrig
   for (const id of await p.evaluate(() => Object.keys(EM_FX))) {
     const u = await p.evaluate(([id, t]) => { const c = document.createElement('canvas'); c.width = c.height = 480; if (!emDraw(id, c, t)) throw Error(id); const o = document.createElement('canvas'); o.width = o.height = 160; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 160, 160); return o.toDataURL('image/webp', .88); }, [id, EM[id] || 4.3]);
     fs.writeFileSync(path.join(de, id + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log('emblème', id, fs.statSync(path.join(de, id + '.webp')).size);
+  }
+  const dm = path.join(__dirname, '..', 'med'); fs.mkdirSync(dm, {recursive: true});
+  for (let i = 0; i < 12; i++) {
+    const u = await p.evaluate(async i => { const im = await bmImg(i), c = document.createElement('canvas'); c.width = c.height = 640; if (!bmDraw(i, bmRelief(im, i, '', ''), 'mx' + i, c, 0, .2, .1)) throw Error(i); const o = document.createElement('canvas'); o.width = o.height = 320; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 320, 320); return o.toDataURL('image/webp', .84); }, i);
+    fs.writeFileSync(path.join(dm, 'm' + i + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log('médaille', i, fs.statSync(path.join(dm, 'm' + i + '.webp')).size);
   }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
