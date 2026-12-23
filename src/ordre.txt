@@ -51,6 +51,7 @@ js/commun/navigation.js
 js/commun/messages-fenetres.js
 js/musculation/series.js
 js/coach/format-texte.js
+js/coach/crise.js
 js/exercices/selecteur.js
 js/exercices/fiche.js
 js/musculation/menus-serie.js

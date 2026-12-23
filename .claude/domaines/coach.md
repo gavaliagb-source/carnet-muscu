@@ -3,6 +3,7 @@
 Code : `src/js/coach/`, `src/css/coach/` et les fichiers JS listés dans `src/domaines.json`. Dans ce texte, « `index.html` : … » veut dire « dans `src/` » (`node scripts/build.js --ou nom`). Audit, dépannage : `.claude/audits/coach.md`.
 
 ## État : À tester sur téléphone
+- **Ressources de crise (2026-12-23)** : `src/js/coach/crise.js` (`crisisHit`, `crisisCard`). Un message du joueur qui parle de suicide, de se faire du mal ou de troubles alimentaires affiche sous la bulle la carte 9-8-8 (appel, texto), 1 866 APPELLE (Québec, en français seulement), 911 : faite par l'appli, sans l'IA (`bub` de `vCoach`). `coachSys()` contient la même consigne (arrêter le coaching, pas de chiffres, ressources). Test `tests/crise-browser.js`.
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
 - 12.271.0 : import vidéo en plusieurs séances (`vidParse` → `groups`, `x.g` ; `seances` demandé dans `vidPrompt` ; `vidSave` : dossier + une routine par séance, case `#vidcyc` → `S.cycle`) ; le coach garde la vidéo dans la discussion (`coachVidSum`)
 - 12.267.0 : le coach « peut tout faire » (PLAN : `lancer`, `aliment_suppr`, `aliment_qte`, `eau`, `pesee`, `pesee_suppr`, `mesure`, `etirement_suppr`, `meditation_suppr`, `reglage` ; `coachLaunch`, `coachSet`, `coachPick`)

@@ -4,6 +4,7 @@ Le Coach IA (Gemini), les programmes, l'import vidéo, l'analyse de technique pa
 Comment c'est fait : `.claude/domaines/coach.md`.
 
 ## Fragile (à lire avant de toucher)
+- Crise : ne jamais retirer la consigne de crise de `coachSys()` (fr et en) ni la carte `crisisCard`. Ajouter un mot à `CRISIS_RE` : vérifier qu'une phrase du gym (« cette séance m'a tué », « je vais mourir après ces squats ») ne déclenche pas la carte (`tests/crise-browser.js`).
 - L'IA partagée a une limite commune à tous les joueurs : elle peut s'épuiser le jour de la sortie. Sans IA, l'appli doit continuer.
 - Le coach ne change rien tout seul : chaque bloc `<<<TYPE` devient une carte à confirmer (`coachCard`, `coachDo`).
 - La clé personnelle reste dans `localStorage` `rl-gem`, jamais dans `S`.
