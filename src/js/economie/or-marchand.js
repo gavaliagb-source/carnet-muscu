@@ -53,16 +53,6 @@ function goldRevert(key) { const G = S.gk || {}; if (G[key] == null) return; S.g
   const D = S.goldDay, wid = key.startsWith('w') ? key.slice(1) : ''; if (wid && D && Array.isArray(D.w) && D.w.includes(wid)) { D.w = D.w.filter(x => x !== wid); D.n = Math.max(0, (+D.n || 0) - 1); } } // séance supprimée le jour même : le quota d'Or est rendu
 function goldIc(sz = 18) { return `<img src="shop/or.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;vertical-align:-3px;object-fit:contain">`; }
 function keyIc(sz = 40) { return `<img src="shop/cle.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain">`; }
-const SHOP_FR = [ // cadres du marchand : 2 différents chaque semaine, partis le dimanche soir
-  {id: 'coin', n: ['Pluie de pièces', 'Coin shower'], p: 150, rar: 2},
-  {id: 'caravan', n: ['Caravane du désert', 'Desert caravan'], p: 300, rar: 3},
-  {id: 'jewel', n: ['Joyaux du colporteur', 'Peddler\'s jewels'], p: 400, rar: 4},
-  {id: 'ember', n: ['Braises du forgeron', 'Smith\'s embers'], p: 200, rar: 2},
-  {id: 'mint', n: ['Menthe givrée', 'Frosted mint'], p: 200, rar: 2},
-  {id: 'velvet', n: ['Velours royal', 'Royal velvet'], p: 300, rar: 3},
-  {id: 'sunset', n: ['Couchant des dunes', 'Dune sunset'], p: 250, rar: 3},
-  {id: 'venom', n: ['Venin du marais', 'Swamp venom'], p: 250, rar: 3},
-  {id: 'ivory', n: ['Ivoire et or', 'Ivory and gold'], p: 400, rar: 4}];
 const SHOP_LINES = [
   ["Approche, approche! Tout est fait main. La main de qui, c'est une autre histoire.", "Step up, step up! All handmade. Whose hands, that's another story."],
   ["Mes prix sont honnêtes. Mes histoires, un peu moins.", "My prices are honest. My stories, less so."],
@@ -94,8 +84,7 @@ function shopWeek() {
   const deal = items[hashStr('deal' + wk) % items.length].id;
   const B = (S.shop && S.shop.wk === wk) ? S.shop.b : {};
   items.forEach(x => { x.p0 = SHOP_P[x.id]; x.deal = x.id === deal; x.p = x.deal ? Math.round(x.p0 * .75 / 5) * 5 : x.p0; if (S.barnDisc === wk) x.p = Math.round(x.p * .85 / 5) * 5; x.left = Math.max(0, x.st - (+B[x.id] || 0)); });
-  const frames = pickN(SHOP_FR.map(f => f.id), 1, hashStr('fr' + wk)).map(id => ({...SHOP_FR.find(f => f.id === id), k: 'frame'}));
-  return {wk, items, frames, line: SHOP_LINES[hashStr('ln' + dkey(new Date())) % SHOP_LINES.length]};
+  return {wk, items, line: SHOP_LINES[hashStr('ln' + dkey(new Date())) % SHOP_LINES.length]};
 }
 const shopOwn = id => !!(S.shopOwn || {})[id];
 const INV = {...RaidFamiliars.items, /* 9.204 : objets qu'on garde dans le sac et qu'on utilise quand on veut */
@@ -139,7 +128,6 @@ function shopEffect(x) {
   if (x.id === 'scroll') return T('+2 énergie de raid · cette semaine', '+2 raid energy · this week');
   if (x.id === 'incense') return T('+50 % éclats de forge · prochaine séance (3 séries ou plus)', '+50% forge shards · next workout (3+ sets)');
   if (x.k === 'chest') return T('Or et parfois une potion', 'Gold and sometimes a potion');
-  if (x.k === 'frame') return T('Cadre de profil', 'Profile frame');
   return itDesc(x);
 }
 const IT_LORE = {...Object.fromEntries(Object.entries(RaidFamiliars.items).map(([id, item]) => [id, item.lore])), /* 9.201 : une légende par objet ; la règle est dans le petit i */
@@ -184,19 +172,16 @@ function shopHtml() {
     <div class="sec-t" style="margin:14px 0 8px">${T('CETTE SEMAINE', 'THIS WEEK')} <span class="muted" style="font-weight:600;letter-spacing:0">· ${T('nouveau stock lundi', 'new stock Monday')}</span></div>
     <div class="shgrid">${w.items.filter(x => !INV[x.id]).map(x => card(x)).join('')}</div>
     <div class="sec-t" style="margin:16px 0 8px">${T('OBJETS SPÉCIAUX', 'SPECIAL ITEMS')}</div>
-    <div class="shgrid">${w.items.filter(x => INV[x.id]).map(x => card(x)).join('')}</div>
-    <div class="sec-t" style="margin:16px 0 8px">${T('CADRE DE LA SEMAINE', 'FRAME OF THE WEEK')} <span class="muted" style="font-weight:600;letter-spacing:0">· ${T(`partis ${shopLeft()}`, `gone ${shopLeft()}`)}</span></div>
-    <div class="shgrid">${w.frames.map(f => card(f, true)).join('')}</div>
-    <p class="muted" style="font-size:11.5px;margin:8px 0 0">${T(`Chaque semaine, Barnabé apporte un cadre parmi ${SHOP_FR.length}. Une fois achetés, ils sont à toi pour toujours. Sinon… il faudra attendre qu'il les ramène.`, `Each week, Barnaby brings one frame out of ${SHOP_FR.length}. Once bought, they're yours forever. Otherwise… you'll have to wait for him to bring them back.`)}${(() => { const n = SHOP_FR.filter(f => shopOwn(f.id)).length; return n ? T(` Ta collection : ${n}/${SHOP_FR.length}.`, ` Your collection: ${n}/${SHOP_FR.length}.`) : ''; })()}</p>`;
+    <div class="shgrid">${w.items.filter(x => INV[x.id]).map(x => card(x)).join('')}</div>`;
 }
 function shopIntro() { // une seule fois : le marchand se présente en haut de la Guilde
   if (!GAME() || S.shopIntro) return '';
-  return `<div class="card shintro"><img class="shiman" src="shop/barnabe.webp" alt=""><div style="flex:1;min-width:0"><div class="sysh" style="margin:0 0 2px;color:#f8cf4a;text-align:left;justify-content:flex-start">[ ${T('NOUVEAU', 'NEW')} ]</div><b>${T('Un marchand est arrivé!', 'A merchant has arrived!')}</b><p class="small muted" style="margin:3px 0 8px">${T('Barnabé vend des potions, des objets pour le dé des coffres et des cadres qui changent chaque semaine, contre de l\'Or. Tu gagnes de l\'Or en t\'entraînant.', 'Barnaby sells potions, items for the chest dice and frames that change every week, for Gold. You earn Gold by training.')}</p><div class="row" style="gap:8px"><button class="btn sm primary" data-act="shop">${goldIc(16)} ${T('Voir sa boutique', 'See his shop')}</button><button class="btn sm" data-act="shop-intro-x">${T('Plus tard', 'Later')}</button></div></div></div>`;
+  return `<div class="card shintro"><img class="shiman" src="shop/barnabe.webp" alt=""><div style="flex:1;min-width:0"><div class="sysh" style="margin:0 0 2px;color:#f8cf4a;text-align:left;justify-content:flex-start">[ ${T('NOUVEAU', 'NEW')} ]</div><b>${T('Un marchand est arrivé!', 'A merchant has arrived!')}</b><p class="small muted" style="margin:3px 0 8px">${T('Barnabé vend des potions et des objets pour le dé des coffres, contre de l\'Or. Tu gagnes de l\'Or en t\'entraînant.', 'Barnaby sells potions and items for the chest dice, for Gold. You earn Gold by training.')}</p><div class="row" style="gap:8px"><button class="btn sm primary" data-act="shop">${goldIc(16)} ${T('Voir sa boutique', 'See his shop')}</button><button class="btn sm" data-act="shop-intro-x">${T('Plus tard', 'Later')}</button></div></div></div>`;
 }
 function shopLeft() { const d = new Date(), left = 7 - dayIdx(d); return left <= 1 ? T('ce soir', 'tonight') : T(`dans ${left} jours`, `in ${left} days`); }
 function shopOpen() { useMark('shop'); if (GAME()) { const wk = shopWeek().wk; if (!S.shopIntro || S.shopSeen !== wk) { S.shopSeen = wk; S.shopIntro = 1; save(); } } closeAll(); modal(shopHtml(), {id: 'shopm', onclose: () => { RC = {}; DV++; render(); }}); }
 function shopRe() { const sh = document.getElementById('shopm'); if (sh) { const y = sh.scrollTop; sh.innerHTML = shopHtml(); try { iconize(sh); } catch (e) {} sh.scrollTop = y; } }
-function shopItem(id) { const w = shopWeek(); return w.items.find(y => y.id === id) || w.frames.find(y => y.id === id) || null; }
+function shopItem(id) { const w = shopWeek(); return w.items.find(y => y.id === id) || null; }
 function shopAsk(id) {
   const x = shopItem(id); if (!x) return;
   modal(`<div class="shask"><span class="shimg">${itImg(x, 84)}</span><h3 style="margin:8px 0 2px">${esc(itName(x))}</h3><p class="small muted" style="margin:0 0 12px">${esc(itDesc(x))}</p>
@@ -215,8 +200,7 @@ function shopBuy(id) {
   if (g < x.p) { toast(T('Pas assez d\'Or', 'Not enough Gold')); return; }
   if (shopPotionFull(x)) { toast(Gear.fullTxt()); return; }
   if (x.id === 'scroll' && !(S.guild && S.guild.id)) { toast(T('Le Parchemin sert au raid de ta guilde : rejoins une guilde d’abord.', 'The Scroll is for your guild raid: join a guild first.')); return; }
-  if (x.k === 'frame') { if (shopOwn(x.id)) return; (S.shopOwn = S.shopOwn || {})[x.id] = 1; RC = {}; }
-  else { if (!x.left) return; const w = shopWeek(); if (!S.shop || S.shop.wk !== w.wk) S.shop = {wk: w.wk, b: {}}; S.shop.b[x.id] = (+S.shop.b[x.id] || 0) + 1; }
+  { if (!x.left) return; const w = shopWeek(); if (!S.shop || S.shop.wk !== w.wk) S.shop = {wk: w.wk, b: {}}; S.shop.b[x.id] = (+S.shop.b[x.id] || 0) + 1; }
   S.gold = g - x.p; closeModal();
   if (x.k === 'force') { S.forceN = (+S.forceN || 0) + 1; save(); toast(T('+1 Élixir de force : bois-le depuis ton sac ou le raid', '+1 Strength elixir: drink it from your bag or the raid')); shopRe(); return; }
   if (x.k === 'mo') {
@@ -229,7 +213,6 @@ function shopBuy(id) {
     save(); shopRe(); return; }
   if (x.k === 'pot') { potAdd(x.pot); save(); toast(T(`+1 ${potName(x.pot)}`, `+1 ${potName(x.pot)}`)); shopRe(); return; }
   if (x.k === 'key') { S.gkey = (+S.gkey || 0) + 1; save(); toast(T('Clé dorée : ton prochain coffre sera au moins Rare', 'Golden key: your next chest will be at least Rare')); shopRe(); return; }
-  if (x.k === 'frame') { save(); confetti(80); toast(T(`Cadre « ${itName(x)} » débloqué : équipe-le dans l'Armurerie`, `“${itName(x)}” frame unlocked: equip it in the Armory`)); shopRe(); return; }
   const c = chestFill({id: 'shop' + Date.now(), t: Date.now(), open: false, shop: 1}, x.rar); /* shop : 1 → pas d'XP (économie v2) */ (S.chests = S.chests || []).push(c); save(); toast(T(`${itName(x)} ajouté à tes coffres : ouvre-le quand tu veux`, `${itName(x)} added to your chests: open it whenever you want`)); shopRe();
 }
 /* Élixir de force : +15 % aux dégâts d'une expédition de raid (guild.js, r11After) */

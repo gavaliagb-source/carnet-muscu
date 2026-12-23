@@ -1,0 +1,8 @@
+/* 12.295.0 : anneaux de couleur autour de la photo (anneaux.js). L'image fixe dépasse de la photo sans déplacer le reste. */
+.rkf[class*=" frm-"]{position:relative;box-shadow:none!important;animation:none!important;border:1px solid transparent;border-image:var(--rgi,none) 50%/50%/var(--rgo,0)}
+.rkf.rglive{border-image:none}
+.rgcv{position:absolute;max-width:none;pointer-events:none;z-index:2}.avatar .cam{z-index:3}
+.pfhead .avatar.rkf[class*=" frm-"]{width:72px;height:72px;margin:16px 10px 16px 14px}
+.frav.rgp{width:50px;height:50px;margin:16px 0 14px}.armit.locked .armprev:has(.rgp),.armit.locked .rgp{filter:none!important}.armit.locked .armprev:has(.rgp){opacity:.72}
+.pvbig .frav.pvfr{margin:34px 0}
+.avatar.rkf[class*=" frm-"]:has(img){background:none}

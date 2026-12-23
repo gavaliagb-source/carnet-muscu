@@ -3,10 +3,10 @@ const CHR = [['Commun', 'Common', '#a8a29e', '#8b5a2b', '#4a2c12', '#9ca3af', [2
 const CHSET = {liche: {n: ['Liche', 'Lich'], c: '#4ade80', d: '#14532d'}, dragon: {n: ['Dragon', 'Dragon'], c: '#f87171', d: '#7f1d1d'}, kraken: {n: ['Kraken', 'Kraken'], c: '#22d3ee', d: '#164e63'}, mimic: {n: ['Mimique', 'Mimic'], c: '#c084fc', d: '#3b0764'}};
 const CHSET_K = Object.keys(CHSET);
 const CHSET_REW = [ /* les 4 collections de coffre, achetées en Or : [catégorie, id, rang dans la collection (fixe le prix), collection] */
-  ['emblem', 'liche', 5, 'liche'], ['title', 'chl10', 10, 'liche'], ['theme', 'jade', 18, 'liche'], ['frame', 'liche', 26, 'liche'],
-  ['title', 'chd5', 5, 'dragon'], ['frame', 'drake', 12, 'dragon'], ['cele', 'dfire', 20, 'dragon'], ['title', 'chd28', 28, 'dragon'],
-  ['title', 'chk5', 5, 'kraken'], ['frame', 'tide', 12, 'kraken'], ['title', 'chk20', 20, 'kraken'], ['theme', 'abyssal', 28, 'kraken'],
-  ['title', 'chs5', 5, 'mimic'], ['cele', 'gems', 12, 'mimic'], ['emblem', 'mimic', 18, 'mimic'], ['frame', 'tresor', 24, 'mimic'], ['banner', 'tresor', 30, 'mimic'], ['title', 'chs36', 36, 'mimic'], ['frame', 'mimic', 44, 'mimic'], ['banner', 'mimic', 52, 'mimic']].filter(r => r[0] !== 'title');
+  ['emblem', 'liche', 5, 'liche'], ['title', 'chl10', 10, 'liche'], ['theme', 'jade', 18, 'liche'],
+  ['title', 'chd5', 5, 'dragon'], ['cele', 'dfire', 20, 'dragon'], ['title', 'chd28', 28, 'dragon'],
+  ['title', 'chk5', 5, 'kraken'], ['title', 'chk20', 20, 'kraken'], ['theme', 'abyssal', 28, 'kraken'],
+  ['title', 'chs5', 5, 'mimic'], ['cele', 'gems', 12, 'mimic'], ['emblem', 'mimic', 18, 'mimic'], ['banner', 'tresor', 30, 'mimic'], ['title', 'chs36', 36, 'mimic'], ['banner', 'mimic', 52, 'mimic']].filter(r => r[0] !== 'title');
 const chPrice = r => Math.round((100 + (+r.fr || 0) * 10) / 10) * 10; // économie v2 : prix en Or d'une récompense de coffre (150 à 620)
 const chKey = r => (r.ft || 'mimic') + ':' + r.fr;
 const chOwned = r => !!(S.chOwn || {})[chKey(r)];
@@ -92,7 +92,7 @@ function moonNext() { const n = new Date(); let s = moonSat(n.getFullYear(), n.g
 function potExtra() {
   const ms = moonNext(), on = moonOn();
   const fuse = `<div class="potx"><div class="potxh"><b>${T('Alambic', 'Alembic')}</b><small>${T('Brasse et fusionne tes potions chez l’Alchimiste, au Village.', 'Brew and fuse your potions at the Alchemist, in the Village.')}</small></div></div>`; /* 12.126.0 : fusions à l'Alambic */
-  const mkt = `<div class="potx"><div class="potxh"><b>${T('Marchand ambulant', 'Wandering merchant')}</b><small>${T('Il vend des potions, quatre objets spéciaux, la Clé dorée, le Dé doré et des cadres uniques, contre de l\'Or.', 'He sells potions, four special items, the Golden key, the Golden die and unique frames, for Gold.')}</small></div><button class="btn sm primary" data-act="shop" style="margin-top:8px">${goldIc(16)} ${T('Voir le marchand', 'See the merchant')} · ${goldN()} ${T('Or', 'Gold')}</button></div>`;
+  const mkt = `<div class="potx"><div class="potxh"><b>${T('Marchand ambulant', 'Wandering merchant')}</b><small>${T('Il vend des potions, quatre objets spéciaux, la Clé dorée et le Dé doré, contre de l\'Or.', 'He sells potions, four special items, the Golden key and the Golden die, for Gold.')}</small></div><button class="btn sm primary" data-act="shop" style="margin-top:8px">${goldIc(16)} ${T('Voir le marchand', 'See the merchant')} · ${goldN()} ${T('Or', 'Gold')}</button></div>`;
   const moon = `<div class="potx${on ? ' moon' : ''}"><div class="potxh"><b>${T('Lune de chance', 'Luck moon')}</b><small>${on ? T('C\'est maintenant! Tout le week-end, +1 au dé des coffres pour tout le monde, en plus de ta potion.', 'It\'s on now! All weekend, +1 to the chest dice for everyone, on top of your potion.') : T(`Le premier week-end de chaque mois, +1 au dé des coffres pour tout le monde. Prochaine : ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} et le lendemain.`, `The first weekend of each month, +1 to the chest dice for everyone. Next: ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} and the day after.`)}</small></div></div>`;
   const recipes = Object.entries(RaidFamiliars.items).filter(([id, item]) => item.recipe && !raidTacGone()).map(([id, item]) => {
     const available = RaidFamiliars.craft(id, potN('luck'), {[id]: invN(id)}, potionMax(id));

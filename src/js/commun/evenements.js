@@ -561,7 +561,6 @@ break; }
     case 'lab-cls': labCls(); break;
     case 'lab-c': labC[b.dataset.k] = b.dataset.k === 'lv' ? +b.dataset.v : b.dataset.v; labCls(); break;
     case 'lab-chests': labChests(); break;
-    case 'lab-frames': labFrames(); break;
     case 'lab-chest': { const r = +b.dataset.r || 0, C = CHR[r]; chestOpen(null, {id: 'lab' + r, t: Date.now(), rar: r, xp: C[6][0], gold: GOLD_CH[r], open: false}); break; }
     case 'lab-set': labSel[b.dataset.k] = b.dataset.k === 'bl' ? +b.dataset.v : b.dataset.v; labOpen(); break;
     case 'lab-choose': compChoose(true); break;

@@ -278,7 +278,7 @@ function r11Act(a, b) {
 /* ----- Vraies guildes entre amis (Firebase) ----- */
 const GLD_MAX = 12, gldScale = n => n > 6 ? Math.pow(6 / n, .35) : 1, // 12 membres au maximum ; au-delà de 6, chaque membre en plus rapporte moins d'XP de guilde (les petites guildes peuvent suivre)
    GLD_CREST = ['swords', 'tower', 'aven', 'phoenix', 'bolt', 'crown', 'gate', 'eye', 'skull', 'cup', 'gsh'];
-const GLD_REW = [['frame', 'guilde', 2], ['theme', 'heraut', 4], ['emblem', 'gsh', 6], ['banner', 'gwar', 8], ['frame', 'gcrown', 10]];
+const GLD_REW = [['theme', 'heraut', 4], ['emblem', 'gsh', 6], ['banner', 'gwar', 8]];
 const gldLvl = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, xp) / 1250)) / 2));
 const gldAt = n => 1250 * n * (n - 1);
 function weekXp() {

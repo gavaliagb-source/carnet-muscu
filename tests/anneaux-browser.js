@@ -1,0 +1,38 @@
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+
+/* 12.295.0 : les 12 anneaux autour de la photo. Chaque programme se compile, dessine, laisse le visage libre et bouge ; image fixe dans les listes ; animé en grand ;
+   déblocage par niveau et par boss battus ; Or des anciens cadres rendu une seule fois ; ancien cadre équipé = couleur du rang ; mouvement réduit = image fixe.
+   Usage : node tests/anneaux-browser.js http://localhost:8770/ [dossier des captures] */
+const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3];
+(async () => {
+  const b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), errs = [];
+  const avatar = process.env.PHOTO ? 'data:image/png;base64,' + fs.readFileSync(process.env.PHOTO).toString('base64') : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><rect width='90' height='90' fill='%23889'/></svg>";
+  async function open(S, o = {}, set = {}) {
+    const c = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-CA', ...o}), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(url)) errs.push(r.url()); }); await p.route(/^https:/, r => r.abort());
+    await p.addInitScript(([s, v, a, set]) => { if (localStorage.getItem('carnet-muscu-v1')) return; const H = Array.from({length: 40}, (_, i) => ({id: 'h' + i, date: new Date(Date.now() - (i + 1) * 2 * 864e5).toISOString(), routineName: 'A', duration: 50, exercises: [{name: 'Squat (Barre)', sets: Array.from({length: 5}, () => ({w: '225', r: '5'}))}]})); localStorage.setItem('carnet-muscu-v1', JSON.stringify({history: H, routines: [], gold: 100, goldVet: 1, ecoSeen: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, ...s, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2099-01-01', obAsk: true, guideOff: 1, tour: Object.fromEntries(['main','wo','fr','profile','prof','pf','guild','armory','garmory','me'].map(k => [k, 1])), name: 'Gavalia', sfx: false, avatar: a, ...set}})); }, [S, APP_VERSION, avatar, set]);
+    await p.goto(url); await p.waitForFunction(() => window.rlBoot && typeof rgScan === 'function'); await p.waitForTimeout(700); await p.evaluate(() => closeAll()); return p;
+  }
+  const boss = n => Object.fromEntries(Array.from({length: n}, (_, i) => [`2025-${String(i + 1).padStart(2, '0')}`, {d: '2025-01-05T12:00:00Z', f: 1}]));
+  const p = await open({bossLog: boss(4), shopOwn: {coin: 1, ivory: 1}, chOwn: {'dragon:12': 1, 'liche:18': 1}}, {}, {frame: 'comet'});
+  /* catalogue */
+  let r = await p.evaluate(() => ({ids: FRAMES.map(f => f.id), fx: Object.keys(RG_FX), ok: FRAMES.filter(f => f.r.b && cosReq(f.r).ok).map(f => f.id), prog: cosProg({b: 6}), my: myFrame()}));
+  assert.equal(r.ids.length, 13); assert.deepEqual([...r.fx].sort(), r.ids.filter(Boolean).sort()); assert.deepEqual(r.ok, ['toxic', 'thunder', 'comet']); assert.deepEqual(r.prog, [{c: 4, m: 6}]); assert.equal(r.my, 'comet');
+  r.fx.forEach(id => assert.ok(fs.statSync(path.join(__dirname, '..', 'ring', id + '.webp')).size < 40e3, 'image fixe ' + id));
+  /* chaque programme : dessine dehors, laisse le visage libre, et bouge */
+  r = await p.evaluate(() => Object.keys(RG_FX).map(id => { const c = document.createElement('canvas'); c.width = c.height = 200; const px = t => { rgDraw(id, c, t); return c.getContext('2d').getImageData(0, 0, 200, 200).data; }; const A = px(4), B = px(4.7); let out = 0, face = 0, mv = 0; for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) { const q = Math.hypot(x - 100, y - 100) / 100 * RG_EXT, i = (y * 200 + x) * 4 + 3; if (q > 1.03 && A[i] > 60) out++; if (q < .62 && (A[i] > 40 || B[i] > 40)) face++; if (Math.abs(A[i] - B[i]) + Math.abs(A[i - 1] - B[i - 1]) + Math.abs(A[i - 3] - B[i - 3]) > 40) mv++; } return {id, out, face, mv}; }));
+  r.forEach(x => { assert.ok(x.out > 900, x.id + ' dessine ' + x.out); assert.equal(x.face, 0, x.id + ' laisse le visage libre'); assert.ok(x.mv > 250, x.id + ' bouge ' + x.mv); });
+  /* Or rendu une seule fois */
+  r = await p.evaluate(() => { rgRefund(); const g = goldN(); return [Object.entries(S.gk).filter(([k]) => k.startsWith('rg-')).reduce((a, [, v]) => a + v, 0), rgRefund(), goldN() - g, S.shopOwn.coin, S.chOwn['liche:18'], S.shopOwn.ivory]; }); assert.deepEqual(r, [770, 0, 0, 2, 1, 2]);
+  /* profil : animé, un seul canvas, la page ne dépasse pas ; il s'arrête en quittant */
+  await p.evaluate(() => { setRoot('profile'); closeAll(); render(); }); await p.waitForSelector('.avatar.rglive .rgcv'); const pic = () => p.locator('.avatar').first().screenshot(), a = await pic(); await p.waitForTimeout(500); assert.ok(!a.equals(await pic()), 'le profil bouge');
+  await p.setViewportSize({width: 320, height: 700}); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.setViewportSize({width: 390, height: 844}); if (shots) for (const id of ['comet', 'toxic', 'thunder']) { await p.evaluate(id => { S.settings.frame = id; RC = {}; render(); }, id); await p.waitForTimeout(1200); await p.screenshot({path: `${shots}/profil-${id}.png`, clip: {x: 0, y: 50, width: 390, height: 260}}); }
+  await p.evaluate(() => { go('garmory'); armTab = 'frame'; render(); window.scrollTo(0, 0); }); await p.waitForTimeout(900); if (shots) await p.screenshot({path: shots + '/armurerie.png'}); if (shots) { await p.evaluate(() => window.scrollTo(0, 700)); await p.waitForTimeout(300); await p.screenshot({path: shots + '/armurerie2.png'}); } assert.equal(await p.locator('.armgrid .rkf[data-rg]').count(), 12); assert.equal(await p.locator('.armgrid .rgcv').count(), 0, 'grille : images fixes');
+  assert.equal(await p.evaluate(() => rgOn.size), 1, 'seule la carte du haut bouge');
+  await p.click('.armit[data-id="void"]'); await p.waitForSelector('.pvbig .rglive ~ .rgcv'); const off = await p.evaluate(() => { const c = document.querySelector('.pvbig .rgcv').getBoundingClientRect(), i = document.querySelector('.pvbig .rglive').getBoundingClientRect(); return Math.hypot(c.x + c.width / 2 - i.x - i.width / 2, c.y + c.height / 2 - i.y - i.height / 2); }); assert.ok(off < 1.5, 'anneau centré sur la photo ' + off); await p.waitForTimeout(500); if (shots) { await p.screenshot({path: shots + '/apercu.png'}); } assert.match(await p.textContent('.modal'), /9 boss du mois/);
+  await p.evaluate(() => { closeAll(); setRoot('train'); render(); }); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => rgOn.size + rgT), 0, 'rien ne tourne quand aucun anneau n’est affiché');
+  /* ancien cadre équipé, mouvement réduit */
+  const q = await open({bossLog: boss(1)}, {reducedMotion: 'reduce'}, {frame: 'phoenix'}); assert.equal(await q.evaluate(() => myFrame()), ''); await q.evaluate(() => { S.settings.frame = 'toxic'; RC = {}; setRoot('profile'); closeAll(); render(); }); await q.waitForSelector('.avatar.frm-toxic[data-rg]'); assert.equal(await q.locator('.rgcv').count(), 0); assert.match(await q.evaluate(() => getComputedStyle(document.querySelector('.avatar')).borderImageSource), /ring\/toxic\.webp/);
+  assert.deepEqual(errs, []); await b.close(); console.log('Anneaux : 12 programmes, visage libre, profil animé, listes fixes, déblocage, Or rendu une fois, mouvement réduit : OK');
+})().catch(e => { console.error(e); process.exit(1); });

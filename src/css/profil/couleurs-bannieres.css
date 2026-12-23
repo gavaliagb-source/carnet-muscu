@@ -76,8 +76,6 @@ nav button{font-size:11px;min-width:0;white-space:nowrap;overflow:visible;text-o
 .pvbn{width:100%;height:auto;aspect-ratio:2.4/1;gap:12px;align-items:center;padding:16px!important;border-radius:14px;text-shadow:0 1px 3px #000c;box-shadow:inset 0 0 0 999px #00000010}.pvbn b{font-size:18px;color:#fff}
 .pvtitle{font-size:19px;font-weight:900;color:var(--rr);text-align:center;padding:0 10px;text-shadow:0 0 14px color-mix(in srgb,var(--rr) 60%,transparent)}
 .pvprog{margin-top:8px}
-.rkf.frm-gm{box-shadow:none!important;border:4px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#ffd54a,#b26bff,#ffffff,#ff4d6d,#ffd54a,#b26bff,#ffd54a);filter:drop-shadow(0 0 10px #ffd54a) drop-shadow(0 0 18px #b26bff);animation:frSpin 1.6s linear infinite}
-.avatar.rkf.frm-gm{border-width:6px}
 .fxring.fx-gm{border-color:#ffd54a;box-shadow:0 0 22px #b26bff,0 0 40px #ffd54a;animation-duration:.8s}
 .fxv-gm{background:radial-gradient(circle,#fff 0 3px,transparent 4px),conic-gradient(#ffd54a 0 12%,#b26bff 0 25%,#ffd54a 0 37%,#b26bff 0 50%,#ffd54a 0 62%,#b26bff 0 75%,#ffd54a 0 87%,#b26bff 0);border-radius:50%;box-shadow:0 0 12px #ffd54a}
 .cel-gm{background:radial-gradient(circle at 30% 30%,#ffd54a 0 3px,transparent 4px),radial-gradient(circle at 70% 40%,#b26bff 0 3px,transparent 4px),radial-gradient(circle at 50% 75%,#fff 0 2px,transparent 3px),radial-gradient(circle,#3b1a5e,#0d0718);box-shadow:0 0 12px #b26bff}
@@ -124,14 +122,6 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .d3stage.land::after{content:'';position:absolute;left:50%;bottom:10px;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:3px solid var(--cc);opacity:0;animation:d3ring .6s ease-out}
 @keyframes d3ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.3);opacity:0}}.chrew{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .4s}.chrew.in{opacity:1;transform:none}
 .chit{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;background:#ffffff0d;border:1.5px solid color-mix(in srgb,var(--cc) 60%,transparent)}.chit>span:first-child{font-size:26px}.chit.gold{border-color:#f5c542;box-shadow:0 0 12px #f5c54255}.chit.gold b{color:#f5c542}
-.rkf.frm-tresor{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#8a6200,#f5c542,#fff3b0,#f5c542,#8a6200,#d4a017,#8a6200);filter:drop-shadow(0 0 8px #f5c542);animation:frSpin 4s linear infinite}
-.avatar.rkf.frm-tresor{border-width:5px}
-.rkf.frm-mimic{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#3b0764,#a855f7,#ffcf33,#c084fc,#3b0764,#7c3aed,#3b0764);filter:drop-shadow(0 0 9px #a855f7);animation:frSpin 6s linear infinite}
-.avatar.rkf.frm-mimic{border-width:5px}
-.rkf.frm-liche{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#052e16,#4ade80,#d9ffe7,#4ade80,#052e16,#16a34a,#052e16);filter:drop-shadow(0 0 10px #4ade80);animation:frSpin 7s linear infinite}
-.rkf.frm-drake{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#450a0a,#dc2626,#fb923c,#ef4444,#450a0a,#b91c1c,#450a0a);filter:drop-shadow(0 0 8px #f97316);animation:frSpin 5s linear infinite}
-.rkf.frm-tide{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#083344,#0891b2,#a5f3fc,#22d3ee,#083344,#0e7490,#083344);filter:drop-shadow(0 0 8px #22d3ee);animation:frSpin 8s linear infinite}
-.avatar.rkf.frm-liche,.avatar.rkf.frm-drake,.avatar.rkf.frm-tide{border-width:5px}
 .ag.agd{background:transparent!important;font-size:8px;line-height:1;color:var(--muted);display:flex;align-items:center;justify-content:center;font-style:normal}.ag[data-act]{cursor:pointer}
 
 /* Bannière : texte toujours lisible (même en thème clair), sauf Olympe/Cité céleste qui est claire */

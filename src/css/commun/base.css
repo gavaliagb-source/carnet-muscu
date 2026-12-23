@@ -378,10 +378,4 @@ details.slab>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 .pfstats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 14px;justify-content:start}.pfstats>div{white-space:nowrap}
 .hacts{flex-wrap:wrap;gap:6px}.bar>b{white-space:nowrap}
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-.rkf.frm-ice,.rkf.frm-gold,.rkf.frm-sakura,.rkf.frm-shadow,.rkf.frm-emerald,.rkf.frm-thunder,.rkf.frm-blood,.rkf.frm-champion,.rkf.frm-void,.rkf.frm-aurora,.rkf.frm-flame,.rkf.frm-legend{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;animation:frSpin 3s linear infinite}
-.rkf.frm-aurora{background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#ff5a5f,#ffcc33,#3ee6b0,#4cc9f0,#b388ff,#ff5a5f)}
-.rkf.frm-flame{background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#ff3d00,#ffb300,#ff6f00,#ffd54f,#ff3d00);filter:drop-shadow(0 0 6px #ff6f00)}
-.rkf.frm-legend{background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#ffd54a,#b26bff,#fff3c4,#b26bff,#ffd54a);filter:drop-shadow(0 0 8px #b26bff)}
-.frm-glow{animation:rkGlow 2.2s ease-in-out infinite}.avatar.frm-glow{animation:rkGlowB 2.2s ease-in-out infinite}
-.avatar.frm-aurora,.avatar.frm-flame,.avatar.frm-legend{border-width:4px}
 @keyframes frSpin{to{--ang:360deg}}

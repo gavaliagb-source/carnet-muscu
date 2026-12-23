@@ -18,6 +18,7 @@ function cosProg(r) {
   if (r.rb != null || r.mb != null) { const ok = cosReq(r).ok; return [{c: ok ? 1 : 0, m: 1}]; }
   if (r.shop) return [];
   if (r.gl) return [{c: Math.min(+S.gpeak || 0, r.gl), m: r.gl}];
+  if (r.b) return [{c: Math.min(Object.keys(S.bossLog || {}).length, r.b), m: r.b}];
   if (r.l) return [{c: Math.min(myLvl(), r.l), m: r.l}];
   if (r.p) return [{c: Math.min(myPrestige(), r.p), m: r.p}];
   if (r.fr) return [{c: chOwned(r) ? chPrice(r) : Math.min(goldN(), chPrice(r)), m: chPrice(r)}];
@@ -49,7 +50,7 @@ const titleDef = (me, g, i) => g === 'n1' ? me.defs.find(x => x.id === 'n1') : m
 function rwPrev(kind, x, big) {
   const L = esc(((S.settings.name || 'M').trim()[0] || 'M').toUpperCase()), col = hunter().col, name = T(x.n[0], x.n[1]);
   if (kind === 'title') return big ? `<div class="pvtitle" style="--rr:${RAR[x.rar][2]}">${esc(hunter().title)}${x.id ? ` · « ${esc(name)} »` : ''}</div>` : `<span class="armtt">« »</span>`;
-  if (kind === 'frame') return `<span class="frav ${big ? 'pvfr' : 'sm'} rkf${x.id ? ' frm-' + x.id : ''}" style="--rkc:${col}">${L}</span>`;
+  if (kind === 'frame') { const c = `class="frav ${big ? 'pvfr' : 'rgp'} rkf${x.id ? ' frm-' + x.id : ''}" style="--rkc:${col}"`; return S.settings.avatar ? `<img ${c} src="${esc(S.settings.avatar)}" alt="">` : `<span ${c}>${L}</span>`; }
   if (kind === 'fx') return `<span class="cosfx fxv-${x.id || 'none'}${big ? ' pvfx' : ''}"></span>`;
   if (kind === 'cele') return `<span class="cosfx cel-${x.id || 'none'}${big ? ' pvfx' : ''}"></span>`;
   if (kind === 'banner') return big ? `<div class="row pvbn${bannerCls(x.id)}"><span class="frav rkf${myFrame() ? ' frm-' + myFrame() : ''}" style="--rkc:${col}">${L}</span><b>${esc((S.settings.name || '').trim() || T('Moi', 'Me'))}</b></div>` : `<span class="cosbn${bannerCls(x.id)}"></span>`;
@@ -79,16 +80,16 @@ function armoryBody(onlyContent) {
     if (onlyContent) return content;
     armTab = 'chest';
   }
-  const sn = cosSeen(), kind = ['chest', 'sets'].includes(armTab) ? 'frame' : armTab, tabs = [['frame', T('Cadres', 'Frames')], ['fx', T('Auras', 'Auras')], ['cele', T('Victoires', 'Victories')], ['banner', T('Bannières', 'Banners')], ['emblem', T('Emblèmes', 'Emblems')], ['theme', T('Thèmes', 'Themes')], ['sets', T('Ensembles', 'Sets')], ['chest', T('Coffres', 'Chests')]];
-  const hint = {title: T('Ton titre s\'affiche après ton rang, sur ton profil et chez tes amis.', 'Your title shows after your rank, on your profile and to your friends.'), frame: T('Le cadre autour de ta photo. Tes amis le voient.', 'The frame around your photo. Your friends see it.'), fx: T('L\'effet quand tu coches une série.', 'The effect when you check a set.'), cele: T('La fête à la fin de ta séance.', 'The party at the end of your workout.'), banner: T('Le fond derrière ton nom sur ton profil. Tes amis le voient.', 'The background behind your name on your profile. Friends see it.'), emblem: T('Le blason à côté de ton nom. Tes amis le voient.', 'The crest next to your name. Friends see it.'), theme: T('Les couleurs de toute l\'appli.', 'The colors of the whole app.')}[kind];
+  const sn = cosSeen(), kind = ['chest', 'sets'].includes(armTab) ? 'frame' : armTab, tabs = [['frame', T('Anneaux', 'Rings')], ['fx', T('Auras', 'Auras')], ['cele', T('Victoires', 'Victories')], ['banner', T('Bannières', 'Banners')], ['emblem', T('Emblèmes', 'Emblems')], ['theme', T('Thèmes', 'Themes')], ['sets', T('Ensembles', 'Sets')], ['chest', T('Coffres', 'Chests')]];
+  const hint = {title: T('Ton titre s\'affiche après ton rang, sur ton profil et chez tes amis.', 'Your title shows after your rank, on your profile and to your friends.'), frame: T('L’anneau autour de ta photo. Il bouge sur ton profil, et tes amis le voient. Touche-le pour le voir en grand.', 'The ring around your photo. It moves on your profile, and your friends see it. Tap one to see it big.'), fx: T('L\'effet quand tu coches une série.', 'The effect when you check a set.'), cele: T('La fête à la fin de ta séance.', 'The party at the end of your workout.'), banner: T('Le fond derrière ton nom sur ton profil. Tes amis le voient.', 'The background behind your name on your profile. Friends see it.'), emblem: T('Le blason à côté de ton nom. Tes amis le voient.', 'The crest next to your name. Friends see it.'), theme: T('Les couleurs de toute l\'appli.', 'The colors of the whole app.')}[kind];
   const L = rwList(kind).map(x => { const q = cosReq(x.r); return {x, ok: q.ok, why: q.why}; });
   const items = L.slice().sort((a, b) => (!a.x.id) - (!b.x.id) ? (!b.x.id) - (!a.x.id) : (b.ok - a.ok) || ((a.x.secret || 0) - (b.x.secret || 0)) || (a.x.rar - b.x.rar)).map(({x, ok, why}) => armItem({on: rwOn(kind, x), ok, why, rar: x.rar, prev: rwPrev(kind, x), name: T(x.n[0], x.n[1]), act: RW_ACT[kind] || 'cos-set', k: kind, id: x.id, kind, prog: ok ? null : cosProg(x.r), secret: x.secret, isNew: ok && x.id && !sn[kind + ':' + x.id]}));
   const [a, b] = setCount(kind), sec = L.find(y => y.x.secret);
   const coll = `<div class="armcoll"><div class="row between small"><b>${ic('bookopen', 15)} ${T('Collection', 'Collection')}</b><span><b>${a}</b> / ${b}</span></div><div class="goal sysbar" style="margin:6px 0"><div style="width:${Math.round(a / Math.max(1, b) * 100)}%"></div></div>
-    <div class="small muted">${sec && sec.ok ? `👑 ${T('Collection complète! Récompense secrète débloquée', 'Collection complete! Secret reward unlocked')}${CLN()} <b>${esc(T(sec.x.n[0], sec.x.n[1]))}</b>` : `🔒 ${T('Complète-la pour débloquer une <b>récompense secrète mythique</b>.', 'Complete it to unlock a <b>secret mythic reward</b>.')}`}</div></div>`;
+    ${sec ? `<div class="small muted">${sec && sec.ok ? `👑 ${T('Collection complète! Récompense secrète débloquée', 'Collection complete! Secret reward unlocked')}${CLN()} <b>${esc(T(sec.x.n[0], sec.x.n[1]))}</b>` : `🔒 ${T('Complète-la pour débloquer une <b>récompense secrète mythique</b>.', 'Complete it to unlock a <b>secret mythic reward</b>.')}`}</div>` : ''}</div>`;
   const tr = ['fx', 'cele'].includes(kind) ? `<button class="btn sm" style="margin-top:10px" data-act="cos-try" data-k="${kind}">▶ ${T('Essayer', 'Try it')}</button>` : '';
   clearTimeout(armSeenT); armSeenT = setTimeout(() => { let ch = false; L.forEach(({x, ok}) => { if (ok && x.id && !sn[kind + ':' + x.id]) { sn[kind + ':' + x.id] = 1; ch = true; } }); if (ch) saveLocal(); }, 2500);
-  const content = armTab === 'chest' ? armoryBody(true) : armTab === 'sets' ? setsBody() : `<p class="small muted" style="margin:8px 0">${hint}</p>${coll}<div class="armgrid">${pgSlice('arm:' + kind, items).join('')}</div>${pgBar('arm:' + kind, items.length)}${tr}`;
+  const content = armTab === 'chest' ? armoryBody(true) : armTab === 'sets' ? setsBody() : `<p class="small muted" style="margin:8px 0">${hint}</p>${coll}<div class="armgrid">${(kind === 'frame' ? items : pgSlice('arm:' + kind, items)).join('')}</div>${kind === 'frame' ? '' : pgBar('arm:' + kind, items.length)}${tr}`;
   const fp = heroCard();
   if (onlyContent) return content;
   const nw = k => k === 'chest' ? CHSET_REW.some(([kk, id]) => !sn[kk + ':' + id] && cosReq((rwList(kk).find(y => y.id === id) || {}).r || {}).ok) : RW_KINDS.includes(k) && rwList(k).some(x => x.id && !sn[k + ':' + x.id] && cosReq(x.r).ok);
@@ -104,7 +105,7 @@ function cosPreview(kind, id) {
   const q = cosReq(x.r), R = RAR[x.rar], hid = x.secret && !q.ok, fmt = v => Math.round(v).toLocaleString(LOC());
   const bars = cosProg(x.r).map(p => `<div class="pvprog"><div class="row between small"><span>${T('Progression', 'Progress')}</span><b>${fmt(p.c)} / ${fmt(p.m)}</b></div><div class="goal sysbar"><div style="width:${Math.round(p.c / p.m * 100)}%"></div></div></div>`).join('');
   const me = medalsEarned(), md = x.r.m ? me.defs.filter(y => y.g === x.r.m[0]).sort((a, b) => a.v - b.v)[x.r.m[1]] : x.r.id ? me.defs.find(y => y.id === x.r.id) : null, gt = md && me.got[md.id], when = gt && !isNaN(new Date(gt)) ? new Date(gt).toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'}) : '';
-  const kn = {title: T('Titre', 'Title'), frame: T('Cadre', 'Frame'), fx: T('Aura', 'Aura'), cele: T('Victoire', 'Victory'), banner: T('Bannière', 'Banner'), emblem: T('Emblème', 'Emblem'), theme: T('Thème', 'Theme')}[kind];
+  const kn = {title: T('Titre', 'Title'), frame: T('Anneau', 'Ring'), fx: T('Aura', 'Aura'), cele: T('Victoire', 'Victory'), banner: T('Bannière', 'Banner'), emblem: T('Emblème', 'Emblem'), theme: T('Thème', 'Theme')}[kind];
   modal(`<div class="pvwrap" style="--rr:${R[2]}"><div class="pvrar${x.rar === 4 ? ' myth' : ''}">${kn} · ${T(R[0], R[1])}</div>
     <div class="pvbig${x.rar >= 3 ? ' pvglow' : ''}">${hid ? '<span class="armmyst big">?</span>' : rwPrev(kind, x, true)}</div>
     <h2 style="text-align:center;margin:6px 0">${hid ? '???' : esc(T(x.n[0], x.n[1]))}</h2>

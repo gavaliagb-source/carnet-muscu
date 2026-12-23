@@ -25,7 +25,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
         lab: [...document.querySelectorAll('#app details.slab')].map(d => [d.open, d.querySelector('summary').textContent.trim()]),
         infos: [...document.querySelectorAll('#app [data-act="ob-edit"]')].length,
         foot: document.querySelector('#app .sfoot').textContent.includes(APP_VERSION)}));
-      assert.deepEqual(main.lab, [[false, 'Mode test (8)']]); assert.equal(main.infos, 1); assert.ok(main.foot);
+      assert.deepEqual(main.lab, [[false, 'Mode test (7)']]); assert.equal(main.infos, 1); assert.ok(main.foot);
       await page.evaluate(() => go('setp', {k: 'son'}));
       const son = await page.evaluate(() => [!!document.querySelector('[data-set="audioMute"]'), [...document.querySelectorAll('#app .stx b')].filter(b => /Sons du jeu/.test(b.textContent)).length]);
       assert.deepEqual(son, [false, 1]);

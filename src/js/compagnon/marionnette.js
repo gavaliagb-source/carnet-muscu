@@ -337,20 +337,6 @@ function labCls() {
   const m = document.querySelector('.modal .labc');
   if (m) m.innerHTML = html; else modal(`<div class="labc">${html}</div>`);
 }
-function labFrames() {
-  const d = 60, cell = (k, lbl, extra = '', cls = '') => `<div style="text-align:center"><span class="frw ${cls}" style="--d:${d}px;--m:url(frm/ice.webp)"><span class="frph">A</span>${extra}</span><div class="small muted" style="margin-top:-6px">${lbl}</div></div>`;
-  const img = '<img class="frimg" src="frm/ice.webp" alt="" draggable="false">', sp = [0, 60, 120, 180, 240, 300].map((a, i) => `<i class="frsp" style="--a:${a}deg;--dl:${(i * .35).toFixed(2)}s"></i>`).join('');
-  modal(`<h2>🧪 ${T('Cadres peints', 'Painted frames')}</h2><p class="small muted" style="margin-top:0">${T('Aperçu du cadre Glace en 5 versions. Rien ne change dans ta partie.', 'Preview of the Ice frame in 5 versions. Nothing changes in your progress.')}</p>
-    <div class="grid2" style="grid-template-columns:1fr 1fr;gap:4px 0">
-      <div style="text-align:center"><span class="avatar${rkFrame('S', 'ice')}" style="width:${d}px;height:${d}px;display:inline-flex;margin:${d * .38}px;font-size:26px"><span style="margin:auto">A</span></span><div class="small muted" style="margin-top:-6px">${T('Actuel (anneau qui tourne)', 'Current (spinning ring)')}</div></div>
-      ${cell('', T('Peint fixe', 'Painted, still'), img)}
-      ${cell('', T('Peint qui tourne', 'Painted, rotating'), img, 'fra-rot')}
-      ${cell('', T('Peint qui pulse', 'Painted, pulsing'), img, 'fra-pulse')}
-      ${cell('', T('Peint avec reflet', 'Painted, with shine'), img, 'fra-sheen')}
-      ${cell('', T('Peint avec étincelles', 'Painted, with sparkles'), img + sp)}
-    </div>
-    <button class="btn block" data-act="close" style="margin-top:8px">${T('Fermer', 'Close')}</button>`);
-}
 function labChests() {
   modal(`<h2>🎁 ${T('Coffres', 'Chests')}</h2><p class="small muted" style="margin-top:0">${T('Touche un coffre pour voir son ouverture. Rien ne change dans ta partie.', 'Tap a chest to see it open. Nothing changes in your progress.')}</p>
     <div class="grid2" style="gap:8px">${[0, 1, 2, 3].map(r => `<button class="btn" style="padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px" data-act="lab-chest" data-r="${r}">${chestSvg(r, 96)}<b style="color:${CHR[r][2]}">${esc(T(CHR[r][0], CHR[r][1]))}</b></button>`).join('')}</div>

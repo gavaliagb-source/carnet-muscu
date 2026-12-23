@@ -20,7 +20,7 @@ const Interiors = (() => {
       ['gear', 'shield', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
-      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (cadres, auras…)', 'Trophies, medals, bestiary and collection (frames, auras…)'], 1, () => { closeAll(); go('trophies'); }],
+      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (anneaux, auras…)', 'Trophies, medals, bestiary and collection (rings, auras…)'], 1, () => { closeAll(); go('trophies'); }],
       ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }], /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
       ['cellar', 'down', ['Sous-sol', 'Cellar'], ['Des coffres pour agrandir ton Coffre', 'Chests to enlarge your Chest'], 2, () => { closeAll(); go('vint', {k: 'cellar'}); }] /* 12.138.0 */
     ],

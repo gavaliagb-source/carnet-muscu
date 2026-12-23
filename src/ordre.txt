@@ -25,6 +25,7 @@ css/profil/couleurs-bannieres.css
 css/raid/combat.css
 css/profil/accueil.css
 css/social/cartes-recompenses.css
+css/social/anneaux.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/guilde/guildes.css
@@ -164,6 +165,7 @@ js/social/defis.js
 js/social/gages.js
 js/social/commentaires-carte.js
 js/social/recompenses.js
+js/social/anneaux.js
 js/social/cosmetiques.js
 js/social/armurerie.js
 js/village/aventure.js

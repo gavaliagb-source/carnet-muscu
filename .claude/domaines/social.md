@@ -4,6 +4,7 @@ Code : `src/js/social/`, `src/css/social/` et les fichiers JS listés dans `src/
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.295.0 : 12 anneaux de couleur autour de la photo (`anneaux.js` : `RG_FX` un programme WebGL par anneau, `rgScan` les pose dès que la classe `frm-<id>` arrive, `rgTick` les anime) à la place des 36 anciens cadres ; `FRAMES` : 6 par niveau, 6 par boss du mois battus (`r: {b: n}`) ; Or rendu (`rgRefund`) ; images fixes `ring/` refaites avec `node scripts/anneaux.js`
 - 12.288.0 : relecture complète : `safeCard` contrôle défis et gages, `fbUnshare`, boîte de réception qui se rouvre, listes de joueurs limitées dans `firestore.rules`
 - 12.223.0 : partage par petit lien (routines, programmes, minuteurs, étirements : Firestore `shares`, page `runelift.web.app/p/<id>` dans `hosting/`, import complet)
 - 12.225.0 : copie fidèle (notes, séries sans charges, exercices renommés ou créés, photos du joueur dans Firestore `shimg`)
