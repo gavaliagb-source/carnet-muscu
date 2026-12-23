@@ -521,3 +521,4 @@
 | 2026-12-23 | 12.304.0 | Claude | Entraîneur et clients, première version, cachée dans le mode test (ptOn). Voir .claude/domaines/entraineur.md. Règles coachs/c/m/b essayées dans l'émulateur avant main. shareItem coupé en deux (sharePack). |
 | 2026-12-23 | 12.304.1 | Claude | rf-ui.js : winHtml (bouton et lignes selon tallyOn), enterWin (tallyOn avant draw, busy = false), tally (lignes relues, bouton réactivé dans finally). Test tests/puits-encaisser-browser.js. |
 | 2026-12-23 | 12.305.0 | Claude | social/invisible.js (invisNow, invisTog) ; S.settings.invis + S.active.inv ; coupe frGo, liveState, frSocial o.lw ; bouton wo-invis dans vWorkout ; icône eyeOff ; test invisible-browser. |
+| 2026-12-23 | 12.305.1 | Claude | rf-ui.js shopHtml next() : le Boss de raid n'a pas de modificateur (run.boss.mod = null) ; RF.MODS[B.mod] gardé. Test dans tests/rf-browser.js. |
