@@ -22,10 +22,10 @@ function compPot(hid) {
 }
 /* Donjon : une potion en atteignant la salle 2, une autre en atteignant la salle 4 */
 function dgRoomLoot(dg, c) { /* le trésor caché de la salle c (jamais la dernière) : potion, Or ou rien, tiré une fois pour toutes */
-  const h = hashStr('loot' + dg.k + ':' + c) % 100; if (h < 30) return {pot: ['luck', 'luck', 'garde', 'big'][hashStr('lp' + dg.k + c) % 4]}; if (h < 70) return {gold: 10 + hashStr('lg' + dg.k + c) % 31}; return {};
+  if (c === 1) return {gold: WKC.first}; /* 12.299.0 : palier « Départ », toujours payé */ const h = hashStr('loot' + dg.k + ':' + c) % 100; if (h < 30) return {pot: ['luck', 'luck', 'garde', 'big'][hashStr('lp' + dg.k + c) % 4]}; if (h < 70) return {gold: 10 + hashStr('lg' + dg.k + c) % 31}; return {};
 }
 function potDgCheck(dg) { /* 9.201 : chaque salle ouverte révèle son trésor caché (ou rien) */
-  try { if (!dg || !dg.picked) return []; const R = S.dgR = S.dgR || {};
+  try { if (!dg || !GAME()) return []; const R = S.dgR = S.dgR || {};
     if (R[dg.k] == null) R[dg.k] = S.potDg && S.potDg[dg.k] ? Math.min(dg.cur, dg.goal - 1) : 0; /* semaine commencée avec l'ancienne règle : pas de double */
     const upto = Math.min(dg.cur, dg.goal - 1), messages = [];
     for (let c = (+R[dg.k] || 0) + 1; c <= upto; c++) {

@@ -221,8 +221,6 @@ function onClickAct0(e) {
     case 'story-open': modal(`<div class="row between"><h2 style="margin:0">${T('Histoire de classe', 'Class story')}</h2><button class="btn sm" data-act="close">✕</button></div><div style="margin-top:10px">${storyFull()}</div>`); break;
     case 'eq-open': eqOpen(); break;
     case 'gtab': S.settings.gTab = b.dataset.k; saveLocal(); navAnim = false; render(); window.scrollTo(0, 0); break;
-    case 'dg-swap': delete (S.dgPick || {})[b.dataset.k]; save(); RC = {}; DV++; render(); break;
-    case 'dg-pick': (S.dgPick = S.dgPick || {})[b.dataset.k] = {id: b.dataset.id, t: Date.now(), ...(b.dataset.h ? {h: 1} : {})}; save(); RC = {}; DV++; render(); toast(T('Porte choisie : bonne chance!', 'Door chosen: good luck!')); break;
     case 'fr-pub': frPublish(true).then(() => toast(FRS().pending ? T('⚠️ Pas réussi : réessaie', '⚠️ Didn\'t work: try again') : T('✅ Ta carte est à jour', '✅ Your card is up to date'))); break;
     case 'start-express': startExpress(b.dataset.rid); break;
     case 'open-express': openExpress(b.dataset.rid); break;

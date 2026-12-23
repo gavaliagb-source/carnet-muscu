@@ -1,0 +1,7 @@
+/* 12.299.0 : défi de la semaine en trois paliers (defi-semaine.js) */
+.wcs{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}.wcs:first-of-type{margin-top:4px}
+.wci{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}.wcs.ok .wci{background:var(--ok);border-color:var(--ok);color:#08130c}
+.wcs b{display:block;font-size:15px;line-height:1.25}.wcs small{color:var(--muted);font-size:13px}.wcr{font-size:12.5px;color:var(--muted);text-align:right;max-width:104px;line-height:1.35}.wcs.ok .wcr{color:var(--ok)}
+.wcp{grid-column:2/-1;display:grid;gap:9px}.wcp span{display:grid;grid-template-columns:18px 1fr auto;gap:3px 7px;align-items:center;font-size:13px}.wcp em{font-style:normal}.wcp b{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wcp i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.wcp u{display:block;height:100%;border-radius:3px;background:var(--accent)}.wcp .ok b,.wcp .ok svg{color:var(--ok)}.wcp .ok u{background:var(--ok)}
+.wcn{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line)}

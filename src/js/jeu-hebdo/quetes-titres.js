@@ -151,7 +151,7 @@ function forgetSession(hid) {
   // quête du jour
   if (qLog()[k] && !dailyQuest(new Date(d)).done) { delete qLog()[k]; if (k < today && k >= (S.qStart || '') && (plannedDay(d) || S.history.some(x => dkey(x.date) === k))) qFail()[k] = QFAIL_XP; }
   // défi de la semaine
-  const wk = calendarWeekKey(d); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
+  const wk = calendarWeekKey(d); if (dLog()[wk] && wk >= WC_FROM && !weekDungeon0(d).ok) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
   // boss du mois (si c'est cette séance qui l'avait vaincu)
   const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && !bl.f && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; } trkForget(mk, k);
   goldRevert('w' + hid); goldRevert('alift:' + hid); goldRevert('acardio:' + hid); // l'Or de cette séance
@@ -162,14 +162,9 @@ function forgetSession(hid) {
   S.xpb = (S.xpb || []).filter(x => { if (['chest', 'x2', 'cls', 'pow', 'tal', 'attr', 'back'].includes(x.k) && x.id === hid) return false; if (x.k === 'act' && (x.id === 'lift:' + hid || x.id === 'cardio:' + hid)) return false; /* 12.289.0 : l'XP de classe, de retour et d'activité part aussi avec la séance supprimée */ if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) { if (x.g) S.gold = Math.max(0, goldN() - x.g); return false; } } return true; });
   RC = {}; DV++; prcMemo = null;
 }
-/* Le coffre au bout du défi de la semaine (9.192) : chaque séance de la semaine ouvre une salle ; au bout, un coffre épique, à ouvrir comme ceux de fin de séance */
+/* Le coffre au bout du défi de la semaine (9.192) : chaque jour actif ouvre une salle ; au bout, un coffre mystère. Le calcul et la carte : defi-semaine.js */
 const DG_ROOMS = [["la Fosse aux chaînes", "the Chain Pit"], ["le Couloir des échos", "the Hall of Echoes"], ["la Crypte des runes éteintes", "the Crypt of Dead Runes"], ["la Salle du brouillard", "the Fog Chamber"], ["le Puits sans fond", "the Bottomless Well"], ["l'Armurerie rouillée", "the Rusted Armory"], ["le Pont de cordes", "the Rope Bridge"], ["la Chapelle noyée", "the Drowned Chapel"], ["la Galerie des statues", "the Statue Gallery"], ["le Nid des chauves-souris", "the Bat Roost"], ["la Forge froide", "the Cold Forge"], ["l'Escalier qui tourne", "the Turning Stair"]], DG_LAST = ["la Salle du coffre", "the Vault"];
 function dgRoom(dg, i) { if (i >= dg.goal - 1) return DG_LAST; const o = hashStr('room' + dg.k) % DG_ROOMS.length; return DG_ROOMS[(o + i * 5) % DG_ROOMS.length]; }
-function dgLine(big) { // la progression du donjon, affichée avec les coffres de séance
-  if (!GAME()) return ''; const dg = weekDungeon(), n = Math.min(dg.cur, dg.goal);
-  const rooms = Array.from({length: dg.goal}, (_, i) => `<i class="${i < n ? 'on' : ''}${i === dg.goal - 1 ? ' dgl' : ''}" title="${esc((r => T(r[0], r[1]))(dgRoom(dg, i)))}"></i>`).join(''), nx = dg.done ? null : dgRoom(dg, n);
-  return `<div class="dgline${big ? ' big' : ''}"><div class="row between small"><b>${T('Défi de la semaine', 'Weekly challenge')}</b><span class="muted">${dg.done ? T('terminé', 'cleared') : T(`salle ${n} / ${dg.goal}`, `room ${n} / ${dg.goal}`)}</span></div><div class="dgrooms">${rooms}</div>${nx ? `<div class="small dgnext">${T('Prochaine salle', 'Next room')}${CLN()} <b>${esc(T(nx[0], nx[1]).replace(/^./, c => c.toUpperCase()))}</b></div>` : ''}<div class="small muted">${dg.done ? T('Coffre du défi gagné cette semaine. Le défi revient lundi.', 'Challenge chest won this week. The challenge comes back on Monday.') : T('Chaque séance ouvre une salle. Certaines cachent un trésor… d\'autres rien du tout. Au bout : un coffre mystère.', 'Each workout opens a room. Some hide a treasure… others nothing at all. At the end: a mystery chest.')}</div></div>`;
-}
 const dgGold = dg => 50 + hashStr('dgg' + dg.k) % 101; /* 50 à 150 Or, la surprise du bout */
 function dgChest(dg) {
   try { S.chests = S.chests || []; const id = 'dg' + dg.k; if (S.chests.some(c => c.id === id)) return null;
@@ -178,40 +173,17 @@ function dgChest(dg) {
 }
 function syncSystem() {
   syncQuestFails();
-  const out = {}, q = dailyQuest(), dg = weekDungeon();
+  const out = {}, q = dailyQuest();
   if (q.done && !qLog()[q.k]) { qLog()[q.k] = new Date().toISOString(); out.quest = q; goldAdd('q' + q.k, GOLD.q); }
-  if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; out.dgChest = dgChest(dg); if (dg.hard) giveGold('dgh', dg.k, GOLD2.dgh, ''); out.dgGold = dgGold(dg); goldAdd('d' + dg.k, out.dgGold); }
-  if (potDgCheck(dg).length) save();
+  wcPay(out);
   const bw = trkSync(); if (bw.length) { out.boss = bw; try { sfx(MB_SND[bossMon(trkK())], .6); sfx('kill', 1.6); } catch (e) {} }
-  if (out.quest || out.dungeon || out.boss) save();
+  if (out.quest || out.dungeon || out.dgPlus || out.boss) save();
   return out;
 }
 function questPenalty() {
   const y = new Date(); y.setDate(y.getDate() - 1);
   return !!qFail()[dkey(y)];
 }
-function weekDungeon() { return RC.wd || (RC.wd = weekDungeon0()); }
-function weekDungeon0(ref) {
-  const ws = new Date(calendarWeekKey(ref || new Date()) + 'T00:00:00'), k = dkey(ws), // semaine du jeu : toujours du lundi au dimanche, comme le raid, les ligues et le pouvoir
-    sd = hashStr('d' + k), u = U();
-  const past = S.history.filter(x => x.date < ws.toISOString() && +new Date(x.date) > +ws - 56 * 864e5), wkN = 8;
-  const per = past.length / wkN;
-  const pool = [
-    {id: 'n', ic: qIc('dumbbell'), goal: Math.max(2, Math.min(6, Math.ceil(per || 3))), t: ['Termine # séances cette semaine', 'Finish # workouts this week'], cur: hsS => hsS.length},
-    {id: 'sets', ic: qIc('ccheck'), goal: rnd5(Math.max(40, hsSets(past) / wkN * 1.1), 5), t: ['Complète # séries cette semaine', 'Complete # sets this week'], cur: hsSets},
-    {id: 'pr', ic: qIc('trophy'), goal: 3, t: ['Bats # records cette semaine', 'Break # records this week'], cur: hsPR},
-    {id: 'dur', ic: qIc('timer'), goal: Math.max(180, rnd5(hsDur(past) / wkN * 1.1, 15)), t: ['Accumule # d\'entraînement', 'Log # of training'], cur: hsDur, fmt: v => hm(v)}];
-  if (hsVol(past) > 0) pool.push({id: 'vol', ic: qIc('hammer'), goal: rnd5(hsVol(past) / wkN * 1.1, u === 'kg' ? 500 : 1000), t: [`Soulève # ${u} cette semaine`, `Lift # ${u} this week`], cur: hsVol});
-  const DOOR = {n: ['Porte de l\'endurance', 'Door of endurance'], sets: ['Porte de la forge', 'Door of the forge'], pr: ['Porte du champion', 'Door of the champion'], dur: ['Porte du temps', 'Door of time'], vol: ['Porte du titan', 'Door of the titan']};
-  const d1 = pool[sd % pool.length], d2 = pool[(sd % pool.length + 1 + (sd >>> 4) % (pool.length - 1)) % pool.length], pk = S.dgPick && S.dgPick[k], pick = pk && (pk.id || pk), pkT = pk && (pk.t || Date.now()) || 0; // ancien choix sans date : on laisse changer
-  const hardG = x => x.id === 'pr' ? x.goal + 2 : x.id === 'n' ? x.goal + 1 : rnd5(x.goal * 1.4, x.id === 'vol' ? (u === 'kg' ? 500 : 1000) : x.id === 'dur' ? 15 : 5), d2h = {...d2, goal: hardG(d2), hard: 1};
-  const hard = false, g = pool[0], doors = [d1, d2h].map(x => ({id: x.id, hard: !!x.hard, n: (x.hard ? T('Porte difficile · ', 'Hard door · ') : '') + T(DOOR[x.id][0], DOOR[x.id][1]), t: T(x.t[0], x.t[1]).replace('#', (x.fmt || (v => Math.round(v).toLocaleString(LOC())))(x.goal))})), hsW = S.history.filter(x => +new Date(x.date) >= +ws && +new Date(x.date) < +ws + 7 * 864e5), cur = g.cur(hsW);
-  const fmt = g.fmt || (v => Math.round(v).toLocaleString(LOC()));
-  const left = 7 - dayIdx(new Date());
-  const rk = RKS[Math.min(5, sd % 3 + RKS.indexOf(hunterRankBase()))] || 'C';
-  return {k, ...g, hard, cur, done: cur >= g.goal, fmt, left, rk, doors: [], picked: true, canSwap: !!pick && !S.history.some(x => +new Date(x.date) > pkT && +new Date(x.date) >= +ws), text: T(g.t[0], g.t[1]).replace('#', fmt(g.goal))};
-}
-const hunterRankBase = () => { const r = hunter().rk; return RKS.includes(r) ? r : 'S'; };
 const sysBar = (cur, goal) => `<div class="goal sysbar" style="margin:8px 0 4px"><div style="width:${Math.min(100, Math.round(cur / Math.max(1, goal) * 100))}%"></div></div>`;
 /* « Quoi battre » : pour chaque exercice fait aujourd'hui, ce qu'il fallait dépasser pour que ce soit un record */
 function prExplain() {
@@ -254,11 +226,10 @@ function prExplain() {
 }
 function questCard(compact) {
   if (!S.history.length && compact) return '';
-  const q = dailyQuest(), dg = weekDungeon(), pen = questPenalty();
+  const q = dailyQuest(), pen = questPenalty();
   const qh = q.rest
     ? `<div class="qrow" data-gq="q"><span class="qic">${qIc('moon')}</span><div style="flex:1"><b>${T('Jour de repos', 'Rest day')}</b><div class="small muted">${T('La Guilde te laisse récupérer aujourd\'hui. Pas de quête.', 'The Guild lets you rest today. No quest.')}</div></div></div>`
     : `<div class="qrow" data-gq="q"><span class="qic">${q.ic}</span><div style="flex:1;min-width:0"><b>${esc(q.text)}</b>${q.id === 'pr' ? ` <button class="linkbtn small" data-act="pr-why">${ic('search', 14)} ${T('Quoi battre?', 'What to beat?')}</button>` : ''}${sysBar(q.cur, q.goal)}<div class="row between small muted"><span>${Math.min(q.cur, q.goal).toLocaleString(LOC())} / ${q.goal.toLocaleString(LOC())}</span><span>${q.done ? `<b style="color:var(--ok)">${T('ACCOMPLIE', 'COMPLETE')}</b>` : `+${GOLD.q} ${T('Or', 'Gold')}`}</span></div></div></div>`;
-  const dh = `<div class="qrow" data-gq="d" style="margin-top:12px"><span class="qic">${rkBadge(dg.rk, 'mrk lvrk')}</span><div style="flex:1;min-width:0"><b>${T('Défi de rang', 'Rank')} ${dg.rk}${T('', ' challenge')} · ${esc(dg.text)}</b>${!dg.picked && !dg.done && GAME() ? `<div class="small muted" style="margin:6px 0 4px">${T('Choisis ton défi pour cette semaine :', 'Pick your challenge for this week:')}</div><div class="rdatks">${dg.doors.map(d => `<button class="rdatk${d.hard ? ' dghard' : ''}" data-act="dg-pick" data-k="${dg.k}" data-id="${d.id}"${d.hard ? ' data-h="1"' : ''}><b>${esc(d.n)}</b><span class="small muted">${esc(d.t)}</span><span class="small" style="color:${d.hard ? '#f59e0b' : 'var(--accent)'};font-weight:700">${d.hard ? T(`+${GOLD.dg + GOLD2.dgh} Or et un meilleur coffre`, `+${GOLD.dg + GOLD2.dgh} Gold and a better chest`) : T(`+${GOLD.dg} Or et un coffre`, `+${GOLD.dg} Gold and a chest`)}</span></button>`).join('')}</div>` : ''}${dgMap(dg)}${dg.canSwap && !dg.done ? `<button class="linkbtn small" data-act="dg-swap" data-k="${dg.k}">${T('Changer de défi', 'Change challenge')}</button>` : ''}<div class="row between small muted"><span>${dg.fmt(Math.min(dg.cur, dg.goal))} / ${dg.fmt(dg.goal)}</span><span>${dg.done ? `<b style="color:var(--ok)">${T('DONJON NETTOYÉ', 'DUNGEON CLEARED')}</b>` : `${dg.left} ${T('j restants', 'days left')} · +${dg.hard ? 900 : 500} XP`}</span></div></div></div>`;
   const open = compact === 'full' || compact === 'inner' || compact === 'day' || S.settings.qOpen === true, bo = trk();
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="quests"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;

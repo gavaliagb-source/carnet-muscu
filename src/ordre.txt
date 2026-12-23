@@ -31,6 +31,7 @@ css/social/victoires.css
 css/social/emblemes.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
+css/jeu-hebdo/defi-semaine.css
 css/guilde/guildes.css
 css/village/peau-du-jeu.css
 css/guilde/chronique.css
@@ -97,6 +98,7 @@ js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/cartes-boss.js
 js/heros/niveau-calcul.js
 js/progres/rang-muscle.js
+js/jeu-hebdo/defi-semaine.js
 js/jeu-hebdo/quetes-titres.js
 js/heros/trophees-rangs.js
 js/musculation/mode-focus.js
@@ -177,7 +179,6 @@ js/social/armurerie.js
 js/village/aventure.js
 js/social/ensembles-cartes.js
 js/jeu-hebdo/boss-legendes.js
-js/jeu-hebdo/carte-donjon.js
 js/progres/calendrier.js
 js/commun/rendu.js
 js/village/ambiances.js

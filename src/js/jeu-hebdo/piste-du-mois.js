@@ -26,9 +26,10 @@ const trkX = (k, make) => { const L = S.bossX && typeof S.bossX === 'object' ? S
 const trkWon1 = k => { const x = trkX(k), o = (S.bossLog || {})[k]; return x && x.d1 || (o && !o.f ? o : null); };
 const ltOf = (k, n) => LTS[bossMon(k)][n - 1];
 const bossImg = (b, cls = '') => b && b.no ? `<span class="bart ${cls}"><img src="assets/dungeon/${ltOf(b.k, b.no)[2]}.webp" alt="" decoding="async" draggable="false"></span>` : bossArt(bossIdxOf(b && b.nm), cls);
-/* Jour d'entraînement : 3 séries, 10 minutes de cardio ou 5 minutes d'étirements */
+/* Jour d'entraînement (décembre 2026) : 3 séries, 10 minutes de cardio ou 5 minutes d'étirements */
 const cMinOf = h => (h.exercises || []).reduce((a, e) => a + (e.sets || []).reduce((c, s) => c + (s.u === 'c' && s.done !== false ? +s.r || 0 : 0), 0), 0);
-function trkDays(from, to) {
+function trkDays(from, to, neu = from >= WC_BOSS) { /* 12.299.0 : dès janvier 2027, mêmes jours actifs que le défi de la semaine (la petite marche ne compte plus) */
+  if (neu) return wcDays(from, to);
   const D = new Set(), add = d => { const k = dkey(d); if (k >= from && k < to) D.add(k); };
   S.history.forEach(h => { if (h.date && (hsSets([h]) >= 3 || cMinOf(h) >= 10)) add(new Date(h.date)); });
   (S.stretchLog || []).forEach(x => { if (x && x.date && +x.sec >= 300) add(new Date(x.date)); });
@@ -37,7 +38,7 @@ function trkDays(from, to) {
 /* Jours par semaine visés : ce que tu fais vraiment depuis 4 semaines, tiré vers ton horaire (un jour de plus au maximum) */
 function trkPace(s) {
   const day = n => dkey(new Date(+new Date(s + 'T12:00:00') + n * 864e5)), first = [...S.history, ...(S.stretchLog || [])].reduce((a, x) => x && x.date && x.date < a ? x.date : a, '9999'), age = Math.max(7, Math.min(28, Math.round((+new Date(s + 'T12:00:00') - +new Date(first)) / 864e5) || 0));
-  const a = trkDays(day(-age), s).size / age * 7; let p = 0; for (let i = 0; i < 7; i++) if (plannedDay(new Date(+new Date(s + 'T12:00:00') + i * 864e5))) p++;
+  const a = trkDays(day(-age), s, s >= WC_BOSS).size / age * 7; let p = 0; for (let i = 0; i < 7; i++) if (plannedDay(new Date(+new Date(s + 'T12:00:00') + i * 864e5))) p++;
   return Math.round(Math.max(1.5, Math.min(6, a ? Math.max(a, Math.min(p, a + 1)) : p || 2)) * 10) / 10;
 }
 function trk() { return RC.trk || (RC.trk = trk0()); }

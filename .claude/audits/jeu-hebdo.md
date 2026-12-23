@@ -11,13 +11,16 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 
 - Boss du mois : `S.bossX[mois]` garde le départ `s` et la vie `hp`, calculés une seule fois. Changer `TRK` ne touche que le mois suivant. Refaire une simulation de plusieurs sortes de joueurs avant de changer un nombre : un joueur régulier doit gagner vers le 25, 7 à 9 fois sur 10. Le boss 2 ne compte que les séances d'après son arrivée. La carte et les médailles regardent `S.bossLog`, jamais `S.bossX`.
 
+- Défi de la semaine : tout est recalculé à partir de l’historique, seul le paiement est gardé (`S.dungeonLog`, clés d’Or `d…` et `dp…`). Avant de changer un nombre de `WKC`, simuler plusieurs sortes de joueurs : le coffre doit tomber entre 75 et 95 % des semaines actives (fait le 23 déc. 2026 avec 14 sortes de joueurs et l’historique du propriétaire : 86 %).
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Quête non comptée | `gqTick` | `tests/audit-browser.js` |
 | Carte de boss immobile ou vide | `bcPlay` | `tests/cartes-boss-browser.js` |
+| Défi : jour non compté, mauvais but, palier non payé | `wcDays`, `wcMin`, `weekDungeon0`, `wcPay` | `tests/defi-semaine-browser.js` |
 | Boss 1 ou 2 non battu malgré le record | `monthBoss`, `trkB2`, `bossCur`, `bossKill` | `tests/boss-mois-browser.js` |
-| Barre du boss final qui n'avance pas | `trk0`, `trkDays` (3 séries, 10 min de cardio ou 5 min d'étirements) | `tests/boss-mois-browser.js` |
+| Barre du boss final qui n'avance pas | `trk0`, `trkDays` (`wcDays` dès janvier 2027) | `tests/boss-mois-browser.js` |
 | Récompense pas proposée ou payée deux fois | `trkPend`, `trkTake` | `tests/boss-mois-browser.js` |
 
 ## Trouvé par les audits

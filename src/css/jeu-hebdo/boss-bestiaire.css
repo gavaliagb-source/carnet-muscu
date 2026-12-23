@@ -25,16 +25,6 @@ html.moving .bart::before,html.moving .bart::after{animation-play-state:paused}
 .bstc.won{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.bstc.cur{border-color:var(--warm);box-shadow:0 0 12px color-mix(in srgb,var(--warm) 30%,transparent)}
 .bstc .bart{width:84px;height:84px}.bsti{display:flex;flex-direction:column;gap:2px;min-width:0}.bsti small{color:var(--muted);font-size:12px}.bstl{font-size:12px;font-style:italic;color:var(--muted);margin-top:2px}
 .bstc.unk b{color:var(--muted);letter-spacing:2px}
-/* Carte du donjon */
-.dgmap{display:flex;align-items:center;margin:8px 0 20px}.dgv{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font:600 10.5px/1 system-ui;color:var(--muted);white-space:nowrap}.dgr.ok .dgv,.dgr.cur .dgv{color:var(--text)}
-.dgr{position:relative;flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:2px solid var(--line);background:var(--card2);color:var(--muted);font-size:12px}
-.dgr.ok{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--card2));color:var(--accent)}
-.dgr.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent);color:var(--text)}
-.dgr.end{width:36px;height:36px;border-color:#f5c542}.dgr.end svg{display:block}
-.dgl{flex:1;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--line) 0 5px,#0000 5px 9px)}
-.dghero{position:absolute;top:-9px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:dgP 1.4s ease-in-out infinite alternate}
-@keyframes dgP{to{transform:translateY(-3px)}}
-html.moving .dghero{animation-play-state:paused}
 .rdlist{display:flex;flex-direction:column;gap:6px}.rdm{padding:6px 8px;border-radius:9px;background:var(--card2);border:1px solid var(--line)}.rdm.me{border-color:var(--accent)}.rdm.off{opacity:.55}
 .rdn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rdok{color:var(--ok);font-weight:900}.rdmax{font-size:10px;font-weight:900;color:#111;background:#f5c542;border-radius:99px;padding:1px 6px}
 .rdbar{position:relative;height:6px;border-radius:4px;background:var(--line);margin-top:5px;overflow:hidden}.rdbar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d6d,#ffa94d);border-radius:4px}.rdbar b{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
