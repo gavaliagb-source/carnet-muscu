@@ -46,6 +46,7 @@ js/profil/langue.js
 js/exercices/bibliotheque.js
 js/commun/reparation.js
 js/commun/etat.js
+js/commun/region.js
 js/profil/themes.js
 js/commun/navigation.js
 js/commun/messages-fenetres.js
@@ -158,6 +159,7 @@ js/social/signaler-regles.js
 js/social/fiche-sociale.js
 js/synchro/firebase.js
 js/synchro/photos.js
+js/synchro/consentement-sante.js
 js/social/en-direct.js
 js/social/invisible.js
 js/social/classements-ligues.js

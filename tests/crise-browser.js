@@ -11,7 +11,7 @@ async function main() {
   const browser = await chromium.launch({headless: true});
   try {
     for (const lang of ['fr', 'en']) {
-      const page = await browser.newPage({viewport: {width: 360, height: 760}, isMobile: true, hasTouch: true, locale: lang === 'fr' ? 'fr-CA' : 'en-CA'});
+      const page = await browser.newPage({viewport: {width: 360, height: 760}, isMobile: true, hasTouch: true, locale: lang === 'fr' ? 'fr-CA' : 'en-CA', timezoneId: 'America/Toronto'});
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.route(/^https:\/\//, r => r.abort());
       await page.addInitScript(([v, l]) => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: l, seenVer: v, obAsk: true, hlthOk: 1, tour: {main: 1, wo: 1}}})), [APP_VERSION, lang]);
@@ -33,7 +33,15 @@ async function main() {
       assert.deepEqual(errors, []);
       await page.close();
     }
-    console.log('OK : ressources de crise du coach (fr et en)');
+    /* Hors Amérique du Nord : ligne d'aide du pays (findahelpline.com) et numéro d'urgence local, pas le 9-8-8 */
+    { const page = await browser.newPage({viewport: {width: 360, height: 760}, locale: 'fr-FR', timezoneId: 'Europe/Paris'});
+      await page.route(/^https:\/\//, r => r.abort());
+      await page.addInitScript(v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: 'fr', seenVer: v, obAsk: true, hlthOk: 1, tour: {main: 1, wo: 1}}, routines: [], history: []})), APP_VERSION);
+      await page.goto(BASE); await page.waitForFunction(() => typeof crisisCard === 'function');
+      const links = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = crisisCard(); return [...d.querySelectorAll('a')].map(a => a.getAttribute('href')); });
+      assert.deepEqual(links, ['https://findahelpline.com', 'tel:112']);
+      await page.close(); }
+    console.log('OK : ressources de crise du coach (fr, en, hors Amérique du Nord)');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

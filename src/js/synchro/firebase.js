@@ -222,6 +222,7 @@ document.addEventListener('focusout', event => {
 });
 async function cbSyncBackup(force, pullOnly) {
   if (!cbOn() || cbBusy || !navigator.onLine) return false;
+  if (!pullOnly && typeof hconsOk === 'function' && !hconsOk()) { hconsAsk(!force); return false; } /* données de santé : rien ne part sans accord (consentement-sante.js) */
   const c = CB();
   if (!force && !pullOnly && strHash(accountBody()) === c.hash) return false;
   cbBusy = true;
@@ -465,6 +466,7 @@ async function cbRestore(ask = true) {
 async function cbEnable() {
   let u; try { u = await fbSignIn(true, cbEnable.popup); } catch (e) { if (e.message === 'needpopup') { modal(`<h2>☁️ ${T('Dernière étape', 'Last step')}</h2><p>${T('Connecte-toi avec Google une seule fois. Après, tout se sauvegarde tout seul, sans fenêtre.', 'Sign in with Google once. After that, everything backs up on its own, no window.')}</p><button class="btn primary block" data-act="cb-popup-on">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); } else toast('⚠️ ' + e.message); return; }
   if (!u) return;
+  if (typeof hconsAsk === 'function' && !(await hconsAsk(false))) return; /* accord pour les données de santé avant d'activer */
   CB().on = true; save();
   try { const m = await cbMeta(u.uid); if (m && m.sess > S.history.length && await askConfirm(T(`Une sauvegarde plus complète existe (${m.sess} séances, ${dateFr(m.t)}). La restaurer sur ce téléphone?`, `A more complete backup exists (${m.sess} workouts). Restore it on this phone?`))) { await cbRestore(false); return; } } catch (e) {}
   await cbPush(true); render(); toast(T('☁️ Sauvegarde automatique activée', '☁️ Automatic backup on'));
@@ -478,5 +480,6 @@ function cbCard() {
     ${c.conflict ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>${T('Conflit de synchronisation', 'Sync conflict')}</b><p class="small" style="margin:4px 0 8px">${T('Synchro en pause : cet appareil et le cloud ont changé les mêmes données. Rien n’est écrasé tant que tu n’as pas choisi.', 'Sync paused: this device and the cloud changed the same data. Nothing is overwritten until you choose.')}</p><button class="btn primary sm block" data-act="cb-conflict">${T('Choisir la version à garder', 'Choose which version to keep')}</button></div>` : ''}
     <p class="small" style="margin:6px 0">${c.err ? '⚠️ ' + esc(c.err) + '<br>' : ''}${c.last ? '✅ ' + T('Sauvegardé ', 'Backed up ') + ago(c.last) : '⏳ ' + T('Pas encore sauvegardé', 'Not backed up yet')}<br>📸 ${(c.phUp || []).length} / ${PH_MAX} ${T('photos sauvegardées', 'photos backed up')}${c.phFull ? ' · ' + T('limite atteinte', 'limit reached') : ''}${c.phErr ? '<br>⚠️ ' + esc(c.phErr) : ''}</p>
     <div class="grid2"><button class="btn sm" data-act="cb-push">⬆ ${T('Sauvegarder maintenant', 'Back up now')}</button><button class="btn sm" data-act="cb-restore">⬇ ${T('Restaurer', 'Restore')}</button></div>
+    ${typeof hconsOk === 'function' && hconsOk() ? `<button class="btn sm ghost block" data-act="hcons-off" style="margin-top:6px">${T('Retirer mon accord pour les données de santé', 'Withdraw consent for health data')}</button>` : ''}
     <button class="btn sm ghost block" data-act="cb-off" style="margin-top:8px">${T('Désactiver', 'Turn off')}</button></div>`;
 }

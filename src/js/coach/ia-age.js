@@ -5,10 +5,14 @@
    comme avant l'IA intégrée. Date de naissance du profil (ageOf) prioritaire sur la réponse donnée ici. */
 const aiAge = () => { try { return typeof ageOf === 'function' ? ageOf() : null; } catch (e) { return null; } };
 const aiMinor = () => { const a = aiAge(); return a != null ? a < 18 : !!S.settings.aiU18; };
-const aiAdultOk = () => !aiMinor() && !!S.settings.aiOk;
+/* Europe (EEE), Royaume-Uni, Suisse : Google n'y permet que le palier payant ; Runelift est sur le palier sans frais, donc IA intégrée coupée là-bas */
+const aiEU = () => { try { return typeof rgEU === 'function' && rgEU(); } catch (e) { return false; } };
+const aiBlocked = () => aiMinor() || aiEU();
+const aiWhy = () => aiEU() && !aiMinor() ? 'eu' : 'age';
+const aiAdultOk = () => !aiBlocked() && !!S.settings.aiOk;
 let aiGateRes = null;
 function aiGate() {
-  if (aiMinor()) return Promise.resolve(false);
+  if (aiBlocked()) return Promise.resolve(false);
   if (S.settings.aiOk) return Promise.resolve(true);
   if (aiGateRes) aiGateRes(false);
   return new Promise(res => { aiGateRes = res;

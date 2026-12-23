@@ -4,6 +4,7 @@ Sauvegarde du téléphone, Firebase, Drive, Gist, fusion entre appareils. Le dom
 Comment c'est fait : `.claude/domaines/synchro.md`.
 
 ## Fragile (à lire avant de toucher)
+- Consentement santé : tout nouveau chemin qui envoie la sauvegarde ou des photos en ligne doit vérifier `hconsOk()` (RGPD art. 9, Washington). Un test qui synchronise doit mettre `S.settings.hcons`.
 - Un champ que l'appli change seule sur chaque appareil doit être dans `CB_AUTO`, sinon faux conflit à chaque synchro.
 - Une liste doit avoir une clé dans `CB_LIST_KEYS`, sinon un appareil écrase l'autre.
 - Ne jamais envoyer avant d'avoir lu : un appareil neuf effacerait le nuage.

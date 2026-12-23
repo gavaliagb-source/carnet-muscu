@@ -34,6 +34,7 @@ async function cpBase() { let u = null; try { u = await fbSignIn(false); } catch
 async function cpInit(base, c) { if (c.phInit) return; const m = await base.get(); c.phUp = [...new Set([...((m.exists && m.data().phs) || []), ...(c.phUp || [])])]; c.phInit = 1; saveLocal(); }
 async function cpSync() {
   if (!cbOn() || cpBusy || !navigator.onLine) return;
+  if (typeof hconsOk === 'function' && !hconsOk()) return; /* photos de progrès = données de santé : accord d'abord */
   const base = await cpBase(); if (!base) return;
   cpBusy = true; const c = CB(); c.phUp = c.phUp || [];
   try {

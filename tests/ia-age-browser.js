@@ -74,6 +74,18 @@ async function main() {
     { const {page, errors} = await open(browser, {lbOn: true, lbJ: 1});
       assert.equal(await page.evaluate(() => S.settings.lbOn), true, 'un joueur qui a choisi de rejoindre reste inscrit');
       assert.deepEqual(errors, []); await page.close(); }
+    /* 5. Europe : IA intégrée coupée (palier sans frais interdit), Gemini en externe, sans fenêtre d'âge */
+    { const page = await browser.newPage({viewport: {width: 390, height: 844}, locale: 'fr-FR', timezoneId: 'Europe/Berlin'}); page.setDefaultTimeout(8000);
+      await page.route(/^https:\/\//, r => r.abort());
+      await page.addInitScript(v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: 'fr', seenVer: v, obAsk: true, hlthOk: 1, aiOk: 1, tour: {main: 1, wo: 1}}, routines: [], history: []})), APP_VERSION);
+      await page.goto(BASE); await page.waitForFunction(() => typeof aiGate === 'function');
+      await page.evaluate(() => { obClose(); closeAll(); window.__calls = 0; gemShared = async () => { __calls++; return 'x'; }; gemOwn = gemShared; });
+      assert.equal(await page.evaluate(() => gemAsk('x').then(() => 'ok', e => e.code)), 'eu');
+      assert.equal(await page.evaluate(() => [__calls, rgEU(), rgNA()].join()), '0,true,false');
+      await page.evaluate(() => gemDlg({title: 'T', prompt: () => 'p', done: () => {}}));
+      await page.locator('[data-act="gem-ext"]').waitFor();
+      assert.match(await page.textContent('#gemdlg'), /Europe, Royaume-Uni, Suisse/);
+      await page.close(); }
     console.log('OK : IA 18 ans et plus (fenêtre, Gemini en externe, date de naissance) et confidentialité par défaut');
   } finally { await browser.close(); }
 }

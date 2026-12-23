@@ -530,6 +530,9 @@ break; }
     case 'sh-yes': shPick(true); break;
     case 'sh-no': shPick(false); break;
     case 'ai-age-ok': aiGateAct(true); break;
+    case 'hcons-ok': hconsPick(true); break;
+    case 'hcons-no': hconsPick(false); break;
+    case 'hcons-off': hconsOff(); break;
     case 'ai-age-no': aiGateAct(false); break;
     case 'focus-tog': focusOn = !focusOn; focusKeep(); focusEx = null; focusWakeSet(focusOn); render(); window.scrollTo(0, 0); break;
     case 'f-go': focusEx = +b.dataset.e; render(); break;

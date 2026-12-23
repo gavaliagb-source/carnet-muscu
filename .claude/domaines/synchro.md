@@ -3,6 +3,7 @@
 Code : `src/js/synchro/`, `src/css/synchro/` et les fichiers JS listés dans `src/domaines.json`. Dans ce texte, « `index.html` : … » veut dire « dans `src/` » (`node scripts/build.js --ou nom`). Audit, dépannage : `.claude/audits/synchro.md`.
 
 ## État : Stable, conflits à tester sur 2 appareils
+- **Consentement aux données de santé (2026-12-23)** : `src/js/synchro/consentement-sante.js` (`hconsOk`, `hconsAsk`, `hconsPick`, `hconsOff`). `S.settings.hcons` (date) obligatoire avant tout envoi : `cbSyncBackup` (sauf `pullOnly`) et `cpSync` ne poussent rien sans lui ; `cbEnable` demande l'accord avant `CB().on`. Refus ou retrait = `S.cb.on = false`. Fenêtre automatique au plus une fois par heure, jamais en séance ni par-dessus une autre fenêtre. Page `sante.html`. Test `tests/consentement-sante-browser.js` ; les tests qui synchronisent mettent `hcons`.
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
 - 12.288.0 : relecture complète : repère de synchro vérifié (`S.cb.br`), carnet illisible gardé (`KEY_SOS`), gains datés payés une fois, restauration d'un fichier abîmé refusée, imports Hevy et Strong exacts
 - 12.285.0 : plus de faux conflit quand deux appareils créent la même notification ou paient la même médaille

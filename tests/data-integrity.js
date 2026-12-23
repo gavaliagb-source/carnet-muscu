@@ -206,7 +206,7 @@ async function connectDevices(pages, records, url, hooks = {}) {
       const syncBackup = cbSyncBackup;
       window.pullForTest = () => syncBackup(false, true);
       cbSyncBackup = (force, pullOnly) => force ? syncBackup(force, pullOnly) : Promise.resolve(false);
-      S.cb = {on: true};
+      S.cb = {on: true}; S.settings.hcons = '2026-12-23'; /* accord données de santé déjà donné */
     });
   }
 }
