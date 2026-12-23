@@ -1,4 +1,4 @@
-/* Refait les images fixes des anneaux (ring/<id>.webp) les vignettes des auras (aura/<id>.webp) et des victoires (vic/<id>.webp) avec les programmes de src/js/social/anneaux.js, auras.js et victoires.js.
+/* Refait les images fixes des anneaux (ring/<id>.webp), les vignettes des auras (aura/<id>.webp), des victoires (vic/<id>.webp) et les emblèmes (emb/<id>.webp) avec les programmes de src/js/social/anneaux.js, auras.js, victoires.js et emblemes.js.
    Usage : node scripts/build.js, serveur local, puis node scripts/anneaux.js http://localhost:8770/ (Playwright + Chromium) */
 const fs = require('fs'), path = require('path'), {chromium} = require('playwright');
 (async () => {
@@ -18,6 +18,11 @@ const fs = require('fs'), path = require('path'), {chromium} = require('playwrig
   for (const id of await p.evaluate(() => Object.keys(VI_FX))) {
     const u = await p.evaluate(([id, t]) => { const W = 162, H = 276, c = document.createElement('canvas'); c.width = W * 3; c.height = H * 3; if (!viDraw(id, c, t)) throw Error(id); const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'); x.fillStyle = '#0c0d10'; x.fillRect(0, 0, W, H); x.fillStyle = '#1d2026'; [[10, 24, 142, 40], [10, 74, 142, 70], [10, 154, 142, 50], [10, 214, 142, 50]].forEach(q => { x.beginPath(); x.roundRect(...q, 9); x.fill(); }); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); return o.toDataURL('image/webp', .84); }, [id, VI[id]]);
     fs.writeFileSync(path.join(dv, id + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log('victoire', id, fs.statSync(path.join(dv, id + '.webp')).size);
+  }
+  const de = path.join(__dirname, '..', 'emb'), EM = {thunder: 2.05, aurora: 4.4, neon: 2.2};
+  for (const id of await p.evaluate(() => Object.keys(EM_FX))) {
+    const u = await p.evaluate(([id, t]) => { const c = document.createElement('canvas'); c.width = c.height = 480; if (!emDraw(id, c, t)) throw Error(id); const o = document.createElement('canvas'); o.width = o.height = 160; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 160, 160); return o.toDataURL('image/webp', .88); }, [id, EM[id] || 4.3]);
+    fs.writeFileSync(path.join(de, id + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log('emblème', id, fs.statSync(path.join(de, id + '.webp')).size);
   }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -64,7 +64,7 @@ function rgStop() { cancelAnimationFrame(rgT); rgT = 0; rgOn.forEach(o => { o.cv
 function rgTick(ms) {
   rgT = 0; rgOn.forEach((o, el) => { if (!el.isConnected || !o.cv.isConnected) rgOn.delete(el); }); if (!rgOn.size) return;
   rgT = requestAnimationFrame(rgTick); if (document.hidden || ms - rgLast < 32 || document.documentElement.classList.contains('moving')) return; rgLast = ms;
-  rgOn.forEach(o => { const b = o.cv.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) return; if (rgDraw(o.id, o.cv, 3 + ms / 1000 % 600)) o.el.classList.add('rglive'); else { o.cv.remove(); } });
+  rgOn.forEach(o => { const b = o.cv.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) return; if ((o.d || rgDraw)(o.id, o.cv, 3 + ms / 1000 % 600)) o.el.classList.add('rglive'); else { o.cv.remove(); } });
 }
 /* Trouve les photos avec un anneau : règle la taille de l'image fixe, et anime les grandes */
 function rgScan() {
@@ -78,12 +78,12 @@ function rgScan() {
     const ox = img ? el.offsetLeft : -el.clientLeft, oy = img ? el.offsetTop : -el.clientTop; cv.style.cssText = `width:${k}px;height:${k}px;left:${ox - (k - w) / 2}px;top:${oy - (k - w) / 2}px`;
     q.appendChild(cv); rgOn.set(el, {el, id, cv});
   });
-  if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
+  emScan(); if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
 }
 let rgQ = 0;
 new MutationObserver(() => { if (!rgQ) rgQ = requestAnimationFrame(() => { rgQ = 0; try { rgScan(); auWarm(); viWarm(); } catch (e) {} }); }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
-/* Les 36 anciens cadres (et 2 vieilles victoires, 12.297.0) sont partis : l'Or de ceux achetés chez Barnabé ou dans les collections de coffre est rendu, une seule fois (2 = rendu) */
-const RG_OLD = {shopOwn: {coin: 150, caravan: 300, jewel: 400, ember: 200, mint: 200, velvet: 300, sunset: 250, venom: 250, ivory: 400}, chOwn: {'liche:26': 360, 'dragon:12': 220, 'kraken:12': 220, 'mimic:24': 340, 'mimic:44': 540, 'dragon:20': 300, 'mimic:12': 220}};
+/* Les 36 anciens cadres (et 2 vieilles victoires, 12.297.0, et 2 vieux emblèmes, 12.298.0) sont partis : l'Or de ceux achetés chez Barnabé ou dans les collections de coffre est rendu, une seule fois (2 = rendu) */
+const RG_OLD = {shopOwn: {coin: 150, caravan: 300, jewel: 400, ember: 200, mint: 200, velvet: 300, sunset: 250, venom: 250, ivory: 400}, chOwn: {'liche:26': 360, 'dragon:12': 220, 'kraken:12': 220, 'mimic:24': 340, 'mimic:44': 540, 'dragon:20': 300, 'mimic:12': 220, 'liche:5': 150, 'mimic:18': 280}};
 function rgRefund() {
   let n = 0; Object.entries(RG_OLD).forEach(([k, L]) => Object.entries(L).forEach(([id, g]) => { const O = S[k]; if (!O || !O[id] || O[id] === 2) return; O[id] = 2; if (goldAdd('rg-' + id, g)) n += g; }));
   if (n) { save(); setTimeout(() => notice(T(`D’anciennes récompenses sont parties : Barnabé t’a rendu ${n} Or`, `Some old rewards are gone: Barnaby gave you back ${n} Gold`)), 3500); } return n;

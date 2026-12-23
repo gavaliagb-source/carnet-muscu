@@ -2,13 +2,13 @@
 
 /* ----- Ensembles : 3 pièces d'une même famille équipées = bonus visuel (carte, profil, chez tes amis) ----- */
 const SETS = [
-  {id: 'liche', n: ['Liche', 'Lich'], c: '#4ade80', p: [['frame', 'toxic'], ['theme', 'jade'], ['emblem', 'liche']]},
-  {id: 'dragon', n: ['Dragon', 'Dragon'], c: '#f87171', p: [['frame', 'flame'], ['banner', 'dragon'], ['fx', 'flame'], ['cele', 'flame'], ['emblem', 'dragon']]},
+  {id: 'liche', n: ['Liche', 'Lich'], c: '#4ade80', p: [['frame', 'toxic'], ['theme', 'jade'], ['emblem', 'toxic']]},
+  {id: 'dragon', n: ['Dragon', 'Dragon'], c: '#f87171', p: [['frame', 'flame'], ['banner', 'dragon'], ['fx', 'flame'], ['cele', 'flame'], ['emblem', 'flame']]},
   {id: 'kraken', n: ['Kraken', 'Kraken'], c: '#22d3ee', p: [['frame', 'void'], ['theme', 'abyssal'], ['banner', 'abyss']]},
-  {id: 'mimic', n: ['Trésor du Mimique', 'Mimic\'s treasure'], c: '#c084fc', p: [['frame', 'gold'], ['banner', 'tresor|mimic'], ['emblem', 'mimic'], ['cele', 'gold']]},
-  {id: 'gm', n: ['Grand Maître', 'Grandmaster'], c: '#ffd54a', p: [['theme', 'gm'], ['fx', 'gold'], ['cele', 'gold'], ['banner', 'pantheon'], ['emblem', 'gm']]},
-  {id: 'prestige', n: ['Prestige', 'Prestige'], c: '#ffe680', p: [['fx', 'galaxy'], ['emblem', 'pstar'], ['banner', 'ascension']]},
-  {id: 'guilde', n: ['Héraut de guilde', 'Guild herald'], c: '#e8b04b', p: [['theme', 'heraut'], ['emblem', 'gsh'], ['banner', 'gwar']]}];
+  {id: 'mimic', n: ['Trésor du Mimique', 'Mimic\'s treasure'], c: '#c084fc', p: [['frame', 'gold'], ['banner', 'tresor|mimic'], ['emblem', 'gold'], ['cele', 'gold']]},
+  {id: 'gm', n: ['Grand Maître', 'Grandmaster'], c: '#ffd54a', p: [['theme', 'gm'], ['fx', 'gold'], ['cele', 'gold'], ['banner', 'pantheon'], ['emblem', 'gold']]},
+  {id: 'prestige', n: ['Prestige', 'Prestige'], c: '#ffe680', p: [['fx', 'galaxy'], ['emblem', 'galaxy'], ['banner', 'ascension']]},
+  {id: 'guilde', n: ['Héraut de guilde', 'Guild herald'], c: '#e8b04b', p: [['theme', 'heraut'], ['emblem', 'ice|flame|gold'], ['banner', 'gwar']]}];
 const SETC = Object.fromEntries(SETS.map(s => [s.id, s]));
 function setPieces(s) {
   return s.p.map(([k, ids]) => {
@@ -55,7 +55,7 @@ function heroCard(big) {
   return `<div class="hcwrap${big ? ' big' : ''}"><div class="hcard${foil}${st ? ' hset' : ''}" style="--rr:${R[2]};--sc:${st ? st.c : R[2]}"${big ? '' : ' data-act="hero-big" role="button"'}>
     <div class="hcbn${bn ? bannerCls(bn) : ' hcbn0'}"></div><div class="hcshade"></div>
     <div class="hctop"><span class="hcrk" style="--rc:${hu.col}">${esc(HRK_N[hu.rk] || hu.rk)}</span><span class="hclv">${T('Niv.', 'Lv.')} ${hu.lvl}</span>${hu.p ? `<span class="hclv">${T('Palier', 'Tier')} ${hu.p}</span>` : ''}${tier ? `<span class="hcrar">${tier === 2 ? T('Carte mythique', 'Mythic card') : T('Carte brillante', 'Shining card')}</span>` : ''}</div>
-    <div class="hcmid">${av}<div class="hcid"><b class="hcname">${esc(nm)} ${emblemOf(myCos('emblem'))}</b><span class="hctitle">${esc(hu.title)}${tt ? ` · « ${esc(tt)} »` : ''}</span><span class="hccls">${clsCur() ? esc(pclName(clsCur())) : ''}</span></div></div>
+    <div class="hcmid">${av}<div class="hcid"><b class="hcname">${esc(nm)} ${emblemOf(myCos('emblem'), true)}</b><span class="hctitle">${esc(hu.title)}${tt ? ` · « ${esc(tt)} »` : ''}</span><span class="hccls">${clsCur() ? esc(pclName(clsCur())) : ''}</span></div></div>
     ${st ? `<div class="hcset">${T('Ensemble', 'Set')} · ${esc(T(st.n[0], st.n[1]))}</div>` : ''}
     <i class="hcfoil"></i><i class="hcglare"></i></div>
     ${big ? `<p class="small muted" style="text-align:center;margin:12px 0 0">${tier ? T('Penche ton téléphone pour la faire briller.', 'Tilt your phone to make it shine.') + ' ' : ''}${T('Ta carte brille avec une bannière légendaire ou un ensemble complet (3 pièces). Elle devient mythique avec une bannière mythique ou avec l\'ensemble Grand Maître.', 'Your card shines with a legendary banner or a full set (3 pieces). It turns mythic with a mythic banner or with the Grandmaster set.')}</p>` : !tier ? `<p class="small muted hchint" style="margin:6px 0 0">${T('Équipe un ensemble complet pour faire briller ta carte.', 'Equip a full set to make your card shine.')}</p>` : ''}</div>`;

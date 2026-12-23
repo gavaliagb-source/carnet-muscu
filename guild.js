@@ -278,7 +278,7 @@ function r11Act(a, b) {
 /* ----- Vraies guildes entre amis (Firebase) ----- */
 const GLD_MAX = 12, gldScale = n => n > 6 ? Math.pow(6 / n, .35) : 1, // 12 membres au maximum ; au-delà de 6, chaque membre en plus rapporte moins d'XP de guilde (les petites guildes peuvent suivre)
    GLD_CREST = ['swords', 'tower', 'aven', 'phoenix', 'bolt', 'crown', 'gate', 'eye', 'skull', 'cup', 'gsh'];
-const GLD_REW = [['theme', 'heraut', 4], ['emblem', 'gsh', 6], ['banner', 'gwar', 8]];
+const GLD_REW = [['theme', 'heraut', 4], ['banner', 'gwar', 8]];
 const gldLvl = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, xp) / 1250)) / 2));
 const gldAt = n => 1250 * n * (n - 1);
 function weekXp() {
@@ -805,7 +805,7 @@ const gldBnOk = (b, g) => !b || (g && g.bn === b) || (/^rb\d$/.test(b) ? !!(g &&
 function gldEdit() {
   const g = S.guild; if (!g) return; let emb = embKey(g.emb) || 'swords', bn = g.bn || '';
   const m = modal(`<h2 style="margin:0 0 10px">${T('Modifier la guilde', 'Edit guild')}</h2><label class="small muted">${T('Nom', 'Name')}</label><input id="gldnm" maxlength="30" value="${esc(g.name || '')}" style="margin:4px 0 12px">
-    <label class="small muted">${T('Blason', 'Crest')}</label><div class="gldpick" id="gldemb">${GLD_CREST.filter(e => EMB_ART[e]).map(e => `<button class="${e === emb ? 'on' : ''}" data-e="${esc(e)}">${embSvg(e)}</button>`).join('')}</div>
+    <label class="small muted">${T('Blason', 'Crest')}</label><div class="gldpick" id="gldemb">${GLD_CREST.filter(e => EMB_IMG[e]).map(e => `<button class="${e === emb ? 'on' : ''}" data-e="${esc(e)}">${embSvg(e)}</button>`).join('')}</div>
     <label class="small muted">${T('Bannière', 'Banner')}</label><div class="gldpick bns" id="gldbn">${[''].concat(BANNERS).map(b2 => { const ok = gldBnOk(b2, g); return `<button class="${b2 === bn ? 'on' : ''}${ok ? '' : ' lk'}" data-b="${b2}" data-l="${GLD_BNL[b2] || 1}"><span class="cosbn${bannerCls(b2)}"></span>${ok ? '' : `<small class="gbl">${/^rb\d$/.test(b2) ? T('Raid', 'Raid') : T('Niv.', 'Lv.') + ' ' + GLD_BNL[b2]}</small>`}</button>`; }).join('')}</div><p class="small muted" style="margin:6px 0 0">${T('Chaque niveau de guilde débloque de nouvelles bannières.', 'Each guild level unlocks new banners.')}</p>
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn" style="flex:1" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:1" id="gldsave">${T('Enregistrer', 'Save')}</button></div>`);
   m.querySelector('#gldemb').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; emb = x.dataset.e; m.querySelectorAll('#gldemb button').forEach(y => y.classList.toggle('on', y === x)); });
