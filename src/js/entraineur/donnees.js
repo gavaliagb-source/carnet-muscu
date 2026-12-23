@@ -12,8 +12,7 @@ const ptWk = k => calendarWeekKey(new Date(k + 'T12:00:00'));
 const PT_SH = () => [
   ['f', 'utensils', T('Mon alimentation', 'My food'), [[0, T('Non', 'No')], [1, T('Totaux du jour', 'Daily totals')], [2, T('Chaque aliment', 'Every food')]], T('Totaux : calories, protéines, glucides et lipides, et ton objectif.', 'Totals: calories, protein, carbs and fat, and your goal.')],
   ['w', 'scale', T('Mon poids', 'My weight'), [[0, T('Non', 'No')], [1, T('Oui', 'Yes')]], T('Tes pesées des 3 derniers mois. Jamais tes photos ni tes autres mesures.', 'Your weigh-ins from the last 3 months. Never your photos or other measurements.')],
-  ['h', 'alert', T('Mes douleurs', 'My pain'), [[0, T('Non', 'No')], [1, T('Oui', 'Yes')]], T('Les zones notées dans Réglages, pour qu’il adapte tes exercices.', 'The areas set in Settings, so they can adapt your exercises.')],
-  ['g', 'swords', T('Mon jeu', 'My game'), [[0, T('Non', 'No')], [1, T('Oui', 'Yes')]], T('Ton niveau, ta série de semaines et le boss du mois.', 'Your level, weekly streak and boss of the month.')]];
+  ['h', 'alert', T('Mes douleurs', 'My pain'), [[0, T('Non', 'No')], [1, T('Oui', 'Yes')]], T('Les zones notées dans Réglages, pour qu’il adapte tes exercices.', 'The areas set in Settings, so they can adapt your exercises.')]]; /* le jeu n'est plus montré à l'entraîneur (choix du propriétaire, 23 déc. 2026) ; « g » reste dans sh, toujours sans effet, car les règles Firestore l'exigent */
 /* Une série en clair : « 100 × 5 », « 45 s », « 20 min · 3,2 km » */
 function ptSet(x) {
   if (x.u === 'c') return `${dec1(+x.r || 0)} min${+x.km > 0 ? ` · ${dec1(+x.km)} ${kmU()}` : ''}${+x.inc > 0 ? ` · ${dec1(+x.inc)} %` : ''}`;
@@ -33,7 +32,6 @@ function ptSnap(sh = (ptC() || {}).sh || {}) {
       if (+sh.f === 2 && i < 8) (F.i = F.i || {})[k] = L.slice(0, 40).map(e => { const z = fdTot(e); return [fdMN(e.m), String(e.n || '').slice(0, 60), `${DN(r1(+e.q || 0))} ${e.ul || ''}`.slice(0, 24), Math.round(z.k), Math.round(z.p)]; }); } }
   if (+sh.w) { const lim = ptShift(today, -90), L = bodySeries('w').filter(x => x.d >= lim).slice(-60), t = trendW(); if (L.length) o.w = {s: L.map(x => [x.d, r1(+x.v)]), t: t ? r1(t.cur) : r1(+L[L.length - 1].v)}; }
   if (+sh.h) o.h = Object.entries(hurtMap()).filter(([, v]) => +v > 0).map(([z, v]) => [z, +v]);
-  if (+sh.g && GAME()) { try { const hu = hunter(), b = trk(); o.g = {l: hu.lvl, c: hu.col, k: streakWeeks(), ...(b ? {b: b.i, x: Math.round(100 * (1 - b.left / Math.max(1, b.hp)))} : {})}; } catch (e) {} }
   /* trop gros (très longues séances) : le détail des plus vieilles part en premier */
   for (const x of o.s) { if (JSON.stringify(o).length <= PT_MAXJ) break; delete x.e; } if (o.f && o.f.i) for (const k of Object.keys(o.f.i).sort()) { if (JSON.stringify(o).length <= PT_MAXJ) break; delete o.f.i[k]; }
   return o;
@@ -54,7 +52,6 @@ function ptSafe(raw) {
     if (f.i) { o.f.i = {}; Object.entries(ptObj(f.i)).slice(0, 10).forEach(([k, L]) => { if (ptKey(k)) o.f.i[k] = ptArr(L, 40).filter(Array.isArray).map(e => [ptTxt(e[0], 30), ptTxt(e[1], 60), sStr(e[2], 24), sInt(e[3], 0, 0, 30000), sInt(e[4], 0, 0, 3000)]); }); } }
   if (r.w) { const s = ptArr(ptObj(r.w).s, 60).filter(Array.isArray).map(x => [ptKey(x[0]), sNum(x[1])]).filter(x => x[0] && x[1] > 0 && x[1] < 2000); if (s.length) o.w = {s, t: sNum(r.w.t, s[s.length - 1][1])}; }
   if (r.h) o.h = ptArr(r.h, 12).filter(Array.isArray).map(x => [HURT_Z.some(z => z[0] === x[0]) ? x[0] : '', sInt(x[1], 0, 0, 3)]).filter(x => x[0] && x[1]);
-  if (r.g) { const g = ptObj(r.g); o.g = {l: sInt(g.l, 1, 1, 9999), c: /^#[0-9a-f]{3,8}$/i.test(g.c) ? g.c : '#9aa3ad', k: sInt(g.k, 0, 0, 999), b: g.b == null ? -1 : sInt(g.b, -1, -1, 11), x: sInt(g.x, 0, 0, 100)}; }
   return o;
 }
 /* Mots et propositions de l'entraîneur : x mot, r partage (routine, programme, étirements ; pg = programme suivi, programmes.js), g objectif alimentaire, w jours par semaine, d rendez-vous */

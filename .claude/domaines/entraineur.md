@@ -24,3 +24,4 @@ Code : `src/js/entraineur/`, `src/css/entraineur/`. Base : `firestore.rules`, bl
 ## Décisions
 - Rien de sensible n'est coché d'avance ; l'alimentation a trois choix (non, totaux, chaque aliment). 18 ans et plus.
 - L'entraîneur propose, le client accepte : rien ne change tout seul. 1200 kcal au minimum (`PT_KMIN`), macros cohérentes (`ptGoalOk`).
+- Le jeu (niveau, boss, défis) n'est ni partagé ni montré à l'entraîneur : retiré à la demande du propriétaire (23 déc. 2026).
