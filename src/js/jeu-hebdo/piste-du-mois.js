@@ -112,7 +112,7 @@ function trkTake(k, n, r) {
 /* La victoire finale attend que l'écran soit libre (bilan de séance fermé) */
 let trkT = 0;
 function trkShow() {
-  clearTimeout(trkT); trkT = setTimeout(() => {
+  if (trkT) return; trkT = setTimeout(() => { trkT = 0;
     const k = trkK(), x = trkX(k); if (!x || !x.m3 || !GAME()) return; if (modals.length || S.active || document.hidden) return trkShow();
     delete x.m3; save(); confetti(); haptic([120, 80, 120, 80, 400]); const i = bossMon(k);
     try { sfx(MB_SND[i], .6); sfx('kill', 1.6); } catch (e) {}

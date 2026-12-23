@@ -16,7 +16,7 @@ const RUN = m => [{name: 'Course à pied', sets: [{u: 'c', w: '', r: String(m)}]
   const open = async (S, day, o = {}) => {
     const ctx = await browser.newContext({viewport: {width: o.w || 390, height: 844}, locale: 'fr-CA', timezoneId: 'America/Toronto', reducedMotion: 'reduce', serviceWorkers: 'block'}), p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(8000); await p.route(/^https:/, r => r.abort()); await p.clock.setSystemTime(new Date(day));
-    await p.addInitScript(([s, v]) => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], gold: 500, ...s, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01', obAsk: true, guideOff: 1, tour: {main: 1, wo: 1}, name: 'Test', sfx: false, ...(s.settings || {})}})); }, [S, APP_VERSION]);
+    await p.addInitScript(([s, v]) => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], gold: 500, ecoSeen: 1, goldVet: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, ...s, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01', obAsk: true, guideOff: 1, tour: {main: 1, wo: 1}, name: 'Test', sfx: false, ...(s.settings || {})}})); }, [S, APP_VERSION]);
     await p.goto(BASE); await p.waitForFunction(() => typeof trk === 'function' && window.rlBoot); await p.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); }); return {ctx, p};
   };
   const past = (per, mk) => { const H = []; for (let d = -44, i = 0; d <= 0; d++) if ((d + 98) % 7 < per) H.push({id: 'p' + d, date: at(d), routineName: 'A', duration: 50, exercises: mk(i++)}); return H; };
@@ -40,6 +40,8 @@ const RUN = m => [{name: 'Course à pied', sets: [{u: 'c', w: '', r: String(m)}]
   if (!fell) { r = await day(p, 31, [ex(two.ex, two.target, 1, 3)]); assert.ok(r.o.includes(2), 'le 2e boss tombe'); assert.ok(r.t.left < r.t.hp * .25, 'presque vaincu par les séances seules ' + r.t.left + '/' + r.t.hp); await p.evaluate(() => { for (let q = 1; q < 25; q++) S.questLog = {...S.questLog, ['2027-01-' + String(q).padStart(2, '0')]: new Date().toISOString()}; }); r = await day(p, 31); }
   assert.ok(await p.evaluate(() => mbWon(0) && bcWin(0).f === 1), 'carte de janvier gagnée');
   /* victoire montrée quand l'écran est libre, puis récompense au choix, payée une seule fois */
+  /* une autre fenêtre est ouverte : la victoire attend qu'elle soit fermée */
+  await p.evaluate(() => { closeAll(); modal('<p id="autre">x</p>'); }); await p.waitForTimeout(2500); assert.equal(await p.locator('.bosskill').count(), 0); await p.evaluate(() => closeAll());
   await p.waitForSelector('.bosskill #bcbig'); await p.click('.bosskill [data-act="trk-rew"]'); await p.waitForSelector('.trkr'); assert.equal(await p.$$eval('.trkr', x => x.length), 3);
   const g0 = await p.evaluate(() => goldN()); await p.click('.trkr[data-r="g"]'); assert.equal(await p.evaluate(() => goldN()), g0 + 400);
   await p.evaluate(() => trkTake('2027-01', 3, 'g')); assert.equal(await p.evaluate(() => goldN()), g0 + 400, 'payée une seule fois');
