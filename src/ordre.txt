@@ -30,6 +30,7 @@ css/social/auras.css
 css/social/victoires.css
 css/social/emblemes.css
 css/social/course.css
+css/entraineur/entraineur.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/jeu-hebdo/defi-semaine.css
@@ -197,6 +198,11 @@ js/social/pseudo-demandes.js
 js/social/notifications-liens.js
 js/social/parrainage.js
 js/social/notifications-centre.js
+js/entraineur/donnees.js
+js/entraineur/lien.js
+js/entraineur/ecran-client.js
+js/entraineur/ecran-coach.js
+js/entraineur/actions.js
 js/profil/accueil-nouveaux.js
 js/profil/connexion-obligatoire.js
 page/fin.html

@@ -1,23 +1,136 @@
 {
-  "commun": {"nom": "Socle commun (état, navigation, fenêtres, sons, icônes, vue Jour, boutons)", "racine": []},
-  "musculation": {"nom": "Musculation (séances, routines)", "racine": []},
-  "exercices": {"nom": "Bibliothèque d'exercices", "racine": ["exos.js", "exos-plus.js", "exos-share.js"]},
-  "etirements": {"nom": "Étirements, minuteurs, chrono, méditation", "racine": []},
-  "cardio": {"nom": "Cardio et récupération du matin", "racine": ["cardio-track.js"]},
-  "nutrition": {"nom": "Nutrition et corps", "racine": ["food.js", "food-import.js", "restos.js"]},
-  "progres": {"nom": "Progrès et statistiques", "racine": ["stats.js"]},
-  "coach": {"nom": "Coach IA, programmes, import vidéo", "racine": ["coach.js", "pose.js"]},
-  "profil": {"nom": "Profil, réglages, langue, accueil", "racine": ["i18n-en.js"]},
-  "synchro": {"nom": "Sauvegarde et synchro", "racine": []},
-  "social": {"nom": "Amis, fil, défis, ligues, partage, modération", "racine": ["moderation.js", "gage-cam.js"]},
-  "android": {"nom": "Android, notifications, Health Connect, montre", "racine": []},
-  "heros": {"nom": "Héros, classes, équipement", "racine": ["gear.js", "grimoire.js"]},
-  "economie": {"nom": "Or, coffres, marchand", "racine": []},
-  "compagnon": {"nom": "Familier", "racine": ["fam-voice.js"]},
-  "guilde": {"nom": "Guilde", "racine": ["guild.js"]},
-  "raid": {"nom": "Raid de guilde", "racine": ["raid-dice.js", "raid-familiars.js", "raid-talents.js"]},
-  "donjon": {"nom": "Donjon (Puits des Runes)", "racine": ["rf-engine.js", "rf-ui.js", "rf-fx.js", "rf-icons.js", "rogue-ui.js", "rogue-sfx.js", "rogue-music.js"]},
-  "village": {"nom": "Village et bâtiments", "racine": ["village.js", "interiors.js", "runelift-v2.js"]},
-  "jeu-hebdo": {"nom": "Quêtes, boss du mois, bestiaire, histoire", "racine": []},
-  "infra": {"nom": "Publication, tests, mises à jour, rapports de bugs", "racine": ["runelift-config.js", "sw.js"]}
+ "commun": {
+  "nom": "Socle commun (état, navigation, fenêtres, sons, icônes, vue Jour, boutons)",
+  "racine": []
+ },
+ "musculation": {
+  "nom": "Musculation (séances, routines)",
+  "racine": []
+ },
+ "exercices": {
+  "nom": "Bibliothèque d'exercices",
+  "racine": [
+   "exos.js",
+   "exos-plus.js",
+   "exos-share.js"
+  ]
+ },
+ "etirements": {
+  "nom": "Étirements, minuteurs, chrono, méditation",
+  "racine": []
+ },
+ "cardio": {
+  "nom": "Cardio et récupération du matin",
+  "racine": [
+   "cardio-track.js"
+  ]
+ },
+ "nutrition": {
+  "nom": "Nutrition et corps",
+  "racine": [
+   "food.js",
+   "food-import.js",
+   "restos.js"
+  ]
+ },
+ "progres": {
+  "nom": "Progrès et statistiques",
+  "racine": [
+   "stats.js"
+  ]
+ },
+ "coach": {
+  "nom": "Coach IA, programmes, import vidéo",
+  "racine": [
+   "coach.js",
+   "pose.js"
+  ]
+ },
+ "profil": {
+  "nom": "Profil, réglages, langue, accueil",
+  "racine": [
+   "i18n-en.js"
+  ]
+ },
+ "synchro": {
+  "nom": "Sauvegarde et synchro",
+  "racine": []
+ },
+ "social": {
+  "nom": "Amis, fil, défis, ligues, partage, modération",
+  "racine": [
+   "moderation.js",
+   "gage-cam.js"
+  ]
+ },
+ "entraineur": {
+  "nom": "Entraîneur et clients (mode test)",
+  "racine": []
+ },
+ "android": {
+  "nom": "Android, notifications, Health Connect, montre",
+  "racine": []
+ },
+ "heros": {
+  "nom": "Héros, classes, équipement",
+  "racine": [
+   "gear.js",
+   "grimoire.js"
+  ]
+ },
+ "economie": {
+  "nom": "Or, coffres, marchand",
+  "racine": []
+ },
+ "compagnon": {
+  "nom": "Familier",
+  "racine": [
+   "fam-voice.js"
+  ]
+ },
+ "guilde": {
+  "nom": "Guilde",
+  "racine": [
+   "guild.js"
+  ]
+ },
+ "raid": {
+  "nom": "Raid de guilde",
+  "racine": [
+   "raid-dice.js",
+   "raid-familiars.js",
+   "raid-talents.js"
+  ]
+ },
+ "donjon": {
+  "nom": "Donjon (Puits des Runes)",
+  "racine": [
+   "rf-engine.js",
+   "rf-ui.js",
+   "rf-fx.js",
+   "rf-icons.js",
+   "rogue-ui.js",
+   "rogue-sfx.js",
+   "rogue-music.js"
+  ]
+ },
+ "village": {
+  "nom": "Village et bâtiments",
+  "racine": [
+   "village.js",
+   "interiors.js",
+   "runelift-v2.js"
+  ]
+ },
+ "jeu-hebdo": {
+  "nom": "Quêtes, boss du mois, bestiaire, histoire",
+  "racine": []
+ },
+ "infra": {
+  "nom": "Publication, tests, mises à jour, rapports de bugs",
+  "racine": [
+   "runelift-config.js",
+   "sw.js"
+  ]
+ }
 }

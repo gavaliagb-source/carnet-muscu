@@ -38,6 +38,7 @@ function notifDestination(n) {
   if (n.type === 'moon') return {view: 'guild'}; /* Aventure : la Lune et les coffres à ouvrir */
   if (n.type === 'league') return {view: 'ranks', tab: 'lg'};
   if (n.type === 'dungeon') return {view: 'gquests', tab: 'w'};
+  if (n.type === 'pt') return {view: n.k === 'c' ? 'clients' : 'mycoach'};
   if (n.type === 'gi') return {view: 'guild', target: 'invite'};
   if (n.type === 'egg') return key.startsWith('glb:') ? {view: 'ranks', tab: 'gl'} : key.startsWith('par:') ? vilTo('refuge') : key.startsWith('rob:') ? {none: 1} : {egg: 1};
   if (n.type === 'cheer' || n.type === 'ty') return {view: 'friends'};

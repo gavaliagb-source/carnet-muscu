@@ -83,7 +83,7 @@ function mdrDraw() {
 /* Efface tout ce que le joueur montre en ligne ; sa sauvegarde privée n'est jamais touchée */
 async function mdrPurge(uid) {
   const db = fbDb(), q = await db.collection('exos').where('by', '==', uid).limit(200).get(); for (const d of q.docs) await mdrKill(d.id, !!d.data().im);
-  for (const c of ['lb', 'users']) await db.collection(c).doc(uid).delete();
+  for (const c of ['lb', 'users', 'coachs']) await db.collection(c).doc(uid).delete();
 }
 async function mdrKill(id, im) { const b = fbDb().batch(); if (im) b.delete(fbDb().collection('exoimg').doc(id)); b.delete(fbDb().collection('exos').doc(id)); await b.commit(); }
 async function mdrSet(uid, ban, n, why) { await fbDb().collection('mod').doc(uid).set({ban, n, why, ts: firebase.firestore.FieldValue.serverTimestamp()}); }

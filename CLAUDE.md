@@ -24,6 +24,7 @@ Pour chacun : `.claude/domaines/<d>.md` (comment c'est fait, état) et `.claude/
 | `profil` | accueil, profil, réglages, thèmes, langue (`i18n-en.js`) |
 | `synchro` | sauvegarde, Firebase, Drive, Gist, fusion entre appareils |
 | `social` | amis, fil, défis, ligues, partage, récompenses, modération |
+| `entraineur` | vrai entraîneur et ses clients (mode test) ; rien à voir avec `coach` |
 | `android` | notifications, Health Connect, montre, push |
 | `heros` | niveau, classes, talents, équipement, médailles (`gear.js`, `grimoire.js`) |
 | `economie` | Or, coffres, marchand, potions |

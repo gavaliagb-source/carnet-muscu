@@ -100,6 +100,7 @@ async function delAccount(btn) {
     try { const me = await db.collection('users').doc(id).get(), cd = (me.exists && me.data().code) || FRS().code; if (cd) await del(db.collection('codes').doc(String(cd))); } catch (e) {} // code ami
     try { const q = await db.collection('users').doc(id).collection('ph').get(); await Promise.all(q.docs.map(d => del(d.ref))); } catch (e) {} // photos partagées
     try { const ex = (S.custom || []).filter(c => c.sh === 1 && c.cid); if (ex.length) await xsWipe(ex); } catch (e) {} // exercices partagés et leurs photos (12.150.0)
+    try { await ptWipe(id); } catch (e) { errs.push(e.code || e.message); } // entraîneur et clients (12.304.0)
     try { await brWipe(db, id); } catch (e) { errs.push(e.code || e.message); } // rapports de bugs et captures
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
     await del(db.collection('private').doc(id)); await del(db.collection('lb').doc(id)); await del(db.collection('users').doc(id));

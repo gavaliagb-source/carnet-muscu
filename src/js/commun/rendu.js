@@ -1,6 +1,7 @@
 /* ===================== Rendu ===================== */
 const VIEWS = {
   village: [() => T('Village', 'Village'), () => Village.view()],
+  mycoach: [() => T('Mon entraîneur', 'My coach'), () => vMyCoach()], clients: [() => T('Mes clients', 'My clients'), () => vClients()], client: [() => T('Client', 'Client'), () => vClient()], /* 12.304.0 : src/js/entraineur */
   bosslab: ['Galerie des boss', () => vBossLab()],
   bestiary: ['Bestiaire', () => vBestiary()],
   trophies: [() => T('Mur des trophées', 'Trophy wall'), () => vTrophyWall()], ranks: [() => T('Classements', 'Rankings'), () => vRanks()], /* 12.127.0 */

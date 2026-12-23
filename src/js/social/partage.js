@@ -71,6 +71,16 @@ async function shImpPh(list) {
     const d = got[h] ?? (got[h] = await shImgGet(h)); if (typeof d === 'string' && d.length < 400000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(d)) await exmPut(name, d); } catch (e) {} }
   if (list.length) { try { render(); } catch (e) {} }
 }
+/* Range le contenu dans shares/<id> et rend l'identifiant (aussi utilisé par l'entraîneur : src/js/entraineur) */
+async function sharePack(kind, items, folder, u) {
+  const data = {v: 2, k: kind, from: (S.settings.name || '').trim().slice(0, 40), items: kind === 'r' || kind === 'f' ? items.map(shMedia) : JSON.parse(JSON.stringify(items))}; if (folder) data.f = folder;
+  await shPhotos(kind, data.items, u.uid);
+  const z = await packShare(data), key = 'rl-shid', h = z.length + ':' + Array.from(z).reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  let M = {}; try { M = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+  let id = M[h]; /* le même contenu partagé deux fois garde le même lien (une seule écriture) */
+  if (!id) { id = shId(); await sharePut(id, {k: kind, from: data.from, z, by: u.uid}); M[h] = id; const ks = Object.keys(M); if (ks.length > 60) delete M[ks[0]]; try { localStorage.setItem(key, JSON.stringify(M)); } catch (e) {} }
+  return id;
+}
 async function shareItem(kind, items, label, folder) {
   if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Le partage en ligne t’est fermé', 'Online sharing is closed to you')); return; }
   if (!(await ugcGate())) return;
@@ -80,17 +90,8 @@ async function shareItem(kind, items, label, folder) {
   const who = (S.settings.name || '').trim();
   const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine')})[kind];
   const head = T(`${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » sur Runelift :`, `${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” on Runelift:`);
-  const data = {v: 2, k: kind, from: who.slice(0, 40), items: kind === 'r' || kind === 'f' ? items.map(shMedia) : items};
-  if (folder) data.f = folder;
-  toast(T('Préparation du partage…', 'Preparing the share…'));
-  let id = null;
-  try {
-    await shPhotos(kind, data.items, u.uid);
-    const z = await packShare(data), key = 'rl-shid', h = z.length + ':' + Array.from(z).reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-    let M = {}; try { M = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
-    id = M[h]; /* le même contenu partagé deux fois garde le même lien (une seule écriture) */
-    if (!id) { id = shId(); await sharePut(id, {k: kind, from: data.from, z, by: u.uid}); M[h] = id; const ks = Object.keys(M); if (ks.length > 60) delete M[ks[0]]; try { localStorage.setItem(key, JSON.stringify(M)); } catch (e) {} }
-  } catch (e) { toast(T('⚠️ Partage impossible : vérifie ta connexion Internet', '⚠️ Couldn’t share: check your Internet connection')); return; }
+  toast(T('Préparation du partage…', 'Preparing the share…')); let id = null;
+  try { id = await sharePack(kind, items, folder, u); } catch (e) { toast(T('⚠️ Partage impossible : vérifie ta connexion Internet', '⚠️ Couldn’t share: check your Internet connection')); return; }
   shDeliver({id, kind, label, head, uid: u.uid});
 }
 /* 12.227.0 (choix du propriétaire) : le partage se fait dans l'appli, d'ami à ami (sur iPhone, un lien s'ouvre dans Safari, jamais dans l'appli de l'écran d'accueil).
@@ -121,7 +122,7 @@ function shInShow(m) {
 }
 /* Ouvre un partage reçu par lien (#p=<id>, ou lien collé) : lecture sans compte */
 async function shOpen(id) {
-  toast(T('Ouverture du partage…', 'Opening the share…'));
+  if (window._impPt && window._impPt.sid !== id) window._impPt = null; toast(T('Ouverture du partage…', 'Opening the share…'));
   let d = null; try { d = await shareGet(id); } catch (e) { toast(T('⚠️ Connexion Internet requise pour ouvrir ce partage', '⚠️ Internet connection required to open this share')); return; }
   if (!d || typeof d.z !== 'string') { toast(T('⚠️ Partage introuvable (lien effacé ou mal copié)', '⚠️ Share not found (link deleted or miscopied)')); return; }
   try { showImport(await unpackShare(d.z)); } catch (e) { toast(T('⚠️ Partage abîmé', '⚠️ Damaged share')); }
@@ -172,7 +173,7 @@ function doImport() {
     setRoot('train');
   } else if (d.k === 't') { S.timers = S.timers || []; d.items.forEach(t => S.timers.unshift({...t, id: 'tm' + uid()})); msg = T('✅ Minuteur ajouté', '✅ Timer added'); setRoot('timers'); }
   else if (d.k === 's') { S.stretches = S.stretches || []; const add = d.items.map(rt => ({...rt, id: 's' + uid(), items: rt.items.map(it => { const o = {...it}; if (o.ph) { phs.push([stName(o), o.ph]); delete o.ph; } return o; })})); add.forEach(rt => S.stretches.push(rt)); /* 12.225.0 : photo prise par l'ami (shImpPh) */ setTimeout(() => add.forEach(rt => { try { stWgFill(rt); } catch (e) {} }), 400); /* 12.223.0 : image retrouvée pour un étirement sans image */ msg = T('✅ Routine d\'étirement ajoutée', '✅ Stretching routine added'); setRoot('stretch'); }
-  window._imp = null; save(); closeAll(); render(); toast(msg);
+  window._imp = null; save(); try { ptImported(); } catch (e) {} closeAll(); render(); toast(msg);
   if (phs.length) shImpPh(phs).then(() => save()).catch(() => {});
 }
 
