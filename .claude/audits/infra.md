@@ -31,3 +31,4 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 - `src/js/infra/mises-a-jour.js` : updApply, updWoPrep, updWoSafe, updWoGo
 - `runelift-config.js` : rogueSpeed, rogueMs
 <!-- /mesure -->
+- Sécurité (2026-12-23) : un futur abonnement Play doit être vérifié côté serveur (règles ou fonction), jamais par un champ de `S` ou un bouton caché ; un futur Storage doit limiter taille et type dans ses règles. Clé `github-regles` à remplacer par le propriétaire (voir STATUS).
