@@ -61,6 +61,9 @@ function medalDefs() {
     ...L('evt', 'sys', '🎪', '# événements réussis', '# events completed', [1, 3, 8], [1, 3, 8]),
     ...L('x2', 'sys', '⚡', '# séances en double XP', '# double XP workouts', [1, 5, 15], [1, 5, 15])];
 }
+/* 12.303.0 (décision du propriétaire) : une séance compte pour 4 h au plus dans les heures (« Terminer » oublié). Une petite marche seule ne compte plus comme une séance dans « en un mois », « en une année », « jours de suite »,
+   « deux le même jour » et « avec du cardio » : 15 min de cardio ou 30 de marche (wcCardio), ou une vraie série. Seulement à partir de MED_WALK : rien de gagné avant n'est retiré. */
+const MED_HMAX = 240, MED_WALK = '2026-12-24';
 let medMemo = null, huMemo = null;
 const medKey = () => { const h = S.history; return [h.length, h.length && h[h.length - 1].id, h.length && h[h.length - 1].date, Object.keys(S.questLog || {}).length, Object.keys(S.dungeonLog || {}).length, Object.keys(S.bossLog || {}).length, (S.xpb || []).length, Object.keys(S.qFail || {}).length, Object.values(S.seasonWon || {}).filter(Boolean).length, GAME(), isEN(), S.settings.unit, (S.body || []).length, (S.prestige || []).length].join('|'); }; // signature des données dont dépendent médailles et niveau
 function medalsEarned(hist) {
@@ -78,7 +81,7 @@ function medalsEarned0(hist) {
   let prevT = null, wkRun = 0;
   H.forEach(h => {
     const d = new Date(h.date), hr = d.getHours(), dk = dkey(d);
-    st.n++; st.hr += (+h.duration || 0) / 60;
+    st.n++; st.hr += Math.min(MED_HMAX, +h.duration || 0) / 60; const eff = wcCardio(h) >= WKC.cardio - .01, old = dk < MED_WALK, real = old || eff || h.exercises.some(e => work(e.sets).some(x => x.u !== 'c'));
     const sv = sessVol(h); st.vol += sv; st.svol = Math.max(st.svol, sv);
     if ((+h.duration || 0) >= 90) st.long++;
     if (hr >= 21) st.night++; if (hr < 7 && hr >= 3) st.early++; if (d.getDay() === 0 || d.getDay() === 6) st.wknd++;
@@ -86,10 +89,10 @@ function medalsEarned0(hist) {
     const wk = weekStart(h.date), wkk = dkey(wk);
     /* 12.248.0 : série de semaines comptée au fur et à mesure (les séances sont en ordre de date). Avant : on recomptait toute la série à chaque séance, donc 200 semaines de suite × 1 000 séances */
     if (!weeks.has(wkk)) { const p7 = new Date(wk); p7.setDate(p7.getDate() - 7); wkRun = weeks.has(dkey(p7)) ? wkRun + 1 : 1; weeks.add(wkk); } st.wk = Math.max(st.wk, wkRun);
-    if (!days.has(dk)) { days.add(dk); const d2 = new Date(d); let c = 0; while (days.has(dkey(d2))) { c++; d2.setDate(d2.getDate() - 1); } st.day = Math.max(st.day, c); }
-    const mk = d.getFullYear() + '-' + d.getMonth(); mons[mk] = (mons[mk] || 0) + 1; st.mon = Math.max(st.mon, mons[mk]);
+    if (real && !days.has(dk)) { days.add(dk); const d2 = new Date(d); let c = 0; while (days.has(dkey(d2))) { c++; d2.setDate(d2.getDate() - 1); } st.day = Math.max(st.day, c); }
+    if (real) { const mk = d.getFullYear() + '-' + d.getMonth(); mons[mk] = (mons[mk] || 0) + 1; st.mon = Math.max(st.mon, mons[mk]);
     yrs[d.getFullYear()] = (yrs[d.getFullYear()] || 0) + 1; st.yr = Math.max(st.yr, yrs[d.getFullYear()]);
-    dayN[dk] = (dayN[dk] || 0) + 1; if (dayN[dk] >= 2) st.dbl = 1; if (d.getMonth() === 0 && d.getDate() === 1) st.nyd = 1;
+    dayN[dk] = (dayN[dk] || 0) + 1; if (dayN[dk] >= 2) st.dbl = 1; } if (d.getMonth() === 0 && d.getDate() === 1) st.nyd = 1;
     let push = 0, spr = 0, sset = 0, car = 0;
     h.exercises.forEach(e => {
       e.sets.forEach(x => { if (x.u === 'c' && x.done !== false) { car += +x.r || 0; st.ckm += (+x.km || 0) * (kmU() === 'mi' ? MI : 1); /* toujours en km : changer d'unité ne retire aucune médaille */ } });
@@ -104,7 +107,7 @@ function medalsEarned0(hist) {
       best[nn] = prMerge(best[nn], c);
       if (isBench(nn)) st.bp = Math.max(st.bp, mw); if (isSquat(nn)) st.sq = Math.max(st.sq, mw); if (isDead(nn)) st.dl = Math.max(st.dl, mw); if (isOHP(nn)) st.ohp = Math.max(st.ohp, mw);
     });
-    st.mpr = Math.max(st.mpr, spr); st.ssets = Math.max(st.ssets, sset); st.cmin += car; if (car > 0) st.csess++; st.ckm = Math.round(st.ckm * 10) / 10;
+    st.mpr = Math.max(st.mpr, spr); st.ssets = Math.max(st.ssets, sset); st.cmin += car; if (old ? car > 0 : eff) st.csess++; st.ckm = Math.round(st.ckm * 10) / 10;
     st.push = Math.max(st.push, push); st.ex = exs.size; st.b3 = st.bp + st.sq + st.dl;
     defs.forEach(x => { if (!got[x.id] && st[x.g] >= x.v) got[x.id] = h.date; });
   });

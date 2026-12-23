@@ -72,15 +72,7 @@ function cosSeen() {
 let armSeenT = null;
 function armoryBody(onlyContent) {
   if (armTab === 'sets' && onlyContent) return setsBody();
-  if (armTab === 'chest') { // les 4 collections de coffre, chacune avec ses récompenses
-    const sn0 = cosSeen();
-    const content = chestPendBtn() + moonBanner() + `<p class="small muted" style="margin:8px 0">${T('Les récompenses des collections de coffre, à acheter avec de l\'Or.', 'The chest collection rewards, bought with Gold.')}</p>${fragPanel()}` + CHSET_K.map(t => { const f = CHSET[t];
-      return `<h4 style="margin:16px 0 8px;color:${f.c}">${fragSvg(t, 18)} ${T(f.n[0], f.n[1])}</h4><div class="armgrid">${CHSET_REW.filter(r => r[3] === t).map(([k, id]) => { const x = rwList(k).find(y => y.id === id); if (!x) return ''; const q = cosReq(x.r);
-        return armItem({on: rwOn(k, x), ok: q.ok, why: q.why, rar: x.rar, prev: rwPrev(k, x), name: T(x.n[0], x.n[1]), act: RW_ACT[k] || 'cos-set', k, id: x.id, kind: k, prog: q.ok ? null : cosProg(x.r), isNew: q.ok && !sn0[k + ':' + x.id]}); }).join('')}</div>`; }).join('');
-    if (onlyContent) return content;
-    armTab = 'chest';
-  }
-  const sn = cosSeen(), kind = ['chest', 'sets'].includes(armTab) ? 'frame' : armTab, tabs = [['frame', T('Anneaux', 'Rings')], ['fx', T('Auras', 'Auras')], ['cele', T('Victoires', 'Victories')], ['banner', T('Bannières', 'Banners')], ['emblem', T('Emblèmes', 'Emblems')], ['theme', T('Thèmes', 'Themes')], ['sets', T('Ensembles', 'Sets')], ['chest', T('Coffres', 'Chests')]];
+  const sn = cosSeen(), kind = armTab === 'sets' ? 'frame' : armTab, tabs = [['frame', T('Anneaux', 'Rings')], ['fx', T('Auras', 'Auras')], ['cele', T('Victoires', 'Victories')], ['banner', T('Bannières', 'Banners')], ['emblem', T('Emblèmes', 'Emblems')], ['theme', T('Thèmes', 'Themes')], ['sets', T('Ensembles', 'Sets')]];
   const hint = {title: T('Ton titre s\'affiche après ton rang, sur ton profil et chez tes amis.', 'Your title shows after your rank, on your profile and to your friends.'), frame: T('L’anneau autour de ta photo. Il bouge sur ton profil, et tes amis le voient. Touche-le pour le voir en grand.', 'The ring around your photo. It moves on your profile, and your friends see it. Tap one to see it big.'), fx: T('L’effet quand tu coches une série. Tu gagnes l’aura en même temps que l’anneau du même nom. Touche-la pour la voir.', 'The effect when you check a set. You earn each aura together with the ring of the same name. Tap one to see it.'), cele: T('La fête à la fin de ta séance. Tu gagnes la victoire en même temps que l’anneau du même nom. Touche-la pour la voir.', 'The party at the end of your workout. You earn each victory together with the ring of the same name. Tap one to see it.'), banner: T('Le fond derrière ton nom sur ton profil. Tes amis le voient.', 'The background behind your name on your profile. Friends see it.'), emblem: T('Le symbole à côté de ton nom. Tes amis le voient. Tu le gagnes en même temps que l’anneau du même nom.', 'The symbol next to your name. Friends see it. You earn it together with the ring of the same name.'), theme: T('Les couleurs de toute l\'appli.', 'The colors of the whole app.')}[kind];
   const L = rwList(kind).map(x => { const q = cosReq(x.r); return {x, ok: q.ok, why: q.why}; });
   const items = L.slice().sort((a, b) => (!a.x.id) - (!b.x.id) ? (!b.x.id) - (!a.x.id) : (b.ok - a.ok) || ((a.x.secret || 0) - (b.x.secret || 0)) || (a.x.rar - b.x.rar)).map(({x, ok, why}) => armItem({on: rwOn(kind, x), ok, why, rar: x.rar, prev: rwPrev(kind, x), name: T(x.n[0], x.n[1]), act: RW_ACT[kind] || 'cos-set', k: kind, id: x.id, kind, prog: ok ? null : cosProg(x.r), secret: x.secret, isNew: ok && x.id && !sn[kind + ':' + x.id]}));
@@ -89,17 +81,15 @@ function armoryBody(onlyContent) {
     ${sec ? `<div class="small muted">${sec && sec.ok ? `👑 ${T('Collection complète! Récompense secrète débloquée', 'Collection complete! Secret reward unlocked')}${CLN()} <b>${esc(T(sec.x.n[0], sec.x.n[1]))}</b>` : `🔒 ${T('Complète-la pour débloquer une <b>récompense secrète mythique</b>.', 'Complete it to unlock a <b>secret mythic reward</b>.')}`}</div>` : ''}</div>`;
   const tr = kind === 'cele' ? `<button class="btn sm" style="margin-top:10px" data-act="cos-try" data-k="${kind}">▶ ${T('Essayer', 'Try it')}</button>` : '';
   clearTimeout(armSeenT); armSeenT = setTimeout(() => { let ch = false; L.forEach(({x, ok}) => { if (ok && x.id && !sn[kind + ':' + x.id]) { sn[kind + ':' + x.id] = 1; ch = true; } }); if (ch) saveLocal(); }, 2500);
-  const content = armTab === 'chest' ? armoryBody(true) : armTab === 'sets' ? setsBody() : `<p class="small muted" style="margin:8px 0">${hint}</p>${coll}<div class="armgrid">${(['frame', 'fx', 'cele', 'emblem'].includes(kind) ? items : pgSlice('arm:' + kind, items)).join('')}</div>${['frame', 'fx', 'cele', 'emblem'].includes(kind) ? '' : pgBar('arm:' + kind, items.length)}${tr}`;
+  const content = armTab === 'sets' ? setsBody() : `<p class="small muted" style="margin:8px 0">${hint}</p>${coll}<div class="armgrid">${(['frame', 'fx', 'cele', 'emblem'].includes(kind) ? items : pgSlice('arm:' + kind, items)).join('')}</div>${['frame', 'fx', 'cele', 'emblem'].includes(kind) ? '' : pgBar('arm:' + kind, items.length)}${tr}`;
   const fp = heroCard();
   if (onlyContent) return content;
-  const nw = k => k === 'chest' ? CHSET_REW.some(([kk, id]) => !sn[kk + ':' + id] && cosReq((rwList(kk).find(y => y.id === id) || {}).r || {}).ok) : RW_KINDS.includes(k) && rwList(k).some(x => x.id && !sn[k + ':' + x.id] && cosReq(x.r).ok);
+  const nw = k => RW_KINDS.includes(k) && rwList(k).some(x => x.id && !sn[k + ':' + x.id] && cosReq(x.r).ok);
   return `${fp}<div class="armtabs">${tabs.map(([k, l]) => `<button class="${armTab === k ? 'on' : ''}" data-act="arm-tab" data-t="${k}">${l}${nw(k) ? '<i class="armdot"></i>' : ''}</button>`).join('')}</div>
     <div class="armcontent">${content}</div>
     <div class="row small muted" style="gap:10px;margin-top:10px;flex-wrap:wrap">${RAR.map(r => `<span><i class="rardot" style="background:${r[2]}"></i>${T(r[0], r[1])}</span>`).join('')}</div>`;
 }
-/* Les récompenses que tu es le plus près d'avoir (+ coffres à ouvrir) */
-/* Coffre pas encore ouvert : bouton bien visible en haut de la Guilde */
-function chestPendBtn() { const pend = chestsPending(); return pend.length ? `<button class="btn block chbtn" style="--cc:${CHR[pend[0].rar][2]};margin:0 0 12px" data-act="chest-open" data-id="${pend[0].id}">🎁 ${pend.length > 1 ? T(`${pend.length} coffres à ouvrir`, `${pend.length} chests to open`) : T('1 coffre à ouvrir', '1 chest to open')}</button>` : ''; }
+/* Les récompenses que tu es le plus près d'avoir */
 function cosPreview(kind, id) {
   const x = rwList(kind).find(y => y.id === id); if (!x) return;
   const q = cosReq(x.r), R = RAR[x.rar], hid = x.secret && !q.ok, fmt = v => Math.round(v).toLocaleString(LOC());

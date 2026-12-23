@@ -11,11 +11,6 @@ const chPrice = r => Math.round((100 + (+r.fr || 0) * 10) / 10) * 10; // économ
 const chKey = r => (r.ft || 'mimic') + ':' + r.fr;
 const chOwned = r => !!(S.chOwn || {})[chKey(r)];
 const fragSvg = (t, sz = 34) => { const f = CHSET[t] || CHSET.mimic; return `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}"><path d="M20 3 L31 15 L24 37 L12 30 L9 13Z" fill="${f.c}" stroke="${f.d}" stroke-width="1.6"/><path d="M20 3 L18 20 L24 37 M9 13 L18 20 L31 15" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/></svg>`; };
-function fragPanel() { // économie v2 : les récompenses de coffre s'achètent avec de l'Or
-  const own = CHSET_REW.filter(r => chOwned({fr: r[2], ft: r[3]})).length;
-  return `<div class="card" style="padding:12px"><div class="row between"><b class="small">${goldIc(16)} ${T('Ton Or', 'Your Gold')}</b><b>${goldN().toLocaleString(LOC())}</b></div><p class="muted small" style="margin:2px 0 8px">${T('Les récompenses des 4 collections de coffre s\'achètent avec de l\'Or. Touche une récompense pour la voir et l\'acheter.', 'The rewards of the 4 chest collections are bought with Gold. Tap a reward to see and buy it.')}</p>
-    <div class="row" style="gap:12px;flex-wrap:wrap">${CHSET_K.map(t => { const L = CHSET_REW.filter(r => r[3] === t); return `<span class="small muted">${fragSvg(t, 16)} ${T(CHSET[t].n[0], CHSET[t].n[1])} ${L.filter(r => chOwned({fr: r[2], ft: t})).length}/${L.length}</span>`; }).join('')}</div><div class="muted" style="font-size:11px;margin-top:6px">${T(`Collection : ${own}/${CHSET_REW.length}`, `Collection: ${own}/${CHSET_REW.length}`)}</div></div>`;
-}
 function chestRoll(id, exs, nPr) {
   const sets = exs.reduce((a, e) => a + work(e.sets).length, 0);
   try { const hr = new Date().getHours(); const gd = dkey(new Date()); if (GAME() && S.ghost && !S.ghost.done && S.ghost.r !== gd) { S.ghost.r = gd; save(); setTimeout(() => toast(T('« À l’aide!! » La petite méduse de braise est toujours perdue quelque part dans l’appli…', '“Help!!” The little ember jellyfish is still lost somewhere in the app…')), 3200); } if (GAME() && sets >= 3 && hr >= 2 && hr < 5) secretGet('ins', T('Un compagnon fantôme flotte un instant au-dessus de ta barre, te salue… et disparaît. Titre secret : Insomniaque.', 'A ghostly companion floats above your bar for a moment, waves… and vanishes. Secret title: Night prowler.'));
