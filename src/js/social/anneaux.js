@@ -1,7 +1,7 @@
 /* ===================== 12.295.0 : les anneaux de couleur autour de la photo =====================
    Chaque anneau est un petit programme pour la carte graphique (RG_FX) : son propre mouvement, jamais le même dégradé qui tourne.
-   - En grand (56 px et plus : profil, aperçu, fiche d'un ami) : animé, 30 images par seconde, un seul contexte WebGL partagé (rgGl).
-   - En petit (listes, chat, classements) : image fixe `ring/<id>.webp`, posée en border-image (elle dépasse de la photo sans rien déplacer).
+   - Partout où la photo fait 26 px ou plus (profil, aperçu, classement, fil) : animé, 30 images par seconde, un seul contexte WebGL partagé (rgGl). 12.300.1 : aussi dans les listes et pendant le défilement (demande du propriétaire).
+   - Image fixe `ring/<id>.webp`, posée en border-image : grille de l'Armurerie, mouvement réduit, pas de WebGL, ou téléphone trop lent (rgSlow : les petits s'arrêtent, et tout se met en pause en défilant).
    Le code qui affiche une photo met seulement la classe `frm-<id>` (rkFrame) ; rgScan s'occupe du reste dès que l'élément arrive dans la page.
    Dans un programme : p = position (1 = bord de la photo), r = distance, a = angle, d = direction, T = temps ; o = couleur, fr = ce qui passe devant la photo.
    Changer un dessin : refaire son image fixe avec `node scripts/anneaux.js`. */
@@ -35,7 +35,7 @@ void main(){vec2 p=(gl_FragCoord.xy/S*2.-1.)*${RG_EXT.toFixed(2)};float r=length
 ${RG_FX[id]}
 o*=smoothstep(1.0,1.03,r);float g=max(o.a,max(o.r,max(o.g,o.b)));o=vec4(o.rgb,g);
 o=vec4(mix(o.rgb,fr.rgb,fr.a),mix(o.a,1.,fr.a));o*=1.-smoothstep(1.55,1.74,r);gl_FragColor=clamp(o,0.,1.);}`;
-let rgG = null, rgP = {}, rgT = 0, rgLast = 0;
+let rgG = null, rgP = {}, rgT = 0, rgLast = 0, rgPrev = 0, rgAvg = 16, rgN = 0, rgSlow = false;
 const rgOn = new Map(); /* élément → {id, cv} : les anneaux animés affichés */
 /* Le contexte partagé ; null si le téléphone n'a pas de WebGL (l'image fixe reste) */
 function rgGl() {
@@ -63,20 +63,22 @@ const rgCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rgStop() { cancelAnimationFrame(rgT); rgT = 0; rgOn.forEach(o => { o.cv.remove(); o.el.classList.remove('rglive'); }); rgOn.clear(); }
 function rgTick(ms) {
   rgT = 0; rgOn.forEach((o, el) => { if (!el.isConnected || !o.cv.isConnected) rgOn.delete(el); }); if (!rgOn.size) return;
-  rgT = requestAnimationFrame(rgTick); if (document.hidden || ms - rgLast < 32 || document.documentElement.classList.contains('moving')) return; rgLast = ms;
-  rgOn.forEach(o => { const b = o.cv.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) return; if ((o.d || rgDraw)(o.id, o.cv, 3 + ms / 1000 % 600)) o.el.classList.add('rglive'); else { o.cv.remove(); } });
+  rgT = requestAnimationFrame(rgTick); const mv = document.documentElement.classList.contains('moving'), dt = ms - rgPrev; rgPrev = ms;
+  if (dt > 0 && dt < 400) { rgAvg = rgAvg * .95 + dt * .05; if (!rgSlow && ++rgN > 60 && rgAvg > 34) { rgSlow = true; rgOn.forEach((o, el) => { if (o.sm) { o.cv.remove(); el.classList.remove('rglive'); rgOn.delete(el); } }); } } /* moins de 30 images par seconde pendant un moment */
+  if (document.hidden || ms - rgLast < 32 || mv && (rgSlow || swpAnim)) return; rgLast = ms; let n = 0;
+  rgOn.forEach(o => { const b = o.cv.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth || ++n > 12) return; if ((o.d || rgDraw)(o.id, o.cv, 3 + ms / 1000 % 600)) o.el.classList.add('rglive'); else { o.cv.remove(); } });
 }
 /* Trouve les photos avec un anneau : règle la taille de l'image fixe, et anime les grandes */
 function rgScan() {
   document.querySelectorAll('.rkf[class*=" frm-"]:not([data-rg])').forEach(el => {
     const id = (el.className.match(/ frm-(\w+)/) || [])[1], w = el.offsetWidth; if (!RG_FX[id] || !w) return;
     el.dataset.rg = id; el.style.setProperty('--rgo', (w * (RG_EXT - 1) / 2).toFixed(1) + 'px'); el.style.setProperty('--rgi', `url(${new URL('ring/' + id + '.webp', document.baseURI).href})`);
-    if (w < 56 || rgCalm() || rgOn.size > 3 || !rgGl()) return;
+    const sm = w < 56; if (w < 26 || rgCalm() || rgOn.size > 23 || sm && (rgSlow || el.closest('.armgrid')) || !rgGl()) return;
     const cv = document.createElement('canvas'), k = w * RG_EXT, img = el.tagName === 'IMG', q = img ? el.parentElement : el; if (!q) return;
     cv.className = 'rgcv'; cv.width = cv.height = Math.min(360, Math.round(k * Math.min(2.5, devicePixelRatio || 1))); cv.setAttribute('aria-hidden', 'true');
     if (img && getComputedStyle(q).position === 'static') q.style.position = 'relative';
     const ox = img ? el.offsetLeft : -el.clientLeft, oy = img ? el.offsetTop : -el.clientTop; cv.style.cssText = `width:${k}px;height:${k}px;left:${ox - (k - w) / 2}px;top:${oy - (k - w) / 2}px`;
-    q.appendChild(cv); rgOn.set(el, {el, id, cv});
+    q.appendChild(cv); rgOn.set(el, {el, id, cv, sm});
   });
   emScan(); if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
 }

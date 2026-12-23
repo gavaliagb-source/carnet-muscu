@@ -64,7 +64,7 @@ function emDraw(id, cv, t) {
 /* Anime les emblèmes `eml` qui arrivent dans la page (appelé par rgScan) */
 function emScan() {
   document.querySelectorAll('.eml:not([data-rg])').forEach(el => {
-    const id = (el.className.match(/ em-(\w+)/) || [])[1], w = el.offsetHeight; if (!EM_FX[id] || !w) return; el.dataset.rg = id; if (rgCalm() || rgOn.size > 5 || !rgGl()) return;
+    const id = (el.className.match(/ em-(\w+)/) || [])[1], w = el.offsetHeight; if (!EM_FX[id] || !w) return; el.dataset.rg = id; if (rgCalm() || rgOn.size > 24 || !rgGl()) return;
     const cv = document.createElement('canvas'); cv.className = 'emcv'; cv.width = cv.height = Math.min(320, Math.round(w * Math.min(2.5, devicePixelRatio || 1))); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); rgOn.set(el, {el, id, cv, d: emDraw});
   });
 }
