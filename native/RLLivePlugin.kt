@@ -144,7 +144,7 @@ class RLLivePlugin : Plugin() {
     }
 
     override fun load() { instance = this; fg = true; channels(context) }
-    override fun handleOnResume() { fg = true; NotificationManagerCompat.from(context).let { it.cancel(RLBgWorker.NID_BASE); it.cancel(RLBgWorker.NID_BASE + 1) } }
+    override fun handleOnResume() { fg = true; NotificationManagerCompat.from(context).let { it.cancel(RLBgWorker.NID_BASE); it.cancel(RLBgWorker.NID_BASE + 1); it.cancel(RLBgWorker.NID_BASE + 20) } }
     override fun handleOnPause() { fg = false }
     override fun handleOnDestroy() { if (instance === this) instance = null }
 
@@ -168,6 +168,20 @@ class RLLivePlugin : Plugin() {
             if (act != null) act.startActivity(ch) else context.startActivity(ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             call.resolve()
         } catch (e: Exception) { call.reject(e.message ?: "error") }
+    }
+
+    /* Imprime la page affichée (ou l'enregistre en PDF) avec la fenêtre d'impression d'Android. {name}. La page cache elle-même ce qui ne s'imprime pas (@media print) */
+    @PluginMethod
+    fun print(call: PluginCall) {
+        val act = activity ?: return call.reject("no activity")
+        act.runOnUiThread {
+            try {
+                val name = (call.getString("name") ?: "Runelift").take(80)
+                val pm = act.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
+                pm.print(name, bridge.webView.createPrintDocumentAdapter(name), android.print.PrintAttributes.Builder().build())
+                call.resolve()
+            } catch (e: Exception) { call.reject(e.message ?: "error") }
+        }
     }
 
     /* Enregistre une image dans la galerie (Images/Runelift), sans permission sur Android 10+. {data, name} */

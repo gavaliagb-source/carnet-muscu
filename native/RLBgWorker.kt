@@ -140,6 +140,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             val first = !p.getBoolean("bgInit", false)
             val fr = RLLivePlugin.lang(ctx) != "en"
             val notes = ArrayList<Pair<String, String>>()
+            val ptNotes = ArrayList<String>(); var ptGo = "" // entraîneur et clients : jamais le contenu, seulement « X t'a écrit »
             val goFrom = HashSet<String>() // amis qui ont commencé une séance depuis la dernière vérification (message « go »)
 
             // 1) Messages reçus
@@ -164,6 +165,20 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                     seenSet.add(id); seen.put(id)
                     val f = d.optJSONObject("fields"); val n = str(f, "name").ifEmpty { if (fr) "Un ami" else "A friend" }
                     if (str(f, "type") == "go") str(f, "from").takeIf { it.isNotEmpty() }?.let { goFrom.add(it) }
+                    if (str(f, "type") == "pt") {
+                        // Mon entraîneur : seulement celui à qui j'ai donné accès. Mes clients : seulement si je suis entraîneur (l'appli vérifie la fiche à l'ouverture)
+                        val w = n.take(40); val k = str(f, "k"); val coach = c.optString("pt", "")
+                        val tx = when {
+                            coach.isNotEmpty() && str(f, "from") == coach && k == "m" -> if (fr) "$w t'a écrit" else "$w wrote to you"
+                            coach.isNotEmpty() && str(f, "from") == coach && k == "p" -> if (fr) "$w t'envoie quelque chose" else "$w sent you something"
+                            c.optInt("pc") == 1 && k == "r" -> if (fr) "$w t'a répondu" else "$w replied to you"
+                            c.optInt("pc") == 1 && k == "b" -> if (fr) "$w a envoyé son bilan" else "$w sent their check-in"
+                            c.optInt("pc") == 1 && k == "n" -> if (fr) "$w est maintenant ton client" else "$w is now your client"
+                            else -> null
+                        }
+                        if (tx != null && !ptNotes.contains(tx)) { ptNotes.add(tx); ptGo = if (k == "m" || k == "p") "mycoach" else "clients" }
+                        continue
+                    }
                     val msg = when (str(f, "type")) {
                         "req" -> (if (fr) "Demande d'ami" else "Friend request") to (if (fr) "$n veut être ton ami" else "$n wants to be your friend")
                         "acc" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n a accepté ta demande" else "$n accepted your request")
@@ -269,6 +284,14 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             p.edit().putString("bgLast2", last.toString()).putLong("bgLast", System.currentTimeMillis()).putString("bgErr", "").putBoolean("bgInit", true).apply()
 
             // 3) Notifications (pas la première fois : on ne réveille pas pour l'ancien ; pas si l'appli est ouverte)
+            if (!first && !RLLivePlugin.fg && ptNotes.isNotEmpty()) {
+                RLLivePlugin.channels(ctx)
+                val st = NotificationCompat.InboxStyle(); ptNotes.take(6).forEach { st.addLine(it) }
+                val b = NotificationCompat.Builder(ctx, RLLivePlugin.CH_SOCIAL)
+                    .setSmallIcon(R.drawable.ic_stat_rl).setContentTitle(if (fr) "Entraîneur" else "Coaching").setContentText(ptNotes.last()).setStyle(st)
+                    .setContentIntent(RLLivePlugin.openIntent(ctx, ptGo, 33)).setAutoCancel(true)
+                try { NotificationManagerCompat.from(ctx).notify(NID_BASE + 20, b.build()) } catch (e: SecurityException) {}
+            }
             if (!first && !RLLivePlugin.fg && notes.isNotEmpty()) {
                 RLLivePlugin.channels(ctx)
                 val nm = NotificationManagerCompat.from(ctx)
