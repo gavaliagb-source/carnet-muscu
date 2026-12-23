@@ -522,3 +522,4 @@
 | 2026-12-23 | 12.304.1 | Claude | rf-ui.js : winHtml (bouton et lignes selon tallyOn), enterWin (tallyOn avant draw, busy = false), tally (lignes relues, bouton réactivé dans finally). Test tests/puits-encaisser-browser.js. |
 | 2026-12-23 | 12.305.0 | Claude | social/invisible.js (invisNow, invisTog) ; S.settings.invis + S.active.inv ; coupe frGo, liveState, frSocial o.lw ; bouton wo-invis dans vWorkout ; icône eyeOff ; test invisible-browser. |
 | 2026-12-23 | 12.305.1 | Claude | rf-ui.js shopHtml next() : le Boss de raid n'a pas de modificateur (run.boss.mod = null) ; RF.MODS[B.mod] gardé. Test dans tests/rf-browser.js. |
+| 2026-12-23 | 12.305.2 | Claude | rf-ui.js : metaRun et chalCheck ignorent run.raid, guard redessine après une erreur. Test tests/raid-tour-browser.js. |
