@@ -27,6 +27,7 @@ css/profil/accueil.css
 css/social/cartes-recompenses.css
 css/social/anneaux.css
 css/social/auras.css
+css/social/victoires.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/guilde/guildes.css
@@ -168,6 +169,7 @@ js/social/commentaires-carte.js
 js/social/recompenses.js
 js/social/anneaux.js
 js/social/auras.js
+js/social/victoires.js
 js/social/cosmetiques.js
 js/social/armurerie.js
 js/village/aventure.js

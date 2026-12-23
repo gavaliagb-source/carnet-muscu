@@ -1,0 +1,7 @@
+/* 12.297.0 : victoires (victoires.js) : fête plein écran, petits écrans de l'Armurerie */
+.vicv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+.vith{display:block;width:54px;height:92px;border-radius:10px;overflow:hidden;background:#0c0d10;border:1px solid #ffffff26;position:relative;padding:0}.vith img{width:100%;height:100%;object-fit:cover;display:block}
+.vicf{position:absolute;inset:0;background:conic-gradient(from 20deg at 22% 30%,#ff4d6d 0 45deg,#0000 0) 0 0/27px 31px,conic-gradient(from 200deg at 60% 65%,#4cc9f0 0 40deg,#0000 0) 0 0/23px 37px,conic-gradient(from 100deg at 45% 45%,#ffd54a 0 42deg,#0000 0) 0 0/31px 26px}
+.vith.big{width:132px;height:224px;border-radius:20px}.vith.big b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:#000a;color:#fff;display:flex;align-items:center;justify-content:center}
+.armit.locked .armprev:has(.vith){filter:none!important;opacity:.72}
+.pvbig:has(.vith){background:none!important;box-shadow:none!important}.pvbig:has(.vith)::before,.pvbig:has(.vith)::after{display:none}

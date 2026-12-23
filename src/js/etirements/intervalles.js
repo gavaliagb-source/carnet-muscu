@@ -205,7 +205,7 @@ function tmFinish() {
   haptic([300, 120, 300, 120, 500]);
   $('#tmpl').innerHTML = `<div class="stp art-none tmrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>${sec >= 60 ? (() => { try { return FamVoice.fin('cd_end'); } catch (e) { return ''; } })() : ''}
     <button class="btn block" data-act="tm-go" data-id="${tmp.t.id}" style="margin-bottom:8px">${ic('refresh', 16)} ${T('Recommencer', 'Restart')}</button><button class="btn primary block" data-act="close">OK</button></div></div>`;
-  confetti(60);
+  confetti(true);
 }
 function tmText(t) { return `⏱ ${tmN(t)} (${mmss(tmTotal(t))})\n` + tmBlocks(t).map(b => `${b.reps} × [ ${b.steps.map(s => `${tmN(s)} ${s.mode === 'reps' ? s.reps + ' ' + T('réps', 'reps') : mmss(s.sec)}`).join(' → ')} ]`).join('\n') + '\n— Runelift 💪'; }
 

@@ -311,7 +311,7 @@ function stFinish() {
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
   stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.free ? `${rounds} ${T(rounds > 1 ? 'tours' : 'tour', rounds > 1 ? 'rounds' : 'round')}` : `${rt.items.length} ${T('étirements', 'stretches')}`}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div>${(() => { try { return FamVoice.fin('st_end', {}, {silent: true}); } catch (e) { return ''; } })()}<button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
   try { if (stWake) stWake.release(); } catch (e) {} stWake = null; Lofi.stop();
-  if (cur().v === 'stplay') render(); else go('stplay'); confetti(70);
+  if (cur().v === 'stplay') render(); else go('stplay'); confetti(true);
 }
 function stSuggest(h) {
   const LEG = ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors']; let lo = 0, up = 0;

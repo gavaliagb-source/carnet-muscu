@@ -1,11 +1,7 @@
 /* ----- Autres cosmétiques : effets de série, célébration, bannière de profil, emblème ----- */
 const COS = {
   fx: [{id: '', n: ['Classique', 'Classic'], r: {l: 1}}, ...FRAMES.filter(f => f.id)], /* 12.296.0 : une aura par anneau, gagnée en même temps (auras.js) */
-  cele: [{id: '', n: ['Confettis', 'Confetti'], r: {l: 1}}, {id: 'fireworks', n: ['Feux d\'artifice', 'Fireworks'], r: {m: ['boss', 0]}}, {id: 'stars', n: ['Pluie d\'étoiles', 'Star shower'], r: {m: ['n', 3]}},
-    {id: 'fire', n: ['Brasier', 'Blaze'], r: {m: ['wk', 3]}}, {id: 'gold', n: ['Pluie d\'or', 'Golden rain'], r: {l: 45}},
-    {id: 'snow', n: ['Neige', 'Snowfall'], r: {l: 20}}, {id: 'sakura', n: ['Pétales', 'Petals'], r: {m: ['wknd', 1]}}, {id: 'rainbow', n: ['Arc-en-ciel', 'Rainbow'], r: {m: ['pr', 2]}},
-    {id: 'storm', n: ['Orage', 'Thunderstorm'], r: {m: ['raid', 0]}, rar: 2}, {id: 'galaxy', n: ['Galaxie', 'Galaxy'], r: {l: 80}},
-    {id: 'meteor', n: ['Pluie de météores', 'Meteor shower'], r: {m: ['wk', 5]}, rar: 4}, {id: 'divine', n: ['Jugement divin', 'Divine judgment'], r: {m: ['sea', 3]}, rar: 4}, {id: 'gm', n: ['Couronnement', 'Coronation'], r: {set: 'cele'}, rar: 4}, {id: 'gems', n: ['Pluie de gemmes', 'Gem shower'], r: {fr: 12, ft: 'mimic'}, rar: 3}, {id: 'dfire', n: ['Souffle du dragon', 'Dragon\'s breath'], r: {fr: 20, ft: 'dragon'}, rar: 4}],
+  cele: [{id: '', n: ['Confettis', 'Confetti'], r: {l: 1}}, ...FRAMES.filter(f => f.id)], /* 12.297.0 : une victoire par anneau aussi (victoires.js) */
   banner: [{id: '', n: ['Aucune', 'None'], r: {l: 1}}, {id: 'dawn', n: ['Village à l\'aube', 'Village at dawn'], r: {l: 10}}, {id: 'system', n: ['Hall de la Guilde', 'Guild hall'], r: {l: 25}}, {id: 'night', n: ['Château sous les étoiles', 'Starlit castle'], r: {l: 30}},
     {id: 'forge', n: ['Forge des nains', 'Dwarven forge'], r: {m: ['pr', 2]}}, {id: 'gate', n: ['Entrée du donjon', 'Dungeon entrance'], r: {l: 40}}, {id: 'dragon', n: ['Antre du dragon', 'Dragon\'s lair'], r: {m: ['boss', 2]}}, {id: 'storm', n: ['Mer déchaînée', 'Raging sea'], r: {m: ['raid', 0]}},
     {id: 'shadow', n: ['Forêt enchantée', 'Enchanted forest'], r: {l: 60}}, {id: 'royal', n: ['Salle du trône', 'Throne room'], r: {m: ['sea', 0]}}, {id: 'redgate', n: ['Terres maudites', 'Cursed lands'], r: {m: ['dg', 3]}, rar: 3}, {id: 'legend', n: ['Gloire éternelle', 'Eternal glory'], r: {l: 100}},

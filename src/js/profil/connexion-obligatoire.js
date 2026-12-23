@@ -151,7 +151,7 @@ try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold
 try { parGrant(false); } catch (e) {}
 V2_READY = true; ECO_READY = true; try { ecoMigrate(S); migrateToV2(S); potMigrate(); oldMigrate(); arsenalNotice(); attrNotice(); if (S.eco2 && !Array.isArray(S.eco2.med)) { medMemo = null; medalsEarned(); } saveLocal(); } catch (e) { console.warn('eco2', e); } // économie v2
 try { const n = (S.xpb || []).length; xpCompact(S); if ((S.xpb || []).length !== n) saveLocal(); } catch (e) {} /* 12.128.0 : gains de plus d'un an regroupés par mois (après les migrations) */
-setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { shopChestFix(); } catch (e) {} try { if (GAME()) { rgRefund(); auMove(); } } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
+setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { shopChestFix(); } catch (e) {} try { if (GAME()) { rgRefund(); auMove(); viMove(); } } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
 if (bootRe) render(); // tout le script est maintenant chargé
 setTimeout(() => { window.rlBoot = 1; if (cur().v === 'workout' && S.active && S.active.cl) render(); }, 0); // rechargée pendant un cardio en direct : on y retourne
 setTimeout(() => { try { const fr = FRS(), x = frHu(); if (frOn() && x && fr.huL !== x.l) { fr.huL = x.l; save(); frQueue(false); } } catch (e) {} }, 6000);

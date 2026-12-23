@@ -180,7 +180,7 @@ function finishWorkout0() {
   if (!GAME()) {}
   else if (huAfter.rk !== huBefore.rk) setTimeout(() => awaken(huBefore.rk, huAfter), 900);
   focusOn = false; focusKeep(); focusEx = null; foldEx = null; focusWakeSet(false);
-  S.active = null; save(); saveLocalNow(); stopTimer(); clearNotif(); setRoot('profile'); render(); setTimeout(() => confetti(prs.length ? 160 : 90), 200);
+  S.active = null; save(); saveLocalNow(); stopTimer(); clearNotif(); setRoot('profile'); render(); setTimeout(() => confetti(true), 200);
   /* 12.208.0 : le familier commente la fin : grosse séance (volume 30 % au-dessus de la moyenne des 5 dernières), cardio, ou fin normale */
   const fvM = (() => { try { const H = S.history, nh = H[H.length - 1]; if (nh.exercises.length && nh.exercises.every(isCardio)) return 'cd_end'; const prev = H.slice(-6, -1).map(sessVol).filter(v => v > 0); return prev.length >= 3 && sessVol(nh) >= 1.3 * prev.reduce((x, v) => x + v, 0) / prev.length ? 'big' : 'end'; } catch (e) { return 'end'; } })();
   const fvQ = cpBond && (cpBond.add || cpBond.gift) ? (() => { try { return FamVoice.fin(fvM, {}, {bare: 1, wait: 700}); } catch (e) { return ''; } })() : '', fvB = fvQ || !GAME() ? '' : (() => { try { return FamVoice.fin(fvM, {}, {wait: 700}); } catch (e) { return ''; } })();

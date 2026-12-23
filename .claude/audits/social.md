@@ -15,6 +15,7 @@ Comment c'est fait : `.claude/domaines/social.md`.
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
+| Victoire absente, saccadée ou qui reste affichée | `viPlay` (baisse la définition si le téléphone est lent), `confetti` (`seance.js`), `src/css/social/victoires.css` | `tests/victoires-browser.js` |
 | Aura absente, décalée ou qui reste affichée | `auPlay`, `setFx`, `src/css/social/auras.css` | `tests/auras-browser.js` |
 | Anneau absent, coupé ou figé | `rgScan`, `rgTick`, `src/css/social/anneaux.css` | `tests/anneaux-browser.js` |
 | Demande d'ami jamais reçue | `inboxAdd`, `fbInboxMsg`, règle `inbox` | `tests/firestore-rules.test.js` |

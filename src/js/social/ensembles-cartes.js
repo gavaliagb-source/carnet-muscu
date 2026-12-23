@@ -3,10 +3,10 @@
 /* ----- Ensembles : 3 pièces d'une même famille équipées = bonus visuel (carte, profil, chez tes amis) ----- */
 const SETS = [
   {id: 'liche', n: ['Liche', 'Lich'], c: '#4ade80', p: [['frame', 'toxic'], ['theme', 'jade'], ['emblem', 'liche']]},
-  {id: 'dragon', n: ['Dragon', 'Dragon'], c: '#f87171', p: [['frame', 'flame'], ['banner', 'dragon'], ['fx', 'flame'], ['cele', 'dfire'], ['emblem', 'dragon']]},
+  {id: 'dragon', n: ['Dragon', 'Dragon'], c: '#f87171', p: [['frame', 'flame'], ['banner', 'dragon'], ['fx', 'flame'], ['cele', 'flame'], ['emblem', 'dragon']]},
   {id: 'kraken', n: ['Kraken', 'Kraken'], c: '#22d3ee', p: [['frame', 'void'], ['theme', 'abyssal'], ['banner', 'abyss']]},
-  {id: 'mimic', n: ['Trésor du Mimique', 'Mimic\'s treasure'], c: '#c084fc', p: [['frame', 'gold'], ['banner', 'tresor|mimic'], ['emblem', 'mimic'], ['cele', 'gems']]},
-  {id: 'gm', n: ['Grand Maître', 'Grandmaster'], c: '#ffd54a', p: [['theme', 'gm'], ['fx', 'gold'], ['cele', 'gm'], ['banner', 'pantheon'], ['emblem', 'gm']]},
+  {id: 'mimic', n: ['Trésor du Mimique', 'Mimic\'s treasure'], c: '#c084fc', p: [['frame', 'gold'], ['banner', 'tresor|mimic'], ['emblem', 'mimic'], ['cele', 'gold']]},
+  {id: 'gm', n: ['Grand Maître', 'Grandmaster'], c: '#ffd54a', p: [['theme', 'gm'], ['fx', 'gold'], ['cele', 'gold'], ['banner', 'pantheon'], ['emblem', 'gm']]},
   {id: 'prestige', n: ['Prestige', 'Prestige'], c: '#ffe680', p: [['fx', 'galaxy'], ['emblem', 'pstar'], ['banner', 'ascension']]},
   {id: 'guilde', n: ['Héraut de guilde', 'Guild herald'], c: '#e8b04b', p: [['theme', 'heraut'], ['emblem', 'gsh'], ['banner', 'gwar']]}];
 const SETC = Object.fromEntries(SETS.map(s => [s.id, s]));

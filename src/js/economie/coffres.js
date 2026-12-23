@@ -4,9 +4,9 @@ const CHSET = {liche: {n: ['Liche', 'Lich'], c: '#4ade80', d: '#14532d'}, dragon
 const CHSET_K = Object.keys(CHSET);
 const CHSET_REW = [ /* les 4 collections de coffre, achetées en Or : [catégorie, id, rang dans la collection (fixe le prix), collection] */
   ['emblem', 'liche', 5, 'liche'], ['title', 'chl10', 10, 'liche'], ['theme', 'jade', 18, 'liche'],
-  ['title', 'chd5', 5, 'dragon'], ['cele', 'dfire', 20, 'dragon'], ['title', 'chd28', 28, 'dragon'],
+  ['title', 'chd5', 5, 'dragon'], ['title', 'chd28', 28, 'dragon'],
   ['title', 'chk5', 5, 'kraken'], ['title', 'chk20', 20, 'kraken'], ['theme', 'abyssal', 28, 'kraken'],
-  ['title', 'chs5', 5, 'mimic'], ['cele', 'gems', 12, 'mimic'], ['emblem', 'mimic', 18, 'mimic'], ['banner', 'tresor', 30, 'mimic'], ['title', 'chs36', 36, 'mimic'], ['banner', 'mimic', 52, 'mimic']].filter(r => r[0] !== 'title');
+  ['title', 'chs5', 5, 'mimic'], ['emblem', 'mimic', 18, 'mimic'], ['banner', 'tresor', 30, 'mimic'], ['title', 'chs36', 36, 'mimic'], ['banner', 'mimic', 52, 'mimic']].filter(r => r[0] !== 'title');
 const chPrice = r => Math.round((100 + (+r.fr || 0) * 10) / 10) * 10; // économie v2 : prix en Or d'une récompense de coffre (150 à 620)
 const chKey = r => (r.ft || 'mimic') + ':' + r.fr;
 const chOwned = r => !!(S.chOwn || {})[chKey(r)];

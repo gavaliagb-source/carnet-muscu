@@ -4,6 +4,7 @@ Code : `src/js/social/`, `src/css/social/` et les fichiers JS listés dans `src/
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 12.297.0 : 12 victoires (fête plein écran, `victoires.js` : `VI_FX`, `viPlay`, `viDraw`, `viWarm`), une par anneau avec la même condition (`COS.cele` lit `FRAMES`) ; jouées par `confetti(true)` seulement : fin de séance (musculation, étirements, intervalles) et essai dans l’Armurerie. `confetti()` ailleurs = confettis simples ; vignettes `vic/` refaites avec `node scripts/anneaux.js`
 - 12.296.0 : 12 auras (effet quand on coche une série, `auras.js` : `AU_FX`, `auPlay`, `auDraw`, `setFx`), une par anneau avec la même condition (`COS.fx` lit `FRAMES`) ; vignettes `aura/` refaites avec `node scripts/anneaux.js`
 - 12.295.0 : 12 anneaux de couleur autour de la photo (`anneaux.js` : `RG_FX` un programme WebGL par anneau, `rgScan` les pose dès que la classe `frm-<id>` arrive, `rgTick` les anime) à la place des 36 anciens cadres ; `FRAMES` : 6 par niveau, 6 par boss du mois battus (`r: {b: n}`) ; Or rendu (`rgRefund`) ; images fixes `ring/` refaites avec `node scripts/anneaux.js`
 - 12.288.0 : relecture complète : `safeCard` contrôle défis et gages, `fbUnshare`, boîte de réception qui se rouvre, listes de joueurs limitées dans `firestore.rules`
