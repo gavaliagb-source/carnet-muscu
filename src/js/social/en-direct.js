@@ -1,6 +1,6 @@
 /* ===================== En direct : qui s'entraîne en ce moment ===================== */
 let liveLast = '', liveAt = 0;
-function liveState() { const a = S.active;
+function liveState() { const a = S.active; if (invisNow()) return null; /* mode invisible */
   if (!a && typeof stp !== 'undefined' && stp && !stp.done && stp.rt) { const st = stp.steps[stp.i] || {k: 0}; return {k: 'st', r: T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), st: new Date(stp.t0).toISOString(), s: stp.i, e: st.k + 1, n: stp.rt.items.length, it: stp.rt.items.slice(0, 25).map(x => ({n: stName(x), k: stK(x), sec: +x.sec || 30, sets: stSets(x), sides: !!x.sides, reps: +x.reps || 0, hold: +x.hold || 0}))}; }
   if (!a) return null; const ex = a.exercises || [], done = ex.reduce((n, e) => n + (e.sets || []).filter(x => x.done).length, 0), exd = ex.filter(e => (e.sets || []).some(x => x.done)).length; return {r: a.routineName || T('Séance', 'Workout'), st: a.start, s: done, e: exd, n: ex.length}; }
 async function liveSync(force) {

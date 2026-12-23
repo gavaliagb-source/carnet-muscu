@@ -4,6 +4,7 @@ Amis, fil, commentaires, défis, gages, ligues, classements, partage, récompens
 Comment c'est fait : `.claude/domaines/social.md`.
 
 ## Fragile (à lire avant de toucher)
+- Mode invisible : tout nouvel endroit qui montre aux amis la séance EN COURS doit tester `invisNow()` (aujourd'hui `frGo`, `liveState`, `frSocial` `o.lw`). `tests/invisible-browser.js` le vérifie.
 - Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence.
 - Tout texte venu d'un autre joueur est échappé (`esc`) et filtré.
 - Signaler, bloquer, règles de la communauté : exigés par Google Play.

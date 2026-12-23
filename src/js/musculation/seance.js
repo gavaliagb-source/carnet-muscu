@@ -301,7 +301,7 @@ function startWorkout(rid) {
 /* Mes amis sont prévenus que je commence une séance (un petit message dans leur boîte, lu par leur téléphone même appli fermée) */
 async function frGo() {
   try {
-    const a = S.active; if (!a || S.settings.goShare === false || typeof firebase === 'undefined') return;
+    const a = S.active; if (!a || S.settings.goShare === false || invisNow() || typeof firebase === 'undefined') return;
     const fr = FRS(); if (!fr.fb) return; const u = firebase.auth().currentUser; if (!u) return;
     if (frGo.k === a.start) return; frGo.k = a.start;
     const L = (fr.list || []).filter(f => fbIs(f.c) && !isBlk(f.c.slice(3))).slice(0, 30); if (!L.length) return;

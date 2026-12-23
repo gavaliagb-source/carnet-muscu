@@ -156,6 +156,7 @@ js/social/fiche-sociale.js
 js/synchro/firebase.js
 js/synchro/photos.js
 js/social/en-direct.js
+js/social/invisible.js
 js/social/classements-ligues.js
 js/infra/mises-a-jour.js
 js/social/amis.js

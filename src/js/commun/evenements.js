@@ -526,6 +526,7 @@ break; }
       break;
     }
     case 'boss-fold': e.preventDefault(); if (S.active) { S.active.bossOpen = !S.active.bossOpen; saveLocal(); render(); } break;
+    case 'wo-invis': invisTog(); break;
     case 'focus-tog': focusOn = !focusOn; focusKeep(); focusEx = null; focusWakeSet(focusOn); render(); window.scrollTo(0, 0); break;
     case 'f-go': focusEx = +b.dataset.e; render(); break;
     case 'f-nav': { const A2 = S.active; if (!A2) break; const c0 = focusEx != null ? focusEx : Math.max(0, curEx()); focusEx = Math.max(0, Math.min(A2.exercises.length - 1, c0 + +b.dataset.d)); render(); break; }
@@ -1249,6 +1250,7 @@ document.addEventListener('input', e => {
   if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); const v = t.closest('details') && t.closest('details').querySelector('.xmv'); if (v) v.textContent = x.note || T('Ajouter', 'Add'); }
   if (t.dataset.set) {
     if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
+    if (t.dataset.set === 'invis') { S.settings.invis = !!t.checked; save(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* mode invisible : retire tout de suite « En direct » chez les amis */
     if (t.dataset.set === 'dist') { convertDist(t.value); render(); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }
