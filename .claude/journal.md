@@ -529,3 +529,4 @@
 | 2026-12-23 | 12.307.1 | Claude | page-routine.js, mot entre les deux bornes. Règles : essai ajouté pour private/{entraîneur}/ptr. |
 | 2026-12-23 | 12.308.0 | Claude | Entraîneur : PTR.st et sd (programme-client.js), pg.si, sd, ss dans le message, ptStPut pose dans S.stretches et S.plan.st. Éditeur etirements/editeur.js avec stDraft.cl. L'envoi de mes propres étirements est retiré. |
 | 2026-12-23 | 12.309.0 | Claude | food.js fdSelBar (en haut, à la place de la date) et fdSelAct (#fdact, hors de #app, z-index sous les fenêtres), appelé après l'affichage dans ecran-deplie.js. Styles src/css/nutrition/selection.css. |
+| 2026-12-23 | 12.310.0 | Claude | src/js/coach/crise.js (crisisHit, crisisCard, affichée par bub de vCoach) + consigne de crise dans coachSys (fr/en) ; privacy.html section 8 (responsable, incidents, Loi 25) ; .claude/plan-incident.md ; test crise-browser. |
