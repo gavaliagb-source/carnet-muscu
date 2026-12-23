@@ -5,7 +5,7 @@ const {APP_VERSION} = require('../runelift-config');
 /* 12.304.0 : entraîneur et clients, de bout en bout, avec plusieurs téléphones reliés à la même fausse base. La base refuse ce que firestore.rules refuse (les vraies règles : tests/rules-emulator.mjs).
    Consentement, ce qui est montré ou caché, mots et propositions, bilan, coupure (même sans réseau), retrait, refus, données piégées, suppression du compte. Usage : node tests/entraineur-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
-const DB = new Map(), LOG = [], ex = p => DB.has(p), isTs = v => typeof v === 'number' && Math.abs(v - Date.now()) < 5000;
+const DB = new Map(), LOG = [], SENT = [] /* tout ce qui a été écrit dans une boîte, même déjà lu et effacé par l'appli */, ex = p => DB.has(p), isTs = v => typeof v === 'number' && Math.abs(v - Date.now()) < 5000;
 function rule(op, p, me, v) { /* true = permis */
   const s = p.split('/'), only = (o, k) => Object.keys(o).every(x => k.includes(x)); if (s[0] === 'codes' || s[0] === 'handles' || s[0] === 'users' || s[0] === 'shares' || s[0] === 'inbox' || s[0] === 'private' || s[0] === 'lb') return true; if (s[0] !== 'coachs') return op === 'get';
   const cid = s[1]; if (s.length === 2) return op === 'get' || (me === cid && (op === 'delete' || only(v, ['n', 'ts'])));
@@ -17,7 +17,7 @@ function db(op, p, v, me) {
   if (op === 'list') { LOG.push([me, 'list', p]); if (!rule('list', p + '/x', me)) return {deny: 1}; return {docs: [...DB.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).map(k => [k, DB.get(k)])}; }
   if (op === 'get') { LOG.push([me, 'get', p]); return rule('get', p, me) ? {v: DB.get(p) || null} : {deny: 1}; } if (op === 'peek') return {v: rule('get', p, me) ? DB.get(p) || null : null};
   LOG.push([me, op, p]); if (op === 'delete') { if (!rule('delete', p, me)) return {deny: 1}; DB.delete(p); return {}; }
-  if (op === 'update' && !ex(p)) return {deny: 1}; const n = op === 'update' || op === 'merge' ? {...DB.get(p), ...v} : v; if (!rule(ex(p) ? 'update' : 'create', p, me, n)) return {deny: 1}; DB.set(p, n); return {};
+  if (op === 'update' && !ex(p)) return {deny: 1}; const n = op === 'update' || op === 'merge' ? {...DB.get(p), ...v} : v; if (!rule(ex(p) ? 'update' : 'create', p, me, n)) return {deny: 1}; DB.set(p, n); if (p.startsWith('inbox/')) SENT.push([p, n]); return {};
 }
 const D = n => new Date(Date.now() - n * 864e5).toISOString(), day = n => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 (async () => {
@@ -74,7 +74,7 @@ const D = n => new Date(Date.now() - n * 864e5).toISOString(), day = n => { cons
   /* 6b. Clavardage : le client répond, l'entraîneur le voit sans rien toucher, chacun est prévenu sans que le contenu parte dans l'avis */
   await open(cli, 'mycoach'); await cli.fill('#ptsay', 'Ma vidéo https://youtu.be/abc123 <b>ok</b>'); await cli.click('[data-act="pt-say"]'); await tick(cli, 700); assert.equal(await cli.inputValue('#ptsay'), '');
   await pro.waitForFunction(() => /Ma vidéo/.test((document.querySelector('#ptthr') || {}).innerText || '')); assert.equal(await pro.getAttribute('#ptthr a', 'href'), 'https://youtu.be/abc123'); assert.equal(await pro.locator('#ptthr b').count(), 0);
-  const boite = to => [...DB].filter(([k]) => k.startsWith(`inbox/${to}/`)).map(([, v]) => v), av = [...boite('Alex'), ...boite('Camille')]; assert.deepEqual(boite('Alex').map(m => m.k).sort(), ['b', 'n', 'r']); assert.deepEqual([...new Set(boite('Camille').map(m => m.k))].sort(), ['m', 'p']); assert.ok(!/Ma vidéo|Beau travail|dure/.test(JSON.stringify(av)));
+  const boite = to => [...SENT].filter(([k]) => k.startsWith(`inbox/${to}/`)).map(([, v]) => v), av = [...boite('Alex'), ...boite('Camille')]; assert.deepEqual(boite('Alex').map(m => m.k).sort(), ['b', 'n', 'r']); assert.deepEqual([...new Set(boite('Camille').map(m => m.k))].sort(), ['m', 'p']); assert.ok(!/Ma vidéo|Beau travail|dure/.test(JSON.stringify(av)));
   await pro.fill('#ptsay', 'brouillon'); await cli.fill('#ptsay', 'Deuxième'); await cli.click('[data-act="pt-say"]'); await pro.waitForFunction(() => /Deuxième/.test(document.querySelector('#ptthr').innerText)); assert.equal(await pro.inputValue('#ptsay'), 'brouillon', 'ce qu’on écrit reste'); await pro.click('[data-act="pt-say"]'); await cli.waitForFunction(() => /brouillon/.test(document.querySelector('#ptthr').innerText));
   assert.deepEqual(await pro.evaluate(async () => { back(); await new Promise(r => setTimeout(r, 300)); S.pt.p.seen = {}; S.notifs = []; await ptInbox('Camille', 'r'); await ptInbox('intrus', 'r'); return S.notifs.map(n => n.txt); }).then(L => L.filter(t => /répondu/.test(t)).length), 1); await pro.evaluate(() => go('client', {u: 'Camille'})); await tick(pro, 300);
   /* 6c. Programme suivi : jours, semaines, mise à jour avec accord, puis toute seule ; la routine retirée part, les autres restent */

@@ -30,3 +30,4 @@ Comment c'est fait : `.claude/domaines/entraineur.md`.
 
 ## Trouvé par les audits
 - 23 déc. 2026 : essais dans l'émulateur (intrus, entraîneur qui s'ajoute un client ou change ses données, écriture après la coupure, banni). Pas vérifié : deux vrais téléphones, iPhone, vraie imprimante, avis Android appli fermée.
+- Test entraineur-browser : les messages de boîte sont comptés dans `SENT` (tout ce qui a été écrit), pas dans l'état de la base : l'appli de l'entraîneur peut lire et effacer un avis avant la vérification (dépend du moment où elle se connecte).
