@@ -203,6 +203,7 @@ js/entraineur/donnees.js
 js/entraineur/lien.js
 js/entraineur/clavardage.js
 js/entraineur/programmes.js
+js/entraineur/programme-client.js
 js/entraineur/imprimer.js
 js/entraineur/ecran-client.js
 js/entraineur/ecran-coach.js

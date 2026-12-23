@@ -84,7 +84,7 @@ function ptAlerts(x) {
   if (o.f) { const D = Object.keys(o.f.d).sort(), l = D[D.length - 1]; if (l && ptGap(l, today) >= 3 && D.length >= 3 && old < PT_IDLE) add('food', 1, T(`Alimentation pas notée depuis ${ptGap(l, today)} jours`, `Food not logged for ${ptGap(l, today)} days`)); }
   const w = ptWeight(o); if (w && w.pc <= -1.2 && w.n >= 4) add('drop', 2, T('Poids qui baisse vite', 'Weight dropping fast'));
   const rp = o.rp[o.rp.length - 1]; if (rp && rp.t > (x.seen || 0)) add('msg', 1, T('Message à lire', 'Message to read'));
-  ptMyPg().forEach(p => { if (!p.to.includes(x.u)) return; const l = ptLeft(p); if (l <= 7 && l > -14) add('end', 1, l > 0 ? T(`Programme fini dans ${l} jour${l > 1 ? 's' : ''}`, `Program ends in ${l} day${l > 1 ? 's' : ''}`) : T('Programme terminé', 'Program finished')); });
+  ptMyPg().forEach(p => { if (p.u !== x.u) return; const l = ptLeft(p); if (l <= 7 && l > -14) add('end', 1, l > 0 ? T(`Programme fini dans ${l} jour${l > 1 ? 's' : ''}`, `Program ends in ${l} day${l > 1 ? 's' : ''}`) : T('Programme terminé', 'Program finished')); });
   const ci = o.ci[o.ci.length - 1]; if (ci && ci.t > (x.seen || 0)) add('ci', 1, T('Bilan de la semaine à lire', 'Weekly check-in to read'));
   if (o.s.some(s => s.p && ptGap(s.k, today) <= 2)) add('pr', 0, T('Record battu', 'New record'));
   return A.sort((a, b) => b.lv - a.lv);

@@ -94,12 +94,12 @@ async function ptSend(u, m) {
 async function ptKick(u, block) {
   if (PTD.demo) { PTD.L = PTD.L.filter(x => x.u !== u); return true; } const me = await ptNeedUser(); if (!me) return false; const r = ptCol(me.uid);
   try { if (block) await ptRace(r.collection('b').doc(u).set({ts: ptNow()})); await ptRace(r.collection('c').doc(u).delete()); r.collection('m').doc(u).delete().catch(() => {}); } catch (e) { toast(ptErr(e)); return false; }
-  PTD.L = (PTD.L || []).filter(x => x.u !== u); delete PTD.m[u]; const p = ptP(); if (p) { if (p.notes) delete p.notes[u]; if (p.seen) delete p.seen[u]; if (p.rv) p.rv = p.rv.filter(r => r.u !== u); (p.pg || []).forEach(x => { x.to = x.to.filter(y => y !== u); }); save(); } delete ptDraft[u]; return true;
+  PTD.L = (PTD.L || []).filter(x => x.u !== u); delete PTD.m[u]; const p = ptP(); if (p) { if (p.notes) delete p.notes[u]; if (p.seen) delete p.seen[u]; if (p.rv) p.rv = p.rv.filter(r => r.u !== u); if (p.pg) p.pg = p.pg.filter(x => x.u !== u); save(); } ptCrDrop(u); delete ptDraft[u]; return true;
 }
 /* Bloquer quelqu'un coupe aussi le suivi, dans les deux sens */
 function ptBlocked(u) { if (ptC() && ptC().u === u) ptStop(true); if (ptP()) ptKick(u, true); }
 /* Tout effacer en ligne (arrêter d'être entraîneur, ou supprimer le compte) : mes clients, mes mots, mes refus, ma fiche ; et mon accès chez mon entraîneur */
-async function ptWipePro(uid) { const r = ptCol(uid); for (let i = 0; i < 20; i++) { const q = await r.collection('c').limit(100).get(); if (!q.docs.length) break; for (const d of q.docs) { await d.ref.delete(); await r.collection('m').doc(d.id).delete().catch(() => {}); } } const b = await r.collection('b').limit(100).get(); for (const d of b.docs) await d.ref.delete().catch(() => {}); await r.delete(); }
+async function ptWipePro(uid) { const r = ptCol(uid); for (let i = 0; i < 20; i++) { const q = await r.collection('c').limit(100).get(); if (!q.docs.length) break; for (const d of q.docs) { await d.ref.delete(); await r.collection('m').doc(d.id).delete().catch(() => {}); } } const b = await r.collection('b').limit(100).get(); for (const d of b.docs) await d.ref.delete().catch(() => {}); await r.delete(); try { const q = await fbDb().collection('private').doc(uid).collection('ptr').get(); for (const d of q.docs) await d.ref.delete().catch(() => {}); } catch (e) {} Object.keys(PTR).forEach(k => { delete PTR[k]; }); }
 async function ptWipe(uid) { const c = ptC(); if (c) { await ptCol(c.u).collection('c').doc(uid).delete(); await ptCol(c.u).collection('m').doc(uid).delete().catch(() => {}); } if (S.pt && S.pt.p) await ptWipePro(uid); }
 /* Au démarrage et au retour : envoyer ce qui a changé, écouter, et prévenir l'entraîneur (une lecture de la liste par 6 h au plus) */
 async function ptBoot() {

@@ -35,8 +35,8 @@ async function shareLink(id) { return (await shHostOk()) ? `${SH_HOST}/p/${id}` 
 /* Vidéo et image de chaque exercice d'une routine (lien perso ou trouvé par l'IA) : partent avec le partage.
    12.225.0 : aussi la note de l'exercice (exNote, la même que dans la séance), le lien vers la bibliothèque d'un exercice renommé (lk)
    et la fiche d'un exercice créé par le joueur (cx) ; les photos prises par le joueur partent par shPhotos */
-function shMedia(r) { return {...r, exercises: r.exercises.map(e => { const o = {...e}, v = shVid(exYt(e.name)), i = imgOk(exercisePreference(S.exImgUrl, e.name)); if (v) o.yt = v; if (i) o.img = i;
-  const n = exNote(e.name); if (n) o.note = n;
+function shMedia(r) { const {cl, ...r0} = r; /* cl = routine d'un client de l'entraîneur : mes notes personnelles restent chez moi */ return {...r0, exercises: r.exercises.map(e => { const o = {...e}, v = shVid(exYt(e.name)), i = imgOk(exercisePreference(S.exImgUrl, e.name)); if (v) o.yt = v; if (i) o.img = i;
+  const n = cl ? '' : exNote(e.name); if (n) o.note = n;
   const k = norm(e.name), c = (S.custom || []).find(x => norm(x.name) === k), L = c ? null : exerciseGuideEntry(e.name);
   if (c) o.cx = {p: c.p, s: c.s, eq: c.eq, en: c.en, df: c.df, de: c.de, st: c.st, li: c.li, wg: c.wg, wa: c.wa};
   else if (L && L.id && !String(L.id).startsWith('c_') && exerciseId(e.name) !== L.id) o.lk = L.id;

@@ -14,6 +14,8 @@ Comment c'est fait : `.claude/domaines/entraineur.md`.
 - `ptRedraw` et non `render` quand un message arrive : `render` effacerait ce que la personne est en train d'écrire.
 - Un avis (boîte de réception, Android, rappel) ne contient jamais le message ni, chez l'entraîneur, une donnée du client.
 - `ptProgPut` efface seulement les routines qu'il a lui-même posées (`c.pg[].m`). Jamais pendant une séance pour la mise à jour toute seule.
+- Rien de personnel à l'entraîneur ne doit partir chez un client : ses notes (`shMedia` avec `cl`), ses charges (`ptCpGo`) ; et l'éditeur d'un client (`rdraft.cl`) n'écrit jamais dans `S.routines` ni `setExNote`.
+- La consigne de l'entraîneur s'ajoute devant la note du client (`ptExIn`), elle ne l'efface pas.
 - `#prt` contient des données de santé : toujours retiré après l'impression (`ptPrEnd`).
 
 ## Si ça casse

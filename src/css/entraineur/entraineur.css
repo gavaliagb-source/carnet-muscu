@@ -31,7 +31,8 @@
 .ptsay{display:flex;gap:8px;align-items:flex-end;margin-top:12px}.ptsay textarea{flex:1;min-width:0;min-height:46px;height:46px;margin:0;padding:11px 14px;border-radius:14px;resize:none;font:inherit;line-height:1.4}.ptsay .btn{flex:none;width:46px;height:46px;padding:0;display:grid;place-items:center}
 /* Programmes et rendez-vous */
 .ptpg{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.ptpg:first-of-type{border-top:0}.ptpg small{display:block}
-.ptdays{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center}.ptdays label,.ptdays select{margin:0}.ptck.off{opacity:.55}
+.ptck.off{opacity:.55}
+.ptro{margin-bottom:12px}.ptj{margin:12px 0 0}.ptj button{height:38px;font-size:13px}.ptlast{margin-top:8px;font-size:13.5px;color:var(--muted)}.ptlast b{color:var(--text)}
 /* Ordinateur : la liste à gauche, la fiche à droite sur deux colonnes */
 .ptdesk{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}.ptdesk .ptgrid{grid-template-columns:1fr}.ptdesk aside{position:sticky;top:76px;max-height:calc(100dvh - 90px);overflow:auto;padding-right:4px}.ptcli.cur{outline:2px solid var(--accent);outline-offset:-2px}
 @media (min-width:1000px){main:has(.ptdesk),main:has(>.ptgrid),main:has(#ptlist){max-width:1240px}.ptdesk section{columns:2;column-gap:16px}.ptdesk section>*{break-inside:avoid}main:has(#ptlist) .ptgrid{grid-template-columns:repeat(3,1fr)}main:has(#ptlist) .ptdesk .ptgrid{grid-template-columns:1fr}}
