@@ -21,7 +21,7 @@ function renderStEdit() {
         <textarea data-stnote="${i}" rows="2" maxlength="400" placeholder="${T('Comment le faire (optionnel)', 'How to do it (optional)')}">${esc(it.note || '')}</textarea>
         <input data-styt="${i}" inputmode="url" placeholder="${T('Lien vidéo : YouTube, TikTok, Instagram… (optionnel)', 'Video link: YouTube, TikTok, Instagram… (optional)')}" value="${esc(it.yt || '')}" style="margin-top:6px"><input data-stimg="${i}" inputmode="url" placeholder="${T('Lien d’une image ou d’un GIF (optionnel)', 'Link to a picture or GIF (optional)')}" value="${esc(it.img || '')}" style="margin-top:6px"><input data-stts="${i}" inputmode="numeric" placeholder="${T('Début dans la vidéo, mm:ss (optionnel)', 'Start in the video, mm:ss (optional)')}" value="${it.ts != null ? vidMmss(it.ts) : ''}" style="margin-top:6px"></details>`}</div>`; }).join('')}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-act="st-add">＋ ${T('De la bibliothèque', 'From the library')}</button><button class="btn" style="flex:1" data-act="st-custom">＋ ${T('Le mien', 'My own')}</button></div>
-    <button class="btn primary block" data-act="st-save" style="margin-top:10px">${T('Enregistrer', 'Save')}</button>`;
+    <button class="btn primary block" data-act="st-save" style="margin-top:10px">${T('Enregistrer', 'Save')}</button>${stDraft.cl && stDraft.old ? `<button class="btn danger block" data-act="pt-st-del" style="margin-top:8px">${T('Supprimer', 'Delete')}</button>` : ''}`;
   makeSortable($('#stitems'), box.closest('.sheet'), order => { stDraft.items = order.map(i => stDraft.items[i]); renderStEdit(); });
   $('#stname').addEventListener('input', e => { stDraft.n = [e.target.value, e.target.value]; });
 }

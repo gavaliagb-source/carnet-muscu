@@ -1,17 +1,6 @@
 /* ===================== Entraîneur et clients : les boutons (pt-…), les fenêtres d'envoi et l'exemple ===================== */
 let ptTo = null; /* {u, ref} : le client à qui on écrit */
 function ptMsgOpen(u, ref) { const x = ptCli(u); if (!x) return; ptTo = {u, ref: String(ref || '').slice(0, 80)}; modal(`${shHead(T(`Un mot pour ${esc(x.n)}`, `Message for ${esc(x.n)}`), ref ? esc(ref) : '')}<div class="sbd"><textarea id="ptmx" class="short" maxlength="600" style="min-height:130px" placeholder="${T('Beau travail! La prochaine fois…', 'Great work! Next time…')}"></textarea></div><div class="sft"><button class="btn primary block" data-act="pt-msg-ok">${ic('send', 16)} ${T('Envoyer', 'Send')}</button></div>`, {id: 'ptms'}); setTimeout(() => { const t = $('#ptmx'); if (t) t.focus(); }, 60); }
-/* Envoyer une de mes routines d'étirements (les routines de musculation : programme-client.js) */
-function ptRtOpen(u) {
-  const x = ptCli(u); if (!x) return; ptTo = {u}; const L = S.stretches || [];
-  modal(`${shHead(T('Envoyer des étirements', 'Send stretches'), esc(T(`À ${x.n}`, `To ${x.n}`)))}<div class="sbd"><label for="ptrx">${T('Un mot avec (facultatif)', 'Add a note (optional)')}</label><input id="ptrx" maxlength="300">${L.length ? `<div class="mgrp" style="margin-top:14px">${L.map(r => `<button class="mitem ptrt" data-act="pt-rt-ok" data-k="s" data-id="${esc(r.id)}"><span class="pti">${ic('yoga', 16)}</span><span style="flex:1;text-align:left;min-width:0"><b>${esc(T(r.n[0], r.n[1] || r.n[0]))}</b><small class="muted">${T(`${r.items.length} étirement${r.items.length > 1 ? 's' : ''}`, `${r.items.length} stretch${r.items.length > 1 ? 'es' : ''}`)}</small></span>${ic('send', 16)}</button>`).join('')}</div>` : `<p class="small muted">${T('Crée d’abord une routine dans Entraînement → Récup.', 'Create a routine in Training → Recovery first.')}</p>`}</div>`, {fs: true, id: 'ptrts'});
-}
-async function ptRtSend(k, id) {
-  const to = ptTo; if (!to) return; const items = (S.stretches || []).filter(r => r.id === id); if (!items.length) return;
-  const n = T(items[0].n[0], items[0].n[1] || items[0].n[0]).slice(0, 60), x = String(($('#ptrx') || {}).value || '').trim().slice(0, 300); let sid = 'Exemple1';
-  if (!PTD.demo) { const u = await ptNeedUser(); if (!u) return; toast(T('Préparation…', 'Preparing…')); try { sid = await sharePack(k, items, '', u); } catch (e) { toast(ptErr(e)); return; } }
-  if (await ptSend(to.u, {k: 'r', kd: k, sid, n, x})) { closeAll(); render(); if (!PTD.demo) toast(T('Routine envoyée', 'Routine sent')); }
-}
 /* Objectif alimentaire : les macros suivent les calories */
 function ptGfOpen(u) {
   const x = ptCli(u); if (!x) return; ptTo = {u}; const g = (x.o && x.o.f && x.o.f.g) || [2000, 130, 220, 65];
@@ -59,8 +48,6 @@ function ptAct(act, b) {
     case 'pt-d': cur().d = b.dataset.k; render(); break;
     case 'pt-msg': ptMsgOpen(u, b.dataset.r); break;
     case 'pt-msg-ok': { const x = String(($('#ptmx') || {}).value || '').trim().slice(0, 600); if (!x || !ptTo) { toast(T('Écris quelque chose', 'Write something')); break; } b.disabled = true; ptSend(ptTo.u, {k: 'x', x, ...(ptTo.ref ? {ref: ptTo.ref} : {})}).then(ok => { if (ok) { closeModal(); render(); if (!PTD.demo) toast(T('Envoyé', 'Sent')); } else b.disabled = false; }); break; }
-    case 'pt-rt': ptRtOpen(u); break;
-    case 'pt-rt-ok': if (b.disabled) break; b.disabled = true; ptRtSend(b.dataset.k, b.dataset.id).finally(() => { b.disabled = false; }); break;
     case 'pt-say': ptSayGo(b); break;
     case 'pt-cr': go('ptprog', {u}); break;
     case 'pt-cr-re': cur().er = 0; render(); break;
@@ -68,6 +55,10 @@ function ptAct(act, b) {
     case 'pt-cr-ed': ptCrEdit(cur().u, b.dataset.id); break;
     case 'pt-cr-del': ptCrDel(); break;
     case 'pt-cr-d': { const o = PTR[cur().u]; if (!o) break; o.d[+v] = o.d[+v] === b.dataset.id ? '' : b.dataset.id; ptCrSoon(cur().u); render(); break; }
+    case 'pt-st-new': ptStEdit(cur().u, null); break;
+    case 'pt-st-ed': ptStEdit(cur().u, b.dataset.id); break;
+    case 'pt-st-del': ptStDel(); break;
+    case 'pt-st-d': { const o = PTR[cur().u]; if (!o) break; o.sd[+v] = o.sd[+v] === b.dataset.id ? '' : b.dataset.id; ptCrSoon(cur().u); render(); break; }
     case 'pt-cr-w': { const o = PTR[cur().u]; if (!o) break; o.w = +v; ptCrSoon(cur().u); render(); break; }
     case 'pt-cr-cp': ptCpOpen(cur().u); break;
     case 'pt-cp-ok': ptCpGo(); break;
@@ -79,7 +70,7 @@ function ptAct(act, b) {
     case 'pt-pr': ptPrOpen(u); break;
     case 'pt-pr-n': if (ptPrO) { ptPrO.n = +v; ptPrOpen(ptPrO.u); } break;
     case 'pt-pr-ok': { const q = ptPrO, x = q && ptCli(q.u); if (!x || !x.o) break; if (!q.on.size) { toast(T('Choisis au moins une partie', 'Choose at least one part')); break; } const h = ptReport(x, q.n, q.on); closeModal(); ptPrint(h, T(`Suivi ${x.n} ${dkey(new Date())}`, `Follow-up ${x.n} ${dkey(new Date())}`)); break; }
-    case 'pt-sheet': { const u = cur().u, o = PTR[u]; if (o) ptPrint(ptSheet(ptCrOk(o), ptCrName(u, o), ptNm(u)), ptCrName(u, o)); break; }
+    case 'pt-sheet': { const u = cur().u, o = PTR[u]; if (o) ptPrint(ptSheet(ptCrOk(o), ptCrName(u, o), ptNm(u), o.st), ptCrName(u, o)); break; }
     case 'pt-gf': ptGfOpen(u); break;
     case 'pt-gf-ok': { const g = ptGfGet(); if (!ptGoalOk(g)) { toast(g[0] < PT_KMIN ? T(`Au moins ${PT_KMIN} kcal`, `At least ${PT_KMIN} kcal`) : T('Les macros doivent correspondre aux calories', 'The macros must match the calories')); break; } b.disabled = true; ptSend(ptTo.u, {k: 'g', g, x: String(($('#ptgx') || {}).value || '').trim().slice(0, 300)}).then(ok => { if (ok) { closeModal(); render(); if (!PTD.demo) toast(T('Proposition envoyée', 'Suggestion sent')); } else b.disabled = false; }); break; }
     case 'pt-gw': ptGwOpen(u); break;
@@ -111,5 +102,5 @@ function ptDemo() {
   PTD.L.forEach(x => { x.o.w8[7] = ptWeekN(x.o, wk); }); PTD.L[3].sh = {f: 0, w: 0, h: 0, g: 0}; PTD.m = {demo1: [{id: 'demoa', t: now - 3 * 864e5, k: 'x', x: T('Super progression sur le développé couché!', 'Great progress on the bench press!'), ref: 'Push A'}, {id: 'demob', t: now - 26 * 3600e3, k: 'w', w: 4, x: ''}], demo2: [], demo3: [], demo4: []}; PTD.L[0].o.a = {demoa: 'vu', demob: 'ok'}; ptF = 'all'; ptQ = '';
   /* le programme de l'exemple, et rien des vrais programmes en mémoire */
   Object.keys(PTR).forEach(k => { delete PTR[k]; }); const ex = (n, sets, reps, rest, note) => ({name: n, sets, reps, weight: '', rest, note: note || ''});
-  PTR.demo1 = ptCrIn({n: T('Bloc force', 'Strength block'), L: [{id: 'da', name: 'Push A', exercises: [ex('Développé couché (Barre)', 3, '6-8', 150, T('Coudes à 45 degrés', 'Elbows at 45 degrees')), ex('Développé incliné (Haltères)', 3, '8-10', 120), ex('Extension des triceps (Poulie)', 2, '12-15', 60)]}, {id: 'db', name: T('Jambes', 'Legs'), exercises: [ex('Squat (Barre)', 3, '5', 180), ex('Presse à cuisses', 2, '10-12', 120)]}], d: ['da', '', '', 'db', '', '', ''], w: 8});
+  PTR.demo1 = ptCrIn({n: T('Bloc force', 'Strength block'), L: [{id: 'da', name: 'Push A', exercises: [ex('Développé couché (Barre)', 3, '6-8', 150, T('Coudes à 45 degrés', 'Elbows at 45 degrees')), ex('Développé incliné (Haltères)', 3, '8-10', 120), ex('Extension des triceps (Poulie)', 2, '12-15', 60)]}, {id: 'db', name: T('Jambes', 'Legs'), exercises: [ex('Squat (Barre)', 3, '5', 180), ex('Presse à cuisses', 2, '10-12', 120)]}], d: ['da', '', '', 'db', '', '', ''], w: 8, st: [{...clone(ST_PRESETS[0]), id: 'ds'}], sd: ['', 'ds', '', '', 'ds', '', '']});
 }

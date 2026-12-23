@@ -60,7 +60,7 @@ function ptMsgIn(raw) {
   return sArr(ptObj(r).l, 20).map(x => { const id = sStr(x.id, 24), o = {id: /^[a-z0-9]{4,24}$/i.test(id) ? id : '', t: sNum(x.t), k: sStr(x.k, 1), x: ptTxt(x.x, 600), ref: ptTxt(x.ref, 80)};
     if (!o.id || seen.has(o.id)) return null; seen.add(o.id);
     if (o.k === 'x') return o.x ? o : null;
-    if (o.k === 'r') { o.kd = ['r', 'f', 's'].includes(x.kd) ? x.kd : ''; o.sid = /^[A-Za-z0-9]{8}$/.test(x.sid) ? x.sid : ''; o.n = ptTxt(x.n, 60); if (o.kd !== 's' && x.pg) { const pg = ptPgIn(x.pg); if (pg) o.pg = pg; } return o.kd && o.sid ? o : null; }
+    if (o.k === 'r') { o.kd = ['r', 'f', 's'].includes(x.kd) ? x.kd : ''; o.sid = /^[A-Za-z0-9]{8}$/.test(x.sid) ? x.sid : ''; o.n = ptTxt(x.n, 60); if (x.pg) { const pg = ptPgIn(x.pg); if (pg) o.pg = pg; } return o.kd && o.sid ? o : null; }
     if (o.k === 'd') { o.rv = /^[a-z0-9]{4,24}$/i.test(x.rv) ? String(x.rv) : ''; o.at = sNum(x.at); if (x.off) o.off = 1; return o.rv && o.at > 1.7e12 && o.at < Date.now() + 500 * 864e5 ? o : null; }
     if (o.k === 'g') { o.g = ptArr(x.g, 4).map(v => sInt(v, 0, 0, 10000)); return o.g.length === 4 && ptGoalOk(o.g) ? o : null; }
     if (o.k === 'w') { o.w = sInt(x.w, 0, 0, 7); return o.w ? o : null; } return null; }).filter(Boolean);

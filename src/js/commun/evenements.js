@@ -776,7 +776,7 @@ break; }
     case 'st-ai-ok': stAiAdd(($('#staita') || {}).value); break;
     case 'st-rm': stDraft.items.splice(+b.dataset.i, 1); stOpen = -1; renderStEdit(); break;
     case 'st-add': openPicker({title: T('Ajouter un étirement', 'Add a stretch'), libOnly: true, st: 1, cb: pkd => { const L = LIBMAP[pkd.lib] || libEntry(pkd.name); const nm = L && !pkd.c ? EX_LABELS.get(canonicalExId(L.id)) : null; stDraft.items.push(SI(nm ? nm[0] : pkd.name, nm ? nm[1] : pkd.name, L ? L.name : pkd.name, 30, !!(L && L.uni))); renderStEdit(); }}); break; /* 12.170.0 : la liste des étirements illustrés s'affiche d'elle-même */
-    case 'st-save': { if (!stDraft.items.length) { toast(T('Ajoute au moins un étirement', 'Add at least one stretch')); break; } S.stretches = S.stretches || []; const i = S.stretches.findIndex(x => x.id === stDraft.id); if (i >= 0) S.stretches[i] = stDraft; else S.stretches.push(stDraft); save(); stDraft = null; closeAll(); render(); toast(T('🧘 Routine enregistrée', '🧘 Routine saved')); break; }
+    case 'st-save': { if (!stDraft.items.length) { toast(T('Ajoute au moins un étirement', 'Add at least one stretch')); break; } if (stDraft.cl) { ptStSave(); break; } /* étirements d'un client : src/js/entraineur/programme-client.js */ S.stretches = S.stretches || []; const i = S.stretches.findIndex(x => x.id === stDraft.id); if (i >= 0) S.stretches[i] = stDraft; else S.stretches.push(stDraft); save(); stDraft = null; closeAll(); render(); toast(T('🧘 Routine enregistrée', '🧘 Routine saved')); break; }
     case 'st-pause': stPauseTog(); break;
     case 'vid-keep': vidKeep(b.dataset.q || ''); break;
     case 'st-next': stNextStep(); break;

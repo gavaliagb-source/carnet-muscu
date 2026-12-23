@@ -18,7 +18,7 @@ Code : `src/js/entraineur/`, `src/css/entraineur/`. Base : `firestore.rules`, bl
 - `programme-client.js` (vue `ptprog`) : le programme de CHAQUE client, à part des routines de l'entraîneur (demande du propriétaire, 23 déc. 2026). Rangé dans `private/{entraîneur}/ptr/{client}` (jamais dans `S` ni dans la sauvegarde), `_m` = mes modèles ; copie en attente `rl-ptr:…` sans réseau. Éditeur de l'appli avec `rdraft.cl`. Charges converties dans l'unité du client (`ptCv`, `ptExIn`).
 - `imprimer.js` : `ptReport` (suivi), `ptSheet` (feuille à remplir), `ptPrint` : `RLLive.print` dans l'appli Android, sinon `window.print`.
 - Ordinateur (1000 px et plus) : `ptWide`, liste à gauche, fiche sur deux colonnes.
-- Étirements envoyés : ancien chemin (`ptRtSend`, `shOpen`)
+- Étirements : par client aussi (`PTR[u].st`, `sd`), même message que les routines (`pg.si`, `sd`, `ss`), éditeur de l'appli avec `stDraft.cl`, posés par `ptStPut` dans `S.stretches` et `S.plan.st`.
 - Une routine envoyée passe par `sharePack` (`shares/<id>`) et s'ouvre avec `shOpen` comme un partage d'ami.
 - Jours actifs : même règle que le défi de la semaine (`wcDays`, `WKC`).
 
