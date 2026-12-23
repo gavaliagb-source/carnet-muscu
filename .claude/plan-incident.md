@@ -27,6 +27,9 @@ Pour chaque incident, garder au moins **5 ans** :
 - **Joueurs touchés** : avis rapide et simple (courriel, message dans l'appli) : ce qui s'est passé, quelles données, ce qu'on a fait, ce qu'ils peuvent faire, et le contact runelift.app@gmail.com.
 - Données de santé (poids, mesures, photos de progrès) : les traiter comme sensibles, donc plus souvent « sérieux ».
 
+## 3 bis. Joueurs hors du Québec
+Voir `.claude/conformite-pays.md`. En résumé : États-Unis : avis aux joueurs et à la FTC (Health Breach Notification Rule), aux médias si plus de 500 personnes d'un même État, 60 jours au plus ; Inde : joueurs sans délai et Data Protection Board en 72 h ; Corée du Sud : 72 h si données sensibles ; Brésil : ANPD ; Australie : OAIC ; Europe et Royaume-Uni s'ils sont ouverts : 72 h à l'autorité.
+
 ## 4. Après
 - Un test qui aurait vu le problème (règle : `tests/firestore-rules.test.js` / `tests/rules-emulator.mjs`).
 - Ligne dans l'audit du domaine concerné.
