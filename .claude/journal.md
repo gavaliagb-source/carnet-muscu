@@ -527,3 +527,4 @@
 | 2026-12-23 | 12.306.1 | Claude | Entraîneur : carte « Son jeu », choix « Mon jeu » et champ g du résumé retirés (donnees.js, ecran-coach.js). sh.g reste à 0 pour les règles. |
 | 2026-12-23 | 12.307.0 | Claude | Entraîneur : programme-client.js (vue ptprog, private/{moi}/ptr/{client}, modèles _m), éditeur page-routine.js avec rdraft.cl, unités et consignes à l'arrivée (ptExIn). L'envoi depuis S.routines est retiré. |
 | 2026-12-23 | 12.307.1 | Claude | page-routine.js, mot entre les deux bornes. Règles : essai ajouté pour private/{entraîneur}/ptr. |
+| 2026-12-23 | 12.308.0 | Claude | Entraîneur : PTR.st et sd (programme-client.js), pg.si, sd, ss dans le message, ptStPut pose dans S.stretches et S.plan.st. Éditeur etirements/editeur.js avec stDraft.cl. L'envoi de mes propres étirements est retiré. |
