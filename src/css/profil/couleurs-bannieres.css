@@ -72,12 +72,10 @@ nav button{font-size:11px;min-width:0;white-space:nowrap;overflow:visible;text-o
 .pvrar.myth{background:linear-gradient(90deg,#ff4d6d,#ffcc33,#4cc9f0,#b388ff);-webkit-background-clip:text;background-clip:text;color:transparent;border-color:#b388ff}
 .pvbig{display:flex;align-items:center;justify-content:center;min-height:150px;margin:12px 0;border-radius:16px;background:radial-gradient(circle,color-mix(in srgb,var(--rr) 22%,transparent),transparent 70%)}
 .pvbig{position:relative}.pvglow::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--rr) 45%,transparent),transparent 72%);opacity:0;will-change:opacity;animation:pvG 2.6s ease-in-out infinite}@keyframes pvG{50%{opacity:1}}.pvglow>*{position:relative}
-.pvem{width:120px!important;height:130px!important}.frav.pvfr{width:104px;height:104px;font-size:44px}.cosfx.pvfx{width:96px;height:96px}.sw2.pvsw{width:96px;height:96px;border-radius:20px}
+.pvem{width:120px!important;height:130px!important}.frav.pvfr{width:104px;height:104px;font-size:44px}.sw2.pvsw{width:96px;height:96px;border-radius:20px}
 .pvbn{width:100%;height:auto;aspect-ratio:2.4/1;gap:12px;align-items:center;padding:16px!important;border-radius:14px;text-shadow:0 1px 3px #000c;box-shadow:inset 0 0 0 999px #00000010}.pvbn b{font-size:18px;color:#fff}
 .pvtitle{font-size:19px;font-weight:900;color:var(--rr);text-align:center;padding:0 10px;text-shadow:0 0 14px color-mix(in srgb,var(--rr) 60%,transparent)}
 .pvprog{margin-top:8px}
-.fxring.fx-gm{border-color:#ffd54a;box-shadow:0 0 22px #b26bff,0 0 40px #ffd54a;animation-duration:.8s}
-.fxv-gm{background:radial-gradient(circle,#fff 0 3px,transparent 4px),conic-gradient(#ffd54a 0 12%,#b26bff 0 25%,#ffd54a 0 37%,#b26bff 0 50%,#ffd54a 0 62%,#b26bff 0 75%,#ffd54a 0 87%,#b26bff 0);border-radius:50%;box-shadow:0 0 12px #ffd54a}
 .cel-gm{background:radial-gradient(circle at 30% 30%,#ffd54a 0 3px,transparent 4px),radial-gradient(circle at 70% 40%,#b26bff 0 3px,transparent 4px),radial-gradient(circle at 50% 75%,#fff 0 2px,transparent 3px),radial-gradient(circle,#3b1a5e,#0d0718);box-shadow:0 0 12px #b26bff}
 .pfhead.bn.bnr3,.frhero.bn.bnr3{box-shadow:inset 0 0 0 999px #00000010,0 0 0 2px #f5c542,0 0 16px #f5c54266}
 .pfhead.bn.bnr4,.frhero.bn.bnr4{animation:bnGlow 4s linear infinite}

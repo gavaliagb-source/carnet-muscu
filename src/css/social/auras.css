@@ -1,0 +1,7 @@
+/* 12.296.0 : auras (auras.js) : canvas par-dessus la ligne, vignettes et ligne d'essai de l'Armurerie */
+.aucv{z-index:9997;pointer-events:none;max-width:none}
+.auth{display:flex;align-items:center;justify-content:flex-end;width:100%;height:58px;position:relative}.auth img{width:100%;height:100%;object-fit:contain}
+.auth .check,.audemo .check{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--ok);color:#08130c;flex:none}.auth .check{margin:auto}
+.armit.locked .armprev:has(.auth){filter:none!important;opacity:.72}
+.audemo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;margin:44px 0;padding:0 11px 0 16px;border:0;border-radius:12px;background:var(--done-bg);color:var(--text);font:inherit;font-size:16px}.audemo span{color:var(--muted);font-size:14px}
+.pvbig:has(.audemo){background:none!important;box-shadow:none!important;width:100%}.pvbig:has(.audemo)::before,.pvbig:has(.audemo)::after{display:none}

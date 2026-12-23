@@ -81,7 +81,7 @@ function rgScan() {
   if (rgOn.size && !rgT) rgT = requestAnimationFrame(rgTick);
 }
 let rgQ = 0;
-new MutationObserver(() => { if (!rgQ) rgQ = requestAnimationFrame(() => { rgQ = 0; try { rgScan(); } catch (e) {} }); }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
+new MutationObserver(() => { if (!rgQ) rgQ = requestAnimationFrame(() => { rgQ = 0; try { rgScan(); auWarm(); } catch (e) {} }); }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
 /* Les 36 anciens cadres sont partis : l'Or de ceux achetés chez Barnabé ou dans les collections de coffre est rendu, une seule fois (2 = rendu) */
 const RG_OLD = {shopOwn: {coin: 150, caravan: 300, jewel: 400, ember: 200, mint: 200, velvet: 300, sunset: 250, venom: 250, ivory: 400}, chOwn: {'liche:26': 360, 'dragon:12': 220, 'kraken:12': 220, 'mimic:24': 340, 'mimic:44': 540}};
 function rgRefund() {

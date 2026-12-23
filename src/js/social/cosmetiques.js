@@ -1,11 +1,6 @@
 /* ----- Autres cosmétiques : effets de série, célébration, bannière de profil, emblème ----- */
 const COS = {
-  fx: [{id: '', n: ['Classique', 'Classic'], r: {l: 1}}, {id: 'spark', n: ['Étincelles', 'Sparks'], r: {l: 15}}, {id: 'bolt', n: ['Éclair', 'Lightning'], r: {l: 35}},
-    {id: 'fire', n: ['Flammes', 'Flames'], r: {l: 55}}, {id: 'gold', n: ['Poussière d\'or', 'Gold dust'], r: {m: ['shs', 0]}}, {id: 'cosmic', n: ['Cosmique', 'Cosmic'], r: {l: 90}},
-    {id: 'frost', n: ['Givre', 'Frost'], r: {l: 25}}, {id: 'leaf', n: ['Nature', 'Nature'], r: {m: ['csess', 0]}}, {id: 'blood', n: ['Sang', 'Blood'], r: {m: ['boss', 0]}, rar: 2},
-    {id: 'shadow', n: ['Ombre', 'Shadow'], r: {m: ['night', 0]}}, {id: 'prism', n: ['Prisme', 'Prism'], r: {l: 65}}, {id: 'holy', n: ['Lumière sacrée', 'Holy light'], r: {m: ['sea', 0]}, rar: 3}, {id: 'void', n: ['Néant', 'Void'], r: {l: 100}},
-    {id: 'supernova', n: ['Supernova', 'Supernova'], r: {m: ['qd', 6]}, rar: 4}, {id: 'dragon', n: ['Souffle du dragon', 'Dragon breath'], r: {m: ['dg', 5]}, rar: 4},
-    {id: 'starfall', n: ['Chute d\'étoiles', 'Starfall'], r: {p: 1}, rar: 4}, {id: 'gm', n: ['Aura du Grand Maître', 'Grandmaster aura'], r: {set: 'fx'}, rar: 4}],
+  fx: [{id: '', n: ['Classique', 'Classic'], r: {l: 1}}, ...FRAMES.filter(f => f.id)], /* 12.296.0 : une aura par anneau, gagnée en même temps (auras.js) */
   cele: [{id: '', n: ['Confettis', 'Confetti'], r: {l: 1}}, {id: 'fireworks', n: ['Feux d\'artifice', 'Fireworks'], r: {m: ['boss', 0]}}, {id: 'stars', n: ['Pluie d\'étoiles', 'Star shower'], r: {m: ['n', 3]}},
     {id: 'fire', n: ['Brasier', 'Blaze'], r: {m: ['wk', 3]}}, {id: 'gold', n: ['Pluie d\'or', 'Golden rain'], r: {l: 45}},
     {id: 'snow', n: ['Neige', 'Snowfall'], r: {l: 20}}, {id: 'sakura', n: ['Pétales', 'Petals'], r: {m: ['wknd', 1]}}, {id: 'rainbow', n: ['Arc-en-ciel', 'Rainbow'], r: {m: ['pr', 2]}},

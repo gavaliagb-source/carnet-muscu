@@ -1,4 +1,4 @@
-/* Refait les images fixes des anneaux (ring/<id>.webp) avec les programmes de src/js/social/anneaux.js.
+/* Refait les images fixes des anneaux (ring/<id>.webp) et les vignettes des auras (aura/<id>.webp) avec les programmes de src/js/social/anneaux.js et auras.js.
    Usage : node scripts/build.js, serveur local, puis node scripts/anneaux.js http://localhost:8770/ (Playwright + Chromium) */
 const fs = require('fs'), path = require('path'), {chromium} = require('playwright');
 (async () => {
@@ -8,6 +8,11 @@ const fs = require('fs'), path = require('path'), {chromium} = require('playwrig
   for (const id of await p.evaluate(() => Object.keys(RG_FX))) {
     const u = await p.evaluate(([id, t]) => { const c = document.createElement('canvas'); c.width = c.height = 480; if (!rgDraw(id, c, t)) throw Error(id); const o = document.createElement('canvas'); o.width = o.height = 240; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 240, 240); return o.toDataURL('image/webp', .86); }, [id, AT[id] || 4]);
     fs.writeFileSync(path.join(dir, id + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log(id, fs.statSync(path.join(dir, id + '.webp')).size);
+  }
+  const da = path.join(__dirname, '..', 'aura'), AU = {neon: .85, ice: .7, sakura: .5, flame: .32, aurora: .62, gold: .42, toxic: .8, thunder: .16, comet: .5, galaxy: .6, void: .55, dark: .6}; fs.mkdirSync(da, {recursive: true});
+  for (const id of await p.evaluate(() => Object.keys(AU_FX))) {
+    const u = await p.evaluate(([id, t]) => { const W = 280, H = 148, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; if (!auDraw(id, c, t, {x: 436, y: 148, h: 60, l: 6.4, r: 1.2})) throw Error(id); const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'); x.scale(.5, .5); x.fillStyle = '#14251b'; x.beginPath(); x.roundRect(52, 88, 456, 120, 26); x.fill(); x.fillStyle = '#4ade80'; x.beginPath(); x.roundRect(396, 108, 80, 80, 20); x.fill(); x.strokeStyle = '#08130c'; x.lineWidth = 8; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(420, 150); x.lineTo(432, 162); x.lineTo(454, 135); x.stroke(); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0); return o.toDataURL('image/webp', .86); }, [id, AU[id]]);
+    fs.writeFileSync(path.join(da, id + '.webp'), Buffer.from(u.split(',')[1], 'base64')); console.log('aura', id, fs.statSync(path.join(da, id + '.webp')).size);
   }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -10,10 +10,12 @@ Comment c'est fait : `.claude/domaines/social.md`.
 - Toute écriture nouvelle passe par `ugcGate`.
 
 - Anneaux : en grand (56 px et plus) un canvas posé par-dessus la photo, en petit une image fixe en `border-image` qui dépasse sans rien déplacer. Un parent en `overflow: hidden` les coupe : laisser de la marge. Tous partagent un seul contexte WebGL (`rgGl`) ; sans WebGL ou en mouvement réduit, l'image fixe reste. `S.shopOwn` et `S.chOwn` à 2 = ancien cadre remboursé, ne pas l'effacer.
+- Auras : un canvas de toute la largeur posé sur la ligne, retiré après 1,7 s, jamais plus de 3 à la fois, `pointer-events: none`. Le programme est préparé au début de la séance (`auWarm`), sinon la première série saccade. Dans un programme de `AU_FX`, ne jamais nommer une variable comme celles de `auSrc` (o, p, r, a, L, u, t, inr, gA).
 
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
+| Aura absente, décalée ou qui reste affichée | `auPlay`, `setFx`, `src/css/social/auras.css` | `tests/auras-browser.js` |
 | Anneau absent, coupé ou figé | `rgScan`, `rgTick`, `src/css/social/anneaux.css` | `tests/anneaux-browser.js` |
 | Demande d'ami jamais reçue | `inboxAdd`, `fbInboxMsg`, règle `inbox` | `tests/firestore-rules.test.js` |
 | Un ami en double ou absent | `FRS` | `tests/amis-browser.js` |
