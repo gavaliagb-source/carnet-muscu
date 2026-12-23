@@ -523,3 +523,4 @@
 | 2026-12-23 | 12.305.0 | Claude | social/invisible.js (invisNow, invisTog) ; S.settings.invis + S.active.inv ; coupe frGo, liveState, frSocial o.lw ; bouton wo-invis dans vWorkout ; icône eyeOff ; test invisible-browser. |
 | 2026-12-23 | 12.305.1 | Claude | rf-ui.js shopHtml next() : le Boss de raid n'a pas de modificateur (run.boss.mod = null) ; RF.MODS[B.mod] gardé. Test dans tests/rf-browser.js. |
 | 2026-12-23 | 12.305.2 | Claude | rf-ui.js : metaRun et chalCheck ignorent run.raid, guard redessine après une erreur. Test tests/raid-tour-browser.js. |
+| 2026-12-23 | 12.306.0 | Claude | Entraîneur, 2e version : clavardage.js (rp dans la fiche du client, ptPing/ptInbox), programmes.js (pg, rendez-vous), imprimer.js (#prt, RLLive.print), écran large ptWide. Aucune règle Firestore changée. Branche android : RLBgWorker (type pt) et print. |
