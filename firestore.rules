@@ -426,6 +426,43 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- Entraîneur et clients (12.304.0) ----------
+    // coachs/{entraîneur} = {n, ts} : existe seulement si cette personne a activé « Mes clients » ; on l'ouvre avec son code, jamais de liste.
+    // c/{client} : ce que le client montre, écrit par LUI seul. Lu par lui et par son entraîneur. Effacer la fiche coupe l'accès tout de suite ;
+    //   l'entraîneur peut l'effacer (retirer un client), jamais l'écrire. « sh » = ce que le client a accepté de montrer, « cv » = version du consentement.
+    // m/{client} : mots et propositions de l'entraîneur, écrits par LUI seul, et seulement tant que le client lui donne accès.
+    // b/{client} : personnes que l'entraîneur refuse (elles ne peuvent plus s'ajouter).
+    match /coachs/{cid} {
+      function link(uid) { return /databases/$(database)/documents/coachs/$(cid)/c/$(uid); }
+      function linkOk() {
+        return d().keys().hasOnly(['n','sh','j','cv','t0','ts']) && str(d().n, 40) && str(d().j, 60000) && d().cv == 1 && d().ts == request.time
+          && d().sh is map && d().sh.keys().hasOnly(['f','w','h','g']) && d().sh.size() == 4
+          && d().sh.f in [0, 1, 2] && d().sh.w in [0, 1] && d().sh.h in [0, 1] && d().sh.g in [0, 1];
+      }
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if isMe(cid) && free() && d().keys().hasOnly(['n','ts']) && str(d().n, 40) && d().n.size() > 0 && d().ts == request.time;
+      allow delete: if isMe(cid) || admin();
+      match /c/{uid} {
+        allow get: if isMe(uid) || (isMe(cid) && free());
+        allow list: if isMe(cid) && free() && request.query.limit <= 100;
+        allow create: if isMe(uid) && uid != cid && free() && linkOk() && d().t0 == request.time
+          && exists(/databases/$(database)/documents/coachs/$(cid)) && !exists(/databases/$(database)/documents/coachs/$(cid)/b/$(uid));
+        allow update: if isMe(uid) && free() && linkOk() && d().t0 == old().t0;
+        allow delete: if isMe(uid) || isMe(cid);
+      }
+      match /m/{uid} {
+        allow get: if isMe(uid) || isMe(cid);
+        allow create, update: if isMe(cid) && free() && exists(link(uid)) && d().keys().hasOnly(['j','ts']) && str(d().j, 20000) && freshTs(1);
+        allow delete: if isMe(uid) || isMe(cid);
+      }
+      match /b/{uid} {
+        allow list: if isMe(cid) && request.query.limit <= 100;
+        allow create: if isMe(cid) && free() && d().keys().hasOnly(['ts']) && d().ts == request.time;
+        allow delete: if isMe(cid);
+      }
+    }
+
     // Tout le reste : refusé
     match /{path=**} { allow read, write: if false; }
   }
