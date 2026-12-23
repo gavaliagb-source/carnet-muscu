@@ -669,14 +669,14 @@ const RFUI = (() => {
 
   const payTotal = p => (p.base || 0) + (p.left || 0) + (p.interest || 0) + (p.extra || 0);
   function winHtml() {
-    const p = run.last || {}, tot = payTotal(p), row = (a, b, hl) => b ? `<div class="rf-tr${hl ? ' rf-hl' : ''}" data-v="${b}"${hl ? ' data-hl="1"' : ''}><span>${a}</span><b>+${b}${hl ? ' ' + t('PV', 'HP') : ''}</b></div>` : '';
+    const p = run.last || {}, tot = payTotal(p), ready = !tallyOn, row = (a, b, hl) => b ? `<div class="rf-tr${hl ? ' rf-hl' : ''}${ready ? ' rf-in' : ''}" data-v="${b}"${hl ? ' data-hl="1"' : ''}><span>${a}</span><b>+${b}${hl ? ' ' + t('PV', 'HP') : ''}</b></div>` : '';
     return `${top(t('Ennemi vaincu', 'Enemy slain'), depth())}
       ${runesRow()}
       <div class="rf-title" data-col="a"><b>${run.kind === 2 ? t('Boss abattu', 'Boss down') : t('Victoire', 'Victory')}</b><small>${t('Plus gros coup', 'Biggest hit')}${CL()}${fmtB(run.best)}</small></div>
       <div class="rf-card2"><h3>${t('Butin', 'Spoils')}</h3><div class="rf-tally" id="rf-tally">${row(KIND(run.kind), p.base)}${row(p.green ? t('Frappes et Défausses gardées', 'Strikes and Discards kept') : t(`Frappes gardées (${p.left})`, `Strikes kept (${p.left})`), p.left)}${row(t('Intérêts', 'Interest'), p.interest)}${row(t('Runes, cartes et classe', 'Runes, cards and class'), p.extra)}${row(t('Tu reprends ton souffle', 'You catch your breath'), p.heal, 1)}${tot || p.heal ? '' : `<p>${t('Pas d’Or pour ce combat.', 'No Gold for this fight.')}</p>`}</div>
       ${(p.gone || []).length ? `<p style="margin-top:8px;color:#fca5a5;font-size:13px">${t('Perdu', 'Lost')}${CL()}${p.gone.map(id => esc(nm(RF.RUNES[id].n))).join(', ')}</p>` : ''}</div>
       <div class="rf-grow"></div>
-      <div class="rf-btns"><button class="rf-btn rf-gld" id="rf-cash" data-rf="cash" disabled>${tot ? `${t('Encaisser', 'Cash out')} · ${ico('coins', 16)} +${tot}` : `${t('Continuer', 'Continue')} ${ico('arrow-right', 18)}`}</button></div>`;
+      <div class="rf-btns"><button class="rf-btn rf-gld" id="rf-cash" data-rf="cash"${ready ? '' : ' disabled'}>${tot ? `${t('Encaisser', 'Cash out')} · ${ico('coins', 16)} +${tot}` : `${t('Continuer', 'Continue')} ${ico('arrow-right', 18)}`}</button></div>`;
   }
   function failHtml() {
     const foe = run.fight.foe;
@@ -1246,17 +1246,23 @@ const RFUI = (() => {
     endBusy(); metaRun(run, false); store(); screen = 'end'; music('calm'); draw();
   }
   /* Le butin : chaque ligne arrive avec son tintement, puis on encaisse (l'Or du haut ne monte qu'à ce moment) */
-  function enterWin() { potionSip(); const p = run.last || {}; view = {gold: run.gold - payTotal(p), hp: run.hp - (p.heal || 0)}; screen = 'win'; sfx('win'); music('camp'); draw(); tally(); }
+  /* 23 déc. : un écran redessiné pendant ou après le décompte (image qui manque, reprise) gardait un Encaisser désactivé pour toujours :
+     le bouton et les lignes suivent maintenant tallyOn (winHtml), et la fin du décompte réactive toujours le bouton affiché. */
+  function enterWin() { busy = false; potionSip(); const p = run.last || {}; view = {gold: run.gold - payTotal(p), hp: run.hp - (p.heal || 0)}; screen = 'win'; tallyOn = true; sfx('win'); music('camp'); draw(); tally(); }
   async function tally() {
-    const me = el, rows = [...el.querySelectorAll('#rf-tally .rf-tr')]; tallyOn = true; let n = 0;
-    await W8(380);
-    for (const r of rows) {
-      if (el !== me || screen !== 'win') return;
-      r.classList.add('rf-in');
-      if (r.dataset.hl) { if (view) { view.hp = Math.min(run.hp, view.hp + +r.dataset.v); setT('#rf-hpill', view.hp); } sfx('heal'); } else sfx('coin', n++);
-      if (tallyOn) await W8(270);
-    }
-    tallyOn = false; const b = q('#rf-cash'); if (b && el === me && screen === 'win') { b.disabled = false; await W8(160); if (el !== me || screen !== 'win') return; b.classList.add('rf-ping'); sfx('lock'); sfx('coin', 8); kickCls(b, 'rf-cashp', 620); const cr = FX.rect(b); if (cr) FX.burst(cr.cx, cr.cy, 18, ['#fde047', '#f59e0b', '#fff'], {spread: 160, w: cr.w * .7}); }
+    const me = el, nRows = el.querySelectorAll('#rf-tally .rf-tr').length; tallyOn = true; let n = 0;
+    const done = () => { tallyOn = false; if (el !== me || screen !== 'win') return; el.querySelectorAll('#rf-tally .rf-tr').forEach(r => r.classList.add('rf-in')); const b = q('#rf-cash'); if (b) b.disabled = false; };
+    try {
+      await W8(380);
+      for (let i = 0; i < nRows; i++) {
+        if (el !== me || screen !== 'win') return;
+        const r = el.querySelectorAll('#rf-tally .rf-tr')[i]; if (!r) continue; /* relue à chaque fois : l'écran a pu être redessiné */
+        r.classList.add('rf-in');
+        try { if (r.dataset.hl) { if (view) { view.hp = Math.min(run.hp, view.hp + +r.dataset.v); setT('#rf-hpill', view.hp); } sfx('heal'); } else sfx('coin', n++); } catch (e) {}
+        if (tallyOn) await W8(270);
+      }
+    } finally { done(); }
+    const b = q('#rf-cash'); if (b && el === me && screen === 'win') { await W8(160); if (el !== me || screen !== 'win') return; b.classList.add('rf-ping'); sfx('lock'); sfx('coin', 8); kickCls(b, 'rf-cashp', 620); const cr = FX.rect(b); if (cr) FX.burst(cr.cx, cr.cy, 18, ['#fde047', '#f59e0b', '#fff'], {spread: 160, w: cr.w * .7}); }
   }
   function cash() {
     if (busy || screen !== 'win') return; busy = true;

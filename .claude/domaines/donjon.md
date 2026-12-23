@@ -4,6 +4,7 @@ Code : `src/js/donjon/`, `src/css/donjon/` et les fichiers JS listés dans `src/
 
 ## État : Bêta, chantier principal
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 23 déc. : écran de victoire, Encaisser ne reste plus grisé si l'écran est redessiné pendant le décompte du butin (image qui manque, reprise) : `winHtml` dessine bouton et lignes selon `tallyOn`, `tally` relit les lignes et réactive toujours le bouton (`finally`)
 - 12.283.0 : Parade une fois par Profondeur (`run.pAnte`)
 - 12.282.0 : couleurs à nous (points sarcelle, multi violet, Frapper or, Défausser violet)
 - 12.281.0 : 66 noms repris de Balatro renommés (Runes, Boss, paquets, bons, Tags ; clés internes inchangées)

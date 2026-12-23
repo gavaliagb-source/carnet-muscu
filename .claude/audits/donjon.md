@@ -13,6 +13,7 @@ Comment c'est fait : `.claude/domaines/donjon.md`.
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Run bloquée | `localStorage` `runelift-rf`, `RFUI.open` | Abandonner la run rend l'écran ; `tests/rf-browser.js` |
+| Encaisser grisé après une victoire | `rf-ui.js` `winHtml`, `tally`, `enterWin` (bouton et lignes suivent `tallyOn` ; tout redessin pendant le décompte, comme `picFail` → `upd`, doit garder l'écran jouable) | `tests/puits-encaisser-browser.js` |
 | Clé prise sans jouer | `payRun`, `S.rogue` | Journal `runelift-rf-log` |
 | Trop facile ou trop dur | `TUNE` | 500 parties du robot, comparer à la fiche |
 
