@@ -525,3 +525,4 @@
 | 2026-12-23 | 12.305.2 | Claude | rf-ui.js : metaRun et chalCheck ignorent run.raid, guard redessine après une erreur. Test tests/raid-tour-browser.js. |
 | 2026-12-23 | 12.306.0 | Claude | Entraîneur, 2e version : clavardage.js (rp dans la fiche du client, ptPing/ptInbox), programmes.js (pg, rendez-vous), imprimer.js (#prt, RLLive.print), écran large ptWide. Aucune règle Firestore changée. Branche android : RLBgWorker (type pt) et print. |
 | 2026-12-23 | 12.306.1 | Claude | Entraîneur : carte « Son jeu », choix « Mon jeu » et champ g du résumé retirés (donnees.js, ecran-coach.js). sh.g reste à 0 pour les règles. |
+| 2026-12-23 | 12.307.0 | Claude | Entraîneur : programme-client.js (vue ptprog, private/{moi}/ptr/{client}, modèles _m), éditeur page-routine.js avec rdraft.cl, unités et consignes à l'arrivée (ptExIn). L'envoi depuis S.routines est retiré. |
