@@ -201,6 +201,9 @@ js/social/parrainage.js
 js/social/notifications-centre.js
 js/entraineur/donnees.js
 js/entraineur/lien.js
+js/entraineur/clavardage.js
+js/entraineur/programmes.js
+js/entraineur/imprimer.js
 js/entraineur/ecran-client.js
 js/entraineur/ecran-coach.js
 js/entraineur/actions.js

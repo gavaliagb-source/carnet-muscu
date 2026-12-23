@@ -49,10 +49,10 @@ async function bgSync() {
   const L = LV(); if (!L) return;
   try {
     let u = null; try { await fbReady(); u = firebase.auth().currentUser; } catch (e) {}
-    const on = S.settings.bgNotif !== false && !!FRS().fb && !!u;
+    const on = S.settings.bgNotif !== false && (!!FRS().fb || !!ptC() || !!ptP()) && !!u;
     if (!on) { if (bgLast !== 'off') { bgLast = 'off'; L.bg({on: false}).catch(() => {}); } return; }
     const fr = (FRS().list || []).filter(f => fbIs(f.c)).map(f => [f.c.slice(3), String(f.n || '')]);
-    const ra = raBrief(), o = {on: true, rt: u.refreshToken, key: FB_CFG.apiKey, pid: FB_CFG.projectId, uid: u.uid, fr, lang: isEN() ? 'en' : 'fr', ...(ra ? {ra, rm: raRm()} : {})};
+    const ra = raBrief(), o = {on: true, rt: u.refreshToken, key: FB_CFG.apiKey, pid: FB_CFG.projectId, uid: u.uid, fr, lang: isEN() ? 'en' : 'fr', ...(ra ? {ra, rm: raRm()} : {}), ...(ptC() && !ptC().stop ? {pt: ptC().u} : {}), ...(ptP() ? {pc: 1} : {})};
     const j = JSON.stringify(o); if (j === bgLast) return; bgLast = j; L.bg(o).catch(() => {});
   } catch (e) {}
 }
@@ -63,6 +63,7 @@ function liveDone() { // « Série faite » depuis la notification : valide la p
 function launchAct(v) {
   if (!v || !S.settings.onboarded) return;
   if (v === 'friends') { closeAll(); setRoot('friends'); render(); return; }
+  if (v === 'mycoach' || v === 'clients') { closeAll(); setRoot('profile'); go(v); return; } /* avis de l'entraîneur ou d'un client, appli fermée */
   if (v === 'raid') { closeAll(); S.settings.gTab = 'raid'; setRoot(GAME() ? 'guild' : 'profile'); render(); if (GAME()) go('graid'); return; }
   if (S.active) { if (cur().v !== 'workout') openWorkout(); return; }
   if (v !== 'open' && S.routines.some(r => r.id === v)) startWorkout(v);

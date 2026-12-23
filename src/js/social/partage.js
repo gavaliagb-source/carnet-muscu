@@ -163,12 +163,14 @@ async function checkImport() {
   if (!d || !Array.isArray(d.items) || !d.items.length) return;
   showImport(d);
 }
+/* Un exercice reçu : sa vidéo, son image, sa note et sa fiche rangées sans écraser les miennes (aussi src/js/entraineur/programmes.js) */
+function shExIn(e, phs) { const o = {...e}; try { shImpEx(o, phs); } catch (er) { delete o.cx; delete o.lk; delete o.ph; } if (o.yt) { o.vidl = o.yt; delete o.yt; } try { exMediaFrom(o); } catch (er) { delete o.img; delete o.vidl; } return o; }
 function doImport() {
   const d = window._imp; if (!d) return; let msg = ''; const phs = [];
   if (d.k === 'r' || d.k === 'f') {
     const f = (($('#impf') || {}).value || '').trim() || DEF_FOLDER;
     if (!S.folders.includes(f)) S.folders.push(f);
-    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises.map(e => { const o = {...e}; try { shImpEx(o, phs); } catch (er) { delete o.cx; delete o.lk; delete o.ph; } if (o.yt) { o.vidl = o.yt; delete o.yt; } try { exMediaFrom(o); } catch (er) { delete o.img; delete o.vidl; } return o; })})); /* 12.223.0 : vidéo et image de l'exercice, sans écraser les siennes ; 12.225.0 : note, lien, fiche et photo (shImpEx) */
+    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises.map(e => shExIn(e, phs))})); /* 12.223.0 : vidéo et image de l'exercice, sans écraser les siennes ; 12.225.0 : note, lien, fiche et photo (shImpEx) */
     msg = T(`✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} ajoutée${d.items.length > 1 ? 's' : ''} dans « ${f} »`, `✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} added to “${f}”`);
     setRoot('train');
   } else if (d.k === 't') { S.timers = S.timers || []; d.items.forEach(t => S.timers.unshift({...t, id: 'tm' + uid()})); msg = T('✅ Minuteur ajouté', '✅ Timer added'); setRoot('timers'); }

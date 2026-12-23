@@ -32,7 +32,7 @@ async function ptJoin(co, sh) {
   S.pt = S.pt || {}; const old = S.pt.c; S.pt.c = c; const o = ptSnap(sh);
   try { await ptRace(ptCol(co.u).collection('c').doc(u.uid).set({n: myNm().slice(0, 40), sh, j: JSON.stringify(o), cv: 1, t0: ptNow(), ts: ptNow()})); }
   catch (e) { S.pt.c = old || null; toast(/permission|insufficient/i.test(String(e.code || e.message)) ? T('Cet entraîneur ne prend pas ta demande', 'This coach isn’t accepting your request') : ptErr(e)); return false; }
-  ptLs({h: strHash(JSON.stringify(o)), t: Date.now()}); save(); ptWatch(); return true;
+  ptLs({h: strHash(JSON.stringify(o)), t: Date.now()}); save(); ptWatch(); ptPing(co.u, 'n'); return true;
 }
 /* Envoie le résumé s'il a changé. force = tout de suite (choix de partage, réponse, bilan) */
 async function ptSync(force) {
@@ -59,9 +59,9 @@ async function ptStop(quiet) {
 /* Écoute les mots de l'entraîneur : un seul document */
 function ptWatch() {
   const c = ptC(); if (!c || c.stop || ptOff || typeof firebase === 'undefined' || !firebase.apps.length) return; const u = fbMe(); if (!u || (c.me && c.me !== u.uid)) return;
-  ptOff = ptCol(c.u).collection('m').doc(u.uid).onSnapshot(d => { if (ptC() !== c && (ptC() || {}).u !== c.u) return; ptMs = d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : [];
+  ptOff = ptCol(c.u).collection('m').doc(u.uid).onSnapshot(d => { if (ptC() !== c && (ptC() || {}).u !== c.u) return; ptMs = d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : []; ptRvClean();
     ptMs.forEach(m => { if (!ptAck(m.id) && Date.now() - m.t < 21 * 864e5) notifAdd({type: 'pt', key: 'pt:' + m.id, name: c.n, uid: c.u, txt: `${c.n} : ${ptMsgTxt(m)}`.slice(0, 140)}); });
-    bellUpd(); if (['mycoach', 'profile'].includes(cur().v) && !modals.length) render(); }, () => { ptOff = null; clearTimeout(ptWait); ptWait = setTimeout(ptWatch, 60000); });
+    bellUpd(); if (cur().v === 'mycoach') ptRedraw(); else if (cur().v === 'profile' && !modals.length) render(); ptAuto(); }, () => { ptOff = null; clearTimeout(ptWait); ptWait = setTimeout(ptWatch, 60000); });
 }
 const ptAck = id => ((ptC() || {}).ack || {})[id] || '';
 function ptAckSet(id, v) { const c = ptC(); if (!c) return; const keep = new Set(ptMs.map(m => m.id)); c.ack = Object.fromEntries(Object.entries({...(c.ack || {}), [id]: v}).filter(([k]) => keep.has(k) || k === id)); NOTIFS().forEach(n => { if (n.key === 'pt:' + id) n.read = true; }); save(); bellUpd(); ptSync(true); }
@@ -73,26 +73,28 @@ async function ptPro(n) {
 }
 async function ptLoad(force) {
   if (PTD.demo) return PTD.L; if (!ptP()) return null; if (!force && PTD.L && Date.now() - PTD.t < 60e3) return PTD.L; if (PTD.p) return PTD.p;
-  PTD.p = (async () => { try { const u = await ptUser(); if (!u) throw new Error('auth'); const q = await ptRace(ptCol(u.uid).collection('c').limit(100).get()), seen = ptP().seen || {};
-    PTD.L = q.docs.map(d => { const x = d.data() || {}, id = sUid(d.id); return id && !isBlk(id) ? {u: id, n: sName(safeIn(x.n)), o: ptSafe(String(x.j || '')), sh: ptShIn(x.sh), up: ptTs(x.ts), t0: ptTs(x.t0), seen: +seen[id] || 0} : null; }).filter(Boolean); PTD.t = Date.now(); PTD.err = ''; }
+  PTD.p = (async () => { try { const u = await ptUser(); if (!u) throw new Error('auth'); const q = await ptRace(ptCol(u.uid).collection('c').limit(100).get());
+    PTD.L = q.docs.map(d => ptRowOf(sUid(d.id), d.data() || {})).filter(Boolean); PTD.t = Date.now(); PTD.err = ''; }
     catch (e) { PTD.err = String(e.message) === 'auth' ? T('Connecte-toi avec Google pour voir tes clients', 'Sign in with Google to see your clients') : ptErr(e); } PTD.p = null; return PTD.L; })(); return PTD.p;
 }
+/* Une fiche reçue, contrôlée ; raw sert à voir si elle a changé */
+const ptRowOf = (id, x) => id && !isBlk(id) ? {u: id, n: sName(safeIn(x.n)), o: ptSafe(String(x.j || '')), sh: ptShIn(x.sh), up: ptTs(x.ts), t0: ptTs(x.t0), seen: +(((ptP() || {}).seen || {})[id]) || 0, raw: String(x.j || '') + JSON.stringify(x.sh || {})} : null;
 const ptShIn = v => { v = ptObj(v); return {f: sInt(v.f, 0, 0, 2), w: v.w ? 1 : 0, h: v.h ? 1 : 0, g: v.g ? 1 : 0}; };
 const ptCli = u => (PTD.L || []).find(x => x.u === u);
 async function ptMsgs(u) { if (PTD.demo) return PTD.m[u] || []; const me = await ptUser(); if (!me) return []; try { const d = await ptRace(ptCol(me.uid).collection('m').doc(u).get()); PTD.m[u] = d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : []; } catch (e) { return PTD.m[u] || []; } return PTD.m[u]; }
 /* Envoyer un mot ou une proposition : relit la liste (autre appareil), ajoute, garde les 20 derniers */
 let ptSending = false;
 async function ptSend(u, m) {
-  if (PTD.demo) { (PTD.m[u] = PTD.m[u] || []).push({...m, id: uid(), t: Date.now()}); toast(T('Exemple : rien n’est envoyé pour vrai', 'Example: nothing is really sent')); return true; }
+  if (PTD.demo) { (PTD.m[u] = PTD.m[u] || []).push({...m, id: uid(), t: Date.now()}); toast(T('Exemple : rien n’est envoyé pour vrai', 'Example: nothing is really sent')); return 'demo'; }
   if (ptSending) return false; ptSending = true;
-  try { const me = await ptNeedUser(); if (!me) return false; const ref = ptCol(me.uid).collection('m').doc(u), d = await ptRace(ref.get()), L = d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : []; L.push({...m, id: uid().replace(/[^a-z0-9]/gi, '').slice(0, 20), t: Date.now()});
-    await ptRace(ref.set({j: JSON.stringify({l: L.slice(-20)}), ts: ptNow()})); PTD.m[u] = L.slice(-20); return true; }
+  try { const me = await ptNeedUser(); if (!me) return false; const ref = ptCol(me.uid).collection('m').doc(u), d = await ptRace(ref.get()), id = uid().replace(/[^a-z0-9]/gi, '').slice(0, 20), L = (d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : []).filter(x => !(m.pg && x.pg && x.pg.id === m.pg.id) && !(m.rv && x.rv === m.rv)) /* une nouvelle version remplace l'ancienne */; L.push({...m, id, t: Date.now()}); while (L.length > 20 || (L.length > 1 && JSON.stringify({l: L}).length > 19000)) L.shift();
+    await ptRace(ref.set({j: JSON.stringify({l: L}), ts: ptNow()})); PTD.m[u] = L; ptPing(u, m.k === 'x' ? 'm' : 'p'); return id; }
   catch (e) { toast(/permission|insufficient/i.test(String(e.code || e.message)) ? T('Cette personne a coupé l’accès', 'This person removed access') : ptErr(e)); PTD.t = 0; return false; } finally { ptSending = false; }
 }
 async function ptKick(u, block) {
   if (PTD.demo) { PTD.L = PTD.L.filter(x => x.u !== u); return true; } const me = await ptNeedUser(); if (!me) return false; const r = ptCol(me.uid);
   try { if (block) await ptRace(r.collection('b').doc(u).set({ts: ptNow()})); await ptRace(r.collection('c').doc(u).delete()); r.collection('m').doc(u).delete().catch(() => {}); } catch (e) { toast(ptErr(e)); return false; }
-  PTD.L = (PTD.L || []).filter(x => x.u !== u); delete PTD.m[u]; const p = ptP(); if (p) { if (p.notes) delete p.notes[u]; if (p.seen) delete p.seen[u]; save(); } return true;
+  PTD.L = (PTD.L || []).filter(x => x.u !== u); delete PTD.m[u]; const p = ptP(); if (p) { if (p.notes) delete p.notes[u]; if (p.seen) delete p.seen[u]; if (p.rv) p.rv = p.rv.filter(r => r.u !== u); (p.pg || []).forEach(x => { x.to = x.to.filter(y => y !== u); }); save(); } delete ptDraft[u]; return true;
 }
 /* Bloquer quelqu'un coupe aussi le suivi, dans les deux sens */
 function ptBlocked(u) { if (ptC() && ptC().u === u) ptStop(true); if (ptP()) ptKick(u, true); }
@@ -101,12 +103,12 @@ async function ptWipePro(uid) { const r = ptCol(uid); for (let i = 0; i < 20; i+
 async function ptWipe(uid) { const c = ptC(); if (c) { await ptCol(c.u).collection('c').doc(uid).delete(); await ptCol(c.u).collection('m').doc(uid).delete().catch(() => {}); } if (S.pt && S.pt.p) await ptWipePro(uid); }
 /* Au démarrage et au retour : envoyer ce qui a changé, écouter, et prévenir l'entraîneur (une lecture de la liste par 6 h au plus) */
 async function ptBoot() {
-  if (!ptC() && !ptP()) return; if (!(await ptUser())) return; if (ptC()) { await ptSync(false); ptWatch(); }
+  if (!ptC() && !ptP()) return; const me = await ptUser(); if (!me) return; if (ptC()) { await ptSync(false); ptWatch(); ptAuto(); } if (ptP()) await ptInboxOnce(me);
   const p = ptP(), k = 'rl-ptn'; if (!p) return; let l = 0; try { l = +localStorage.getItem(k) || 0; } catch (e) {} if (Date.now() - l < 6 * 3600e3) return; try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
   const L = await ptLoad(true); if (!L) return; let ch = 0; const today = dkey(new Date());
-  L.forEach(x => ptAlerts(x).forEach(a => { if (a.k === 'new') ch |= notifAdd({type: 'pt', k: 'c', key: 'ptn:' + x.u + ':' + Math.round(x.t0 / 1000), name: x.n, txt: T(`${x.n} est maintenant ton client`, `${x.n} is now your client`)}) ? 1 : 0; else if (a.k === 'ci') ch |= notifAdd({type: 'pt', k: 'c', key: 'ptc:' + x.u + ':' + x.o.ci[x.o.ci.length - 1].wk, name: x.n, txt: T(`${x.n} a envoyé son bilan de la semaine`, `${x.n} sent their weekly check-in`)}) ? 1 : 0; }));
+  L.forEach(x => { if (ptNews(x).length) ch = 1; });
   const n = L.filter(x => ptNeed(x) === 2).length; if (n) ch |= notifAdd({type: 'pt', k: 'c', key: 'pta:' + ptWk(today), name: '', txt: n > 1 ? T(`${n} clients ont besoin de ton attention`, `${n} clients need your attention`) : T('Un client a besoin de ton attention', 'A client needs your attention')}) ? 1 : 0; if (ch) bellUpd();
 }
 setTimeout(() => { ptBoot().catch(() => {}); }, 7000);
-setInterval(() => { if (!document.hidden && ptC()) ptSync(false).catch(() => {}); }, 90e3);
-document.addEventListener('visibilitychange', () => { if (!ptC() && !ptP()) return; if (document.hidden) { if (ptC()) ptSync(false).catch(() => {}); } else setTimeout(() => ptBoot().catch(() => {}), 2500); });
+setInterval(() => { if (ptLv && (document.hidden || cur().v !== 'client')) ptLiveOff(); if (!document.hidden && ptC()) { ptSync(false).catch(() => {}); ptAuto(); } }, 90e3);
+document.addEventListener('visibilitychange', () => { if (!ptC() && !ptP()) return; if (!document.hidden && cur().v === 'client') ptLive(cur().u); if (document.hidden) { if (ptC()) ptSync(false).catch(() => {}); } else setTimeout(() => ptBoot().catch(() => {}), 2500); });

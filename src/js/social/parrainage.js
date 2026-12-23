@@ -58,6 +58,7 @@ function fbInboxMsg(m, me) {
   m = safeIn(m); if (!m || typeof m !== 'object' || Array.isArray(m)) return;
   const fr = FRS(), from = sUid(m.from); if (!from || from === me || isBlk(from)) return;
   m.type = sStr(m.type, 10); m.h = sH(m.h); m.name = sName(m.name, m.h); m.e = sStr(m.e, 8); m.t = sStr(m.t, 40); m.id = sStr(m.id, 80); m.k = sStr(m.k, 12); m.gid = sStr(m.gid, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''); m.gn = sStr(m.gn, 30); m.ref = m.ref === 1 && m.type === 'req' ? 1 : 0;
+  if (m.type === 'pt') { ptInbox(from, m.k).catch(() => {}); return; } /* entraîneur et clients : la fiche est vérifiée avant de croire le message */
   const c = 'fb:' + from, isFr = fr.list.some(f => f.c === c);
   if (!isFr && !['req', 'add', 'acc'].includes(m.type)) return; // encouragements et défis : seulement entre amis
   if (m.type === 'gi') { if (m.gid.length !== 6 || (S.guild && S.guild.id === m.gid)) return; if (notifAdd({type: 'gi', key: 'gi:' + from + ':' + m.gid, uid: from, name: m.name, gid: m.gid, gn: m.gn})) { toast(T(`🛡️ ${m.name} t'invite dans la guilde « ${m.gn} »`, `🛡️ ${m.name} invites you to the guild "${m.gn}"`), true, false); const n = NOTIFS().find(x => x.key === 'gi:' + from + ':' + m.gid); if (n) giShow(n); } return; }

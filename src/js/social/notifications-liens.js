@@ -38,7 +38,7 @@ function notifDestination(n) {
   if (n.type === 'moon') return {view: 'guild'}; /* Aventure : la Lune et les coffres à ouvrir */
   if (n.type === 'league') return {view: 'ranks', tab: 'lg'};
   if (n.type === 'dungeon') return {view: 'gquests', tab: 'w'};
-  if (n.type === 'pt') return {view: n.k === 'c' ? 'clients' : 'mycoach'};
+  if (n.type === 'pt') return n.k !== 'c' ? {view: 'mycoach'} : n.uid && ptP() ? {view: 'client', u: n.uid} : {view: 'clients'};
   if (n.type === 'gi') return {view: 'guild', target: 'invite'};
   if (n.type === 'egg') return key.startsWith('glb:') ? {view: 'ranks', tab: 'gl'} : key.startsWith('par:') ? vilTo('refuge') : key.startsWith('rob:') ? {none: 1} : {egg: 1};
   if (n.type === 'cheer' || n.type === 'ty') return {view: 'friends'};
@@ -54,6 +54,6 @@ function notifShow(d) {
   if (d.view === 'gquests' && d.tab) S.settings.qTab = d.tab;
   if (d.view === 'ranks' && d.tab) S.settings.rkTab = d.tab;
   if (d.arm) armTab = d.arm;
-  setRoot(GM_SKIN.includes(d.view) ? 'village' : 'profile'); go(d.view, d.k ? {k: d.k} : {});
+  setRoot(GM_SKIN.includes(d.view) ? 'village' : 'profile'); go(d.view, d.k ? {k: d.k} : d.u ? {u: d.u} : {});
   if (d.item && !focusNotifTarget(`#app .armit[data-id="${CSS.escape(d.item)}"]`)) focusNotifTarget('#app .armbody');
 }

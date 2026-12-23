@@ -118,7 +118,7 @@ async function inboxAdd(to, data) {
 }
 function inboxPayload(from, name, message, date = new Date()) {
   const fields = {ch: ['id', 'k'], cha: ['id', 'k'], chn: ['id', 'k'], chx: ['id', 'e'], chr: ['id', 'k'], gage: ['id'],
-    gi: ['gid', 'gn'], go: ['rn'], add: [], req: ['h'], acc: ['h'], cheer: ['e'], ty: [], sh: ['id', 'k', 'n']};
+    gi: ['gid', 'gn'], go: ['rn'], add: [], req: ['h'], acc: ['h'], cheer: ['e'], ty: [], sh: ['id', 'k', 'n'], pt: ['k']};
   const {type} = message;
   if (!Object.hasOwn(fields, type)) throw new Error('Unknown inbox message');
   const payload = {from, type, name: String(name || '').slice(0, 60).replace(/[\uD800-\uDBFF]$/, ''), t: date.toISOString()};

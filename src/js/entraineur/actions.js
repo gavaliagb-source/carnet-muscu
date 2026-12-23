@@ -29,6 +29,8 @@ function ptSetOpen() {
 /* Accepter ou refuser une proposition */
 async function ptAnswer(id, v) {
   const c = ptC(), m = ptMs.find(x => x.id === id); if (!c || !m) return; if (v === 'no') { ptAckSet(id, 'no'); render(); return; }
+  if (m.k === 'r' && m.pg) { await ptProgIn(m); return; }
+  if (m.k === 'd') { c.rv = [...ptRvOn(c.rv).filter(x => x.id !== m.rv), {id: m.rv, at: m.at}].slice(-10); toast(T('Rendez-vous accepté', 'Appointment accepted')); setTimeout(() => { try { remindSync(); } catch (e) {} }, 0); }
   if (m.k === 'r') { window._impPt = {id, sid: m.sid}; if (!ptAck(id)) ptAckSet(id, 'vu'); await shOpen(m.sid); return; }
   if (m.k === 'g') { if (!ptGoalOk(m.g)) return; S.settings.fdGoal = {on: 1, mode: 'g', kcal: m.g[0], p: m.g[1], c: m.g[2], f: m.g[3]}; toast(T('Objectif alimentaire changé', 'Food goal updated')); } else if (m.k === 'w') { c.goal = m.w; toast(T(`Objectif : ${m.w} jours par semaine`, `Goal: ${m.w} days per week`)); }
   ptAckSet(id, 'ok'); render();
@@ -48,19 +50,34 @@ function ptAct(act, b) {
     case 'pt-ans': ptAnswer(b.dataset.id, v); break;
     case 'pt-ci': ptCiOpen(); break;
     case 'pt-ci-v': if (ptCiO) { ptCiO[b.dataset.k] = +v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); } break;
-    case 'pt-ci-ok': { const c = ptC(), o = ptCiO; if (!c || !o) break; o.x = String(($('#ptcix') || {}).value || '').trim().slice(0, 400); if (!o.e && !o.s && !o.f && !o.m && !o.x) { toast(T('Donne au moins une note', 'Rate at least one thing')); break; } o.t = Date.now(); c.ci = [...(c.ci || []).filter(x => x.wk !== o.wk), o].slice(-8); ptCiO = null; save(); closeModal(); render(); ptSync(true).then(ok => toast(ok ? T('Bilan envoyé', 'Check-in sent') : T('Il sera envoyé quand tu seras en ligne', 'It will be sent when you’re online'))); break; }
+    case 'pt-ci-ok': { const c = ptC(), o = ptCiO; if (!c || !o) break; o.x = String(($('#ptcix') || {}).value || '').trim().slice(0, 400); if (!o.e && !o.s && !o.f && !o.m && !o.x) { toast(T('Donne au moins une note', 'Rate at least one thing')); break; } o.t = Date.now(); c.ci = [...(c.ci || []).filter(x => x.wk !== o.wk), o].slice(-8); ptCiO = null; save(); closeModal(); render(); ptSync(true).then(ok => { if (ok) ptPing(c.u, 'b'); return ok; }).then(ok => toast(ok ? T('Bilan envoyé', 'Check-in sent') : T('Il sera envoyé quand tu seras en ligne', 'It will be sent when you’re online'))); break; }
     /* entraîneur */
     case 'pt-pro': { const n = String(($('#ptname') || {}).value || '').trim().slice(0, 40); if (!n || wBad(n)) { toast(T('Écris un nom correct', 'Enter a proper name')); break; } if (!($('#ptpok') || {}).checked) { toast(T('Coche la case pour continuer', 'Check the box to continue')); break; } if (!ptAllowed()) break; b.disabled = true; (async () => { const ok = await ugcGate() && await ptPro(n); if (ok) { PTD.L = null; PTD.demo = false; render(); } else b.disabled = false; })(); break; }
     case 'pt-inv': { const p = ptP(); if (!p) break; const t = T(`Je te suis sur Runelift! Installe l’appli : ${APP_URL}\nPuis va dans Profil → Réglages → Mon entraîneur et entre mon code : ${p.code}`, `I’ll coach you on Runelift! Get the app: ${APP_URL}\nThen go to Profile → Settings → My coach and enter my code: ${p.code}`); if (navigator.share) navigator.share({text: t}).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast(T('Invitation copiée', 'Invitation copied')), () => toast(p.code)); break; }
     case 'pt-re': PTD.err = ''; ptLoad(true).then(() => { if (cur().v === 'clients') ptListDraw(); }); break;
     case 'pt-f': ptF = v; ptListDraw(); break;
-    case 'pt-open': go('client', {u}); break;
+    case 'pt-open': if (cur().v === 'client') { const c = cur(); if (c.u !== u) { stack[stack.length - 1] = {v: 'client', u}; render(); window.scrollTo(0, 0); } } else go('client', {u}); break; /* ordinateur : la liste reste à gauche */
     case 'pt-w': cur().w = +v; cur().d = ''; render(); break;
     case 'pt-d': cur().d = b.dataset.k; render(); break;
     case 'pt-msg': ptMsgOpen(u, b.dataset.r); break;
     case 'pt-msg-ok': { const x = String(($('#ptmx') || {}).value || '').trim().slice(0, 600); if (!x || !ptTo) { toast(T('Écris quelque chose', 'Write something')); break; } b.disabled = true; ptSend(ptTo.u, {k: 'x', x, ...(ptTo.ref ? {ref: ptTo.ref} : {})}).then(ok => { if (ok) { closeModal(); render(); if (!PTD.demo) toast(T('Envoyé', 'Sent')); } else b.disabled = false; }); break; }
     case 'pt-rt': ptRtOpen(u); break;
-    case 'pt-rt-ok': if (b.disabled) break; b.disabled = true; ptRtSend(b.dataset.k, b.dataset.id).finally(() => { b.disabled = false; }); break;
+    case 'pt-rt-ok': if (b.disabled) break; if (b.dataset.k !== 's') { ptProgOpen({k: b.dataset.k, id: b.dataset.id, u: ptTo.u}); break; } b.disabled = true; ptRtSend(b.dataset.k, b.dataset.id).finally(() => { b.disabled = false; }); break;
+    case 'pt-say': ptSayGo(b); break;
+    case 'pt-po-u': if (ptPO) { if (ptPO.to.has(u)) ptPO.to.delete(u); else ptPO.to.add(u); ptPO.x = ($('#ptpx') || {}).value || ''; ptProgDraw(); } break;
+    case 'pt-po-d': if (ptPO) { ptPO.d[+v] = ptPO.d[+v] >= 0 ? -1 : 0; ptPO.x = ($('#ptpx') || {}).value || ''; ptProgDraw(); } break;
+    case 'pt-po-w': if (ptPO) { ptPO.w = +v; ptPO.x = ($('#ptpx') || {}).value || ''; ptProgDraw(); } break;
+    case 'pt-po-ok': ptProgSend(b); break;
+    case 'pt-pg': { const p = ptMyPg().find(x => x.id === b.dataset.id); if (p) ptProgOpen({k: p.k, id: p.src, pid: p.id}); break; }
+    case 'pt-pg-x': askConfirm(T('Arrêter de suivre ce programme? Tes clients le gardent, mais tu ne pourras plus le modifier chez eux.', 'Stop tracking this program? Your clients keep it, but you can no longer change it for them.'), T('Arrêter', 'Stop'), true).then(ok => { const p = ptP(); if (ok && p) { p.pg = (p.pg || []).filter(x => x.id !== b.dataset.id); save(); render(); } }); break;
+    case 'pt-pi-ok': { const q = ptPI; if (!q) break; ptProgPut(q.m, q.d, !!($('#ptpiD') || {}).checked, !!($('#ptpiA') || {}).checked); closeAll(); render(); toast(T('Programme ajouté à tes routines', 'Program added to your routines')); break; }
+    case 'pt-rv': ptRvOpen(u); break;
+    case 'pt-rv-ok': ptRvSend(b); break;
+    case 'pt-rv-x': ptRvOff(b.dataset.id); break;
+    case 'pt-pr': ptPrOpen(u); break;
+    case 'pt-pr-n': if (ptPrO) { ptPrO.n = +v; ptPrOpen(ptPrO.u); } break;
+    case 'pt-pr-ok': { const q = ptPrO, x = q && ptCli(q.u); if (!x || !x.o) break; if (!q.on.size) { toast(T('Choisis au moins une partie', 'Choose at least one part')); break; } const h = ptReport(x, q.n, q.on); closeModal(); ptPrint(h, T(`Suivi ${x.n} ${dkey(new Date())}`, `Follow-up ${x.n} ${dkey(new Date())}`)); break; }
+    case 'pt-sheet': { const o = ptPO; if (!o) break; const I = ptItems(o.k, o.id), n = o.k === 'f' ? o.id : I[0].name; ptPrint(ptSheet(I, n), n); break; }
     case 'pt-gf': ptGfOpen(u); break;
     case 'pt-gf-ok': { const g = ptGfGet(); if (!ptGoalOk(g)) { toast(g[0] < PT_KMIN ? T(`Au moins ${PT_KMIN} kcal`, `At least ${PT_KMIN} kcal`) : T('Les macros doivent correspondre aux calories', 'The macros must match the calories')); break; } b.disabled = true; ptSend(ptTo.u, {k: 'g', g, x: String(($('#ptgx') || {}).value || '').trim().slice(0, 300)}).then(ok => { if (ok) { closeModal(); render(); if (!PTD.demo) toast(T('Proposition envoyée', 'Suggestion sent')); } else b.disabled = false; }); break; }
     case 'pt-gw': ptGwOpen(u); break;
@@ -85,7 +102,7 @@ function ptDemo() {
   const mk = (u, n, up, t0, o, seen = 0) => ({u: 'demo' + u, n: n + T(' (exemple)', ' (example)'), o: ptSafe(JSON.stringify({v: 1, d: today, u: 'lb', pl: 3, gl: 0, st: [], a: {}, ci: [], ...o})), sh: {f: 1, w: 1, h: 1, g: 1}, up: now - up, t0: now - t0 * 864e5, seen});
   const F2 = food([2100, 140, 220, 70], 2080); F2.i = {[D(0)]: [[T('Déjeuner', 'Breakfast'), T('Gruau aux bleuets', 'Blueberry oatmeal'), '1 bol', 340, 12], [T('Déjeuner', 'Breakfast'), T('Yogourt grec', 'Greek yogurt'), '175 g', 130, 17], [T('Dîner', 'Lunch'), T('Bol de poulet et riz', 'Chicken rice bowl'), '1 bol', 620, 45]]};
   PTD.demo = true; PTD.err = ''; PTD.L = [
-    mk(1, 'Camille', 40 * 60e3, 60, {ob: 'muscle', gl: 4, w8: [3, 4, 4, 3, 4, 4, 4, ptGap(wk, today) + 1 > 3 ? 3 : 2], s: [ses(0, 'Push A', 9, 0, push, 1), ses(2, T('Jambes', 'Legs'), 8, 0, legs), ses(3, 'Cardio', 0, 28, [[T('Course à pied', 'Running'), '28 min · 4,6 km']]), ses(7, 'Push A', 9, 0, push), ses(9, T('Jambes', 'Legs'), 8, 0, legs)], st: [{k: D(1), n: T('Souplesse du soir', 'Evening stretch'), m: 14}, {k: D(5), n: T('Souplesse du soir', 'Evening stretch'), m: 12}], f: F2, w: {s: wt(142, 143.5), t: 143.4}, g: {l: 34, c: '#38bdf8', k: 11, b: new Date().getMonth(), x: 64}, ci: [{wk: ptShift(wk, -7), t: now - 2 * 864e5, e: 4, s: 3, f: 4, m: 2, x: T('Bonne semaine! Le squat commence à être lourd.', 'Good week! Squats are starting to feel heavy.')}]}),
+    mk(1, 'Camille', 40 * 60e3, 60, {ob: 'muscle', gl: 4, w8: [3, 4, 4, 3, 4, 4, 4, ptGap(wk, today) + 1 > 3 ? 3 : 2], s: [ses(0, 'Push A', 9, 0, push, 1), ses(2, T('Jambes', 'Legs'), 8, 0, legs), ses(3, 'Cardio', 0, 28, [[T('Course à pied', 'Running'), '28 min · 4,6 km']]), ses(7, 'Push A', 9, 0, push), ses(9, T('Jambes', 'Legs'), 8, 0, legs)], st: [{k: D(1), n: T('Souplesse du soir', 'Evening stretch'), m: 14}, {k: D(5), n: T('Souplesse du soir', 'Evening stretch'), m: 12}], f: F2, w: {s: wt(142, 143.5), t: 143.4}, g: {l: 34, c: '#38bdf8', k: 11, b: new Date().getMonth(), x: 64}, ci: [{wk: ptShift(wk, -7), t: now - 2 * 864e5, e: 4, s: 3, f: 4, m: 2, x: T('Bonne semaine! Le squat commence à être lourd.', 'Good week! Squats are starting to feel heavy.')}], rp: [{id: 'demor', t: now - 2 * 3600e3, x: T('Merci! Je monte à 140 lb la prochaine fois?', 'Thanks! Should I go up to 140 lb next time?')}]}),
     mk(2, 'Marc', 9 * 3600e3, 45, {ob: 'fat', w8: [3, 3, 2, 3, 2, 1, 1, 0], s: [ses(8, 'Full body', 14, 0, legs), ses(12, 'Full body', 13, 0, legs)], f: food([2300, 170, 210, 80], 2750, [0, 1, 2, 3]), w: {s: wt(231, 229), t: 229.2}, h: [['lowback', 2]], g: {l: 12, c: '#4ade80', k: 0, b: new Date().getMonth(), x: 8}}),
     mk(3, 'Sofia', 3 * 3600e3, 30, {ob: 'fat', w8: [0, 0, 0, 0, 4, 5, 5, 3], s: [ses(1, 'Pull A', 12, 0, push), ses(3, 'Push A', 9, 0, push), ses(4, 'Cardio', 0, 40, null)], f: food([1700, 120, 170, 60], 1290), w: {s: wt(168, 158, 8), t: 158.4}, g: {l: 9, c: '#4ade80', k: 4, b: new Date().getMonth(), x: 41}}),
     mk(4, 'Jules', 30 * 60e3, 1, {ob: 'force', w8: [2, 3, 3, 3, 2, 3, 3, 1], s: [ses(1, T('Force A', 'Strength A'), 15, 0, legs)]})];

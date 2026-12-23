@@ -11,13 +11,20 @@ Comment c'est fait : `.claude/domaines/entraineur.md`.
 - Une fiche ou un mot venu d'un autre téléphone peut être piégé : passer par `ptSafe` ou `ptMsgIn`, puis `esc`.
 - Changer le bloc `coachs` de `firestore.rules` : l'essayer d'abord sur une branche `travail/…` (l'émulateur tourne sur GitHub), car `main` publie les règles tout de suite.
 
+- `ptRedraw` et non `render` quand un message arrive : `render` effacerait ce que la personne est en train d'écrire.
+- Un avis (boîte de réception, Android, rappel) ne contient jamais le message ni, chez l'entraîneur, une donnée du client.
+- `ptProgPut` efface seulement les routines qu'il a lui-même posées (`c.pg[].m`). Jamais pendant une séance pour la mise à jour toute seule.
+- `#prt` contient des données de santé : toujours retiré après l'impression (`ptPrEnd`).
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | L'entraîneur ne voit pas les nouvelles séances | `ptSync` (4 min entre deux envois, seulement appli ouverte), `ptUser` | `tests/entraineur-browser.js` |
 | « Cette personne a coupé l'accès » à tort | règle des mots, fiche du client absente | `tests/rules-emulator.mjs` |
 | L'accès ne se coupe pas | `ptStop` (sans réseau : retenu, refait par `ptBoot`) | `tests/entraineur-browser.js` |
+| Pas d'avis appli fermée | `bgSync` (`pt`, `pc`), `RLBgWorker` ; il faut l'APK du 23 déc. 2026 ou après, et jusqu'à 2 h d'attente | Réglages, avis des amis |
+| Rien ne s'imprime sur Android | `RLLive.print` absent = vieille appli : la page est partagée en fichier | Réinstaller l'APK |
 | Alerte absente ou de trop | `ptAlerts`, `ptWeight` | Section 8 du test |
 
 ## Trouvé par les audits
-- 23 déc. 2026 : essais dans l'émulateur (intrus, entraîneur qui s'ajoute un client ou change ses données, écriture après la coupure, banni). Pas vérifié : deux vrais téléphones, iPhone.
+- 23 déc. 2026 : essais dans l'émulateur (intrus, entraîneur qui s'ajoute un client ou change ses données, écriture après la coupure, banni). Pas vérifié : deux vrais téléphones, iPhone, vraie imprimante, avis Android appli fermée.
