@@ -39,6 +39,7 @@ function scaleStateWeights(state, unit, extraRoutine) {
   }
   if (extraRoutine) routine(extraRoutine);
   const lenFactor = unit === 'kg' ? 2.54 : 1 / 2.54;
+  [state.boss, ...Object.values(state.bossX || {}).map(x => x && x.b2)].forEach(b => { if (b && !b.ty) ['target', 'from'].forEach(k => { if (+b[k] > 0) b[k] = Math.round(b[k] * factor * 2) / 2; }); }); /* boss du mois en force : la cible suit l'unité */
   (state.body || []).forEach(b => {
     scale(b, 'w');
     Object.keys(b.m || {}).forEach(k => scaleAmount(b.m, k, lenFactor));

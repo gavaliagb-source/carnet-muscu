@@ -9,12 +9,16 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 
 - Cartes gravées : un seul contexte WebGL à la fois, fermé dès que la carte quitte l'écran ; trop lent, perdu ou refusé = l'image fixe reste. Changer un dessin `boss/bc<n>.webp` = refaire aussi `assets/cartes/c<n>.webp` et `ban/bn-mb<n>.webp`.
 
+- Boss du mois : `S.bossX[mois]` garde le départ `s` et la vie `hp`, calculés une seule fois. Changer `TRK` ne touche que le mois suivant. Refaire une simulation de plusieurs sortes de joueurs avant de changer un nombre : un joueur régulier doit gagner vers le 25, 7 à 9 fois sur 10. Le boss 2 ne compte que les séances d'après son arrivée. La carte et les médailles regardent `S.bossLog`, jamais `S.bossX`.
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Quête non comptée | `gqTick` | `tests/audit-browser.js` |
 | Carte de boss immobile ou vide | `bcPlay` | `tests/cartes-boss-browser.js` |
-| Boss du mois non battu malgré le record | `monthBoss`, `bossKill` | `tests/event-browser.js` |
+| Boss 1 ou 2 non battu malgré le record | `monthBoss`, `trkB2`, `bossCur`, `bossKill` | `tests/boss-mois-browser.js` |
+| Barre du boss final qui n'avance pas | `trk0`, `trkDays` (3 séries, 10 min de cardio ou 5 min d'étirements) | `tests/boss-mois-browser.js` |
+| Récompense pas proposée ou payée deux fois | `trkPend`, `trkTake` | `tests/boss-mois-browser.js` |
 
 ## Trouvé par les audits
 - 22 déc. 2026 (12.289.0) : Quêtes, défi de la semaine, suppression d'une séance relus. Corrigé dans `forgetSession` (voir l'audit `economie`).

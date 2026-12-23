@@ -63,11 +63,11 @@ function vBestiary() {
   if (!GAME()) { setRoot('train'); return vTrain(); }
   const log = S.bossLog || {}, now = new Date(), ci = (now.getFullYear() * 12 + now.getMonth()) % BOSSES.length, kills = BOSSES.map(() => []);
   Object.entries(log).forEach(([mk, v]) => { const y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (y && m >= 0) kills[(y * 12 + m) % BOSSES.length].push({mk, ...(v || {})}); });
-  let bo = null; try { bo = monthBoss(); } catch (e) {}
+  let bo = null; try { bo = trk(); } catch (e) {}
   const nb = kills.filter(k => k.length).length;
   const ord = BOSSES.map((nm, i) => i).sort((a, b) => { const w = i => i === ci ? 0 : kills[i].length ? 1 : 2, A = (a - ci + 12) % 12, B = (b - ci + 12) % 12; return w(a) - w(b) || A - B; });
   const cards = ord.map(i => { const nm = BOSSES[i];
-    const K = kills[i].sort((a, b) => b.mk.localeCompare(a.mk)), isCur = i === ci && bo, hp = isCur ? bossHpPts(bo, bo.cur) : 0;
+    const K = kills[i].sort((a, b) => b.mk.localeCompare(a.mk)), isCur = i === ci && bo, hp = isCur ? Math.round(bo.left / bo.hp * 1000) : 0;
     const st = K.length ? 'won' : isCur ? 'cur' : 'unk', ph = st === 'unk' ? 'unk' : st === 'cur' ? bossPhase(hp) : '';
     const ahead = (i - ci + BOSSES.length) % BOSSES.length, when = new Date(now.getFullYear(), now.getMonth() + ahead, 1).toLocaleDateString(LOC(), {month: 'long', year: 'numeric'});
     const last = K[0], lm = last ? new Date(+last.mk.slice(0, 4), +last.mk.slice(5, 7) - 1, 1).toLocaleDateString(LOC(), {month: 'short', year: 'numeric'}) : '';
@@ -75,6 +75,6 @@ function vBestiary() {
       <small>${st === 'won' ? `${T('Vaincu', 'Defeated')} ×${K.length} · ${esc(lm)}${last.ex ? ` · ${last.t ? last.t + ' ' + U() + ' ' : ''}${T('au', 'on')} ${esc(last.ex)}` : ''}` : st === 'cur' ? `<b style="color:var(--warm)">${T('Ce mois-ci', 'This month')}</b> · ${hp} ${T('PV', 'HP')}${bossPhaseTxt(bossPhase(hp)) ? ' · ' + bossPhaseTxt(bossPhase(hp)) : ''}` : T(`Apparaît en ${when}`, `Appears in ${when}`)}</small>
       ${st !== 'unk' ? `<span class="bstl">${esc(T(BOSS_LORE[i][0], BOSS_LORE[i][1]))}</span>${loreBtn('lore-b', i)}` : ''}</div></div>`;
   }).join('');
-  return `<div class="card"><div class="row between"><b>${T('Épreuves du mois réussies', 'Monthly trials won')}${ib(T('Le monde d\'Aldrun', 'The world of Aldrun'), T(LORE_WORLD[0], LORE_WORLD[1]) + '<br><br>' +  T('Une épreuve différente chaque mois, contre un monstre, sur ton exercice le plus fort : tu le bats en dépassant la charge cible, seul. À ne pas confondre avec le boss de raid, que tu affrontes chaque semaine avec ta guilde. Réussis-les toutes pour remplir le bestiaire.', 'A different trial every month, against a monster, on your strongest lift: you beat it alone by passing the target weight. Not to be confused with the raid boss you fight every week with your guild. Win them all to fill the bestiary.'))}</b><span><b>${nb}</b> / ${BOSSES.length}</span></div><div class="goal sysbar" style="margin:8px 0 6px"><div style="width:${Math.round(nb / BOSSES.length * 100)}%"></div></div></div><div class="bstgrid">${cards}</div>`;
+  return `<div class="card"><div class="row between"><b>${T('Boss du mois vaincus', 'Monthly bosses beaten')}${ib(T('Le monde d\'Aldrun', 'The world of Aldrun'), T(LORE_WORLD[0], LORE_WORLD[1]) + '<br><br>' +  T('Un boss différent chaque mois : tout ce que tu fais pour t\'entraîner lui enlève des points de vie. À ne pas confondre avec le boss de raid, que tu affrontes chaque semaine avec ta guilde. Réussis-les toutes pour remplir le bestiaire.', 'A different boss every month: everything you do to train takes away its hit points. Not to be confused with the raid boss you fight every week with your guild. Win them all to fill the bestiary.'))}</b><span><b>${nb}</b> / ${BOSSES.length}</span></div><div class="goal sysbar" style="margin:8px 0 6px"><div style="width:${Math.round(nb / BOSSES.length * 100)}%"></div></div></div><div class="bstgrid">${cards}</div>`;
 }
 

@@ -26,6 +26,7 @@ css/raid/combat.css
 css/profil/accueil.css
 css/social/cartes-recompenses.css
 css/jeu-hebdo/boss-bestiaire.css
+css/jeu-hebdo/piste-du-mois.css
 css/guilde/guildes.css
 css/village/peau-du-jeu.css
 css/guilde/chronique.css
@@ -88,6 +89,7 @@ js/heros/arbre.js
 js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/jeu-hebdo/boss-du-mois.js
+js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/cartes-boss.js
 js/heros/niveau-calcul.js
 js/progres/rang-muscle.js

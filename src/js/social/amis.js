@@ -95,9 +95,9 @@ function frMe() {
   if (RC.frMe) return RC.frMe;
   return (RC.frMe = frMe0());
 }
-function frBoss() { if (!GAME()) return null; try { const b = monthBoss(); if (!b) return null; return {i: bossIdxOf(b.nm), k: b.k, ex: b.ex, hp: bossHpPts(b, b.cur), d: b.done ? 1 : 0}; } catch (e) { return null; } }
+function frBoss() { if (!GAME()) return null; try { const t = trk(); if (!t) return null; return {i: t.i, k: t.k, ex: '', hp: Math.round(t.left / t.hp * 1000), d: t.done ? 1 : 0}; } catch (e) { return null; } }
 function frBossRow(d) { const o = d && d.bo; if (!GAME() || !o) return ''; const nm = (BOSSES[o.i] || BOSSES[0])[isEN() ? 1 : 0], ph = o.d ? 'dead' : bossPhase(o.hp);
-  return `<div class="bossrow ${o.d ? 'dead' : ''}" style="margin-top:10px"><div class="bmini">${bossArt(o.i, ph)}<div style="flex:1;min-width:0"><div class="small"><b>${esc(nm)}</b> · ${esc(o.ex)}</div><div class="goal bossbar" style="margin:3px 0"><div style="width:${o.d ? 0 : o.hp / 10}%"></div></div><div class="small muted">${o.d ? T('vaincu ✓', 'defeated ✓') : o.hp + ' / 1 000 ' + T('PV', 'HP')}</div></div></div></div>`; }
+  return `<div class="bossrow ${o.d ? 'dead' : ''}" style="margin-top:10px"><div class="bmini">${bossArt(o.i, ph)}<div style="flex:1;min-width:0"><div class="small"><b>${esc(nm)}</b>${o.ex ? ' · ' + esc(o.ex) : ''}</div><div class="goal bossbar" style="margin:3px 0"><div style="width:${o.d ? 0 : o.hp / 10}%"></div></div><div class="small muted">${o.d ? T('vaincu ✓', 'defeated ✓') : o.hp + ' / 1 000 ' + T('PV', 'HP')}</div></div></div></div>`; }
 function frMe0() {
   const fr = FRS(), hide = new Set(fr.hide || []);
   const s = S.history.map((x, i) => [x, i]).filter(([x]) => !hide.has(x.id) && new Date(x.date) > Date.now() - 45 * 864e5).slice(-15).map(([x, i]) => Object.assign(frSess(x, i), x.ph ? {phId: x.ph} : {})).concat(frStSess());

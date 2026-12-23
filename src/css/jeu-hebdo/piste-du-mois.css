@@ -1,0 +1,11 @@
+/* 12.294.0 : les 3 boss du mois (onglet Mois du Tableau des quêtes) */
+.trk+.trk{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.trkbig{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:6px 0 10px}.trkbig .bart{width:190px;height:190px}.trkbig>b{font-size:19px;line-height:1.2}.trkbig .bossbar{width:100%;height:12px;margin:2px 0 0}
+.trkpts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.trkpts span{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;padding:8px 2px;border-radius:8px;background:var(--card2);opacity:.6}.trkpts span.on{opacity:1}.trkpts b{font-size:15px;font-variant-numeric:tabular-nums}.trkpts small{font-size:11px;line-height:1.2}.trkpts em{font-style:normal;font-size:11px;color:var(--muted)}
+.trklt{display:flex;gap:12px;align-items:center;margin-bottom:6px}.trklt .bart{width:84px;height:84px;flex:none}.trklt>div{min-width:0;display:flex;flex-direction:column;gap:2px}.trklt small{font-size:11px;color:var(--muted)}.trklt.lk .bart img{filter:brightness(0) opacity(.45)}
+.trkopt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.trkopt b{padding:5px 9px;border-radius:7px;background:var(--card2);border:1px solid var(--line)}
+.trkgo{margin:6px 0 4px}
+.trkr{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}.trkr:active{border-color:var(--accent)}.trkri{width:52px;flex:none;display:flex;justify-content:center;color:var(--accent)}.trkr b{display:block;font-size:16px}.trkr small{color:var(--muted);font-size:13px}
+@media (max-width:350px){.trkpts{grid-template-columns:repeat(2,1fr)}}
+.trkko .bart{width:210px;height:210px}.trkko .bart img{animation:trkKo .9s .15s cubic-bezier(.5,0,.8,.4) both}@keyframes trkKo{0%{transform:none;filter:brightness(2.4)}20%{filter:brightness(1);transform:translateX(-7px)}35%{transform:translateX(7px)}50%{transform:none}100%{transform:translateY(14px) rotate(-9deg);filter:grayscale(1) brightness(.55)}}
+@media (prefers-reduced-motion:reduce){.trkko .bart img{animation:none;filter:grayscale(1) brightness(.55)}}

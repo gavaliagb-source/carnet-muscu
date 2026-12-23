@@ -846,7 +846,7 @@ function vBossLab() {
     <div class="blb">${BL_ST.map(([c, f, e]) => `<button class="btn sm" data-act="bl-st" data-g="${k}${i}" data-s="${c}">${T(f, e)}</button>`).join('')}<button class="btn sm" data-act="bl-hit" data-g="${k}${i}">${T('Coup', 'Hit')}</button><button class="btn sm primary" data-act="bl-kill" data-k="${k}" data-i="${i}">${T('Victoire', 'Victory')}</button></div></div>`;
   return `<div class="card"><b>${T('Tout mettre en :', 'Set all to:')}</b><div class="blb" style="margin-top:8px">${BL_ST.map(([c, f, e]) => `<button class="btn sm" data-act="bl-all" data-s="${c}">${T(f, e)}</button>`).join('')}</div>
     <p class="small muted" style="margin:8px 0 0">${T('Aperçu seulement : rien n\'est enregistré et aucune XP n\'est donnée.', 'Preview only: nothing is saved and no XP is given.')}</p></div>
-    <h3 style="margin:14px 0 8px">${T('Épreuves du mois', 'Monthly trials')} (12)</h3><div class="blgrid">${BOSSES.map((nm, i) => card('m', i, nm)).join('')}</div>
+    <h3 style="margin:14px 0 8px">${T('Boss du mois', 'Monthly bosses')} (12)</h3><div class="blgrid">${BOSSES.map((nm, i) => card('m', i, nm)).join('')}</div>
     <h3 style="margin:14px 0 8px">${T('Boss de raid', 'Raid bosses')} (6)</h3><div class="blgrid">${RAID_BOSS.map((nm, i) => card('r', i, nm)).join('')}</div>`;
 }
 function blSet(el, st) { if (!el) return; el.classList.remove('enr', 'ago', 'dead', 'unk', 'hit'); if (st) el.classList.add(st); }
@@ -913,7 +913,7 @@ function vGQuests() { useMark('dg'); gPrep();
   const bar = `<div class="seg gseg">${[['d', T('Jour', 'Day')], ['w', T('Semaine', 'Week')], ['m', T('Mois', 'Month')]].map(([k, l]) => `<button class="${qt === k ? 'on' : ''}" data-act="q-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const gqH = () => { const gq = typeof gameQuest === 'function' ? gameQuest() : null; if (!gq) return ''; return `<div class="card sysw gwin" data-gid="gq"><div class="sysh">[ ${T('QUÊTE DE JEU DU JOUR', 'DAILY GAME QUEST')} ]</div><p style="margin:8px 0 4px"><b>${esc(gq.text)}</b></p><div class="small muted">${gq.done ? T('Accomplie', 'Complete') : `${gq.cur} / ${gq.goal}`} · +${GQ_GOLD} ${T('Or', 'Gold')} · ${T('2 éclats, 2 bois, 2 herbes', '2 shards, 2 wood, 2 herbs')}</div>${gq.done ? '' : `<button class="btn sm" style="margin-top:8px" data-act="${gq.id === 'raid' ? 'go' : 'rogue'}"${gq.id === 'raid' ? ' data-v="graid"' : ''}>${gq.id === 'raid' ? T('Aller au raid', 'Go to the raid') : T('Ouvrir le Donjon', 'Open the Dungeon')}</button>`}</div>`; };
   const body = qt === 'w' ? `<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}`
-    : qt === 'm' ? `<div class="card sysw gwin" data-gid="boss">${bossRow() || `<p class="small muted" style="margin:0">${T('Pas d’épreuve ce mois-ci.', 'No trial this month.')}</p>`}</div><button class="btn block" data-act="gox" data-v="trophies" data-k="best">${ic('skull', 16)} ${T('Bestiaire (Mur des trophées)', 'Bestiary (Trophy wall)')}</button>`
+    : qt === 'm' ? `<div class="card sysw gwin" data-gid="boss">${bossRow() || `<p class="small muted" style="margin:0">${T('Les boss du mois apparaissent après ta première séance.', 'The monthly bosses show up after your first workout.')}</p>`}</div><button class="btn block" data-act="gox" data-v="trophies" data-k="best">${ic('skull', 16)} ${T('Bestiaire (Mur des trophées)', 'Bestiary (Trophy wall)')}</button>`
     : `<div class="card sysw gwin" data-gid="today">${questCard('day')}</div>${gqH()}`;
   return bar + body; }
 function vGRaid() { useMark('raid');
@@ -932,11 +932,11 @@ function vGArmory() { gPrep(); return `<div class="card sysw gwin" data-gid="col
 /* Bande compacte dans Entraînement : un coup d'œil, et on touche pour ouvrir la Guilde */
 function guildStrip() {
   if (!GAME() || !S.history.length) return '';
-  const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), ev = evNow(), hu = hunter();
+  const q = dailyQuest(), dg = weekDungeon(), bo = trk(), ev = evNow(), hu = hunter();
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done, g) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="${g}"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
   return `<div class="card sysw qcard qmin gstrip" data-act="go" data-v="gquests" role="button"><div class="gshead" data-gsec="status"><span class="sysh" style="margin:0">[ ${T('GUILDE', 'GUILD')} ]</span><span class="small muted gslv">${T('Niv.', 'Lv.')} ${hu.lvl} ›</span></div>
-    <div class="qchips">${q.rest ? chip(qIc('moon'), T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(chestSvg(2, 18), T(`Défi ${Math.min(dg.cur, dg.goal)}/${dg.goal}`, `Challenge ${Math.min(dg.cur, dg.goal)}/${dg.goal}`), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip(qIc('skull'), T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done, 'b') : ''}</div>
+    <div class="qchips">${q.rest ? chip(qIc('moon'), T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(chestSvg(2, 18), T(`Défi ${Math.min(dg.cur, dg.goal)}/${dg.goal}`, `Challenge ${Math.min(dg.cur, dg.goal)}/${dg.goal}`), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip(qIc('skull'), T('Boss', 'Boss'), pc(bo.hp - bo.left, bo.hp), bo.done, 'b') : ''}</div>
     ${ev ? `<div class="small" style="margin-top:8px;color:#f5c542">🎪 ${esc(T(ev.n[0], ev.n[1]))} ${T('en cours', 'live')}</div>` : questPenalty() && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
 }
 function vFriends() {

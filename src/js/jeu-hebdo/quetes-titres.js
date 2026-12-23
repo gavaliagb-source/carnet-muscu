@@ -92,7 +92,8 @@ function dailyQuest0(d, extra) {
     const ck = today && GAME() ? clsCur() : '';
     if (today) { // nouvelles quêtes : plus de « entraîne-toi X minutes » ni de séries à compter, seulement des défis qui demandent un effort
       if (false && ck && (sd >> 4) % 10 < 7) { /* 12.53.0 : la classe n'oriente plus la quête du jour */ const pref = [...new Set(pclParts(ck).flatMap(x => CLS_Q2[x] || []))]; for (let n = 0; n < pref.length && !q; n++) q = byId(pref[(sd + n) % pref.length]) || null; }
-      const L = ['over', 'pr', 'volp', 'over', 'stretch', 'push']; for (let n = 0; n < L.length && !q; n++) q = byId(L[(sd + n) % L.length]) || null;
+      const rec = S.history.filter(x => +new Date(x.date) > Date.now() - 28 * 864e5), noW = !R && !rec.some(x => x.exercises.some(e => !isCardio(e) && work(e.sets).some(s => s.u !== 'c' && +s.r > 0))), run = rec.some(x => hsCardio([x]) > 0);
+      const L = noW && run ? ['cmin', 'cmin', 'stretch', 'cmin'] : noW ? ['stretch'] : ['over', 'pr', 'volp', 'over', 'stretch', 'push']; /* 12.294.0 : que du cardio ou que des étirements = une quête qu'il peut réussir */ for (let n = 0; n < L.length && !q; n++) q = byId(L[(sd + n) % L.length]) || null;
     }
     if (!q) { let i = sd % pool.length; for (let n = 0; n < pool.length && pool[i].goal == null; n++) i = (i + 1) % pool.length; q = pool[i]; }
     if (today) { const P = S.qPick = S.qPick || {}; P[k] = q.pk || q.id; const PR_ = S.qPickR = S.qPickR || {}; PR_[k] = R ? R.id : ''; Object.keys(PR_).forEach(d0 => { if (d0 < dkey(new Date(Date.now() - 60 * 864e5))) delete PR_[d0]; }); Object.keys(P).forEach(d0 => { if (d0 < dkey(new Date(Date.now() - 60 * 864e5))) delete P[d0]; }); }
@@ -107,7 +108,7 @@ const QFAIL_XP = 100; // les anciennes quêtes ratées (valeur 1, avant la v9.40
 const qfXP = v => v === 1 || v === true ? 10 : +v || 0;
 const qFailSum = (o, f) => Object.keys(o || {}).filter(f || (() => true)).reduce((a, k) => a + qfXP(o[k]), 0);
 const qFail = () => (S.qFail = S.qFail || {});
-const qfMsg = () => { const k = dkey(new Date(Date.now() - 864e5)); return ecoOld(k) ? T(`Quête d'hier ratée : −${qfXP(qFail()[k])} XP.`, `Yesterday's quest failed: −${qfXP(qFail()[k])} XP.`) : T('Quête d\'hier ratée : ta série de quêtes repart à zéro.', 'Yesterday\'s quest failed: your quest streak starts over.'); }; // économie v2 : plus de pénalité d'XP
+const qfMsg = () => { const k = dkey(new Date(Date.now() - 864e5)); return ecoOld(k) ? T(`Quête d'hier ratée : −${qfXP(qFail()[k])} XP.`, `Yesterday's quest failed: −${qfXP(qFail()[k])} XP.`) : T('Quête d\'hier ratée. Celle d\'aujourd\'hui compte aussi contre le boss du mois.', 'Yesterday\'s quest was missed. Today\'s also counts against the boss of the month.'); }; // économie v2 : plus de pénalité d'XP
 function plannedDay(d) {
   const i = dayIdx(d);
   if (cycleOn()) return !!(S.cycle && S.cycle.days && S.cycle.days[i]);
@@ -152,7 +153,7 @@ function forgetSession(hid) {
   // défi de la semaine
   const wk = calendarWeekKey(d); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
   // boss du mois (si c'est cette séance qui l'avait vaincu)
-  const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; }
+  const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && !bl.f && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; } trkForget(mk, k);
   goldRevert('w' + hid); goldRevert('alift:' + hid); goldRevert('acardio:' + hid); // l'Or de cette séance
   // coffre de cette séance
   const ch = (S.chests || []).find(c => c.id === hid); if (ch) S.chests = S.chests.filter(c => c.id !== hid);
@@ -181,7 +182,7 @@ function syncSystem() {
   if (q.done && !qLog()[q.k]) { qLog()[q.k] = new Date().toISOString(); out.quest = q; goldAdd('q' + q.k, GOLD.q); }
   if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; out.dgChest = dgChest(dg); if (dg.hard) giveGold('dgh', dg.k, GOLD2.dgh, ''); out.dgGold = dgGold(dg); goldAdd('d' + dg.k, out.dgGold); }
   if (potDgCheck(dg).length) save();
-  const bo = monthBoss(); if (bo && bo.done && !bLog()[bo.k]) { bLog()[bo.k] = {d: bo.when, ex: bo.ex, t: bo.target}; out.boss = bo; goldAdd('b' + bo.k, GOLD.boss); try { sfx(MB_SND[bossIdxOf(bo.nm)], .6); sfx('kill', 1.6); } catch (e) {} }
+  const bw = trkSync(); if (bw.length) { out.boss = bw; try { sfx(MB_SND[bossMon(trkK())], .6); sfx('kill', 1.6); } catch (e) {} }
   if (out.quest || out.dungeon || out.boss) save();
   return out;
 }
@@ -196,7 +197,7 @@ function weekDungeon0(ref) {
   const past = S.history.filter(x => x.date < ws.toISOString() && +new Date(x.date) > +ws - 56 * 864e5), wkN = 8;
   const per = past.length / wkN;
   const pool = [
-    {id: 'n', ic: qIc('dumbbell'), goal: Math.max(3, Math.min(6, Math.ceil(per || 3))), t: ['Termine # séances cette semaine', 'Finish # workouts this week'], cur: hsS => hsS.length},
+    {id: 'n', ic: qIc('dumbbell'), goal: Math.max(2, Math.min(6, Math.ceil(per || 3))), t: ['Termine # séances cette semaine', 'Finish # workouts this week'], cur: hsS => hsS.length},
     {id: 'sets', ic: qIc('ccheck'), goal: rnd5(Math.max(40, hsSets(past) / wkN * 1.1), 5), t: ['Complète # séries cette semaine', 'Complete # sets this week'], cur: hsSets},
     {id: 'pr', ic: qIc('trophy'), goal: 3, t: ['Bats # records cette semaine', 'Break # records this week'], cur: hsPR},
     {id: 'dur', ic: qIc('timer'), goal: Math.max(180, rnd5(hsDur(past) / wkN * 1.1, 15)), t: ['Accumule # d\'entraînement', 'Log # of training'], cur: hsDur, fmt: v => hm(v)}];
@@ -258,13 +259,13 @@ function questCard(compact) {
     ? `<div class="qrow" data-gq="q"><span class="qic">${qIc('moon')}</span><div style="flex:1"><b>${T('Jour de repos', 'Rest day')}</b><div class="small muted">${T('La Guilde te laisse récupérer aujourd\'hui. Pas de quête.', 'The Guild lets you rest today. No quest.')}</div></div></div>`
     : `<div class="qrow" data-gq="q"><span class="qic">${q.ic}</span><div style="flex:1;min-width:0"><b>${esc(q.text)}</b>${q.id === 'pr' ? ` <button class="linkbtn small" data-act="pr-why">${ic('search', 14)} ${T('Quoi battre?', 'What to beat?')}</button>` : ''}${sysBar(q.cur, q.goal)}<div class="row between small muted"><span>${Math.min(q.cur, q.goal).toLocaleString(LOC())} / ${q.goal.toLocaleString(LOC())}</span><span>${q.done ? `<b style="color:var(--ok)">${T('ACCOMPLIE', 'COMPLETE')}</b>` : `+${GOLD.q} ${T('Or', 'Gold')}`}</span></div></div></div>`;
   const dh = `<div class="qrow" data-gq="d" style="margin-top:12px"><span class="qic">${rkBadge(dg.rk, 'mrk lvrk')}</span><div style="flex:1;min-width:0"><b>${T('Défi de rang', 'Rank')} ${dg.rk}${T('', ' challenge')} · ${esc(dg.text)}</b>${!dg.picked && !dg.done && GAME() ? `<div class="small muted" style="margin:6px 0 4px">${T('Choisis ton défi pour cette semaine :', 'Pick your challenge for this week:')}</div><div class="rdatks">${dg.doors.map(d => `<button class="rdatk${d.hard ? ' dghard' : ''}" data-act="dg-pick" data-k="${dg.k}" data-id="${d.id}"${d.hard ? ' data-h="1"' : ''}><b>${esc(d.n)}</b><span class="small muted">${esc(d.t)}</span><span class="small" style="color:${d.hard ? '#f59e0b' : 'var(--accent)'};font-weight:700">${d.hard ? T(`+${GOLD.dg + GOLD2.dgh} Or et un meilleur coffre`, `+${GOLD.dg + GOLD2.dgh} Gold and a better chest`) : T(`+${GOLD.dg} Or et un coffre`, `+${GOLD.dg} Gold and a chest`)}</span></button>`).join('')}</div>` : ''}${dgMap(dg)}${dg.canSwap && !dg.done ? `<button class="linkbtn small" data-act="dg-swap" data-k="${dg.k}">${T('Changer de défi', 'Change challenge')}</button>` : ''}<div class="row between small muted"><span>${dg.fmt(Math.min(dg.cur, dg.goal))} / ${dg.fmt(dg.goal)}</span><span>${dg.done ? `<b style="color:var(--ok)">${T('DONJON NETTOYÉ', 'DUNGEON CLEARED')}</b>` : `${dg.left} ${T('j restants', 'days left')} · +${dg.hard ? 900 : 500} XP`}</span></div></div></div>`;
-  const open = compact === 'full' || compact === 'inner' || compact === 'day' || S.settings.qOpen === true, bo = monthBoss();
+  const open = compact === 'full' || compact === 'inner' || compact === 'day' || S.settings.qOpen === true, bo = trk();
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="quests"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
   const head = compact === 'full' ? `<div class="sysh" style="margin:0">[ ${T('QUÊTES', 'QUESTS')} ]</div>` : `<button class="qhead" data-act="q-tog" aria-expanded="${open}"><span class="sysh" style="margin:0">[ ${T('QUÊTES', 'QUESTS')} ]</span><span class="qchev">${open ? '▴' : '▾'}</span></button>`;
   if (!open) return `<div class="card sysw qcard qmin">${head}<div class="qchips">
       ${q.rest ? chip(qIc('moon'), T('Repos', 'Rest'), 100, true) : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done)}
-      ${bo ? chip(qIc('skull'), T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : ''}</div>
+      ${bo ? chip(qIc('skull'), T('Boss', 'Boss'), pc(bo.hp - bo.left, bo.hp), bo.done) : ''}</div>
       ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
   if (compact === 'inner' || compact === 'day') return `${qh}${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}${compact === 'day' ? '' : bossRow()}`; /* 12.127.0 : « day » = onglet Jour du Tableau des quêtes */
   return `<div class="card sysw qcard">${head}<div style="height:10px"></div>${qh}

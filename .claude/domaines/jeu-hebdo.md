@@ -4,7 +4,8 @@ Code : `src/js/jeu-hebdo/`, `src/css/jeu-hebdo/` et les fichiers JS listés dans
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
-- 12.292.0 : cartes gravées des boss du mois (`cartes-boss.js`) : mur (`bcWall`, onglet Trophées), carte animée en WebGL (`bcOpen`, `bcPlay`, shader `bcFs`), gagnée à la victoire (`bossKill`) ; les 12 bannières `mb0` à `mb11` ont la même gravure. Suite prévue avec le propriétaire : piste du mois à points avec 3 boss et médaille au bout, défi de la semaine selon l'horaire, quête du jour adaptée, tri des anciens cosmétiques (attend son accord)
+- 12.294.0 : 3 boss par mois (`piste-du-mois.js`). Boss 1 = `monthBoss` (exercice principal), boss 2 = `trkB2` (autre exercice, choisi quand le 1er tombe), boss final = barre de vie `trk()` vidée par jours d'entraînement, quêtes, défis de la semaine et boss 1 et 2 (`TRK`). `S.bossX`, victoires `trkSync`, récompense au choix `trkRew` / `trkTake`, onglet Mois `bossRow`, monstres `LTS` (images de `assets/dungeon`). `S.bossLog` (carte, médailles) = seulement le boss final. Quête du jour adaptée au cardio et aux étirements ; défi de la semaine à 2 séances possible
+- 12.292.0 : cartes gravées des boss du mois (`cartes-boss.js`) : mur (`bcWall`), carte animée en WebGL (`bcOpen`, `bcPlay`, shader `bcFs`)
 - 12.127.0 : quêtes au Tableau des quêtes du Monument (onglets Jour, Semaine, Mois) ; Donjon de la semaine, Boss du mois, bestiaire
 
 ## Points d'entrée (ancien index)
