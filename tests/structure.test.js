@@ -18,7 +18,7 @@ test('Tout fichier JS chargé par la page marche hors ligne (FILES de sw.js)', (
 test('Les audits ne citent que des fonctions et des tests qui existent', () => {
   const code = parts().map(p => p.t).join('') + fs.readdirSync(ROOT).filter(f => f.endsWith('.js')).map(rd).join('') + rd('firestore.rules'), words = new Set(code.match(/[A-Za-z_$][\w$]*/g)), bad = [];
   Object.keys(DOM).forEach(d => { const t = rd(`.claude/audits/${d}.md`).split('<!-- mesure -->')[0].split('## Trouvé')[0];
-    for (const m of t.matchAll(/`([^`]+)`/g)) { const x = m[1]; if (/^(tests|scripts|src|assets)\/[\w./-]+$/.test(x)) { if (!fs.existsSync(path.join(ROOT, x))) bad.push(`${d} : ${x}`); } else if (/^[A-Za-z_$][\w$]*(\.[\w$]+)*(\(\))?$/.test(x) && !/\.(js|json|md|rules|html)$/.test(x)) { x.replace('()', '').split('.').forEach(w => { if (!words.has(w)) bad.push(`${d} : ${x}`); }); } } });
+    for (const m of t.matchAll(/`([^`]+)`/g)) { const x = m[1]; if (/^(tests|scripts|src|assets)\/[\w./-]+$/.test(x)) { if (!fs.existsSync(path.join(ROOT, x))) bad.push(`${d} : ${x}`); } else if (/^[A-Za-z_$][\w$]*(\.[\w$]+)*(\(\))?$/.test(x) && !/\.(js|json|md|rules|html|yml)$/.test(x)) { x.replace('()', '').split('.').forEach(w => { if (!words.has(w)) bad.push(`${d} : ${x}`); }); } } });
   assert.deepEqual(bad, []);
 });
 test('Publication : numéro suivant et notes', () => {
