@@ -4,6 +4,7 @@ Quêtes, boss du mois, bestiaire, titres, histoire.
 Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 
 ## Fragile (à lire avant de toucher)
+- Passe de saison : changer `TRK` ou la vie du boss change aussi la taille des niveaux du passe (`hp / 10`). Changer `PS_R` = toucher à l'économie (environ 130 Or, 4 Clés, 39 matériaux, un coffre rare et un épique de plus par mois pour qui finit la piste) : à revoir à l'audit de l'économie.
 - Tout dépend de la date : `wkKey` (lundi) et `dkey`. Tester un dimanche soir et un lundi matin.
 - Les quêtes du jour doivent rester identiques si on rouvre l'appli.
 
@@ -22,6 +23,7 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 | Boss 1 ou 2 non battu malgré le record | `monthBoss`, `trkB2`, `bossCur`, `bossKill` | `tests/boss-mois-browser.js` |
 | Barre du boss final qui n'avance pas | `trk0`, `trkDays` (`wcDays` dès janvier 2027) | `tests/boss-mois-browser.js` |
 | Récompense pas proposée ou payée deux fois | `trkPend`, `trkTake` | `tests/boss-mois-browser.js` |
+| Niveau du passe pas payé, ou payé deux fois | `psLv`, `psSync`, `psPay` (clé `sp<mois>-<n>`, `S.bossX[mois].sp`) | `tests/passe-saison-browser.js` |
 
 ## Trouvé par les audits
 - 22 déc. 2026 (12.289.0) : Quêtes, défi de la semaine, suppression d'une séance relus. Corrigé dans `forgetSession` (voir l'audit `economie`).

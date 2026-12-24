@@ -900,14 +900,8 @@ function gChestSum() {
 /* Pages de détail : les sections complètes, une à la fois */
 function vGHero() { gPrep(); return statusCard(); }
 function vGQuests() { useMark('dg'); gPrep();
-  /* 12.127.0 : Tableau des quêtes du Monument, en 3 onglets : Jour (quête du jour, quête de jeu), Semaine (défi des salles, événement), Mois (épreuve) */
-  const qt = ['d', 'w', 'm'].includes(S.settings.qTab) ? S.settings.qTab : 'd';
-  const bar = `<div class="seg gseg">${[['d', T('Jour', 'Day')], ['w', T('Semaine', 'Week')], ['m', T('Mois', 'Month')]].map(([k, l]) => `<button class="${qt === k ? 'on' : ''}" data-act="q-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const gqH = () => { const gq = typeof gameQuest === 'function' ? gameQuest() : null; if (!gq) return ''; return `<div class="card sysw gwin" data-gid="gq"><div class="sysh">[ ${T('QUÊTE DE JEU DU JOUR', 'DAILY GAME QUEST')} ]</div><p style="margin:8px 0 4px"><b>${esc(gq.text)}</b></p><div class="small muted">${gq.done ? T('Accomplie', 'Complete') : `${gq.cur} / ${gq.goal}`} · +${GQ_GOLD} ${T('Or', 'Gold')} · ${T('2 éclats, 2 bois, 2 herbes', '2 shards, 2 wood, 2 herbs')}</div>${gq.done ? '' : `<button class="btn sm" style="margin-top:8px" data-act="${gq.id === 'raid' ? 'go' : 'rogue'}"${gq.id === 'raid' ? ' data-v="graid"' : ''}>${gq.id === 'raid' ? T('Aller au raid', 'Go to the raid') : T('Ouvrir le Donjon', 'Open the Dungeon')}</button>`}</div>`; };
-  const body = qt === 'w' ? `<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}`
-    : qt === 'm' ? `<div class="card sysw gwin" data-gid="boss">${bossRow() || `<p class="small muted" style="margin:0">${T('Les boss du mois apparaissent après ta première séance.', 'The monthly bosses show up after your first workout.')}</p>`}</div><button class="btn block" data-act="gox" data-v="trophies" data-k="best">${ic('skull', 16)} ${T('Bestiaire (Mur des trophées)', 'Bestiary (Trophy wall)')}</button>`
-    : `<div class="card sysw gwin" data-gid="today">${questCard('day')}</div>${gqH()}`;
-  return bar + body; }
+  /* 24 déc. 2026 : le Tableau des quêtes devient le Passe de saison (passe-saison.js, psView) : un seul écran au lieu des onglets Jour / Semaine / Mois */
+  return psView(); }
 function vGRaid() { useMark('raid');
   gPrep(); setTimeout(() => { gldSync(); }, 500);
   const r = raidCard();

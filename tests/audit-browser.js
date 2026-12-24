@@ -24,12 +24,11 @@ async function main() {
     /* Aventure : Donjon et coffres seulement */
     const adv = await page.evaluate(() => { setRoot('guild'); render(); const q = s => document.querySelectorAll('#app ' + s).length; return [q('.grogue'), q('.gchests'), q('.ghero'), q('.gquest'), q('.gseg')]; });
     assert.deepEqual(adv, [1, 1, 0, 0, 0], 'Aventure = Donjon + coffres, sans onglets ni statut ni quêtes');
-    /* Tableau des quêtes : 3 onglets */
     const tabs = sel => page.$$eval('#app ' + sel + ' button', b => b.map(x => x.textContent.trim()));
+    /* Tableau des quêtes = Passe de saison (24 déc. 2026) : un seul écran, sans onglets : piste, quête du jour, défi de la semaine, boss */
     await page.evaluate(() => go('gquests'));
-    assert.deepEqual(await tabs('.gseg'), ['Jour', 'Semaine', 'Mois']);
-    assert.equal(await page.locator('#app [data-gid="today"] .qrow').count() > 0, true, 'onglet Jour : la quête du jour, ouverte');
-    for (const [k, sel] of [['w', '.dgline, .card'], ['m', '[data-gid="boss"]']]) { await page.evaluate(k => { S.settings.qTab = k; render(); }, k); assert.ok(await page.locator('#app ' + sel).count() > 0, k); }
+    assert.equal(await page.locator('#app .gseg').count(), 0, 'plus d’onglets');
+    for (const sel of ['.sphero', '.sptrack .spn', '.spw', '.dgline', '.trklt']) assert.ok(await page.locator('#app ' + sel).count() > 0, sel);
     /* Mur des trophées : 4 onglets, chacun s'affiche */
     await page.evaluate(() => go('trophies'));
     assert.deepEqual(await tabs('.twseg'), ['Trophées', 'Médailles', 'Bestiaire', 'Collection']);

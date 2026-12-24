@@ -1,0 +1,19 @@
+/* 24 déc. 2026 : Passe de saison (passe-saison.js) */
+.sphero .splv{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:10px 0 8px}.sphero .splv b{font-size:54px;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}.sphero .splv span{font-size:20px;color:var(--muted)}.sphero .splv small{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-left:4px}
+.spbar{height:12px;margin:0 0 4px}
+.sptrackc{padding:12px 0}
+.sptrack{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 14px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sptrack::-webkit-scrollbar{display:none}
+.spn{flex:0 0 104px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card2);text-align:center;opacity:.55;position:relative}
+.spn small{font-size:11px;line-height:1.25;color:var(--muted);min-height:28px;display:flex;align-items:center;justify-content:center}
+.spn.got{opacity:1;border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.spn.got .spnum{background:var(--ok);color:#06140b}
+.spn.cur{opacity:1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}.spn.cur .spnum{background:var(--accent);color:#1a1004}
+.spn.fin{flex-basis:128px;opacity:1}.spn.fin .bart{width:84px;height:84px}
+.spnum{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--muted)}
+.spart{height:60px;display:flex;align-items:center;justify-content:center}.spn.fin .spart{height:88px}.spart .chimg{width:54px;height:54px}
+.spic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--accent)}
+.spw{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}.spw:first-of-type{border-top:0}
+.spwi{width:30px;height:30px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card2);color:var(--accent)}.spw.ok .spwi{background:var(--ok);color:#06140b}
+.spwt{flex:1;min-width:0}.spwt small{display:block;color:var(--muted);margin-top:2px;line-height:1.35}
+.spxp{font-weight:700;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.spq{margin-top:8px}.spq .qrow>.qic{display:none}
+.spdet{margin-top:6px}.spdet summary{cursor:pointer;color:var(--accent)}.spdet .dgline{margin-top:8px}

@@ -4,6 +4,7 @@ Code : `src/js/jeu-hebdo/`, `src/css/jeu-hebdo/` et les fichiers JS listés dans
 
 ## État : Stable
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 24 déc. 2026 : **Passe de saison** (`passe-saison.js`, `src/css/jeu-hebdo/passe-saison.css`) : le Tableau des quêtes (vue `gquests`, `vGQuests` de `guild.js`) n'a plus d'onglets, il appelle `psView()`. XP de saison = `trk().pts` (rien de stocké). 10 niveaux par mois, niveau i = `hp × i / 10`, niveau 10 = boss final (`trkRew(k, 3)`). Niveaux 1 à 9 (`PS_R` : Or, Clés, matériaux, coffres rare et épique) payés seuls par `psSync` (appelé à la fin de `trkSync` et à l'ouverture), double garde : clé d'Or `sp<mois>-<niveau>` + `S.bossX[mois].sp`. Clé de trop (Donjon plein) = 30 Or. Quête de jeu = « Bonus du jeu », hors passe. Test : `tests/passe-saison-browser.js`. `S.settings.qTab` ne sert plus.
 - 12.302.0 : médailles frappées des boss (`medailles-boss.js`) dans la fiche de la carte, la victoire et le mur ; bannière `mb<n>` animée (`bbScan`). Le programme de la bannière est tiré de `bcFs` par remplacements de texte (`bbFs`) : changer `bcFs` = relancer `tests/medailles-boss-browser.js`.
 - 12.299.0 : défi de la semaine en trois paliers (`defi-semaine.js`, constantes `WKC`) : Départ (1 jour, +20 Or), Ta semaine normale (moyenne des 8 dernières semaines non vides, jamais plus que ce qui a été fait 6 semaines sur 10, 1 à 5 ; coffre mystère + Or), Mieux que d’habitude (records, cardio ou étirements au-dessus de la médiane ; +60 Or et 3 de chaque matériau, clé d’Or `dp<semaine>`). On compte des jours actifs (`wcDays`), pas des séances ; marche = moitié du cardio (`wcMin`, sous 6 km/h). Le boss suit la même règle dès le 1er janvier 2027 (`WC_BOSS`). Portes, `S.dgPick`, `dgMap` et `carte-donjon.js` retirés
 - 12.294.0 : 3 boss par mois (`piste-du-mois.js`). Boss 1 = `monthBoss` (exercice principal), boss 2 = `trkB2` (autre exercice, choisi quand le 1er tombe), boss final = barre de vie `trk()` vidée par jours d'entraînement, quêtes, défis de la semaine et boss 1 et 2 (`TRK`). `S.bossX`, victoires `trkSync`, récompense au choix `trkRew` / `trkTake`, onglet Mois `bossRow`, monstres `LTS` (images de `assets/dungeon`). `S.bossLog` (carte, médailles) = seulement le boss final. Quête du jour adaptée au cardio et aux étirements ; défi de la semaine à 2 séances possible
@@ -27,7 +28,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - Textes : `MENTOR`, `IT_LORE`, répliques des boss ; secrets (`secretGet()`).
 
 ## Points d'entrée
-- Vues : `vGQuests`, `vBestiary`, `vBossLab`, `vShadows`, `vMedals`.
+- Vues : `vGQuests` (= `psView`, Passe de saison), `vBestiary`, `vBossLab`, `vShadows`, `vMedals`.
 
 ## Dépendances
 - Musculation : chaque salle, quête ou boss se valide par une vraie séance.

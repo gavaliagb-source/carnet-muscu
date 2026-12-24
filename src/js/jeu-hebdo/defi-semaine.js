@@ -58,6 +58,6 @@ function dgLine(big) {
   return `<div class="dgline big">${head}
     ${dg.goal > 1 ? row(dg.cur > 0 || dg.done, T('Départ', 'Start'), J(1), `+${WKC.first} ${T('Or', 'Gold')}`) : ''}
     ${row(dg.done, T('Ta semaine normale', 'Your normal week'), J(dg.goal), T('Coffre mystère et Or', 'Mystery chest and Gold'))}
-    ${row(dg.paid, T('Mieux que d’habitude', 'Better than usual'), dg.better && !dg.done ? T('Réussi ! Payé avec le coffre.', 'Done! Paid with the chest.') : T('Une seule des trois suffit', 'Any one of the three'), `+${WKC.plusG} ${T('Or', 'Gold')}<br>+${WKC.plusM * 3} ${T('matériaux', 'materials')}`, opts)}
+    ${row(dg.paid, T('Mieux que d’habitude', 'Better than usual'), dg.better && !dg.done ? T('Réussi : payé dès que tu atteins ta semaine normale.', 'Done: paid as soon as you reach your normal week.') : T('Une seule des trois suffit', 'Any one of the three'), `+${WKC.plusG} ${T('Or', 'Gold')}<br>+${WKC.plusM * 3} ${T('matériaux', 'materials')}`, opts)}
     <p class="small muted wcn">${T(`Un jour actif : 3 séries, ${WKC.cardio} min de cardio, ${WKC.walk} min de marche ou ${WKC.stretch} min d’étirements. Ta semaine normale vient de tes ${WKC.weeks} dernières semaines, sans les semaines vides. Certains jours cachent aussi un petit trésor.`, `An active day: 3 sets, ${WKC.cardio} min of cardio, ${WKC.walk} min of walking or ${WKC.stretch} min of stretching. Your normal week comes from your last ${WKC.weeks} weeks, without the empty ones. Some days also hide a small treasure.`)}</p></div>`;
 }

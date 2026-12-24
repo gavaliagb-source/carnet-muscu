@@ -36,6 +36,7 @@ css/nutrition/selection.css
 css/nutrition/partage-repas.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
+css/jeu-hebdo/passe-saison.css
 css/jeu-hebdo/defi-semaine.css
 css/guilde/guildes.css
 css/village/peau-du-jeu.css
@@ -106,6 +107,7 @@ js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
+js/jeu-hebdo/passe-saison.js
 js/jeu-hebdo/cartes-boss.js
 js/jeu-hebdo/medailles-boss.js
 js/heros/niveau-calcul.js

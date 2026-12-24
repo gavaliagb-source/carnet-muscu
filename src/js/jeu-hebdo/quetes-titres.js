@@ -108,7 +108,7 @@ const QFAIL_XP = 100; // les anciennes quêtes ratées (valeur 1, avant la v9.40
 const qfXP = v => v === 1 || v === true ? 10 : +v || 0;
 const qFailSum = (o, f) => Object.keys(o || {}).filter(f || (() => true)).reduce((a, k) => a + qfXP(o[k]), 0);
 const qFail = () => (S.qFail = S.qFail || {});
-const qfMsg = () => { const k = dkey(new Date(Date.now() - 864e5)); return ecoOld(k) ? T(`Quête d'hier ratée : −${qfXP(qFail()[k])} XP.`, `Yesterday's quest failed: −${qfXP(qFail()[k])} XP.`) : T('Quête d\'hier ratée. Celle d\'aujourd\'hui compte aussi contre le boss du mois.', 'Yesterday\'s quest was missed. Today\'s also counts against the boss of the month.'); }; // économie v2 : plus de pénalité d'XP
+const qfMsg = () => { const k = dkey(new Date(Date.now() - 864e5)); return ecoOld(k) ? T(`Quête d'hier ratée : −${qfXP(qFail()[k])} XP.`, `Yesterday's quest failed: −${qfXP(qFail()[k])} XP.`) : T('Quête d\'hier ratée. Rien de perdu : celle d\'aujourd\'hui donne de l\'XP de saison.', 'Yesterday\'s quest was missed. Nothing lost: today\'s gives season XP.'); }; // économie v2 : plus de pénalité d'XP
 function plannedDay(d) {
   const i = dayIdx(d);
   if (cycleOn()) return !!(S.cycle && S.cycle.days && S.cycle.days[i]);

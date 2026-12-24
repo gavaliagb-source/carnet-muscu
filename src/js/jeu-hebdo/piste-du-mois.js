@@ -80,7 +80,7 @@ function trkSync() {
   const b = monthBoss(); if (b && b.done && !trkWon1(k)) { x.d1 = {d: b.when, ex: b.ex, t: b.target}; out.push(b); fresh(); }
   const c = trkB2(); if (c && c.done && !x.d2) { x.d2 = {d: c.when, ex: c.ex, t: c.target}; out.push(c); fresh(); }
   const u = trk(); if (u.done && !x.d3) { x.d3 = {d: new Date().toISOString()}; x.m3 = 1; if (!bLog()[k]) bLog()[k] = {d: x.d3.d, f: 1}; const N = BOSSES[u.i]; out.push({k, no: 3, nm: N, name: T(N[0], N[1])}); fresh(); }
-  if (out.length) save(); if (x.m3) trkShow(); return out;
+  if (out.length) save(); if (x.m3) trkShow(); if (typeof psSync === 'function') psSync(); return out; /* niveaux du passe de saison */
 }
 /* Une séance supprimée peut reprendre une victoire, tant que sa récompense n'est pas prise */
 function trkForget(k, day) {

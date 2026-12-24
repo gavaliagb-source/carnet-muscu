@@ -15,6 +15,7 @@ const NTF_LINKS = [
   [/expédition|expedition|Boss de raid|Raid boss/i, {view: 'graid'}],
   [/guilde|guild|ravitaillement|supply chest/i, {view: 'gguild'}],
   [/[Qq]uête de jeu|[Gg]ame quest/, {view: 'gquests', tab: 'd'}],
+  [/Passe de saison|Season pass/, {view: 'gquests'}], /* passe-saison.js */
   [/sont maintenant des trophées|are now trophies/, wallTo('tro')],
   [/record|Plateau|Plan de relance|Relaunch plan/i, {view: 'st-rec'}],
   [/^Séance terminée|^Workout complete|^Bon retour|^Welcome back/, {view: 'history'}],
