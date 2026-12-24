@@ -38,6 +38,9 @@ On garde : superset, cardio, coach, Push / Pull / Legs, RIR, RPE, 1RM, scanner.
 ## Outils
 `node scripts/textes.js sortir <dossier>` pour tout relire, `corriger <fichier.tsv>` pour appliquer, `verifier` pour les mots interdits (test `tests/textes.test.js`).
 
+## Consignes des exercices (`exos-fr.json`, `exos-en.json`, `EXOS_PLUS`)
+Tends les bras (pas « étends les bras droit » : on lit « le bras droit »), pousse sur les talons (pas « à travers »), monte la barre (pas « enroule » ni « fléchis »), serre les omoplates, sur le ventre (pas « face vers le bas »), machine à poulies, machine guidée, barre hexagonale, support, boîte, marche. Une kettlebell, une sangle (féminin). Même nombre d'étapes en fr et en en.
+
 ## Pièges
 - Les émojis placés dans un texte (✅ ⚠️ 🗑…) sont remplacés à l'écran par des icônes (`iconizeAll`) : ce sont des repères, pas des émojis à enlever. Ils se voient vraiment dans une notification ou un texte partagé.
 - `src/js/social/notifications-liens.js` choisit l'écran à ouvrir d'après les MOTS du message : si un message change, garder l'ancien mot et ajouter le nouveau (test `notifications-liens-browser`).
