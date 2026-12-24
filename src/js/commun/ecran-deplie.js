@@ -5,12 +5,13 @@ const foldWide = () => S.settings.fold !== false && VW >= 700;
 const foldActive = () => foldWide() && cur().v === 'workout' && !!S.active;
 function foldSpark(name) {
   const ss = exSessions(name).slice().sort((a, b) => a.h.date.localeCompare(b.h.date)).slice(-12);
-  const v = ss.map(x => bestVal(x.e)).filter(x => x > 0 && x < 5000);
+  /* bestVal donne le 1RM, ou les répétitions / 1000 sans charge : les deux ne vont pas sur la même courbe (« 0 → 0 lb » aux tractions) */
+  const all = ss.map(x => bestVal(x.e)).filter(x => x > 0 && x < 5000), kg = all.filter(x => x >= 1), rp = kg.length < 2, v = rp ? all.filter(x => x < 1).map(x => Math.round(x * 1000)) : kg;
   if (v.length < 2) return '';
   const W = 300, H = 70, mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;
   const pts = v.map((y, i) => [Math.round(i / (v.length - 1) * (W - 8) + 4), Math.round(H - 6 - (y - mn) / r * (H - 16))]);
   const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0] + ' ' + q[1]).join(' ');
-  return `<div class="small muted" style="margin:10px 0 2px">${T('1RM estimé, dernières séances', 'Est. 1RM, recent workouts')} · ${Math.round(v[0])} → <b style="color:var(--text)">${Math.round(v[v.length - 1])} ${U()}</b></div>
+  return `<div class="small muted" style="margin:10px 0 2px">${rp ? T('Répétitions max, dernières séances', 'Max reps, recent workouts') : T('1RM estimé, dernières séances', 'Est. 1RM, recent workouts')} · ${Math.round(v[0])} → <b style="color:var(--text)">${Math.round(v[v.length - 1])}${rp ? '' : ' ' + U()}</b></div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W - 4} ${H} L4 ${H}Z" fill="color-mix(in srgb,var(--accent) 16%,transparent)" stroke="none"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="var(--accent)"/>`).join('')}</svg>`;
 }
 /* 12.17.6 : en paysage, le panneau de droite sert à valider la série sans chercher la ligne */
@@ -63,8 +64,17 @@ document.addEventListener('focusin', ev => {
   const c = ev.target.closest && ev.target.closest('#app .foldmain [id^="wex"]'); if (!c) return;
   const i = +c.id.slice(3); if (i !== foldEx) { foldEx = i; foldPaint(); }
 });
-let foldWas = null;
-addEventListener('resize', () => { const w = foldActive(); if (w !== foldWas) { foldWas = w; if (cur().v === 'workout') render(); } });
+/* 12.326.0 : un téléphone pliable qu'on ferme n'annonce pas toujours sa nouvelle largeur (événement resize perdu ou trop tôt) : la séance restait en deux colonnes sur l'écran étroit.
+   On compare donc la largeur réelle et ce qui est affiché à chaque signal possible, et une fois par seconde pendant une séance (updElapsed). */
+function foldSync() {
+  VW = innerWidth;
+  if (cur().v !== 'workout' || !S.active) return;
+  if (foldActive() !== !!document.getElementById('foldside')) render();
+}
+addEventListener('resize', () => { foldSync(); setTimeout(foldSync, 350); });
+addEventListener('pageshow', foldSync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) foldSync(); });
+try { matchMedia('(min-width:700px)').addEventListener('change', foldSync); } catch (e) {}
 
 document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.gid) return; S.settings.gOpen = S.settings.gOpen || {}; S.settings.gOpen[d.dataset.gid] = d.open; save();
   const fb = d.querySelector(':scope > .gfb'); if (d.open && fb && !fb.childElementCount && GSB[d.dataset.gid]) { try { fb.innerHTML = GSB[d.dataset.gid](); iconize(fb); friFill(); } catch (e2) {} } }, true);
@@ -108,8 +118,8 @@ function render() {
   if (!VIEWS[cur().v]) setRoot('train');
   let html = mdrBan() && MDR_SOC.includes(cur().v) ? mdrCard() : VIEWS[cur().v][1](); /* 12.151.0 */ setTimeout(() => { try { a11yFix(document.getElementById('app')); } catch (e) {} }, 0);
   const c = cur();
-  foldWas = foldActive(); document.body.classList.toggle('fold', foldWas);
-  if (foldWas) html = `<div class="foldwrap"><div class="foldmain">${html}</div><aside class="foldside" id="foldside">${foldSide()}</aside></div>`;
+  const fold2 = foldActive(); document.body.classList.toggle('fold', fold2);
+  if (fold2) html = `<div class="foldwrap"><div class="foldmain">${html}</div><aside class="foldside" id="foldside">${foldSide()}</aside></div>`;
   $('#title').textContent = c.v === 'workout' && S.active ? S.active.routineName : c.v === 'setp' ? setpTitle() : TR_SUB.includes(c.v) && stack.length === 1 ? T('Entraînement', 'Training') /* 12.17.5 : même en-tête sur les 5 sous-onglets (plus de saut) */ : typeof VIEWS[c.v][0] === 'function' ? VIEWS[c.v][0]() : VIEWS[c.v][0];
   $('#back').style.visibility = stack.length > 1 ? 'visible' : 'hidden'; $('#back').style.display = stack.length > 1 ? '' : 'none'; /* 12.286.0 : sans flèche, le titre s'aligne avec les cartes */
   $('#hdr').innerHTML = headerRight(c.v);
@@ -249,6 +259,7 @@ setInterval(updRunbars, 500);
 function updElapsed() {
   { const w = $('#wobt'); if (w && S.active) w.textContent = fmtDur(Date.now() - new Date(S.active.start)); }
   if (!S.active) return;
+  if (!document.hidden && innerWidth !== VW) foldSync();
   const t = fmtDur(Date.now() - new Date(S.active.start));
   const el = $('#elapsed'); if (el) el.textContent = '⏱ ' + t;
   const el2 = $('#elapsed2'); if (el2) el2.textContent = t;

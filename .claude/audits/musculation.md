@@ -39,3 +39,4 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 - `src/js/musculation/mode-focus.js` : focusOn
 - `src/js/musculation/fin-seance-routines.js` : selHStart, selHEnd, selHBar, h2rLatest, h2rModal, h2rMake, h2rNames, h2rAuto, h2rApply, applyRoutineUpdate
 <!-- /mesure -->
+- Pliable fermé en pleine séance et affichage resté en deux colonnes : `foldSync()` dans `src/js/commun/ecran-deplie.js` (l'événement `resize` peut se perdre ; `VW` est une largeur gardée en mémoire). Test : `seance-browser.js`.

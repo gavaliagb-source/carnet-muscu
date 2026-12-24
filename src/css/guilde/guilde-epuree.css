@@ -96,6 +96,7 @@
 .focusing #timer{display:none!important}
 .foldwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:16px;align-items:start}
 .foldside{position:sticky;top:calc(var(--hdh,calc(64px + var(--sat))) + 8px);max-height:calc(100dvh - var(--hdh,calc(64px + var(--sat))) - var(--navh,90px) - 16px);overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+@media(max-width:699px){.foldwrap{display:block}.foldside{display:none}} /* filet : jamais deux colonnes sur un écran étroit */
 body.fold main{max-width:1180px}
 body.rdw main{max-width:1180px}
 .rdwide{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:20px;align-items:start}

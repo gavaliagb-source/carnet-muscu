@@ -8,7 +8,7 @@ const {APP_VERSION} = require('../runelift-config');
    Usage : node tests/seance-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
 
-async function open(browser, w, h) {
+async function open(browser, w, h, init) {
   const ctx = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: true, locale: 'fr-CA', reducedMotion: 'reduce'});
   const page = await ctx.newPage();
   page.setDefaultTimeout(7000);
@@ -16,6 +16,7 @@ async function open(browser, w, h) {
   page.on('pageerror', e => errors.push(e.message));
   await page.route(/^https:\/\//, route => route.abort());
   await page.addInitScript(v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: v, newsDay: new Date().toISOString().slice(0, 10), obAsk: true, guideOff: 1, tour: {main: 1, wo: 1}}})), APP_VERSION);
+  if (init) await page.addInitScript(init);
   await page.goto(BASE);
   await page.waitForFunction(() => typeof foldAct === 'function');
   await page.evaluate(() => {
@@ -112,6 +113,22 @@ async function main() {
       assert.equal(await page.evaluate(() => S.active.exercises[0].sets[0].done), true, 'la série est validée depuis le panneau');
       await page.evaluate(() => bigTimerOpen());
       assert.deepEqual(await offscreen(page, '#fstimer *'), [], `chrono en paysage ${w}×${h}`);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+    /* Téléphone pliable fermé en pleine séance alors que l'événement « resize » se perd (bug du 24 déc. 2026) : une seule colonne, puis deux en le rouvrant */
+    {
+      const {ctx, page, errors} = await open(browser, 850, 900, () => addEventListener('resize', e => { if (window.__mute) e.stopImmediatePropagation(); }, true));
+      await page.waitForSelector('#foldside');
+      await page.evaluate(() => { window.__mute = 1; });
+      await page.setViewportSize({width: 360, height: 840}); await page.waitForTimeout(1300);
+      const st = () => page.evaluate(() => ({side: !!document.getElementById('foldside'), cls: document.body.classList.contains('fold'), over: document.documentElement.scrollWidth > innerWidth + 1, card: document.querySelector('[id^="wex"]').getBoundingClientRect().width}));
+      const a = await st(); assert.ok(!a.side && !a.cls && !a.over && a.card > 300, 'fermé : une colonne ' + JSON.stringify(a));
+      await page.setViewportSize({width: 850, height: 900}); await page.waitForTimeout(1300);
+      const b = await st(); assert.ok(b.side && b.cls, 'rouvert : deux colonnes');
+      /* Courbe d'un exercice sans charge : des répétitions, pas « 0 → 0 lb » */
+      const g = await page.evaluate(() => { const mk = (i, w, r) => ({id: 'z' + i, routineName: 'P', date: new Date(Date.now() - (9 - i) * 864e5).toISOString(), duration: 60, exercises: [{name: 'Tractions (Lesté)', sets: [{w, r, done: true}]}]}); S.history = [mk(1, '', 8), mk(2, 25, 10), mk(3, '', 12)]; RC = {}; return foldSpark('Tractions (Lesté)').replace(/<[^>]*>/g, ''); });
+      assert.match(g, /Répétitions max.*8 → 12\s*$/s);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
