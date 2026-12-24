@@ -96,6 +96,7 @@ object WS {
         main.post { ui.toList().forEach { it() } }
         val c = app ?: return
         restArm(c)
+        RbOngoing.sync(c)
         val now = System.currentTimeMillis()
         if (now - lastTile > 5000) { lastTile = now; RLTile.refresh(c) }
     }

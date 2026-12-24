@@ -31,7 +31,7 @@ import kotlin.math.abs
 
 /* Trois pages pendant une séance. Les onglets et les gestes donnent accès aux mêmes écrans.
    Page 0 = tous les exercices, page 1 = série en cours, page 2 = options. */
-class WatchActivity : Activity() {
+class WatchActivity : androidx.activity.ComponentActivity() {
     companion object { @Volatile var visible = false; @Volatile var demoMode = false }
 
     private val BG = Color.parseColor("#101214")
@@ -64,8 +64,33 @@ class WatchActivity : Activity() {
         }
         return (d + 4L).coerceIn(20L, 500L)
     }
+    /* Écran tamisé (ambiant), comme les applis d'entraînement : quand l'écran s'éteint, Runelift reste affiché en sombre
+       (rien de coloré, texte gris) au lieu de laisser la place au cadran. Mis à jour une fois par minute par le système. */
+    private var amb = false
+    private val ambCb = object : androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback {
+        override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) { amb = true; h.removeCallbacks(loop); halo.visibility = View.GONE; ambDraw() }
+        override fun onUpdateAmbient() { ambDraw() }
+        override fun onExitAmbient() { amb = false; halo.visibility = View.VISIBLE; scroll.setBackgroundColor(BG); sig = ""; paint(); h.removeCallbacks(loop); h.post(loop) }
+    }
+    private fun ambDraw() {
+        col.removeAllViews(); scroll.setBackgroundColor(Color.BLACK); scroll.scrollTo(0, 0)
+        col.gravity = Gravity.CENTER; col.minimumHeight = scroll.height
+        val G = Color.parseColor("#B8BEC6"); val now = System.currentTimeMillis()
+        val rb = WS.rb()
+        if (WS.on()) {
+            WS.cur()?.let { (e, s) -> add(tv(WS.ex(e)?.optString("n") ?: "", 15f, G, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, 0f); add(tv(WS.t("Série ${s + 1}/${WS.nSets(e)}", "Set ${s + 1}/${WS.nSets(e)}"), 12f, G), 4f) }
+            val left = WS.restEnd - now
+            if (left > 0) { val m = ((left + 59999) / 60000).toInt(); add(tv(WS.t("Repos", "Rest") + " · " + (if (left < 60000) WS.t("moins d'1 min", "under 1 min") else "$m min"), 17f, Color.WHITE, true), 10f) }
+            add(tv(clock(WS.elapsedMs()).let { it.substring(0, it.lastIndexOf(':')) }, 12f, G), 8f)
+        } else if (rb != null) {
+            add(tv(rb.optString("n"), 15f, G, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, 0f)
+            if (rb.optString("s").isNotEmpty()) add(tv(rb.optString("s"), 13f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, 6f)
+            add(tv(if (rb.optInt("p", 0) == 1) WS.t("En pause", "Paused") else WS.t("En cours", "In progress"), 11f, G), 6f)
+        } else add(tv("Runelift", 15f, G, true), 0f)
+    }
     private val loop = object : Runnable {
         override fun run() {
+            if (amb) return
             WS.checkRest(this@WatchActivity)
             if (WS.prFlash) { WS.prFlash = false; halo.flash(WS.t("Record", "Record"), ACC, ON_ACC); WS.buzz(this@WatchActivity, longArrayOf(0, 70, 110, 70)) }
             breathTick(); paintLight(); haloSync()
@@ -151,6 +176,7 @@ class WatchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WS.init(this)
+        try { lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, ambCb)) } catch (e: Exception) {}
         if (intent?.getBooleanExtra("rl_demo", false) == true) { demoMode = true; WS.demo(this) }
         intent?.getStringExtra("rl_rb")?.let { demoMode = true; WS.demoRb(this, it) }
         if (intent?.getBooleanExtra("rl_cardio", false) == true) { demoMode = true; WS.demoCardio(this, intent?.getStringExtra("rl_k") ?: "walk") }
@@ -349,7 +375,7 @@ class WatchActivity : Activity() {
     private fun set(t: TextView, s: String) { if (t.text.toString() != s) t.text = s }
     private var hrPrefix = ""
     private var lastOn = false
-    private fun paint() { paintAll(); haloSync() }
+    private fun paint() { if (amb) { ambDraw(); return }; paintAll(); haloSync() }
 
     /* Anneau du bord : séries faites, repos qui se vide, souffle ; points de page sur l'accueil. */
     private fun haloSync() {
