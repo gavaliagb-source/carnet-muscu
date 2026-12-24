@@ -28,10 +28,10 @@ function monthBoss0() {
   return {...b, no: 1, cur: won ? Math.max(r.cur, b.target) : r.cur, done: !!when || !!won, when: when || (won && won.d) || (won ? new Date().toISOString() : null), left, name: T(L[0], L[1])}; // déjà battu ce mois-ci : reste battu même si la séance est modifiée après
 }
 /* Ton meilleur résultat contre un boss depuis une date, et le jour où il est tombé. ty : rien = 1RM estimé, r = répétitions, c = minutes de cardio d'affilée, s = minutes d'étirements */
-function bossCur(b, from) {
+function bossCur(b, from, live) { /* live : aussi une séance commencée avant from mais finie après (le boss 2 naît en pleine séance) */
   let cur = 0, when = null; const see = (v, d) => { if (v > cur) cur = v; if (!when && v >= b.target) when = d; };
   if (b.ty === 's') { (S.stretchLog || []).filter(x => x && x.date && +new Date(x.date) >= from).sort((a, c) => a.date.localeCompare(c.date)).forEach(x => see(Math.floor((+x.sec || 0) / 60), x.date)); return {cur, when}; }
-  S.history.filter(x => +new Date(x.date) >= from).sort((a, c) => a.date.localeCompare(c.date)).forEach(x => x.exercises.forEach(e => { if (exerciseKey(e.name) !== exerciseKey(b.ex)) return;
+  S.history.filter(x => +new Date(x.date) >= from || live && +new Date(x.date) + ((+x.duration || 0) + 5) * 6e4 >= from).sort((a, c) => a.date.localeCompare(c.date)).forEach(x => x.exercises.forEach(e => { if (exerciseKey(e.name) !== exerciseKey(b.ex)) return;
     if (b.ty === 'c') return see(Math.floor(cMinOf({exercises: [e]})), x.date);
     work(e.sets).filter(s => s.u !== 's' && s.u !== 'c').forEach(s => see(bossVal(b, s), x.date)); }));
   return {cur, when};

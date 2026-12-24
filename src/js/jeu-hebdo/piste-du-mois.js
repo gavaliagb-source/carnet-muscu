@@ -67,9 +67,10 @@ function trkB20() {
   const k = trkK(), x = trkX(k); if (!x || !trkWon1(k)) return null;
   if (!x.b2) {
     const b1 = S.boss && S.boss.k === k ? S.boss : null, now = new Date(), o = bossPick(now, now, b1 && b1.ex) || (b1 && bossPick(now, now)); if (!o) return null;
-    x.b2 = {...o, s: now.toISOString()}; save();
+    const as = S.active && S.active.start && +new Date(S.active.start) < +now ? S.active.start : now.toISOString(); /* né en pleine séance : cette séance compte déjà */
+    x.b2 = {...o, s: as}; save();
   }
-  const b = x.b2, r = bossCur(b, +new Date(b.s)), left = new Date(+k.slice(0, 4), +k.slice(5, 7), 0).getDate() - new Date().getDate() + 1, L = ltOf(k, 2);
+  const b = x.b2, r = bossCur(b, +new Date(b.s), true), left = new Date(+k.slice(0, 4), +k.slice(5, 7), 0).getDate() - new Date().getDate() + 1, L = ltOf(k, 2);
   return {...b, k, no: 2, cur: x.d2 ? Math.max(r.cur, b.target) : r.cur, done: !!r.when || !!x.d2, when: r.when || x.d2 && x.d2.d || null, left, name: T(L[0], L[1])};
 }
 /* Le boss à battre sur un exercice en ce moment : le premier, puis le deuxième */
