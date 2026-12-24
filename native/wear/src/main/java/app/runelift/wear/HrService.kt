@@ -51,10 +51,11 @@ class HrService : Service(), SensorEventListener {
             if (++nUp <= 3 || nUp % 20 == 0) android.util.Log.i("RLSTEP", "maj #$nUp etat=${try { update.exerciseStateInfo.state.name } catch (e: Throwable) { "?" }} types=${try { update.latestMetrics.dataTypes.joinToString { it.name } } catch (e: Throwable) { e.toString() }}")
             try { update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value?.let { hrHs(it.toInt()) } } catch (e: Throwable) { android.util.Log.i("RLSTEP", "err pouls $e") }
             val n = try { update.latestMetrics.getData(DataType.STEPS_TOTAL)?.total } catch (e: Throwable) { null }
-            if (n != null) { stepsHs(n.toInt()); return }
+            if (n != null) { stepsHs(n.toInt()); spHs(update); return }
             // Plan B : certaines montres donnent les pas par intervalle au lieu du total
             val d = try { update.latestMetrics.getData(DataType.STEPS).sumOf { it.value } } catch (e: Throwable) { 0L }
             if (d > 0) { hsAcc += d; stepsHs(hsAcc.toInt()) }
+            spHs(update)
         }
         override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
         override fun onRegistered() { android.util.Log.i("RLSTEP", "rappel enregistré") }
@@ -184,9 +185,10 @@ class HrService : Service(), SensorEventListener {
                 val ec = HealthServices.getClient(this).exerciseClient
                 ec.setUpdateCallback(hsCb)
                 val type = if (c.optString("k") == "run") ExerciseType.RUNNING_TREADMILL else ExerciseType.WALKING
-                hsAcc = 0L; hsOn = true
+                hsAcc = 0L; hsOn = true; spV = -1.0; spD = -1.0
                 // Essais dans l'ordre : total de pas, pas par intervalle, pouls seul (le capteur de pas prend alors le relais)
-                val tries = listOf<Set<DataType<*, *>>>(setOf(DataType.STEPS_TOTAL, DataType.HEART_RATE_BPM), setOf(DataType.STEPS, DataType.HEART_RATE_BPM), setOf(DataType.HEART_RATE_BPM))
+                // Le premier essai demande aussi la vitesse et la distance (tapis : la montre les estime avec sa propre foulée) ; refusé, on retombe sur les essais d'avant
+                val tries = listOf<Set<DataType<*, *>>>(setOf(DataType.STEPS_TOTAL, DataType.HEART_RATE_BPM, DataType.SPEED, DataType.DISTANCE_TOTAL), setOf(DataType.STEPS_TOTAL, DataType.HEART_RATE_BPM), setOf(DataType.STEPS, DataType.HEART_RATE_BPM), setOf(DataType.HEART_RATE_BPM))
                 fun go(i: Int) {
                     val cfg = ExerciseConfig.builder(type).setDataTypes(tries[i]).setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(false).build()
                     val f = ec.startExerciseAsync(cfg)
@@ -210,6 +212,15 @@ class HrService : Service(), SensorEventListener {
         val now = System.currentTimeMillis()
         WS.bpm = b; WS.bpmT = now; WS.changed()
         if (now - lastSent >= 5000) { lastSent = now; WS.hr(this, b, now) }
+    }
+    // Vitesse (m/s) et distance (m) de Health Services, envoyées au téléphone toutes les 2 s au plus
+    private var spV = -1.0; private var spD = -1.0; private var spSent = 0L
+    private fun spHs(update: ExerciseUpdate) {
+        val c = WS.cl() ?: return
+        try { update.latestMetrics.getData(DataType.SPEED).lastOrNull()?.value?.let { spV = it } } catch (e: Throwable) {}
+        try { update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.total?.let { spD = it } } catch (e: Throwable) {}
+        val now = System.currentTimeMillis(); if ((spV < 0 && spD < 0) || now - spSent < 2000) return; spSent = now
+        try { val o = JSONObject().put("a", "sp").put("t0", c.optLong("t0")).put("t", now); if (spV >= 0) o.put("v", Math.round(spV * 100) / 100.0); if (spD >= 0) o.put("d", Math.round(spD)); WS.send(this, o) } catch (e: Throwable) {}
     }
     private var hsN = 0; private var hsNT0 = 0L; private var snN = 0; private var hsAcc = 0L
     private fun stepsHs(n: Int) {
