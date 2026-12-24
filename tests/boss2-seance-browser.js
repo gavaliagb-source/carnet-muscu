@@ -54,8 +54,18 @@ async function main() {
     assert.ok(t.free[0] >= 1.5 && t.free[0] <= 3, 'sans horaire : rythme tiré de ce qu il fait vraiment (' + t.free[0] + ' jours/sem.)');
     assert.ok(t.free[1] >= 300, 'vie du boss final raisonnable');
     assert.deepEqual(t.fresh, [false, true], 'le boss 1 n est pas battu d avance');
+    /* Un exercice sous deux noms liés (24 déc.) : la stagnation et le Coach le reconnaissent */
+    const al = await page.evaluate(() => {
+      RC = {};
+      const same = exerciseKey('Cable Bar Lateral Pulldown') === exerciseKey('Lat Pulldown (Cable)');
+      S.stagPlan = {[norm('Lat Pulldown (Cable)')]: {s: Date.now(), w: 100, r: 10, steps: []}};
+      const sp = !!spGet('Cable Bar Lateral Pulldown');
+      const h = {exercises: [{name: 'Cable Bar Lateral Pulldown', sets: []}]}, ce = coachSessEx(h, 'Lat Pulldown (Cable)');
+      return [same, sp, !!ce];
+    });
+    assert.deepEqual(al, [true, true, true], 'nom lié reconnu (identité, stagnation, coach) : ' + JSON.stringify(al));
     assert.deepEqual(errors, []);
-    console.log('OK boss 2 et types de personnes (12-15 reps, série légère, sans horaire, jamais battu d avance)');
+    console.log('OK noms liés ·', 'boss 2 et types de personnes (12-15 reps, série légère, sans horaire, jamais battu d avance)');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

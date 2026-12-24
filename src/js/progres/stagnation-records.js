@@ -44,13 +44,14 @@ function spMake(name) { // à partir de ta meilleure série : 2 séances allég�
     {w: rd(hiRep ? w * .88 : w * 1.14), r: hiRep ? 14 : Math.max(4, r - 3), n: 3, t: [hiRep ? 'Plus de reps' : 'Plus lourd', hiRep ? 'More reps' : 'Heavier']},
     {w: w, r: r + 1, n: 3, t: ['Bats ton record', 'Beat your record']}]};
 }
-const spGet = name => (S.stagPlan || {})[norm(name)] || null;
+/* plan rangé sous le nom écrit (norm) ; un nom lié au même exercice le retrouve aussi */
+const spGet = name => { const P = S.stagPlan || {}; if (P[norm(name)]) return P[norm(name)]; const k = exerciseKey(name), f = Object.keys(P).find(x => exerciseKey(x) === k); return f ? P[f] : null; };
 const spDone = (P, name) => exSessions(name).filter(x => +new Date(x.h.date) >= P.s).length; // séances faites depuis le début du plan
 function spStep(name) { const P = spGet(name); if (!P) return null; const i = spDone(P, name); if (i >= SP_N || Date.now() - P.s > 60 * 864e5) return null; return {P, i, st: P.steps[i]}; }
 const spW = v => v > 0 ? `${DN(v)} ${U()}` : BWL();
 function spCheck(h) { // fin de séance : record battu ou plan terminé
   const P = S.stagPlan; if (!P || !h) return; let ch = false;
-  Object.keys(P).forEach(k => { const p = P[k], e = h.exercises.find(x => norm(x.name) === k); if (!e) { if (Date.now() - p.s > 60 * 864e5) { delete P[k]; ch = true; } return; }
+  Object.keys(P).forEach(k => { const p = P[k], e = h.exercises.find(x => norm(x.name) === k) || h.exercises.find(x => exerciseKey(x.name) === exerciseKey(k)); if (!e) { if (Date.now() - p.s > 60 * 864e5) { delete P[k]; ch = true; } return; }
     const best = Math.max(0, ...work(e.sets).filter(x => x.u !== 's').map(x => e1rm(x.w, x.r))), beat = best > e1rm(p.w, p.r) + 1e-9;
     if (beat || spDone(p, e.name) >= SP_N) { delete P[k]; ch = true; (S.settings.stagIgn = S.settings.stagIgn || {}); delete S.settings.stagIgn[k];
       setTimeout(() => notice(beat ? T(`Plateau surmonté sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Comeback plan finished on ${e.name}.`)), 3000); } });

@@ -685,7 +685,7 @@ function coachSess(day, name) {
 }
 function coachMin(v) { const t = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); let m = t.match(/^(\d{1,2})(?:h|:)(\d{1,2})?(?:min)?$/); if (m) return +m[1] * 60 + +(m[2] || 0); m = t.match(/^(\d{1,3})(?:min|m)?$/); return m ? +m[1] : 0; }
 function coachHM(v) { const m = String(v || '').trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})?$/i); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? [+m[1], +(m[2] || 0)] : null; }
-function coachSessEx(h, n) { const k = norm(n || ''); if (!k) return null; const L = (h.exercises || []).filter(e => norm(e.name) === k); if (L.length) return L[0]; const M = (h.exercises || []).filter(e => { const x = norm(e.name); return x.includes(k) || k.includes(x); }); return M.length === 1 ? M[0] : null; }
+function coachSessEx(h, n) { const k = norm(n || ''); if (!k) return null; const L = (h.exercises || []).filter(e => norm(e.name) === k || exerciseKey(e.name) === exerciseKey(n)); if (L.length) return L[0]; const M = (h.exercises || []).filter(e => { const x = norm(e.name); return x.includes(k) || k.includes(x); }); return M.length === 1 ? M[0] : null; }
 function coachHistSave(h) { h.editedAt = Date.now(); S.history.sort((a, b) => a.date.localeCompare(b.date)); try { RC = {}; DV++; PC = {}; prcMemo = null; } catch (e) {} }
 /* Tout faire dans l'appli (12.267.0, demande du propriétaire) : lancer, journal, pesées, réglages */
 function coachPick(L, name, nm) { const k = norm(name || ''); if (!k) return null; const ex = L.filter(x => norm(nm(x)) === k); if (ex.length) return ex[0]; const M = L.filter(x => { const v = norm(nm(x)); return v && (v.includes(k) || k.includes(v)); }); return M.length === 1 ? M[0] : null; }
@@ -826,7 +826,7 @@ function coachPlanDo(i) {
 /* Séance du jour : remplacements temporaires et séance allégée (appelé par startWorkout) */
 function coachWoAdj(a) {
   if (!a || !Array.isArray(a.exercises)) return; const sw = coachSwOn(), dy = coachDayOn();
-  a.exercises.forEach(e => { const w = sw.find(x => norm(x.f) === norm(e.name)); if (w) { const tg = {...e.target, name: w.t, weight: '', ...(Array.isArray(e.target.sl) ? {sl: e.target.sl.map(s => ({...s, w: ''}))} : {})}; e.name = w.t; e.target = tg; e.sets = mkSetsFromRoutine(tg, lastFor(w.t)); e.n0 = e.sets.length; e.n0w = e.sets.filter(s => s.t !== 'W').length; e.note = T(`Remplace « ${w.f} »${w.z ? ` tant que ${hurtZN(w.z).toLowerCase()} fait mal` : ''} (coach)`, `Replaces “${w.f}”${w.z ? ` while your ${hurtZN(w.z).toLowerCase()} hurts` : ''} (coach)`); }
+  a.exercises.forEach(e => { const w = sw.find(x => exerciseKey(x.f) === exerciseKey(e.name)); if (w) { const tg = {...e.target, name: w.t, weight: '', ...(Array.isArray(e.target.sl) ? {sl: e.target.sl.map(s => ({...s, w: ''}))} : {})}; e.name = w.t; e.target = tg; e.sets = mkSetsFromRoutine(tg, lastFor(w.t)); e.n0 = e.sets.length; e.n0w = e.sets.filter(s => s.t !== 'W').length; e.note = T(`Remplace « ${w.f} »${w.z ? ` tant que ${hurtZN(w.z).toLowerCase()} fait mal` : ''} (coach)`, `Replaces “${w.f}”${w.z ? ` while your ${hurtZN(w.z).toLowerCase()} hurts` : ''} (coach)`); }
     if (dy && dy.k === 'lite') { const wk = e.sets.filter(s => s.t !== 'W'), inc = typeof incr === 'function' ? incr() : 5; if (wk.length > 1) { const last = wk[wk.length - 1]; e.sets = e.sets.filter(s => s !== last); e.n0 = e.sets.length; e.n0w = wk.length - 1; } e.sets.forEach(x => { if (x.t !== 'W' && x.w !== '' && +x.w > 0) x.w = String(Math.max(inc, Math.round(+x.w * .9 / inc) * inc)); }); } });
   if (dy && dy.k === 'lite') a.coachLite = 1;
 }
@@ -908,7 +908,7 @@ function coachAltEx(L) {
 function coachAdapt(r) {
   if (!r || !Array.isArray(r.exercises)) return []; const out = [], sw = coachSwOn(); let rc = {f: {}}; try { rc = recovery(); } catch (e) {}
   const prof = eqp().list[eqp().cur].n;
-  r.exercises.forEach((e, i) => { if (sw.some(w => norm(w.f) === norm(e.name))) return; let L = null; try { L = libEntry(e.name); } catch (er) {} const h = hurtOf(e.name)[0], noEq = L && !eqOk(L, e.name);
+  r.exercises.forEach((e, i) => { if (sw.some(w => exerciseKey(w.f) === exerciseKey(e.name))) return; let L = null; try { L = libEntry(e.name); } catch (er) {} const h = hurtOf(e.name)[0], noEq = L && !eqOk(L, e.name);
     if ((h && h.lv >= 2) || noEq) { const a = coachAltEx(L), why = T(`pas dans ton matériel (${prof})`, `not in your equipment (${prof})`);
       out.push(a ? {i, k: 'swap', n: e.name, to: a.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why} : {i, k: 'skip', n: e.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why}); return; }
     if (h && h.lv === 1) { out.push({i, k: 'light', n: e.name, why: T(`${hurtZN(h.z).toLowerCase()} : gêne légère`, `${hurtZN(h.z).toLowerCase()}: mild discomfort`)}); return; }

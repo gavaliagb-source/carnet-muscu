@@ -6,7 +6,7 @@ const hsReps = hs => hs.reduce((n, x) => n + sessReps(x), 0);
 const hsVol = hs => hs.reduce((n, x) => n + sessVol(x), 0);
 const hsDur = hs => hs.reduce((n, x) => n + (+x.duration || 0), 0);
 const hsPush = hs => hs.reduce((n, x) => n + x.exercises.filter(e => isPushUp(norm(e.name))).reduce((m, e) => m + work(e.sets).reduce((a, s) => a + (+s.r || 0), 0), 0), 0);
-const hsEx = hs => new Set(hs.flatMap(x => x.exercises.filter(e => work(e.sets).length).map(e => norm(e.name)))).size;
+const hsEx = hs => new Set(hs.flatMap(x => x.exercises.filter(e => work(e.sets).length).map(e => exerciseKey(e.name)))).size;
 const hsPR = hs => hs.reduce((n, x) => n + (S.history.includes(x) ? (prCounts().get(x.id) || 0) : sessPRs(x).length), 0); // séances enregistrées : calcul rapide
 const qLog = () => (S.questLog = S.questLog || {}), dLog = () => (S.dungeonLog = S.dungeonLog || {});
 function baseAvg(beforeKey) {
@@ -45,7 +45,7 @@ function dailyQuest0(d, extra) {
   // Routine du jour et dernière fois que tu l'as faite : les objectifs en découlent. goal null = quête qui n'a pas de sens ce jour-là (on prend la suivante).
   const R = questRoutine(d), P = R ? routineSessions(R).filter(x => dkey(x.date) < k).reduce((a, x) => !a || +new Date(x.date) > +new Date(a.date) ? x : a, null) : null;
   const tw = e => setsOf(e).filter(s => s.t !== 'W');
-  const nSets = R ? R.exercises.reduce((n, e) => n + tw(e).length, 0) : 0, nEx = R ? new Set(R.exercises.map(e => norm(e.name))).size : 0;
+  const nSets = R ? R.exercises.reduce((n, e) => n + tw(e).length, 0) : 0, nEx = R ? new Set(R.exercises.map(e => exerciseKey(e.name))).size : 0;
   const pushEx = R ? R.exercises.filter(e => isPushUp(norm(e.name))) : [];
   const pPush = P ? hsPush([P]) : 0, tPush = pushEx.reduce((n, e) => n + tw(e).reduce((m, s) => m + (parseInt(String(s.r || e.reps || '10'), 10) || 10), 0), 0);
   const pReps = P ? sessReps(P) : 0, pVol = P ? sessVol(P) : 0, pDur = Math.min(120, (P && +P.duration) || b.dur || 50);
@@ -65,7 +65,7 @@ function dailyQuest0(d, extra) {
   const over = pin => { // pin : exercice déjà choisi ce jour-là (gardé dans qPick, pour que la vérification du lendemain porte sur le même)
     if (!pin && (!R || !P)) return null;
     const lastWith = n => (P && P.exercises.some(e => exerciseKey(e.name) === exerciseKey(n)) ? P : S.history.filter(x => dkey(x.date) < k && x.exercises.some(e => exerciseKey(e.name) === exerciseKey(n))).pop());
-    const L = (pin ? [pin] : [...new Set(R.exercises.map(e => e.name))].filter(n => !isBWEx(n))).map(n => { /* poids du corps : la charge notée n'est qu'un lest */ const PP = lastWith(n), pe = PP && PP.exercises.find(e => norm(e.name) === norm(n)); if (!pe) return null;
+    const L = (pin ? [pin] : [...new Set(R.exercises.map(e => e.name))].filter(n => !isBWEx(n))).map(n => { /* poids du corps : la charge notée n'est qu'un lest */ const PP = lastWith(n), pe = PP && PP.exercises.find(e => exerciseKey(e.name) === exerciseKey(n)); if (!pe) return null;
       const ws = work(pe.sets).filter(x => x.u !== 's' && x.u !== 'c' && +x.w > 0 && +x.r > 0); if (!ws.length) return null;
       const top = ws.reduce((a, x) => e1rm(x.w, x.r) > e1rm(a.w, a.r) ? x : a); let st = null; if (!pin) try { st = stagnation(n); } catch (e) {}
       return {n, pb: e1rm(top.w, top.r), w: +top.w, r: +top.r, st: !!st}; }).filter(Boolean);
@@ -84,8 +84,8 @@ function dailyQuest0(d, extra) {
   const today = dkey(new Date()) === k; let qp = (S.qPick || {})[k];
   if (today && R && qp && !qLog()[k] && (S.qPickR || {})[k] && S.qPickR[k] !== R.id) qp = null; // quête choisie pour la routine prévue, mais tu en fais une autre : on la rechoisit pour celle-ci
   if (today && qp && String(qp).startsWith('over|') && !qLog()[k] && isBWEx(String(qp).slice(5))) qp = null; // ancienne quête sur un exercice au poids du corps : on la rechoisit
-  if (today && R && qp && String(qp).startsWith('over|')) { const n = norm(String(qp).slice(5)); // quête choisie pour une autre routine (prévue Push B, faite Push A) : impossible à réussir, on la rechoisit
-    if (!R.exercises.some(e => norm(e.name) === n) && !S.history.some(x => dkey(x.date) === k && x.exercises.some(e => norm(e.name) === n)) && !(S.active && S.active.exercises.some(e => norm(e.name) === n))) { delete S.qPick[k]; qp = null; } }
+  if (today && R && qp && String(qp).startsWith('over|')) { const n = exerciseKey(String(qp).slice(5)); /* identité : un exercice sous un autre nom lié compte */ // quête choisie pour une autre routine (prévue Push B, faite Push A) : impossible à réussir, on la rechoisit
+    if (!R.exercises.some(e => exerciseKey(e.name) === n) && !S.history.some(x => dkey(x.date) === k && x.exercises.some(e => exerciseKey(e.name) === n)) && !(S.active && S.active.exercises.some(e => exerciseKey(e.name) === n))) { delete S.qPick[k]; qp = null; } }
   let q = qp ? byId(qp) : null;
   if (!q) {
     // Ta classe oriente la quête du jour (7 jours sur 10) ; une fois choisie, la quête du jour ne change plus.
@@ -117,7 +117,7 @@ function plannedDay(d) {
 function qUnfair(q, d) { // la quête ne pouvait pas être réussie avec la séance faite ce jour-là
   try { const k = dkey(d), R = questRoutine(d), hs = S.history.filter(x => dkey(x.date) === k);
     if (q.rid && R && q.rid !== R.id) return true;
-    if (q.id === 'over' && q.pk) { const n = norm(String(q.pk).slice(5)); return !hs.some(h => h.exercises.some(e => norm(e.name) === n)) && !(R && R.exercises.some(e => norm(e.name) === n)); }
+    if (q.id === 'over' && q.pk) { const n = exerciseKey(String(q.pk).slice(5)); return !hs.some(h => h.exercises.some(e => exerciseKey(e.name) === n)) && !(R && R.exercises.some(e => exerciseKey(e.name) === n)); }
   } catch (e) {} return false;
 }
 function qFailFix() { // une fois : on rend les −100 XP des quêtes ratées qui visaient une autre routine (bug corrigé en 9.161)
