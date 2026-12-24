@@ -13,9 +13,9 @@ const MED_TRACKS = [{id: 'none', n: ['Silence', 'Silence']}, {id: 'a1', n: ['Dé
   {id: 'mix', n: ['Aléatoire', 'Shuffle'], src: 'mix'}]; /* les 3 ambiances l'une après l'autre, dans le désordre */
 const MED_SHOW = [MED_TRACKS[4], ...MED_TRACKS.slice(0, 4)]; /* ordre à l'écran */
 const BREATH = {
-  coh: {n: ['Cohérence cardiaque', 'Coherent breathing'], min: 5, ic: 'wind', ph: [['in', 5], ['out', 5]], d: ['5 s inspire · 5 s expire', '5 s in · 5 s out'], g: ['Équilibre & calme', 'Balance & calm']},
-  box: {n: ['Respiration carrée', 'Box breathing'], min: 4, ic: 'repeat', ph: [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]], d: ['4-4-4-4', '4-4-4-4'], g: ['Focus & gestion du stress', 'Focus & stress relief']},
-  '478': {n: ['Détente 4-7-8', '4-7-8 relaxation'], min: 5, ic: 'moon', ph: [['in', 4], ['hold', 7], ['out', 8]], d: ['4 s inspire · 7 s retiens · 8 s expire', '4 s in · 7 s hold · 8 s out'], g: ['Calme & sommeil', 'Calm & sleep']}
+  coh: {n: ['Cohérence cardiaque', 'Coherent breathing'], min: 5, ic: 'wind', ph: [['in', 5], ['out', 5]], d: ['5 s inspire · 5 s expire', '5 s in · 5 s out'], g: ['Équilibre et calme', 'Balance & calm']},
+  box: {n: ['Respiration carrée', 'Box breathing'], min: 4, ic: 'repeat', ph: [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]], d: ['4-4-4-4', '4-4-4-4'], g: ['Concentration et gestion du stress', 'Focus & stress relief']},
+  '478': {n: ['Détente 4-7-8', '4-7-8 relaxation'], min: 5, ic: 'moon', ph: [['in', 4], ['hold', 7], ['out', 8]], d: ['4 s inspire · 7 s retiens · 8 s expire', '4 s in · 7 s hold · 8 s out'], g: ['Calme et sommeil', 'Calm & sleep']}
 };
 const BR_ORDER = ['coh', 'box', '478']; /* ordre d'affichage (une clé « 478 » passerait sinon devant les autres) */
 /* Voix de la respiration : phrase courte si la phase dure 5 s ou moins (sinon la phrase longue déborde sur la phase suivante) */
@@ -188,7 +188,7 @@ function medWeek() {
   const log = S.medLog || [], ws = weekStart(new Date()), wk = log.filter(x => new Date(x.date) >= ws);
   const days = Array.from({length: 7}, (_, d) => { const a = new Date(ws); a.setDate(a.getDate() + d); const k = a.toDateString(); return {on: wk.some(x => new Date(x.date).toDateString() === k), today: k === new Date().toDateString(), l: a.toLocaleDateString(isEN() ? 'en' : 'fr', {weekday: 'narrow'})}; });
   const min = Math.round(wk.reduce((t, x) => t + (+x.sec || 0), 0) / 60);
-  return `<div class="card sh-card sh-week ah-link" data-act="ah-open" data-k="med" role="button" tabindex="0" aria-label="${T('Historique Méditation', 'Meditation history')}"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
+  return `<div class="card sh-card sh-week ah-link" data-act="ah-open" data-k="med" role="button" tabindex="0" aria-label="${T('Historique des méditations', 'Meditation history')}"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
     <div class="sh-days">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div><span class="ah-chev in">${ic('chevr', 18)}</span></div>`;
 }
 function vMed() {
@@ -222,7 +222,7 @@ function medAudHtml() {
   return `${shHead(T('Son de la séance', 'Session sound'))}
     <div class="shd">${T('Voix guidée', 'Voice guide')}</div><div class="sgrp">${tg('voice', p.voice, T('Voix guidée', 'Voice guide'), br ? T('« Inspire », « Retiens », « Expire » à chaque phase', '“Breathe in”, “Hold”, “Breathe out” at each phase') : T('Accueil, détente du corps, rappels doux et fin', 'Welcome, body scan, gentle reminders and ending'))}${rg('vv', p.vv, !p.voice, T('Volume de la voix', 'Voice volume'))}</div>
     <div class="shd">${T('Ambiance', 'Ambience')}</div><div class="sgrp"><div class="mdtrs">${MED_SHOW.map(t => medTrk(t, p.snd, 'med-trk')).join('')}</div>${rg('av', p.av, p.snd === 'none', T('Volume de l’ambiance', 'Ambience volume'))}</div>
-    <div class="sgrp" style="margin-top:14px">${tg('bell', p.bell !== 'none', T('Cloche (bol) début et fin', 'Bell (bowl) at start and end'))}${br ? tg('vib', p.vib, T('Vibreur', 'Vibrate'), T('Une vibration à chaque phase', 'A buzz at each phase')) : ''}</div>
+    <div class="sgrp" style="margin-top:14px">${tg('bell', p.bell !== 'none', T('Cloche (bol) début et fin', 'Bell (bowl) at start and end'))}${br ? tg('vib', p.vib, T('Vibration', 'Vibrate'), T('Une vibration à chaque phase', 'A vibration at each phase')) : ''}</div>
     <button class="btn primary block" data-act="close" style="margin-top:16px">OK</button>`;
 }
 function medAudOpen() { modal(`<div id="medaudb">${medAudHtml()}</div>`, {id: 'medaud'}); }

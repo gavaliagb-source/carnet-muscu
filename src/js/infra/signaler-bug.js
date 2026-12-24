@@ -12,11 +12,11 @@ function brOpen() {
   let w = ''; try { const m = modals[modals.length - 1], h = m && m.querySelector('h1,h2,h3'); w = String(cur().v || '') + (h ? ' > ' + h.textContent.trim() : ''); } catch (e) {}
   brD = {im: [], w: w.slice(0, 80), busy: 0};
   modal(`${shHead(T('Signaler un bug', 'Report a bug'))}<div class="sbd">
-    <label for="brt">${T('Qu’est-ce qui s’est passé ?', 'What happened?')}</label>
+    <label for="brt">${T('Qu’est-ce qui s’est passé?', 'What happened?')}</label>
     <textarea id="brt" rows="5" maxlength="${BUG_TXT}" placeholder="${T('Exemple : j’ai touché « Terminer » et l’écran est resté vide', 'Example: I tapped “Finish” and the screen stayed blank')}">${esc(brGet('rl-brd', ''))}</textarea>
     <div class="brl">${T('Captures d’écran', 'Screenshots')} <span class="muted small">${T(`(optionnel, ${BUG_IMG} au plus)`, `(optional, up to ${BUG_IMG})`)}</span></div>
     <div class="brims" id="brims"></div>
-    <p class="small muted">${T('On reçoit aussi l’écran où tu étais, la version, le type de téléphone et les dernières erreurs. Jamais tes séances. Vérifie que tes captures ne montrent rien de privé.', 'We also get the screen you were on, the version, the phone type and the latest errors. Never your workouts. Check that your screenshots show nothing private.')}</p></div>
+    <p class="small muted">${T('Nous recevons aussi l’écran où tu étais, la version, le type de téléphone et les dernières erreurs. Jamais tes séances. Vérifie que tes captures ne montrent rien de privé.', 'We also get the screen you were on, the version, the phone type and the latest errors. Never your workouts. Check that your screenshots show nothing private.')}</p></div>
     <div class="sft"><button class="btn primary block" id="brgo" data-act="br-send">${T('Envoyer', 'Send')}</button></div>`, {id: 'brs'});
   brImgs();
 }
@@ -27,7 +27,7 @@ function brImgs() {
 }
 async function brShrink(f) {
   for (const [m, q] of [[1700, .74], [1400, .66], [1100, .6], [800, .5]]) { const d = await shrinkImg(f, m, q); if (d.length <= BUG_LEN) return d; }
-  throw new Error(T('Image trop lourde', 'Image too large'));
+  throw new Error(T('Image trop volumineuse', 'Image too large'));
 }
 async function brAdd(files) {
   const D = brD; if (!D) return; const L = [...files].filter(f => /^image\//.test(f.type || 'image/')), free = BUG_IMG - D.im.length;
@@ -40,7 +40,7 @@ document.addEventListener('input', e => { if (e.target && e.target.id === 'brt')
 async function brSend() {
   const D = brD, el = $('#brt'), btn = $('#brgo'); if (!D || !el || D.busy) return; const txt = el.value.trim().slice(0, BUG_TXT);
   if (txt.length < 10) { toast(T('Décris le problème en quelques mots', 'Describe the problem in a few words')); el.focus(); return; }
-  if (!navigator.onLine) { toast(T('Pas d’internet. Ton texte est gardé, réessaie plus tard.', 'No internet. Your text is saved, try again later.')); return; }
+  if (!navigator.onLine) { toast(T('Aucune connexion Internet. Ton texte est conservé. Réessaie plus tard.', 'No internet connection. Your text is saved. Try again later.')); return; }
   D.busy = 1; btn.disabled = true; btn.textContent = T('Envoi…', 'Sending…');
   try {
     const u = await fdShWait(fbSignIn(false), 8000); if (!u) throw new Error('auth');
@@ -52,7 +52,7 @@ async function brSend() {
     }
     if (!id) throw err || new Error('max');
     brPut('rl-tk', [...brGet('rl-tk', []), {id, t: Date.now(), x: txt.slice(0, 60)}].slice(-10)); try { localStorage.removeItem('rl-brd'); } catch (e) {}
-    brD = null; closeModal(); toast(T('Merci ! Ton rapport est envoyé. Tu auras un message quand ce sera réglé.', 'Thanks! Your report was sent. You’ll get a message when it’s fixed.'));
+    brD = null; closeModal(); toast(T('Merci! Ton rapport est envoyé. Tu auras un message quand ce sera réglé.', 'Thanks! Your report was sent. You’ll get a message when it’s fixed.'));
   } catch (e) {
     D.busy = 0; if (btn.isConnected) { btn.disabled = false; btn.textContent = T('Envoyer', 'Send'); }
     toast(e.message === 'auth' ? T('Connecte-toi pour envoyer un rapport', 'Sign in to send a report') : e.message === 'max' || /permission/.test(e.code || '') ? T('5 rapports par jour au plus. Ton texte est gardé pour demain.', 'Up to 5 reports a day. Your text is saved for tomorrow.') : T('Envoi impossible pour l’instant. Ton texte est gardé.', 'Can’t send right now. Your text is saved.'));
@@ -65,7 +65,7 @@ async function brCheck() {
   const keep = [], uid = fbMe().uid;
   for (const x of L) {
     if (Date.now() - x.t > 120 * 864e5) continue; if (!x.id.startsWith(uid + '_')) { keep.push(x); continue; }
-    try { const d = await fbDb().collection('tickets').doc(x.id).get(); if (!d.exists) continue; if (d.data().st === 'done') notice(T(`Réglé ! Le bug que tu as signalé est corrigé : « ${x.x} ». Merci !`, `Fixed! The bug you reported is solved: "${x.x}". Thank you!`)); else keep.push(x); } catch (e) { keep.push(x); }
+    try { const d = await fbDb().collection('tickets').doc(x.id).get(); if (!d.exists) continue; if (d.data().st === 'done') notice(T(`Réglé! Le bug que tu as signalé est corrigé : « ${x.x} ». Merci!`, `Fixed! The bug you reported is solved: "${x.x}". Thank you!`)); else keep.push(x); } catch (e) { keep.push(x); }
   }
   brPut('rl-tk', keep);
 }
@@ -109,7 +109,7 @@ async function brAct(a, t) {
     else if (a === 'br-see') modal(`${shHead(T('Capture', 'Screenshot'))}<div class="sbd"><img src="${x.im[+t.dataset.i]}" alt="" style="width:100%;border-radius:12px"></div>`, {fs: true});
     else if (a === 'br-share') { const ok = await copyTxt(brText(x)); const L = await brLoad(x); if (L.length) { await shareOut(new File([await brSheet(L)], 'bug-runelift.jpg', {type: 'image/jpeg'}), 'Bug Runelift'); if (ok) toast(T('Texte copié : colle-le avec l’image', 'Text copied: paste it with the image')); } }
     else if (a === 'br-done') { const n = +x.ni || 0; await brRef(x.id).update({st: 'done'}); x.st = 'done'; x.im = null; for (let i = 0; i < n; i++) await brRef(x.id).collection('i').doc(String(i)).delete().catch(() => {}); brDraw(); toast(T('Le joueur sera averti', 'The player will be notified')); }
-    else if (a === 'br-del' && await askConfirm(T('Supprimer ce rapport ? Le joueur ne sera pas averti.', 'Delete this report? The player won’t be notified.'))) { for (let i = 0; i < BUG_IMG; i++) await brRef(x.id).collection('i').doc(String(i)).delete().catch(() => {}); await brRef(x.id).delete(); brL = brL.filter(y => y !== x); brDraw(); }
+    else if (a === 'br-del' && await askConfirm(T('Supprimer ce rapport? Le joueur ne sera pas averti.', 'Delete this report? The player won’t be notified.'))) { for (let i = 0; i < BUG_IMG; i++) await brRef(x.id).collection('i').doc(String(i)).delete().catch(() => {}); await brRef(x.id).delete(); brL = brL.filter(y => y !== x); brDraw(); }
   } catch (e) { toast(T('Impossible pour l’instant', 'Can’t do that right now')); } finally { x.busy = 0; }
 }
 
@@ -132,12 +132,12 @@ function shkFeed(x, y, z, now) {
 function shkMove(e) { const a = e.acceleration; if (!a || a.x == null) return; if (shkFeed(a.x, a.y, a.z, Date.now()) && shkFree()) shkOpen(); }
 function shkOpen() {
   try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
-  modal(`<div id="shk"><h2>${T('Un problème ?', 'Something wrong?')}</h2><p class="small muted">${T('Fais d’abord ta capture d’écran si tu veux la montrer, puis ouvre le rapport.', 'Take your screenshot first if you want to show it, then open the report.')}</p>
+  modal(`<div id="shk"><h2>${T('Un problème?', 'Something wrong?')}</h2><p class="small muted">${T('Fais d’abord ta capture d’écran si tu veux la montrer, puis ouvre le rapport.', 'Take your screenshot first if you want to show it, then open the report.')}</p>
     <button class="btn primary block" data-act="br-shk">${T('Signaler un bug', 'Report a bug')}</button><button class="btn block" data-act="close" style="margin-top:8px">${T('Non, c’est une erreur', 'No, it was a mistake')}</button>
     <button class="btn block ghost" data-act="br-shkoff" style="margin-top:8px">${T('Ne plus ouvrir en secouant', 'Don’t open when I shake')}</button></div>`);
 }
 async function shkSet(on) {
-  if (on && shkAsk()) { let r = ''; try { r = await DeviceMotionEvent.requestPermission(); } catch (e) {} if (r !== 'granted') { on = false; toast(T('Ton iPhone a refusé l’accès au mouvement', 'Your iPhone refused motion access')); } }
+  if (on && shkAsk()) { let r = ''; try { r = await DeviceMotionEvent.requestPermission(); } catch (e) {} if (r !== 'granted') { on = false; toast(T('Ton iPhone a refusé l’accès au mouvement', 'Your iPhone denied motion access')); } }
   S.settings.shake = on ? 1 : 0; save(); shkSync(); render();
 }
 let shkL = false;

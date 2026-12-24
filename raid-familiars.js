@@ -2,7 +2,7 @@
 const RaidFamiliars = (() => {
   const DAY = 86400000;
   const species = {
-    panda: ['feu', ['La première attaque du jour programme 60 dégâts de Braise après 24 h si le raid est encore ouvert.', 'Your first attack of the day schedules 60 Ember damage after 24h if the raid is still open.'], ['Braise passe à 110 dégâts et en place 50 % en Résonance.', 'Ember deals 110 damage and queues 50% as Resonance.']],
+    panda: ['feu', ['La première attaque du jour programme 60 dégâts de Braise après 24 h si le raid est encore ouvert.', 'Your first attack of the day schedules 60 Ember damage after 24 h if the raid is still open.'], ['Braise passe à 110 dégâts et en place 50 % en Résonance.', 'Ember deals 110 damage and queues 50% as Resonance.']],
     rhino: ['terre', ['Une fois par jour, une attaque retire un cran de Garde.', 'Once a day, an attack removes a Guard tick.'], ['Brise la Garde, ignore sa réduction et ajoute 15 % de dégâts sur ce coup.', 'Breaks Guard, bypasses its reduction and adds 15% damage to that hit.']],
     renard: ['vent', ['Les attaques à 5 énergie ou moins génèrent 50 % de Résonance.', 'Attacks costing 5 energy or less generate 50% Resonance.'], ['La première petite attaque du jour rend 1 énergie et retire la Garde.', 'The first low-cost attack of the day restores 1 energy and removes Guard.']],
     axolotl: ['glace', ['La Résonance alliée consommée inflige 15 % de dégâts en plus.', 'Consumed allied Resonance deals 15% more damage.'], ['Le bonus passe à 25 % et 10 % de la Résonance consommée retourne dans la file.', 'The bonus rises to 25%, and 10% of consumed Resonance returns to the queue.']],

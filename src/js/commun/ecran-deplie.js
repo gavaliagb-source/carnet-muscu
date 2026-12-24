@@ -20,7 +20,7 @@ function foldAct(e, ei, nx, si, k, works) {
   return `<div class="fdcard fdact"><div class="fdah"><b>${T('Prochaine série', 'Next set')} — ${nx.t === 'W' ? T('Échauffement', 'Warm-up') : `${T('Série', 'Set')} ${k} / ${works.length}`}</b><span class="small muted">${esc(e.name)}</span>
       <div class="fdots">${e.sets.map((x, i) => `<i class="${x.done ? 'on' : ''} ${i === si ? 'cur' : ''} ${x.t === 'W' ? 'w' : ''}"></i>`).join('')}</div></div>
     <div class="fdstep"><div class="fdbox"><span class="small muted">${isBWEx(e.name) ? '+' + U() : side ? U() + T(' par côté', ' per side') : U()}</span><div class="fdrow"><button class="btn" data-act="f-step" data-k="w" data-d="-1" data-e="${ei}" data-s="${si}" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><input inputmode="decimal" value="${esc(wIn(e.name, nx.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="w" data-d="1" data-e="${ei}" data-s="${si}" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div>${side && +nx.w > 0 ? `<span class="ftot">= ${DN(+nx.w)} ${U()} ${T('au total', 'total')}</span>` : ''}</div>
-      <div class="fdbox"><span class="small muted">${tm ? T('Secondes', 'Seconds') : 'Reps'}</span><div class="fdrow"><button class="btn" data-act="f-step" data-k="r" data-d="-1" data-e="${ei}" data-s="${si}" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><input inputmode="numeric" value="${esc(nx.r)}" placeholder="${esc(nx.ph)}" data-in="r" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="r" data-d="1" data-e="${ei}" data-s="${si}" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div></div></div>
+      <div class="fdbox"><span class="small muted">${tm ? T('Secondes', 'Seconds') : T('Répétitions', 'Reps')}</span><div class="fdrow"><button class="btn" data-act="f-step" data-k="r" data-d="-1" data-e="${ei}" data-s="${si}" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><input inputmode="numeric" value="${esc(nx.r)}" placeholder="${esc(nx.ph)}" data-in="r" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="r" data-d="1" data-e="${ei}" data-s="${si}" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div></div></div>
     <button class="btn primary block fdgo" data-act="done" data-e="${ei}" data-s="${si}">${ic('check', 17)} ${uniOn(e) && !nx.done ? (nx.h ? T('Deuxième côté fait', 'Second side done') : T('Premier côté fait', 'First side done')) : T('Valider la série', 'Log the set')}</button></div>`;
 }
 function foldSide() {
@@ -39,9 +39,9 @@ function foldSide() {
   const tabs = A.exercises.length > 1 ? `<div class="fdtabs">${A.exercises.map((x, i) => `<button class="${i === ei ? 'on' : ''}" data-act="fold-ex" data-e="${i}" title="${esc(x.name)}">${thumb(x.name, 30)}</button>`).join('')}</div>` : '';
   return `${top}${tabs}${resting ? '' : `<div class="grid2 fdadd"><button class="btn sm" data-act="add-exo">${ic('plus', 15)} ${T('Ajouter un exercice', 'Add exercise')}</button><button class="btn sm" data-act="cardio-add">${ic('plus', 15)} ${T('Ajouter du cardio', 'Add cardio')}</button></div>`}
     <div class="fdcard"><div class="row" style="gap:10px;align-items:center">${thumb(e.name, 44)}<div style="min-width:0;flex:1"><b>${esc(e.name)}</b><div class="small muted">${T('Exercice', 'Exercise')} ${ei + 1} / ${A.exercises.length}</div></div><button class="btn sm" data-act="exo" data-n="${esc(e.name)}" aria-label="${T('Instructions', 'Instructions')}">📖</button></div>
-      ${rec && rec.best ? `<div class="row" style="gap:8px;margin-top:10px"><div class="stat"><span class="muted small">${T('Top série', 'Top set')}</span><b class="pr">${DN(rec.best.w)}×${rec.best.r}</b></div><div class="stat"><span class="muted small">${T('1RM estimé', 'Est. 1RM')}</span><b>${Math.round(rec.best.v)} ${U()}</b></div></div>` : ''}
+      ${rec && rec.best ? `<div class="row" style="gap:8px;margin-top:10px"><div class="stat"><span class="muted small">${T('Meilleure série', 'Best set')}</span><b class="pr">${DN(rec.best.w)}×${rec.best.r}</b></div><div class="stat"><span class="muted small">${T('1RM estimé', 'Est. 1RM')}</span><b>${Math.round(rec.best.v)} ${U()}</b></div></div>` : ''}
       ${foldSpark(e.name)}</div>
-    <p class="muted small" style="margin:14px 0 6px">${T('Dernières fois', 'Previous times')}</p>
+    <p class="muted small" style="margin:14px 0 6px">${T('Dernières fois', 'Recent sets')}</p>
     ${ss.length ? ss.map(({h: hs, e: ex}) => { let n = 0; return `<div class="fdcard fdh"><div class="row between"><b class="small">${esc(hs.routineName || '')}</b><span class="tag">${new Date(hs.date).toLocaleDateString(LOC(), {day: 'numeric', month: 'short'})}</span></div>${ex.sets.map(s => `<div class="row between small" style="padding:1px 0"><span class="muted">${s.t === 'W' ? T('Échauff.', 'Warm-up') : T('Série', 'Set') + ' ' + (++n)}</span><span>${fmtSet(s, true, ex.name)}</span></div>`).join('')}</div>`; }).join('')
       : `<div class="empty">${T('Première fois pour cet exercice.', 'First time doing this exercise.')}</div>`}`;
 }
@@ -110,7 +110,7 @@ function render() {
   const c = cur();
   foldWas = foldActive(); document.body.classList.toggle('fold', foldWas);
   if (foldWas) html = `<div class="foldwrap"><div class="foldmain">${html}</div><aside class="foldside" id="foldside">${foldSide()}</aside></div>`;
-  $('#title').textContent = c.v === 'workout' && S.active ? S.active.routineName : c.v === 'setp' ? setpTitle() : TR_SUB.includes(c.v) && stack.length === 1 ? T('Entraînement', 'Workout') /* 12.17.5 : même en-tête sur les 5 sous-onglets (plus de saut) */ : typeof VIEWS[c.v][0] === 'function' ? VIEWS[c.v][0]() : VIEWS[c.v][0];
+  $('#title').textContent = c.v === 'workout' && S.active ? S.active.routineName : c.v === 'setp' ? setpTitle() : TR_SUB.includes(c.v) && stack.length === 1 ? T('Entraînement', 'Training') /* 12.17.5 : même en-tête sur les 5 sous-onglets (plus de saut) */ : typeof VIEWS[c.v][0] === 'function' ? VIEWS[c.v][0]() : VIEWS[c.v][0];
   $('#back').style.visibility = stack.length > 1 ? 'visible' : 'hidden'; $('#back').style.display = stack.length > 1 ? '' : 'none'; /* 12.286.0 : sans flèche, le titre s'aligne avec les cartes */
   $('#hdr').innerHTML = headerRight(c.v);
   { const ap = $('#app'); let done = false; if (c.v === 'workout' && ap.dataset.mv === 'workout' && !navAnim) { try { morphTo(ap, html); done = true; } catch (e) {} } if (!done) ap.innerHTML = html; ap.dataset.mv = c.v; }
@@ -206,7 +206,7 @@ function runBars() {
   }
   if (tmp && !tmp.done && !$('#tmplayer')) {
     const ph = tmp.seq[tmp.i], left = ph.reps ? 0 : Math.max(0, tmp.paused != null ? tmp.paused / 1000 : (tmp.end - Date.now()) / 1000);
-    L.push({k: 'tm', i: 'repeat', c: /^#[0-9a-f]{6}$/i.test(ph.c || '') ? ph.c : '', t: ph.reps ? `${ph.reps} ${T('réps', 'reps')}` : rbT(Math.ceil(left)), n: `${ph.n} · ${tmN(tmp.t)}`,
+    L.push({k: 'tm', i: 'repeat', c: /^#[0-9a-f]{6}$/i.test(ph.c || '') ? ph.c : '', t: ph.reps ? `${ph.reps} ${T('rép.', 'reps')}` : rbT(Math.ceil(left)), n: `${ph.n} · ${tmN(tmp.t)}`,
       s: ph.r ? `${ph.r}${tmp.t.inf ? '' : '/' + ph.R}` : `${tmp.i + 1}/${tmp.seq.length}`, p: ph.reps ? 'ok' : tmp.paused != null ? 'play' : 'pause'});
   }
   if (medp && !medp.done && !$('#medplayer')) {

@@ -24,7 +24,7 @@ async function shareYearImage(y) {
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const gr = g.createRadialGradient(W / 2, 260, 60, W / 2, 260, 900); gr.addColorStop(0, acc + '55'); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.textAlign = 'center'; g.fillStyle = acc; g.font = F(800, 44); try { g.letterSpacing = '8px'; } catch (e) {} g.fillText('RUNELIFT', W / 2, 130); try { g.letterSpacing = '0px'; } catch (e) {}
-  g.fillStyle = txt; g.font = F(900, 150); g.fillText(String(y), W / 2, 330); g.fillStyle = mut; g.font = F(600, 44); g.fillText(T('Mon année en muscu', 'My year in the gym'), W / 2, 400);
+  g.fillStyle = txt; g.font = F(900, 150); g.fillText(String(y), W / 2, 330); g.fillStyle = mut; g.font = F(600, 44); g.fillText(T('Mon année d’entraînement', 'My year in the gym'), W / 2, 400);
   const tiles = [[st.n, T('séances', 'workouts')], [hm(st.dur), T('d\'entraînement', 'of training')], [Math.round(st.vol).toLocaleString(LOC()), U() + ' ' + T('soulevées', 'lifted')], [st.days.size, T('jours actifs', 'active days')], [st.prs, T('records battus', 'records broken')], [st.wk, T('semaines de suite', 'weeks in a row')]];
   tiles.forEach(([v, l], i) => { const x = 70 + (i % 2) * 480, yy = 470 + Math.floor(i / 2) * 230; g.fillStyle = card; rr(x, yy, 460, 200, 32); g.fill(); g.fillStyle = i % 3 === 0 ? acc : txt; g.font = F(900, 80); g.fillText(String(v), x + 230, yy + 105); g.fillStyle = mut; g.font = F(500, 34); g.fillText(l, x + 230, yy + 158); });
   let yy = 1190;
@@ -39,7 +39,7 @@ async function shareYearImage(y) {
 }
 function yearText(y) {
   const st = yearStats(y);
-  return T(`🎉 Mon année ${y} en muscu\n\n🏋️ ${st.n} séances\n⏱️ ${hm(st.dur)} d'entraînement\n🏗️ ${Math.round(st.vol).toLocaleString(LOC())} ${U()} soulevées\n📅 ${st.days.size} jours actifs\n🏆 ${st.prs} records battus\n🔥 ${st.wk} semaines de suite\n${st.fav ? `❤️ Exercice préféré : ${st.fav.name}\n` : ''}${st.gain && st.gain.pc > 0 ? `🚀 Plus gros progrès : ${st.gain.name} (+${Math.round(st.gain.pc)} %)\n` : ''}\n— Runelift 💪`,
+  return T(`🎉 Mon année ${y} d’entraînement\n\n🏋️ ${st.n} séances\n⏱️ ${hm(st.dur)} d'entraînement\n🏗️ ${Math.round(st.vol).toLocaleString(LOC())} ${U()} soulevées\n📅 ${st.days.size} jours actifs\n🏆 ${st.prs} records battus\n🔥 ${st.wk} semaines de suite\n${st.fav ? `❤️ Exercice préféré : ${st.fav.name}\n` : ''}${st.gain && st.gain.pc > 0 ? `🚀 Plus gros progrès : ${st.gain.name} (+${Math.round(st.gain.pc)} %)\n` : ''}\n— Runelift 💪`,
     `🎉 My ${y} in the gym\n\n🏋️ ${st.n} workouts\n⏱️ ${hm(st.dur)} of training\n🏗️ ${Math.round(st.vol).toLocaleString(LOC())} ${U()} lifted\n📅 ${st.days.size} active days\n🏆 ${st.prs} records broken\n🔥 ${st.wk} weeks in a row\n${st.fav ? `❤️ Favorite exercise: ${st.fav.name}\n` : ''}${st.gain && st.gain.pc > 0 ? `🚀 Biggest progress: ${st.gain.name} (+${Math.round(st.gain.pc)} %)\n` : ''}\n— Runelift 💪`);
 }
 function yearBanner() {

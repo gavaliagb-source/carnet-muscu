@@ -53,15 +53,15 @@ function spCheck(h) { // fin de séance : record battu ou plan terminé
   Object.keys(P).forEach(k => { const p = P[k], e = h.exercises.find(x => norm(x.name) === k); if (!e) { if (Date.now() - p.s > 60 * 864e5) { delete P[k]; ch = true; } return; }
     const best = Math.max(0, ...work(e.sets).filter(x => x.u !== 's').map(x => e1rm(x.w, x.r))), beat = best > e1rm(p.w, p.r) + 1e-9;
     if (beat || spDone(p, e.name) >= SP_N) { delete P[k]; ch = true; (S.settings.stagIgn = S.settings.stagIgn || {}); delete S.settings.stagIgn[k];
-      setTimeout(() => notice(beat ? T(`Plateau cassé sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Relaunch plan finished on ${e.name}.`)), 3000); } });
+      setTimeout(() => notice(beat ? T(`Plateau surmonté sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Comeback plan finished on ${e.name}.`)), 3000); } });
   if (ch) save();
 }
 function spLine(name, ei) { const x = spStep(name); if (!x) return '';
-  return `<div class="last spline"><span>${ic('chart', 13)} ${T('Plan de relance', 'Relaunch plan')} ${x.i + 1}/${SP_N}${CLN()} <b>${esc(T(x.st.t[0], x.st.t[1]))}</b> · ${x.st.n}×${x.st.r} ${T('à', 'at')} ${spW(x.st.w)}</span>${ei != null ? `<button class="btn sm" data-act="sp-fill" data-e="${ei}">${T('Remplir', 'Fill in')}</button>` : ''}</div>`; }
+  return `<div class="last spline"><span>${ic('chart', 13)} ${T('Plan de relance', 'Comeback plan')} ${x.i + 1}/${SP_N}${CLN()} <b>${esc(T(x.st.t[0], x.st.t[1]))}</b> · ${x.st.n}×${x.st.r} ${T('à', 'at')} ${spW(x.st.w)}</span>${ei != null ? `<button class="btn sm" data-act="sp-fill" data-e="${ei}">${T('Remplir', 'Fill in')}</button>` : ''}</div>`; }
 function spHtml(name, ei) {
   const cur = spGet(name), pl = cur || spMake(name); if (!pl) return '';
   const i = cur ? Math.min(SP_N - 1, spDone(cur, name)) : -1;
-  return `<h3>${T('Plan de relance (6 séances)', 'Relaunch plan (6 workouts)')}</h3><div class="card small" style="margin:6px 0 10px">${pl.steps.map((x, j) => `<div class="row between" style="padding:3px 0;${j === i ? 'font-weight:700;color:var(--accent)' : j < i ? 'opacity:.55' : ''}"><span>${j + 1}. ${esc(T(x.t[0], x.t[1]))}</span><span>${x.n}×${x.r} ${T('à', 'at')} ${spW(x.w)}</span></div>`).join('')}
+  return `<h3>${T('Plan de relance (6 séances)', 'Comeback plan (6 workouts)')}</h3><div class="card small" style="margin:6px 0 10px">${pl.steps.map((x, j) => `<div class="row between" style="padding:3px 0;${j === i ? 'font-weight:700;color:var(--accent)' : j < i ? 'opacity:.55' : ''}"><span>${j + 1}. ${esc(T(x.t[0], x.t[1]))}</span><span>${x.n}×${x.r} ${T('à', 'at')} ${spW(x.w)}</span></div>`).join('')}
     <p class="muted" style="margin:6px 0 0">${T(`Ta meilleure série : ${spW(pl.w)} × ${pl.r}. On allège pour récupérer, on change de plage pour relancer le muscle, puis tu attaques ton record.`, `Your best set: ${spW(pl.w)} × ${pl.r}. Lighten to recover, switch rep range to wake the muscle up, then go for your record.`)}</p></div>
     ${cur ? `<button class="btn block" data-act="sp-stop" data-n="${esc(name)}">${T('Arrêter le plan', 'Stop the plan')}</button>` : `<button class="btn primary block" data-act="sp-on" data-n="${esc(name)}"${ei != null ? ` data-e="${ei}"` : ''}>${T('Activer ce plan', 'Start this plan')}</button>`}`;
 }
@@ -78,20 +78,20 @@ function openStag(name, ei) {
   const alt = lo <= 8 ? '10-15' : '5-8';
   const hist = st.last.map(({h: hh, e}) => `${dateFr(hh.date)} : ${work(e.sets).map(s => `${s.w === '' || s.w == null ? BWL() : DN(s.w)}×${s.r}`).join(', ')}`).join('<br>');
   modal(`<div class="row between"><h2>⚠️ ${esc(name)}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="muted small">${T(`Ta dernière progression date du <b>${dateFr(st.date)}</b> (${st.best}). Depuis, <b>${st.k} séances</b> en ${st.wk} semaines sans faire mieux : ni plus de charge, ni plus de reps à la même charge.`, `Your last progress was on <b>${dateFr(st.date)}</b> (${st.best}). Since then, <b>${st.k} workouts</b> over ${st.wk} weeks without doing better: no more weight, no more reps at the same weight.`)}</p>
+    <p class="muted small">${T(`Ta dernière progression date du <b>${dateFr(st.date)}</b> (${st.best}). Depuis, <b>${st.k} séances</b> en ${st.wk} semaines sans faire mieux : ni plus de charge, ni plus de répétitions à la même charge.`, `Your last progress was on <b>${dateFr(st.date)}</b> (${st.best}). Since then, <b>${st.k} workouts</b> over ${st.wk} weeks without doing better: no more weight, no more reps at the same weight.`)}</p>
     <div class="card small">${hist}</div>
     ${spHtml(name, ei)}
     <h3>${T('Autres solutions', 'Other options')}</h3>
     <ol class="small" style="padding-left:20px;margin:6px 0 12px">
-      <li style="margin:6px 0"><b>${T('Change la plage de reps', 'Change the rep range')}</b> : ${T(`passe à ${alt} reps pendant 3-4 semaines${rr ? ` (au lieu de ${esc(rr)})` : ''}, puis reviens.`, `switch to ${alt} reps for 3-4 weeks${rr ? ` (instead of ${esc(rr)})` : ''}, then come back.`)}</li>
-      <li style="margin:6px 0"><b>${T('Mini-deload', 'Mini deload')}</b> : ${T('baisse la charge de 10 % pendant une séance, puis remonte. Souvent, tu bats ton record 1-2 séances après.', 'drop the weight by 10 % for one workout, then go back up. You often beat your record 1-2 workouts later.')}</li>
-      <li style="margin:6px 0"><b>${T('Remplace l\'exercice', 'Swap the exercise')}</b> : ${T('une variante proche (haltères au lieu de barre, machine, autre angle) pendant un bloc.', 'a close variation (dumbbells instead of barbell, machine, another angle) for a block.')}</li>
+      <li style="margin:6px 0"><b>${T('Change la plage de répétitions', 'Change the rep range')}</b> : ${T(`passe à ${alt} répétitions pendant 3-4 semaines${rr ? ` (au lieu de ${esc(rr)})` : ''}, puis reviens.`, `switch to ${alt} reps for 3-4 weeks${rr ? ` (instead of ${esc(rr)})` : ''}, then come back.`)}</li>
+      <li style="margin:6px 0"><b>${T('Mini-décharge', 'Mini deload week')}</b> : ${T('baisse la charge de 10 % pendant une séance, puis remonte. Le record tombe souvent 1 ou 2 séances plus tard.', 'drop the weight by 10 % for one workout, then go back up. You often beat your record 1-2 workouts later.')}</li>
+      <li style="margin:6px 0"><b>${T('Remplace l\'exercice', 'Replace the exercise')}</b> : ${T('une variante proche (haltères au lieu de barre, machine, autre angle) pendant un bloc.', 'a close variation (dumbbells instead of barbell, machine, another angle) for a block.')}</li>
       <li style="margin:6px 0"><b>${T('Vérifie la récupération', 'Check recovery')}</b> : ${T('sommeil, protéines et nombre de séries sur ce muscle cette semaine.', 'sleep, protein and number of sets on that muscle this week.')}</li>
-      <li style="margin:6px 0"><b>${T('En sèche?', 'Cutting?')}</b> : ${T('garder tes charges en mangeant moins, c\'est déjà une réussite. Tu peux ignorer l\'alerte.', 'keeping your weights while eating less is already a win. You can ignore the alert.')}</li>
+      <li style="margin:6px 0"><b>${T('En perte de poids?', 'Cutting?')}</b> : ${T('garder tes charges en mangeant moins, c\'est déjà une réussite. Tu peux ignorer l\'alerte.', 'keeping your weights while eating less is already a win. You can ignore the alert.')}</li>
     </ol>
     <div class="menu">
       ${ei != null ? `<button class="btn block" data-act="stag-deload" data-e="${ei}">🪶 ${T('Appliquer −10 % sur cet exercice aujourd\'hui', 'Apply −10 % to this exercise today')}</button>
-      <button class="btn block" data-act="ex-replace" data-e="${ei}">🔄 ${T('Remplacer l\'exercice', 'Swap the exercise')}</button>` : ''}
+      <button class="btn block" data-act="ex-replace" data-e="${ei}">🔄 ${T('Remplacer l\'exercice', 'Replace the exercise')}</button>` : ''}
       <button class="btn block" data-act="stag-ai" data-n="${esc(name)}">${ic('bot', 16)} ${T('Demander au coach quoi faire', 'Ask the coach what to do')}</button>
       <button class="btn block" data-act="stag-ign" data-n="${esc(name)}">🔕 ${T('Ignorer pour cet exercice (4 semaines)', 'Ignore for this exercise (4 weeks)')}</button>
     </div>`);
@@ -128,7 +128,7 @@ function maxTable(rec) {
   const one = rec.best.v, inc = incr(), rnd = v => Math.round(v / inc) * inc;
   const rows = [1, 2, 3, 5, 6, 8, 10, 12, 15].map(r => { const w = r === 1 ? one : one / (1 + r / 30); return `<tr><td>${r}</td><td><b>${rnd(w)} ${U()}</b></td><td class="muted">${Math.round(w / one * 100)} %</td></tr>`; }).join('');
   return `<div class="card"><h3>📐 ${T('Tes maximums estimés', 'Your estimated maxes')}</h3>
-    <p class="muted small" style="margin:2px 0 8px">${T(`Calculé à partir de ta meilleure série (${DN(rec.best.w)}×${rec.best.r}). Pratique quand l'IA te donne une nouvelle plage de reps.`, `Based on your best set (${DN(rec.best.w)}×${rec.best.r}). Handy when the AI gives you a new rep range.`)}</p>
-    <table class="stbl mxt"><thead><tr><th>${T('RÉPS', 'REPS')}</th><th>${T('CHARGE', 'WEIGHT')}</th><th>% 1RM</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <p class="muted small" style="margin:2px 0 8px">${T(`Calculé à partir de ta meilleure série (${DN(rec.best.w)}×${rec.best.r}). Utile quand l'IA te donne une nouvelle plage de répétitions.`, `Based on your best set (${DN(rec.best.w)}×${rec.best.r}). Handy when the AI gives you a new rep range.`)}</p>
+    <table class="stbl mxt"><thead><tr><th>${T('RÉP.', 'REPS')}</th><th>${T('CHARGE', 'WEIGHT')}</th><th>% 1RM</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 

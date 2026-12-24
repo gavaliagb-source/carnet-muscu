@@ -44,7 +44,7 @@ const RogueMusic = (() => {
       out = ctx.createGain(); out.gain.value = 0;
       filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 5200;
       out.connect(filter); filter.connect(ctx.destination);
-      /* Bus des fichiers : passe-bas puis présence, réglés par l'ambiance (colour) */
+      /* Bus des fichiers : passe-bas puis présence, réglés par l'ambiance (color) */
       bus = ctx.createGain(); bus.gain.value = 1;
       busCut = ctx.createBiquadFilter(); busCut.type = 'lowpass'; busCut.Q.value = .5; busCut.frequency.value = NORMAL.cut;
       busLift = ctx.createBiquadFilter(); busLift.type = 'peaking'; busLift.frequency.value = 2800; busLift.Q.value = .7; busLift.gain.value = 0;
@@ -142,7 +142,7 @@ const RogueMusic = (() => {
   /* Un lecteur : la balise audio, et si possible un gain Web Audio (sur iPhone, audio.volume ne se règle pas) */
   const toneOf = name => TONE[name] || NORMAL;
   /* Applique la couleur de l'ambiance au bus, en fondu. Sans Web Audio (vieux navigateur), seul le gain suit, par le volume du lecteur. */
-  function colour() {
+  function color() {
     if (!ctx || !busCut) return;
     const k = toneOf(mood);
     try { busCut.frequency.setTargetAtTime(k.cut, ctx.currentTime, TONE_TIME); busLift.gain.setTargetAtTime(k.lift, ctx.currentTime, TONE_TIME); busBass.gain.setTargetAtTime(k.bass, ctx.currentTime, TONE_TIME); } catch (e) {}
@@ -214,7 +214,7 @@ const RogueMusic = (() => {
   function start() {
     stopSynth();
     if (!mood || hidden) return;
-    if (hasFile(mood)) { try { startFile(TRACKS[mood]); colour(); return; } catch (e) { broken.add(TRACKS[mood]); } }
+    if (hasFile(mood)) { try { startFile(TRACKS[mood]); color(); return; } catch (e) { broken.add(TRACKS[mood]); } }
     startSynth();
   }
   /* Demande une ambiance ('calm', 'fight', 'guardian', 'boss', 'victory') ou null pour couper */

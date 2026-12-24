@@ -137,7 +137,7 @@ function frSearch() {
     if (e.code === 'permission-denied') { // la recherche par liste est bloquée par les règles : on essaie au moins le @pseudo exact
       try { const d = await fbDb().collection('handles').doc(q).get(), me = fbMe(), x = d.exists ? safeHandle(d.id, d.data()) : null;
         frsRes = x && (!me || x.uid !== me.uid) ? [x] : []; frsQ = q; frSearchRender();
-        const r = $('#frsr'); if (r && !frsRes.length) r.innerHTML = `<p class="muted small center" style="margin:14px 0">${T('Aucun pseudo exact', 'No exact username')} « @${esc(q)} ».<br>${T('Pour l\'instant, tape le @pseudo complet de ton ami (la recherche par nom sera bientôt réactivée).', 'For now, type your friend\'s full @username (search by name will be back soon).')}</p>`;
+        const r = $('#frsr'); if (r && !frsRes.length) r.innerHTML = `<p class="muted small center" style="margin:14px 0">${T('Aucun pseudo correspondant', 'No matching username')} « @${esc(q)} ».<br>${T('Pour l\'instant, entre le @pseudo complet de ton ami (la recherche par nom sera bientôt réactivée).', 'For now, type your friend\'s full @username (search by name will be back soon).')}</p>`;
         return; } catch (e2) {}
     }
     const r = $('#frsr'); if (r) r.innerHTML = `<p class="muted small">⚠️ ${e.code === 'permission-denied' ? T('Recherche indisponible pour le moment. Demande le code ami de ton ami (« Partager mon profil ») et colle-le ici.', 'Search unavailable right now. Ask your friend for their friend code (“Share my profile”) and paste it here.') : esc(e.message || '')}</p>`; } }, 350);

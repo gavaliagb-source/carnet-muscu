@@ -58,7 +58,7 @@ function actGrant(kind, info, delay = 1200) {
   /* Phase 4 : plafond d'éveil atteint (une fois par stade) et forme dorée au niveau 30 (nouvel œuf, comme les 250 cœurs d'avant) */
   try { const me = r.fam && S.familiars.list[r.fam.id];
     if (me && r.fam.wait && me.wn !== me.ev) { me.wn = me.ev; save(); setTimeout(() => notice(T(`${compOf().name} attend son rituel d’éveil au Refuge (Village)`, `${compOf().name} is waiting for its awakening ritual at the Refuge (Village)`)), Math.max(0, delay) + 1500); }
-    if (me && r.fam.gold && !me.eg && !((compSt().own || {})[r.fam.id] || {}).eg) { me.eg = 1; const c = compSt(); save(); /* 12.54.0 : plus d'œuf à la forme dorée, les œufs s'achètent au Refuge */ setTimeout(() => notice(T(`${compOf().name} prend sa forme dorée !`, `${compOf().name} takes its golden form!`)), 1500); } } catch (e) {}
+    if (me && r.fam.gold && !me.eg && !((compSt().own || {})[r.fam.id] || {}).eg) { me.eg = 1; const c = compSt(); save(); /* 12.54.0 : plus d'œuf à la forme dorée, les œufs s'achètent au Refuge */ setTimeout(() => notice(T(`${compOf().name} prend sa forme dorée!`, `${compOf().name} takes its golden form!`)), 1500); } } catch (e) {}
   return {...r, key, txt};
 }
 function actWorkout(h, delay) { /* une séance de l'historique : tout cardio = Cardio, sinon Muscu */

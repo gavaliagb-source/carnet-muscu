@@ -3,7 +3,7 @@ const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
 /* 12.17.9 : écran Réglages nettoyé. Un seul interrupteur « Sons du jeu » (l'ancien « Couper le son du jeu » devient Sons du jeu coupés),
-   disque 1,25 affiché tel quel, Mes thèmes en liste sans nom coupé, Mode test replié, Mes infos dans Compte, version en bas,
+   disque 1,25 affiché tel quel, Mes thèmes en liste sans nom coupé, Mode test replié, Mes renseignements dans Compte, version en bas,
    marge sous Douleurs et blessures, politique de confidentialité en cartes avec en-tête fixe. 360 et 390 px.
    Usage : node tests/reglages-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
@@ -63,6 +63,6 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       assert.deepEqual(errors, []);
       await ctx.close();
     }
-    console.log('Réglages : Sons du jeu unique, disque 1,25, Mes thèmes en liste, Mode test replié, Mes infos, version, marge du bas, confidentialité en cartes (360 et 390 px).');
+    console.log('Réglages : Sons du jeu unique, disque 1,25, Mes thèmes en liste, Mode test replié, Mes renseignements, version, marge du bas, confidentialité en cartes (360 et 390 px).');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

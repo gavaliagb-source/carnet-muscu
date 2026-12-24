@@ -118,7 +118,7 @@ document.addEventListener('touchend', () => {
     const ta = a.animate([{transform: `translateX(${s.dx}px)`}, {transform: go ? `translateX(${sg * W}px)` : 'translateX(0)'}], {duration: dur, easing: ez, fill: 'forwards'});
     const tg = g.el.animate([{transform: `translateX(${gx0}px)`}, {transform: go ? 'translateX(0)' : `translateX(${s.dx < 0 ? W : -W}px)`}], {duration: dur, easing: ez, fill: 'forwards'});
     a.style.transform = ''; g.el.style.transform = '';
-    if (go) { try { $('#title').textContent = TR_SUB.includes(dest) ? T('Entraînement', 'Workout') : typeof VIEWS[dest][0] === 'function' ? VIEWS[dest][0]() : VIEWS[dest][0]; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === dest)); } catch (e) {} }
+    if (go) { try { $('#title').textContent = TR_SUB.includes(dest) ? T('Entraînement', 'Training') : typeof VIEWS[dest][0] === 'function' ? VIEWS[dest][0]() : VIEWS[dest][0]; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === dest)); } catch (e) {} }
     let fin = false;
     const end = () => {
       if (fin) return; fin = true;

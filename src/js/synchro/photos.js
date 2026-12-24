@@ -49,7 +49,7 @@ async function cpSync() {
       const d = id.startsWith('he') ? src : await phLight(src); if (!d) continue;
       await cpWritePhoto(base, id, d); c.phUp.push(id); saveLocal();
     }
-    if (full && !c.phFull) notice(T(`📸 Limite de ${PH_MAX} photos sauvegardées atteinte : supprime de vieilles photos pour sauvegarder les nouvelles.`, `📸 ${PH_MAX} saved photos limit reached: delete old photos to back up new ones.`));
+    if (full && !c.phFull) notice(T(`📸 Limite de ${PH_MAX} photos sauvegardées atteinte : supprime de vieilles photos pour sauvegarder les nouvelles.`, `📸 Limit of ${PH_MAX} saved photos reached: delete old photos to back up new ones.`));
     c.phFull = full ? 1 : 0;
     c.phErr = ''; c.phLast = new Date().toISOString();
   } catch (e) { c.phErr = e.message || String(e); }
@@ -95,7 +95,7 @@ async function cpRetireDrive() {
 }
 /* Photos encore seulement sur Google Drive (ex. : nouveau téléphone) : on les récupère une dernière fois, sur un toucher. */
 async function cpFromDrive() {
-  closeAll(); toast(T('⏳ Récupération de tes photos…', '⏳ Getting your photos…'));
+  closeAll(); toast(T('⏳ Récupération de tes photos…', '⏳ Retrieving your photos…'));
   try { if (!gdTok()) await gdAuth(false); const n = await gdPullPhotos(); if (!n) toast(T('Aucune photo trouvée sur Google Drive', 'No photos found on Google Drive')); cpQueue(1500); }
   catch (e) { toast('⚠️ ' + (e.message || e)); }
 }

@@ -6,9 +6,9 @@ function meLine() {
   const m = ME(), kgv = bodyKg(), wv = U() === 'kg' ? Math.round(kgv) : Math.round(kgv * 2.20462);
   const hh = m.h ? (U() === 'kg' ? m.h + ' cm' : `${Math.floor(m.h / 2.54 / 12)}'${Math.round(m.h / 2.54 % 12)}"`) : null;
   const ok = m.h && m.age && m.sex && S.body.some(b => b.w != null);
-  return `<div class="card" style="${ok ? '' : 'border-color:var(--accent)'}"><div class="row between"><div style="min-width:0"><span class="muted small" style="display:inline-flex;align-items:center;gap:5px">${IC('user', '👤', 15)} ${T('Mes infos', 'My info')}</span><br>
+  return `<div class="card" style="${ok ? '' : 'border-color:var(--accent)'}"><div class="row between"><div style="min-width:0"><span class="muted small" style="display:inline-flex;align-items:center;gap:5px">${IC('user', '👤', 15)} ${T('Mes renseignements', 'My info')}</span><br>
     <b>${wv} ${U()}${hh ? ' · ' + hh : ''}${m.age ? ' · ' + m.age + T(' ans', ' y') : ''}${m.sex ? ' · ' + (m.sex === 'f' ? T('Femme', 'Female') : T('Homme', 'Male')) : ''}</b>
-    ${ok ? '' : `<br><span class="small" style="color:var(--accent)">${T('Complète tes infos pour des calculs précis', 'Fill in your info for accurate results')}</span>`}</div>
+    ${ok ? '' : `<br><span class="small" style="color:var(--accent)">${T('Complète ton profil pour des calculs précis', 'Fill in your info for accurate results')}</span>`}</div>
     <button class="btn sm" data-act="me-edit">${T('Modifier', 'Edit')}</button></div></div>`;
 }
 function saveMe() {
@@ -17,7 +17,7 @@ function saveMe() {
   const cm = U() === 'kg' ? num('me_cm') : (num('me_ft') != null ? Math.round(((num('me_ft') || 0) * 12 + (num('me_in') || 0)) * 2.54) : null);
   if (cm >= 90 && cm <= 250) me.h = cm; const db = ($('#me_dob') || {}).value || ''; if (dobAge(db)) { S.settings.dob = db; S.settings.by = +db.slice(0, 4); delete me.age; } if (window._meSex) me.sex = window._meSex;
   const w = num('me_w'); if (w && okKg(w)) { const d = dkey(new Date()); let e = S.body.find(x => x.d === d); if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); } e.w = w; }
-  save(); closeAll(); render(); toast(T('✅ Infos enregistrées', '✅ Info saved'));
+  save(); closeAll(); render(); toast(T('✅ Renseignements enregistrés', '✅ Info saved'));
 }
 function cvInputs() {
   const k = cv.k, wr = k === 'walk' || k === 'run';
@@ -32,7 +32,7 @@ function cvResult() {
   const r = cardioCompute({kind: cv.k, steps: cv.mode === 'steps' ? +String(cv.steps).replace(',', '.') : 0, min: cv.mode === 'time' || !['walk', 'run'].includes(cv.k) ? +String(cv.min).replace(',', '.') : 0,
     kmh: kmU() === 'mi' ? sp * 1.609 : sp, inc: +String(cv.inc).replace(',', '.') || 0, level: +String(cv.level).replace(',', '.') || 0});
   window._cvR = r;
-  const info = ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta grandeur, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner un peu différent. Les pas équivalents ramènent ton effort (pente, vitesse, autre machine) à des pas de marche à plat.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may give slightly different numbers. Equivalent steps turn your effort (incline, speed, other machine) into flat walking steps.'));
+  const info = ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta taille, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner des résultats légèrement différents. Les pas équivalents ramènent ton effort (pente, vitesse, autre machine) à des pas de marche à plat.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may give slightly different numbers. Equivalent steps turn your effort (incline, speed, other machine) into flat walking steps.'));
   if (!r) return `<div class="cd-est"><span>${T('Entre tes valeurs pour voir l’estimation', 'Enter your values to see the estimate')}</span>${info}</div>`;
   const d = x => dec1(kmU() === 'mi' ? x / 1.609 : x), N = x => Math.round(x / 10) * 10, wr = ['walk', 'run'].includes(cv.k);
   return `<div class="cd-est"><span>${T('Valeurs estimées', 'Estimated values')}${CLN()} <b>~${r.kcal.toLocaleString(LOC())} kcal</b> · <b>${d(wr ? r.realKm : r.km)} ${kmU()}</b> · <b>${N(r.steps).toLocaleString(LOC())}</b> ${T('pas éq.', 'eq. steps')}</span>${info}</div>
@@ -46,7 +46,7 @@ function cvWeek() {
     if (s.u !== 'c') return; min += +s.r || 0; kc += +s.kc || 0; st += +s.st || 0;
     const i = Math.floor((+new Date(h.date) - t0) / 864e5); if (days[i]) days[i].min += +s.r || 0; })));
   const mx = Math.max(30, ...days.map(x => x.min)), f = n => Math.round(n).toLocaleString(LOC());
-  return `<div class="card sh-card cd-week ah-link" data-act="ah-open" data-k="cardio" role="button" tabindex="0" aria-label="${T('Historique Cardio', 'Cardio history')}"><span class="ah-chev">${ic('chevr', 18)}</span><span class="sh-tag cd-tag">${T('7 derniers jours', 'Last 7 days')}</span>
+  return `<div class="card sh-card cd-week ah-link" data-act="ah-open" data-k="cardio" role="button" tabindex="0" aria-label="${T('Historique de cardio', 'Cardio history')}"><span class="ah-chev">${ic('chevr', 18)}</span><span class="sh-tag cd-tag">${T('7 derniers jours', 'Last 7 days')}</span>
     <div class="cd-wrow"><div class="cd-stats"><div><b>${f(min)}</b><span>min</span></div><div><b>${f(kc)}</b><span>kcal</span></div><div><b>${f(Math.round(st / 10) * 10)}</b><span>${T('pas éq.', 'eq. steps')}</span></div></div>
     <div class="cd-bars" aria-label="${T('Minutes de cardio par jour', 'Cardio minutes per day')}">${days.map((x, i) => `<span class="${x.min ? 'on' : ''}${i === 6 ? ' td' : ''}" title="${f(x.min)} min"><i><em style="height:${x.min ? Math.max(18, Math.round(x.min / mx * 100)) : 0}%"></em></i>${esc(x.l)}</span>`).join('')}</div></div></div>`;
 }

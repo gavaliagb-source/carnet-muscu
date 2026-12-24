@@ -15,7 +15,7 @@ function wkRecapHtml() {
   const msg = !a.n ? T('Aucune séance la semaine dernière. Cette semaine est une nouvelle chance.', 'No workout last week. This week is a fresh start.')
     : a.n > b.n ? T('Plus de séances que la semaine d\'avant. Continue comme ça!', 'More workouts than the week before. Keep it up!')
     : a.pr ? T(`${a.pr} record${a.pr > 1 ? 's' : ''} battu${a.pr > 1 ? 's' : ''} cette semaine-là. Beau travail!`, `${a.pr} record${a.pr > 1 ? 's' : ''} broken that week. Nice work!`)
-    : T('Une semaine de plus au compteur. La régularité, c\'est ce qui paie.', 'One more week in the books. Consistency is what pays off.');
+    : T('Une semaine de plus à ton actif. La régularité finit toujours par payer.', 'One more week in the books. Consistency is what pays off.');
   return {a, html: `<p class="muted small" style="margin-top:-4px">${fd(d1)} – ${fd(end)}${b.n ? ' · ' + T('comparée à la semaine d\'avant', 'compared to the week before') : ''}</p>
     <div class="row" style="margin-bottom:8px">${tile(T('Séances', 'Workouts'), a.n, dl(a.n, b.n))}${tile(T('Temps', 'Time'), hm(a.dur), dl(a.dur, b.dur))}</div>
     <div class="row" style="margin-bottom:10px">${tile('Volume', Math.round(a.vol).toLocaleString(LOC()) + ' ' + U(), dl(a.vol, b.vol))}${tile('Records', a.pr, dl(a.pr, b.pr))}</div>

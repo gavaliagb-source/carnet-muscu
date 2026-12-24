@@ -33,14 +33,14 @@ function vidOpen(url, title) {
   modal(`<div class="row between" style="gap:10px;margin-bottom:10px"><h2 style="margin:0;font-size:18px;min-width:0">${nm}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">✕</button></div>
     <div class="vpw${e.v ? ' v' : ''}">${e.file ? `<video src="${esc(e.src)}" controls autoplay playsinline></video>` : `<iframe src="${esc(e.src)}" title="${nm}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}</div>
     ${t > 0 ? `<p class="small muted" style="margin:8px 0 0">${T(`La vidéo commence à ${vidMmss(t)}, au moment de l’exercice.`, `The video starts at ${vidMmss(t)}, at the exercise.`)}</p>` : ''}
-    <p class="small muted" style="margin:10px 0 0;text-align:center"><a href="${esc(url)}" target="_blank" rel="noopener" data-ext style="color:inherit">${yt ? T('La vidéo ne joue pas ? Ouvrir dans YouTube', 'Video not playing? Open in YouTube') : T('La vidéo ne joue pas ? Ouvrir le lien', 'Video not playing? Open the link')}</a></p>`, {id: 'vidp'});
+    <p class="small muted" style="margin:10px 0 0;text-align:center"><a href="${esc(url)}" target="_blank" rel="noopener" data-ext style="color:inherit">${yt ? T('La vidéo ne se lance pas? Ouvrir dans YouTube', 'Video not playing? Open in YouTube') : T('La vidéo ne se lance pas? Ouvrir le lien', 'Video not playing? Open the link')}</a></p>`, {id: 'vidp'});
   return true;
 }
 /* Exercice qui n'a qu'une recherche YouTube : le joueur colle le lien trouvé, gardé pour toujours à la place de la recherche */
 function vidFindOpen(url) {
   vidPause(); const q = ytQ(url);
   modal(`<h2 style="margin-top:0">${T('Choisir la vidéo', 'Choose the video')}</h2>
-    <p class="small muted">${T('Cet exercice n’a pas encore de vidéo, seulement une recherche YouTube. Trouve celle que tu aimes, touche Partager puis Copier le lien, et colle-le ici. Elle jouera ensuite toujours dans l’appli.', 'This exercise has no video yet, only a YouTube search. Find one you like, tap Share then Copy link, and paste it here. It will always play in the app after that.')}</p>
+    <p class="small muted">${T('Cet exercice n’a pas encore de vidéo, seulement une recherche YouTube. Trouve celle que tu aimes, touche Partager puis Copier le lien, et colle-le ici. Elle se lancera ensuite directement dans l’appli.', 'This exercise has no video yet, only a YouTube search. Find one you like, tap Share then Copy link, and paste it here. It will always play in the app after that.')}</p>
     <a class="btn" href="${esc(url)}" target="_blank" rel="noopener" data-ext style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;margin-top:12px;text-decoration:none">${ic('search', 16)} ${T('Chercher sur YouTube', 'Search on YouTube')}</a>
     <input id="vidfu" inputmode="url" placeholder="https://youtu.be/…" aria-label="${T('Lien de la vidéo', 'Video link')}" style="margin:12px 0 0">
     <p class="small" id="vidfe" style="margin:6px 0 0;color:var(--danger)"></p>
@@ -59,7 +59,7 @@ function vidSwap(q, url) {
 }
 function vidKeep(q) {
   const m = /https?:\/\/\S+/i.exec((($('#vidfu') || {}).value || '')), err = $('#vidfe'); let u = m ? m[0].replace(/^http:/i, 'https:') : '';
-  if (!u || !vidEmb(u)) { if (err) err.textContent = T('Ce lien ne peut pas jouer ici. Colle le lien d’une vidéo YouTube, TikTok, Instagram ou Vimeo.', 'That link can’t play here. Paste a YouTube, TikTok, Instagram or Vimeo video link.'); return; }
+  if (!u || !vidEmb(u)) { if (err) err.textContent = T('Ce lien ne peut pas être lu ici. Colle le lien d’une vidéo YouTube, TikTok, Instagram ou Vimeo.', 'This link can’t be played here. Paste a YouTube, TikTok, Instagram or Vimeo video link.'); return; }
   try { const x = new URL(u); x.searchParams.delete('si'); u = x.toString(); } catch (e) {}
   if (!q) return; vidSwap(q, u); closeModal();
   document.querySelectorAll('a[href]').forEach(a => { if (ytQ(a.href) === q) a.href = u; });
@@ -79,7 +79,7 @@ document.addEventListener('click', e => {
 let vidD = null, vidK = 'stretch';
 function openVidImport(kind, txt) {
   if (txt) { openVidImportOld(kind, txt); return; } const k = kind === 'workout' ? 'workout' : 'stretch';
-  gemDlg({title: T('Importer depuis une vidéo', 'Import from a video'), hint: T('Colle le lien d’une vidéo YouTube : le coach la regarde et sort les exercices.', 'Paste a YouTube video link: the coach watches it and lists the exercises.'), yt: true, extra: T('ex. seulement la partie étirements', 'e.g. only the stretching part'),
+  gemDlg({title: T('Importer depuis une vidéo', 'Import from a video'), hint: T('Colle le lien d’une vidéo YouTube : le coach la regarde et en tire les exercices.', 'Paste a YouTube video link: the coach watches it and lists the exercises.'), yt: true, extra: T('ex. seulement la partie étirements', 'e.g. only the stretching part'),
     prompt: (url, x) => vidPrompt(k) + '\n' + url + (x ? '\n' + x : ''), done: t => openVidImportOld(k, t), fallback: () => openVidImportOld(k)});
 }
 function openVidImportOld(kind, txt) {
@@ -110,7 +110,7 @@ function vidDraw() {
     <p class="muted small" style="margin:10px 0 6px">${d.groups ? `<b>${T(`${d.groups.length} séances`, `${d.groups.length} workouts`)}</b> · ` : ''}${d.items.length} ${T('exercices', 'exercises')} · ${T('à gauche : début dans la vidéo (mm:ss)', 'on the left: start in the video (mm:ss)')}</p>
     <div class="vidlist">${d.items.map((x, i) => `${d.groups && (i === 0 || d.items[i - 1].g !== x.g) ? `<input class="vidgt" data-vid="gt" data-i="${x.g}" value="${esc(d.groups[x.g] || '')}" aria-label="${T('Nom de la séance', 'Workout name')}" style="margin:${i ? 16 : 4}px 0 6px;font-weight:700">` : ''}<div class="vidrow"><div class="row" style="gap:6px"><input class="vidt" data-vid="t" data-i="${i}" value="${x.t != null ? vidMmss(x.t) : ''}" placeholder="mm:ss" aria-label="${T('Début dans la vidéo', 'Start in the video')}"><input class="vidn" data-vid="name" data-i="${i}" value="${esc(x.name)}" aria-label="${T('Nom', 'Name')}"><button class="reodel" data-act="vid-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">−</button></div>
       <div class="vidfs">${st ? (x.reps && !(x.sec > 0) ? txtF('reps', i, x.reps, T('Répétitions', 'Reps')) : num('sec', i, x.sec || 30, T('Tenir (s)', 'Hold (s)'))) + num('sets', i, x.sets || 1, T('Séries', 'Sets')) + `<button class="chip${x.sides ? ' on' : ''}" data-act="vid-side" data-i="${i}">${T('Chaque côté', 'Each side')}</button>`
-        : num('sets', i, x.sets || 3, T('Séries', 'Sets')) + txtF('reps', i, x.reps, T('Réps', 'Reps')) + num('sec', i, x.sec || '', T('ou durée (s)', 'or time (s)')) + num('rest', i, x.rest || '', T('Repos (s)', 'Rest (s)'))}</div></div>`).join('')}</div>
+        : num('sets', i, x.sets || 3, T('Séries', 'Sets')) + txtF('reps', i, x.reps, T('Rép.', 'Reps')) + num('sec', i, x.sec || '', T('ou durée (s)', 'or time (s)')) + num('rest', i, x.rest || '', T('Repos (s)', 'Rest (s)'))}</div></div>`).join('')}</div>
     ${d.groups && !st ? `<label class="row" style="gap:8px;margin-top:12px;align-items:flex-start;font-size:14px"><input type="checkbox" id="vidcyc" style="width:18px;height:18px;flex:none;margin-top:2px"${d.cyc ? ' checked' : ''}><span>${T(`Mettre ces ${d.groups.length} séances dans mon horaire, en cycle (elles remplacent mon programme actuel ; mes anciennes routines restent dans leur dossier)`, `Put these ${d.groups.length} workouts in my schedule, as a cycle (they replace my current program; my old routines stay in their folder)`)}</span></label>` : ''}
     <button class="btn primary block" data-act="vid-save" style="margin-top:12px">${d.groups ? (st ? T(`Ajouter ${d.groups.length} routines d’étirement`, `Add ${d.groups.length} stretching routines`) : T(`Créer les ${d.groups.length} séances`, `Create the ${d.groups.length} workouts`)) : st ? T('Ajouter à mes étirements', 'Add to my stretches') : T('Ajouter à mes routines', 'Add to my routines')}</button>`;
 }

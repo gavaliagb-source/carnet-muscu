@@ -4,7 +4,7 @@ async function fbForceMigrate() {
   if (gdTok()) { try { await fbReady(); if (!firebase.auth().currentUser) await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, gdTok())); if (firebase.auth().currentUser) { await fbStart(); return; } } catch (e) {} }
   if (modals.length) return setTimeout(fbForceMigrate, 4000);
   modal(`<div style="text-align:center"><div style="font-size:46px">👥</div><h2 style="margin:4px 0">${T('Nouveau système d\'amis', 'New friends system')}</h2></div>
-    <p class="small">${T('Les amis passent à un nouveau système : <b>plus de fenêtre Google</b> après tes séances, tes séances apparaissent chez tes amis <b>en quelques secondes</b>, et un <b>code court</b> qui ne change jamais. Tes amis te suivront tout seuls, pas besoin de leur renvoyer de code.', 'Friends are moving to a new system: <b>no more Google window</b> after workouts, workouts show up for friends <b>within seconds</b>, and a <b>short code</b> that never changes.')}</p>
+    <p class="small">${T('Les amis passent à un nouveau système : <b>plus de fenêtre Google</b> après tes séances, tes séances apparaissent chez tes amis <b>en quelques secondes</b>, et un <b>code court</b> qui ne change jamais. Tes amis te suivront automatiquement, sans nouveau code à envoyer.', 'Friends are moving to a new system: <b>no more Google window</b> after workouts, workouts show up for friends <b>within seconds</b>, and a <b>short code</b> that never changes.')}</p>
     <p class="small muted">${T('L\'ancien système ne sera plus mis à jour.', 'The old system will no longer be updated.')}</p>
     <button class="btn primary block" data-act="fr-start">${T('Passer au nouveau système (1 touche)', 'Switch to the new system (1 tap)')}</button>`);
 }
@@ -34,7 +34,7 @@ function frShowCode(old) {
 const frCodeOf = t => { t = String(t || ''); const s0 = t.trim().match(/^([A-Za-z]{2,4}-\d{4})$/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z]{2,4}-\d{4})(?![\w-])/i) || t.match(/ami=([A-Za-z]{2,4}-\d{4})(?![\w-])/); if (s0) return s0[1].toUpperCase(); const m = t.match(/ami=([A-Za-z0-9_-]{20,})/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z0-9_-]{20,})/i) || t.trim().match(/^([A-Za-z0-9_-]{20,})$/); return m ? m[1] : ''; };
 async function frFetch(code) {
   if (fbIs(code)) return fbFetch(code);
-  if (!GKEY) throw new Error(T('Fonction Amis pas encore configurée', 'Friends feature not configured yet'));
+  if (!GKEY) throw new Error(T('La fonction Amis n’est pas encore configurée', 'The Friends feature isn’t set up yet'));
   const r = await fetch(`https://www.googleapis.com/drive/v3/files/${code}?alt=media&key=${GKEY}&t=${Date.now()}`, {cache: 'no-store'});
   if (r.status === 404 || r.status === 403) throw new Error('gone');
   if (!r.ok) throw new Error('Google ' + r.status);

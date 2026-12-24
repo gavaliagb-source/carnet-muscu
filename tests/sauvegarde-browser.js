@@ -35,7 +35,7 @@ const carnet = () => ({settings: {onboarded: true, game: true, lang: 'fr', unit:
 
   /* 2. Fichier vide ou étranger : refusé, rien ne bouge */
   await put(JSON.stringify(carnet())); await open();
-  for (const bad of [{}, null, {error: 'x'}, {history: []}, {routines: 'x', history: 'y'}]) assert.match(await page.evaluate(d => { try { restoreAll(d); return 'accepté'; } catch (e) { return e.message; } }, bad), /vide ou abîmée/);
+  for (const bad of [{}, null, {error: 'x'}, {history: []}, {routines: 'x', history: 'y'}]) assert.match(await page.evaluate(d => { try { restoreAll(d); return 'accepté'; } catch (e) { return e.message; } }, bad), /vide ou endommagée/);
   await page.evaluate(() => { window._gdData = {error: {code: 500}}; window._cloudData = {}; for (const a of ['gd-restore-ok', 'cloud-restore-ok']) { const b = document.createElement('button'); b.dataset.act = a; document.getElementById('app').appendChild(b); b.click(); b.remove(); } });
   assert.deepEqual(await page.evaluate(() => S.history.map(h => h.id)), ['h1', 'h2']);
 

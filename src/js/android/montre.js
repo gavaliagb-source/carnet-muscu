@@ -30,7 +30,7 @@ function wearRb() {
     if (tmp && !tmp.done) {
       const ph = tmp.seq[tmp.i], pz = tmp.paused != null && !ph.reps;
       const o = {k: 'tm', n: cut(ph.n, 40), s: cut((ph.r ? `${ph.r}${tmp.t.inf ? '' : '/' + ph.R}` : `${tmp.i + 1}/${tmp.seq.length}`) + ' · ' + tmN(tmp.t), 40), p: pz ? 1 : 0, nx: 1};
-      if (ph.reps) o.x = `${ph.reps} ${T('réps', 'reps')}`; else if (pz) o.l = Math.ceil(tmp.paused / 1000); else o.e = tmp.end;
+      if (ph.reps) o.x = `${ph.reps} ${T('rép.', 'reps')}`; else if (pz) o.l = Math.ceil(tmp.paused / 1000); else o.e = tmp.end;
       return o;
     }
     if (medp && !medp.done) {

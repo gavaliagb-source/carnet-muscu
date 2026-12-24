@@ -138,7 +138,7 @@ function photoCompare(a) {
   const upd = async () => { for (const k of ['a', 'b']) { const id = document.querySelector(`[data-phc="${k}"]`).value, im = $('#phc' + k); im.dataset.ph = id; im.src = await phSrc(id); }
     const pa = L.find(x => x.id === document.querySelector('[data-phc="a"]').value), pb = L.find(x => x.id === document.querySelector('[data-phc="b"]').value);
     const days = Math.round(Math.abs(new Date(pb.d) - new Date(pa.d)) / 864e5), wOf = p => (S.body.filter(b => b.w != null && b.d <= p.d).sort((x, y) => x.d.localeCompare(y.d)).pop() || {}).w;
-    const wa = wOf(pa), wb = wOf(pb); $('#phcd').textContent = `${days} ${T('jours d\'écart', 'days apart')}${wa != null && wb != null ? ` · ${wb - wa > 0 ? '+' : ''}${dec1(wb - wa)} ${U()}` : ''}`; };
+    const wa = wOf(pa), wb = wOf(pb); $('#phcd').textContent = `${days} ${T('jours d\'intervalle', 'days apart')}${wa != null && wb != null ? ` · ${wb - wa > 0 ? '+' : ''}${dec1(wb - wa)} ${U()}` : ''}`; };
   document.querySelectorAll('[data-phc]').forEach(s => s.addEventListener('change', upd)); upd();
 }
 let phPullT = 0;
@@ -152,7 +152,7 @@ function bodyCard() {
   const nPh = allPh().length;
   return `<div class="card wcard"><div class="row between"><div><span class="muted small">${T('Poids', 'Weight')}</span><br>${last ? `<b style="font-size:22px">${dec1(last.w)} ${U()}</b>${diff != null ? ` <span class="small" style="color:${diff > 0 ? 'var(--warm)' : '#4ade80'}">${diff > 0 ? '+' : ''}${dec1(diff)} ${T('en 30 j', 'in 30 d')}</span>` : ''}` : `<span class="muted">${T('Pas encore entré', 'Not entered yet')}</span>`}</div>
     <button class="btn sm primary" data-act="bw-quick">＋ ${T('Poids', 'Weight')}</button></div>${spark}
-    <button class="btn sm block wcgo" data-act="go" data-v="measures">${T('Mesures, nutrition & photos', 'Measures, nutrition & photos')}${nPh ? ' (' + nPh + ')' : ''}${ic('chevr', 16)}</button></div>`;
+    <button class="btn sm block wcgo" data-act="go" data-v="measures">${T('Mesures, nutrition et photos', 'Measurements, nutrition & photos')}${nPh ? ' (' + nPh + ')' : ''}${ic('chevr', 16)}</button></div>`;
 }
 function bwQuick() {
   const ws = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)), last = ws[ws.length - 1];

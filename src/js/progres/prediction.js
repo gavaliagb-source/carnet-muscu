@@ -17,7 +17,7 @@ function predictHtml(pts, kind) {
     if (Math.abs(wk) < (kind === 'body' ? .1 : .05)) return `<p class="small" style="margin:8px 0 0">📈 ${T('Tendance : stable ces 3 derniers mois.', 'Trend: steady over the last 3 months.')}</p>`;
     return `<p class="small" style="margin:8px 0 0">📈 ${T('Tendance', 'Trend')}${CLN()} <b>${wk > 0 ? '+' : '−'}${r(Math.abs(wk))}</b> / ${T('sem.', 'wk')} → ${T('environ', 'about')} <b>${r(p.at(H))}</b> ${inW} (${fmtDay(H)}).</p>`;
   }
-  if (p.slope <= 0) return `<p class="small" style="margin:8px 0 0">📈 ${T('Pas de hausse ces 3 derniers mois. Essaie d\'ajouter une rep ou un peu de poids à la prochaine séance.', 'No increase over the last 3 months. Try adding a rep or a bit of weight next session.')}</p>`;
+  if (p.slope <= 0) return `<p class="small" style="margin:8px 0 0">📈 ${T('Pas de hausse ces 3 derniers mois. Essaie d\'ajouter une répétition ou un peu de poids à la prochaine séance.', 'No increase over the last 3 months. Try adding a rep or a bit of weight next session.')}</p>`;
   const best = Math.max(...pts.map(x => +x.v)), stp = kind === 'reps' ? 5 : U() === 'kg' ? 10 : 25, goal = Math.floor(Math.max(best, p.at(0)) / stp + 1) * stp, dG = (goal - p.v0) / p.slope;
   return `<p class="small" style="margin:8px 0 0">📈 ${T('À ce rythme', 'At this pace')}${CLN()} <b>${r(p.at(H))}</b> ${inW} (${fmtDay(H)})${dG > 0 && dG < 365 ? `. ${T('Prochain cap', 'Next milestone')}${CLN()} <b>${r(goal)}</b> ${T('vers le', 'around')} <b>${fmtDay(dG)}</b>` : ''}</p>`;
 }

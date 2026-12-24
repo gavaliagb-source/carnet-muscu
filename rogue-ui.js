@@ -46,7 +46,7 @@ const RogueUI = (() => {
     try {
       if (!GAME()) return '';
       const d = status();
-      const line = d.lock ? t(`Se débloque au niveau ${d.lock}`, `Unlocks at level ${d.lock}`) : d.run ? t(`Run en cours · Profondeur ${d.run}`, `Run in progress · Depth ${d.run}`) : t(`${d.keys} Clé${d.keys > 1 ? 's' : ''} · le Puits des Runes : 8 Profondeurs, des cartes et des Runes à combiner`, `${d.keys} Key${d.keys === 1 ? '' : 's'} · the Rune Well: 8 Depths, cards and Runes to combine`);
+      const line = d.lock ? t(`Se débloque au niveau ${d.lock}`, `Unlocks at level ${d.lock}`) : d.run ? t(`Descente en cours · Profondeur ${d.run}`, `Run in progress · Depth ${d.run}`) : t(`${d.keys} Clé${d.keys > 1 ? 's' : ''} · le Puits des Runes : 8 Profondeurs, des cartes et des Runes à combiner`, `${d.keys} Key${d.keys === 1 ? '' : 's'} · the Rune Well: 8 Depths, cards and Runes to combine`);
       return `<div class="card sysw gwin gsum2 grogue" data-act="rogue" role="button"><div class="ghd"><span class="sysh gsh">[ ${t('DONJON', 'DUNGEON')} ]</span><small></small><span class="chev">${CHEV}</span></div>
         <div class="row" style="gap:12px;align-items:center">${sTile('gem', '#c084fc', 22)}<small class="muted" style="flex:1">${line}</small></div></div>`;
     } catch (e) { return ''; }

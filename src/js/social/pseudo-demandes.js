@@ -127,7 +127,7 @@ function hCheck() {
 function openHandlePick(first) {
   const nm = myH() || hNorm(S.settings.name || '');
   modal(`<div class="row between"><h2 style="margin:0">@ ${first ? T('Choisis ton pseudo', 'Pick your username') : T('Mon @pseudo', 'My @username')}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="small">${T('Unique. Tes amis te trouvent avec, sans code à copier. Ton nom affiché reste libre.', 'Unique. Friends find you with it, no code to copy. Your display name stays free.')}</p>${hField(nm)}
+    <p class="small">${T('Il est unique : tes amis peuvent te trouver sans code à copier. Ton nom affiché reste libre.', 'It’s unique, so friends can find you without a code. Your display name can be anything.')}</p>${hField(nm)}
     <button class="btn primary block" data-act="h-save" style="margin-top:14px">${T('Enregistrer', 'Save')}</button>`, {id: 'hpick'});
   setTimeout(hCheck, 50);
 }

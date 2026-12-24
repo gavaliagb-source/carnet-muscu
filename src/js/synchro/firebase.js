@@ -337,10 +337,10 @@ const cbWhen = v => {
 const CB_AREAS = {
   routines: ['Routines', 'Routines'], folders: ['Dossiers de routines', 'Routine folders'], history: ['Séances', 'Workouts'],
   settings: ['Réglages', 'Settings'], body: ['Mesures du corps', 'Body measurements'], photos: ['Photos de progrès', 'Progress photos'],
-  custom: ['Exercices perso', 'Custom exercises'], links: ['Exercices perso', 'Custom exercises'], exYt: ['Vidéos d’exercice', 'Exercise videos'],
+  custom: ['Exercices personnels', 'Custom exercises'], links: ['Exercices personnels', 'Custom exercises'], exYt: ['Vidéos d’exercice', 'Exercise videos'],
   exerciseMedia: ['Photos d’exercice', 'Exercise photos'], exNotes: ['Notes d’exercice', 'Exercise notes'],
   side: ['Charges par côté', 'Per-side weights'], incs: ['Paliers de charge', 'Weight steps'], timers: ['Minuteurs', 'Timers'],
-  stretches: ['Étirements', 'Stretches'], stretchLog: ['Étirements', 'Stretches'], medLog: ['Méditation', 'Meditation'], schedule: ['Planning de la semaine', 'Weekly plan'],
+  stretches: ['Étirements', 'Stretches'], stretchLog: ['Étirements', 'Stretches'], medLog: ['Méditation', 'Meditation'], schedule: ['Horaire de la semaine', 'Weekly schedule'],
   attr: ['Héros', 'Hero'], comp: ['Compagnon', 'Companion'], rogue: ['Donjon', 'Dungeon'], guild: ['Guilde', 'Guild']
 };
 function cbConflictList(items) {
@@ -464,7 +464,7 @@ async function cbRestore(ask = true) {
   } catch (e) { toast('⚠️ ' + (e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied') : e.message)); }
 }
 async function cbEnable() {
-  let u; try { u = await fbSignIn(true, cbEnable.popup); } catch (e) { if (e.message === 'needpopup') { modal(`<h2>☁️ ${T('Dernière étape', 'Last step')}</h2><p>${T('Connecte-toi avec Google une seule fois. Après, tout se sauvegarde tout seul, sans fenêtre.', 'Sign in with Google once. After that, everything backs up on its own, no window.')}</p><button class="btn primary block" data-act="cb-popup-on">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); } else toast('⚠️ ' + e.message); return; }
+  let u; try { u = await fbSignIn(true, cbEnable.popup); } catch (e) { if (e.message === 'needpopup') { modal(`<h2>☁️ ${T('Dernière étape', 'Last step')}</h2><p>${T('Connecte-toi avec Google une seule fois. Ensuite, tout est sauvegardé automatiquement, sans fenêtre.', 'Sign in with Google once. After that, everything backs up automatically, with no window.')}</p><button class="btn primary block" data-act="cb-popup-on">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); } else toast('⚠️ ' + e.message); return; }
   if (!u) return;
   if (typeof hconsAsk === 'function' && !(await hconsAsk(false))) return; /* accord pour les données de santé avant d'activer */
   CB().on = true; save();
@@ -474,7 +474,7 @@ async function cbEnable() {
 function cbCard() {
   const c = S.cb || {};
   if (!cbOn()) return `<div class="card" style="border-color:var(--accent)"><h3>☁️ ${T('Sauvegarde automatique', 'Automatic backup')}</h3>
-    <p class="small" style="margin:6px 0">${T('Tout se sauvegarde tout seul, en privé.', 'Everything backs up on its own, privately.')}${ib(T('Sauvegarde automatique', 'Automatic backup'), T('Tes séances, routines et réglages se sauvegardent <b>tout seuls</b> après chaque changement, sans fenêtre Google. Sur un nouveau téléphone, connecte-toi et tout revient.', 'Your workouts, routines and settings back up <b>on their own</b> after each change, with no Google window. On a new phone, sign in and everything comes back.') + '<br><br>' + T(`Privé : toi seul peux lire ta sauvegarde. Tes photos aussi (jusqu'à ${PH_MAX}).`, `Private: only you can read your backup. Your photos too (up to ${PH_MAX}).`))}</p>
+    <p class="small" style="margin:6px 0">${T('Tout est sauvegardé automatiquement, en privé.', 'Everything backs up automatically and privately.')}${ib(T('Sauvegarde automatique', 'Automatic backup'), T('Tes séances, routines et réglages sont sauvegardés <b>automatiquement</b> après chaque changement, sans fenêtre Google. Sur un nouveau téléphone, connecte-toi et tout revient.', 'Your workouts, routines and settings back up <b>automatically</b> after each change, with no Google window. On a new phone, sign in and everything comes back.') + '<br><br>' + T(`Privé : toi seul peux lire ta sauvegarde. Tes photos aussi (jusqu'à ${PH_MAX}).`, `Private: only you can read your backup. Your photos too (up to ${PH_MAX}).`))}</p>
     <div class="grid2"><button class="btn primary sm" data-act="cb-on">${T('Activer', 'Turn on')}</button><button class="btn sm" data-act="cb-restore">⬇ ${T('Restaurer', 'Restore')}</button></div></div>`;
   return `<div class="card" style="border-color:var(--accent)"><h3>☁️ ${T('Sauvegarde automatique', 'Automatic backup')}</h3>
     ${c.conflict ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>${T('Conflit de synchronisation', 'Sync conflict')}</b><p class="small" style="margin:4px 0 8px">${T('Synchro en pause : cet appareil et le cloud ont changé les mêmes données. Rien n’est écrasé tant que tu n’as pas choisi.', 'Sync paused: this device and the cloud changed the same data. Nothing is overwritten until you choose.')}</p><button class="btn primary sm block" data-act="cb-conflict">${T('Choisir la version à garder', 'Choose which version to keep')}</button></div>` : ''}

@@ -10,7 +10,7 @@ async function authGate() {
     if (u || document.getElementById('authgate') || S.active || modals.length) return;
     const g = document.createElement('div'); g.id = 'authgate'; g.className = 'ob'; g.style.zIndex = 60;
     g.innerHTML = `<div class="ob-logo" style="margin-top:14vh"><img src="icon-192.png" alt=""></div><h1 class="ob-h1 center">${T('Connexion requise', 'Sign-in required')}</h1>
-      <p class="muted center" style="margin:8px 0 0">${T('Tu n\'es pas connecté à ton compte Google. Tant que tu ne l\'es pas, tes séances ne sont pas sauvegardées en ligne et tes amis ne voient pas ce que tu fais.', 'You are not signed in to your Google account. Until you are, your workouts are not backed up online and your friends cannot see what you do.')}</p>
+      <p class="muted center" style="margin:8px 0 0">${T('Tu n\'es pas connecté à ton compte Google. Tant que tu ne l\'es pas, tes séances ne sont pas sauvegardées en ligne et tes amis ne voient pas ton activité.', 'You are not signed in to your Google account. Until you are, your workouts aren’t backed up online and your friends can’t see your activity.')}</p>
       <div class="ob-feats"><div><span>${ic('cloud', 16)}</span>${T('Sauvegarde automatique de tes séances', 'Automatic backup of your workouts')}</div><div><span>${ic('users', 16)}</span>${T('Tes amis et ta Guilde', 'Your friends and your Guild')}</div></div>
       <div class="ob-bot"><button id="ag_btn" class="ob-gbtn" data-act="ag-login">${G_SVG}${T('Se reconnecter avec Google', 'Sign in with Google')}</button>
       <p id="ag_err" class="small center" style="color:var(--bad,#ff6b6b);margin:4px 0 0;min-height:1em"></p>
@@ -145,7 +145,7 @@ if (cloudOn()) setTimeout(() => cloudPush(), 4000);
 setTimeout(remindSync, 3000); setTimeout(() => xsRetry(), 25000); setTimeout(() => mdrLoad(), 8000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
 if (loadErr) setTimeout(() => { console.warn('carnet illisible', loadErr);
-  modal(`<h2>${T('Ton carnet n’a pas pu s’ouvrir', 'Your log couldn’t be opened')}</h2><p>${T('Rien n’est perdu : tes données sont gardées de côté sur ce téléphone et reviendront toutes seules avec la prochaine mise à jour. Tu peux aussi remettre ta sauvegarde en ligne.', 'Nothing is lost: your data is set aside on this phone and will come back by itself with the next update. You can also restore your online backup.')}</p>
+  modal(`<h2>${T('Ton carnet n’a pas pu s’ouvrir', 'Couldn’t open your log')}</h2><p>${T('Rien n’est perdu : tes données sont gardées de côté sur ce téléphone et reviendront automatiquement avec la prochaine mise à jour. Tu peux aussi remettre ta sauvegarde en ligne.', 'Nothing is lost: your data is set aside on this phone and will come back automatically with the next update. You can also restore your online backup.')}</p>
     <button class="btn primary block" data-act="cb-restore">${T('Restaurer ma sauvegarde', 'Restore my backup')}</button><button class="btn block" data-act="close" style="margin-top:8px">${T('Plus tard', 'Later')}</button>`); }, 1500);
 try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold = GOLD_CH[Math.max(0, Math.min(3, c.rar | 0))]; }); } catch (e) {}
 try { parGrant(false); } catch (e) {}

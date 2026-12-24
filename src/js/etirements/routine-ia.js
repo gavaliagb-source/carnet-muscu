@@ -71,7 +71,7 @@ function stFillApply() {
   (async () => { let bad = 0, ok = 0;
     if (navigator.onLine) await Promise.all(news.map(async ([it, u]) => { if (await imgCheck(u)) { it.img = u; ok++; } else bad++; })); else news.forEach(([it, u]) => { it.img = u; ok++; });
     await imgFix(rt.items); save(); await stWgFill(rt); const miss = rt.items.filter(it => !stItImg(it)).length; try { render(); } catch (e) {}
-    if (bad || miss) toast((bad ? T(`${bad} image${bad > 1 ? 's' : ''} sur ${news.length} inventée${bad > 1 ? 's' : ''} par l’IA, non ajoutée${bad > 1 ? 's' : ''}. `, `${bad} of ${news.length} picture${bad > 1 ? 's' : ''} made up by the AI, not added. `) : '') + (miss ? T(`${miss} exercice${miss > 1 ? 's' : ''} sans image. `, `${miss} exercise${miss > 1 ? 's' : ''} without a picture. `) : '') + T('Essaie avec l’application Gemini (copier-coller).', 'Try with the Gemini app (copy-paste).') + gemWebNote());
+    if (bad || miss) toast((bad ? T(`${bad} image${bad > 1 ? 's' : ''} sur ${news.length} introuvable${bad > 1 ? 's' : ''}, non ajoutée${bad > 1 ? 's' : ''}. `, `${bad} of ${news.length} picture${bad > 1 ? 's' : ''} not found, not added. `) : '') + (miss ? T(`${miss} exercice${miss > 1 ? 's' : ''} sans image. `, `${miss} exercise${miss > 1 ? 's' : ''} without a picture. `) : '') + T('Essaie avec l’application Gemini (copier-coller).', 'Try with the Gemini app (copy-paste).') + gemWebNote());
     else if (ok) toast(T(`${ok} image${ok > 1 ? 's' : ''} vérifiée${ok > 1 ? 's' : ''} et ajoutée${ok > 1 ? 's' : ''}`, `${ok} picture${ok > 1 ? 's' : ''} checked and added`) + gemWebNote()); })();
   vidFix(rt.items, 'yt', it => stName(it) + T(' étirement', ' stretch')).then(n => { if (n) { save(); render(); } });
 }
@@ -163,7 +163,7 @@ function openStAiOld() {
   modal(`<div class="row between"><h2>${T('Routine faite par une IA', 'Routine made by an AI')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="small muted" style="margin:0 0 8px">1. ${T('Copie la demande et colle-la dans ChatGPT, Gemini ou Claude (tes douleurs sont incluses).', 'Copy the request and paste it into ChatGPT, Gemini or Claude (your pain areas are included).')}</p>
     <button class="btn block" data-act="st-ai-copy">${T('Copier la demande', 'Copy the request')}</button>
-    <p class="small muted" style="margin:14px 0 8px">2. ${T('Colle sa réponse ici, au complet. N\'importe quelle routine écrite par une IA marche aussi.', 'Paste its whole answer here. Any routine written by an AI works too.')}</p>
+    <p class="small muted" style="margin:14px 0 8px">2. ${T('Colle sa réponse ici, au complet. Une routine écrite par une autre IA fonctionne aussi.', 'Paste its whole answer here. A routine written by another AI works too.')}</p>
     <textarea id="staita" class="short" style="min-height:140px"></textarea><div id="staipv" class="small muted" style="margin-top:6px"></div>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="st-ai-clip">${T('Coller', 'Paste')}</button><button class="btn primary" style="flex:1" data-act="st-ai-ok">${T('Ajouter', 'Add')}</button></div>`);
   $('#staita').addEventListener('input', stAiPv);

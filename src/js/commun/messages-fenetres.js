@@ -94,5 +94,5 @@ function closeAll() { while (modals.length) closeModal(); }
 /* Copier un texte : le message « copié » n'apparaît que si le téléphone a vraiment copié ; sinon le texte s'affiche pour être copié à la main */
 async function copyTxt(txt, msg) {
   try { await navigator.clipboard.writeText(String(txt || '')); toast(msg || T('Copié', 'Copied')); return true; }
-  catch (e) { modal(`<h2>${T('Copie à la main', 'Copy by hand')}</h2><p class="small muted">${T('Ton téléphone a refusé la copie : garde le doigt sur le texte pour le copier.', 'Your phone refused to copy: press and hold the text to copy it.')}</p><textarea readonly rows="5" style="width:100%">${esc(txt || '')}</textarea><button class="btn primary block" data-act="close" style="margin-top:10px">OK</button>`); return false; }
+  catch (e) { modal(`<h2>${T('Copie manuelle', 'Copy manually')}</h2><p class="small muted">${T('Ton téléphone a bloqué la copie. Garde le doigt sur le texte pour le copier.', 'Your phone blocked the copy. Press and hold the text to copy it.')}</p><textarea readonly rows="5" style="width:100%">${esc(txt || '')}</textarea><button class="btn primary block" data-act="close" style="margin-top:10px">OK</button>`); return false; }
 }

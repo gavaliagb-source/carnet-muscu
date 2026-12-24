@@ -318,7 +318,7 @@ const RF = (() => {
     p_pendu: {kind: 'parch', p: 3, sel: [1, 2], n: ['Parchemin : Bûcher', 'Scroll: Pyre'], d: () => ['Détruit jusqu’à 2 cartes choisies (paquet plus petit, mains plus faciles).', 'Destroys up to 2 selected cards (smaller deck, easier hands).'], go: (run, cs) => destroy(run, cs)},
     p_sceau: {kind: 'parch', p: 4, sel: [1, 1], n: ['Parchemin : Sceau rouge', 'Scroll: Red seal'], d: () => ['Une carte choisie reçoit un Sceau rouge : elle compte deux fois.', 'One selected card gets a Red seal: it scores twice.'], go: (run, cs) => cs.forEach(c => { c.sc = 'rouge'; })},
     p_ermite: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Ermite', 'Scroll: Hermit'], d: () => ['Double ton Or (20 de plus au maximum).', 'Doubles your Gold (20 more at most).'], go: run => { run.gold += Math.min(20, Math.max(0, run.gold)); }},
-    p_jugement: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Jugement', 'Scroll: Judgement'], d: () => ['Crée une Rune au hasard (s’il te reste une place).', 'Creates a random Rune (if you have a free slot).'], ok: run => run.runes.length < slots(run), go: run => { const id = rollRune(run, null, shopRunes(run)); if (id) gain(run, id); }},
+    p_jugement: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Jugement', 'Scroll: Judgment'], d: () => ['Crée une Rune au hasard (s’il te reste une place).', 'Creates a random Rune (if you have a free slot).'], ok: run => run.runes.length < slots(run), go: run => { const id = rollRune(run, null, shopRunes(run)); if (id) gain(run, id); }},
     p_etoile: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Étoile', 'Scroll: Star'], d: () => ['Crée 2 Grimoires au hasard (s’il te reste de la place).', 'Creates 2 random Grimoires (if you have room).'], go: run => { for (let k = 0; k < 2 && run.cons.length < consSlots(run); k++) run.cons.push('g_' + pick(run, HK.slice(0, 8))); }}
   };
   const CONS = {...GRIM, ...PARCH};
@@ -367,14 +367,14 @@ const RF = (() => {
   function gemPeek(run, f, ids = f.sel) { const M = ixOf(run), before = new Map(f.hand.map(i => [i, {...(M.get(i) || {})}])), off = gemOn(run, f, ids, M), out = [];
     f.hand.forEach(i => { const c = M.get(i), b = before.get(i); if (c) ['sc', 's', 'en', 'ed'].forEach(k => { if (c[k] !== b[k]) out.push({id: i, f: k, v: c[k]}); }); }); off(); return out; }
   /* 12.261.0, choix du propriétaire : les malédictions restent. Une arme ou une armure Maudite donne +2 de puissance à sa carte (côté écran)
-     contre un vrai malus pendant toute la run ; la purification du Sanctuaire retire les deux. run.curse = clés, 2 au plus. */
+     contre un vrai malus pendant toute la descente ; la purification du Sanctuaire retire les deux. run.curse = clés, 2 au plus. */
   const CURSES = {
     chaines: {n: ['Chaînes du destin', 'Chains of fate'], d: ['1 carte de moins dans ta main.', '1 fewer card in your hand.']},
     ombre: {n: ['Pacte d’ombre', 'Shadow pact'], d: ['La première carte qui compte à chaque Frappe vaut la moitié de ses points.', 'The first card scored in each Strike is worth half its chips.']},
     sang: {n: ['Soif de sang', 'Bloodthirst'], d: ['15 % de PV max en moins.', '15% less max HP.']},
     fureur: {n: ['Fureur aveugle', 'Blind fury'], d: ['1 Défausse de moins par combat.', '1 fewer Discard per fight.']},
     fievre: {n: ['Fièvre noire', 'Black fever'], d: ['Tu perds 4 % de tes PV max au début de chaque combat.', 'You lose 4% of your max HP at the start of each fight.']},
-    hemo: {n: ['Hémorragie', 'Haemorrhage'], d: ['Les ennemis frappent 10 % plus fort.', 'Enemies hit 10% harder.']},
+    hemo: {n: ['Hémorragie', 'Hemorrhage'], d: ['Les ennemis frappent 10 % plus fort.', 'Enemies hit 10% harder.']},
     avarice: {n: ['Avarice', 'Greed'], d: ['3 Or de moins à chaque combat gagné.', '3 less Gold for each fight won.']}
   };
   /* 12.263.0, choix du propriétaire : la Charge (poids de l'arme, de l'armure et de l'anneau portés contre la capacité, Force et Endurance)
@@ -382,12 +382,12 @@ const RF = (() => {
   const LOADS = {h: {n: ['Lourd', 'Heavy'], d: ['1 Défausse de moins par combat.', '1 fewer Discard per fight.']}, o: {n: ['Surchargé', 'Overloaded'], d: ['1 Défausse de moins par combat et 1 carte de moins dans ta main.', '1 fewer Discard per fight and 1 fewer card in your hand.']}};
   /* 12.265.0, choix du propriétaire : six potions, une seule emportée par run (run.potion). « soin » est bue par l'écran (potionSip). */
   const POTIONS = {
-    soin: {n: ['Potion de soin', 'Healing potion'], d: ['Bue toute seule après le premier combat fini sous la moitié de tes PV : rend la moitié de tes PV max. Si elle ne sert pas, elle revient dans ton Coffre.', 'Drunk by itself after the first fight you finish below half HP: restores half your max HP. If unused, it returns to your Chest.']},
-    souffle: {n: ['Potion de second souffle', 'Second wind potion'], d: ['1 Défausse de plus par combat, pendant toute la run.', '1 more Discard per fight, for the whole run.']},
+    soin: {n: ['Potion de soin', 'Healing potion'], d: ['Bue automatiquement après le premier combat fini sous la moitié de tes PV : rend la moitié de tes PV max. Si elle ne sert pas, elle revient dans ton Coffre.', 'Drunk automatically after the first fight you finish below half HP: restores half your max HP. If unused, it returns to your Chest.']},
+    souffle: {n: ['Potion de second souffle', 'Second wind potion'], d: ['1 Défausse de plus par combat, pendant toute la descente.', '1 more Discard per fight, for the whole run.']},
     main: {n: ['Potion de main large', 'Wide hand potion'], d: ['1 carte de plus dans ta main pendant le premier combat de chaque Profondeur.', '1 more card in your hand during the first fight of each Depth.']},
     fureur: {n: ['Potion de fureur', 'Fury potion'], d: ['Ta première Frappe de chaque combat fait le double de dégâts.', 'Your first Strike of each fight deals double damage.']},
     fortune: {n: ['Potion de fortune', 'Fortune potion'], d: ['3 Or de plus après chaque combat gagné.', '3 more Gold after each fight won.']},
-    pure: {n: ['Potion de pureté', 'Purity potion'], d: ['Annule pour cette run les malus de tes malédictions et de ta Charge.', 'Cancels the drawbacks of your curses and your Load for this run.']}
+    pure: {n: ['Potion de pureté', 'Purity potion'], d: ['Annule pour cette descente les malus de tes malédictions et de ta Charge.', 'Cancels the drawbacks of your curses and your Load for this run.']}
   };
   const cursesOf = c => Array.isArray(c) ? c.filter((k, i) => CURSES[k] && c.indexOf(k) === i).slice(0, 2) : [];
   const cursed = (run, k) => !!(run && Array.isArray(run.curse) && run.curse.includes(k));
@@ -417,23 +417,23 @@ const RF = (() => {
 
   /* ---------- Tags : la récompense d'un combat sauté ---------- */
   const TAGS = {
-    econ: {n: ['Tag de trésor', 'Treasure tag'], d: ['Double ton Or (25 de plus au maximum).', 'Doubles your Gold (25 more at most).']},
-    rare: {n: ['Tag rare', 'Rare tag'], d: ['La prochaine boutique offre une Rune Rare gratuite.', 'The next shop offers a free Rare Rune.']},
-    peu: {n: ['Tag peu commun', 'Uncommon tag'], d: ['La prochaine boutique offre une Rune Peu commune gratuite.', 'The next shop offers a free Uncommon Rune.']},
-    coupon: {n: ['Tag d’aubaine', 'Bargain tag'], d: ['Les premières offres de la prochaine boutique sont gratuites.', 'The first offers in the next shop are free.']},
-    relance: {n: ['Tag de relance', 'Reroll tag'], d: ['Les relances de la prochaine boutique commencent à 0 Or.', 'Rerolls in the next shop start at 0 Gold.']},
-    grim: {n: ['Tag des grimoires', 'Grimoire tag'], d: ['Ouvre un Paquet de Grimoires gratuit.', 'Opens a free Grimoire pack.']},
-    parch: {n: ['Tag des parchemins', 'Scroll tag'], d: ['Ouvre un Paquet de Parchemins gratuit.', 'Opens a free Scroll pack.']},
-    cartes: {n: ['Tag des cartes', 'Card tag'], d: ['Ouvre un Paquet de cartes gratuit.', 'Opens a free Card pack.']},
-    runes: {n: ['Tag de Runes', 'Rune tag'], d: ['Ouvre un Paquet de Runes gratuit.', 'Opens a free Rune pack.']},
-    orbital: {n: ['Tag d’astre', 'Star tag'], d: ['+3 niveaux à une main au hasard.', '+3 levels to a random hand.']},
-    jongle: {n: ['Tag de poche', 'Pocket tag'], d: ['+3 cartes en main au prochain combat.', '+3 cards in hand next fight.']},
-    adresse: {n: ['Tag du vétéran', 'Veteran tag'], d: ['+1 Or par main jouée depuis le début de la run.', '+1 Gold per hand played this run.']},
-    invest: {n: ['Tag d’épargne', 'Savings tag'], d: ['+25 Or après le prochain Boss vaincu.', '+25 Gold after the next Boss is slain.']},
-    bossr: {n: ['Tag du Boss', 'Boss tag'], d: ['Change la règle du Boss de cette Profondeur.', 'Changes this Depth’s Boss rule.']},
-    bon: {n: ['Tag de bon', 'Voucher tag'], d: ['Un Bon de plus dans la prochaine boutique.', 'One more Voucher in the next shop.']},
-    double: {n: ['Tag double', 'Double tag'], d: ['Copie le prochain Tag que tu prends.', 'Copies the next Tag you take.']},
-    soin: {n: ['Tag de soin', 'Healing tag'], d: ['Te soigne de 35 PV.', 'Heals you for 35 HP.']}
+    econ: {n: ['Insigne de trésor', 'Treasure tag'], d: ['Double ton Or (25 de plus au maximum).', 'Doubles your Gold (25 more at most).']},
+    rare: {n: ['Insigne rare', 'Rare tag'], d: ['La prochaine boutique offre une Rune Rare gratuite.', 'The next shop offers a free Rare Rune.']},
+    peu: {n: ['Insigne peu commun', 'Uncommon tag'], d: ['La prochaine boutique offre une Rune Peu commune gratuite.', 'The next shop offers a free Uncommon Rune.']},
+    coupon: {n: ['Insigne d’aubaine', 'Bargain tag'], d: ['Les premières offres de la prochaine boutique sont gratuites.', 'The first offers in the next shop are free.']},
+    relance: {n: ['Insigne de relance', 'Reroll tag'], d: ['Les relances de la prochaine boutique commencent à 0 Or.', 'Rerolls in the next shop start at 0 Gold.']},
+    grim: {n: ['Insigne des grimoires', 'Grimoire tag'], d: ['Ouvre un Paquet de Grimoires gratuit.', 'Opens a free Grimoire pack.']},
+    parch: {n: ['Insigne des parchemins', 'Scroll tag'], d: ['Ouvre un Paquet de Parchemins gratuit.', 'Opens a free Scroll pack.']},
+    cartes: {n: ['Insigne des cartes', 'Card tag'], d: ['Ouvre un Paquet de cartes gratuit.', 'Opens a free Card pack.']},
+    runes: {n: ['Insigne de Runes', 'Rune tag'], d: ['Ouvre un Paquet de Runes gratuit.', 'Opens a free Rune pack.']},
+    orbital: {n: ['Insigne d’astre', 'Star tag'], d: ['+3 niveaux à une main au hasard.', '+3 levels to a random hand.']},
+    jongle: {n: ['Insigne de poche', 'Pocket tag'], d: ['+3 cartes en main au prochain combat.', '+3 cards in hand next fight.']},
+    adresse: {n: ['Insigne du vétéran', 'Veteran tag'], d: ['+1 Or par main jouée depuis le début de la descente.', '+1 Gold per hand played this run.']},
+    invest: {n: ['Insigne d’épargne', 'Savings tag'], d: ['+25 Or après le prochain Boss vaincu.', '+25 Gold after the next Boss is slain.']},
+    bossr: {n: ['Insigne du Boss', 'Boss tag'], d: ['Change la règle du Boss de cette Profondeur.', 'Changes this Depth’s Boss rule.']},
+    bon: {n: ['Insigne de bon', 'Voucher tag'], d: ['Un Bon de plus dans la prochaine boutique.', 'One more Voucher in the next shop.']},
+    double: {n: ['Insigne double', 'Double tag'], d: ['Copie le prochain insigne que tu prends.', 'Copies the next Tag you take.']},
+    soin: {n: ['Insigne de soin', 'Healing tag'], d: ['Te soigne de 35 PV.', 'Heals you for 35 HP.']}
   };
 
   /* ---------- Ennemis et Boss ---------- */
@@ -449,7 +449,7 @@ const RF = (() => {
     poids: {n: ['Le Poids', 'The Weight'], d: ['Une carte de moins en main.', 'One fewer card in hand.']},
     psyche: {n: ['Le Tyran', 'The Tyrant'], d: ['Tu dois jouer 5 cartes.', 'You must play 5 cards.']},
     crochet: {n: ['Le Charognard', 'The Scavenger'], d: ['Après chaque Frappe, 2 cartes de ta main sont défaussées au hasard.', 'After each Strike, 2 random cards in hand are discarded.']},
-    voleur: {n: ['Le Voleur', 'The Thief'], d: ['Ta Rune la plus à droite ne marche pas.', 'Your rightmost Rune doesn’t work.']},
+    voleur: {n: ['Le Voleur', 'The Thief'], d: ['Ta Rune la plus à droite est désactivée.', 'Your rightmost Rune is disabled.']},
     aiguille: {n: ['Le Bourreau', 'The Executioner'], d: ['Une seule Frappe, mais moitié moins de vie.', 'Only one Strike, but half the health.']},
     masque: {n: ['Le Sans-Visage', 'The Faceless'], d: ['Les figures ne comptent pas.', 'Face cards don’t score.']},
     plomb: {n: ['Le Plomb', 'The Lead'], d: ['La main jouée perd un niveau à chaque Frappe.', 'The played hand loses a level each Strike.']}
@@ -542,7 +542,7 @@ const RF = (() => {
   /* Les 3 combats de la Profondeur, pour l'écran de choix */
   function blinds(run) { const B = run.boss, el = biome(run.ante).el; const L = [0, 1, 2].map(k => ({el, weak: weakOf(el), atk: atkOf(run.ante, k), kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); if (run.raid && run.ante === 1) { const re = SK.includes(run.raid.el) ? run.raid.el : el; Object.assign(L[2], {hp: RAID.hp, el: re, weak: weakOf(re), mod: null, pay: 0}); } return L; }
   /* Noms et images des ennemis (12.256.0 : repris d'arena-engine.js, retiré avec l'Arène aux dés ; images dans assets/dungeon/) */
-  const FOES = {acolyte: {name: ['Acolyte du Vide', 'Void acolyte'], art: 'enemy_neant_acolyte_c'}, alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], art: 'elite_alchimiste_c'}, araignee: {name: ['Araignée runique', 'Runic spider'], art: 'mob_araignee_c'}, archonte: {name: ['Archonte du Néant', 'Void archon'], art: 'boss_neant_archonte_c'}, automate: {name: ['Automate rouillé', 'Rusted automaton'], art: 'enemy_forge_automate_c'}, blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], art: 'boss_givre_blizzard_c'}, chaines: {name: ['Maître des chaînes', 'Chain master'], art: 'enemy_forge_chaines_c'}, chevalier: {name: ['Chevalier d’obsidienne', 'Obsidian knight'], art: 'elite_chevalier_c'}, colosse: {name: ['Colosse de la Forge', 'Forge colossus'], art: 'boss_colosse_c'}, creux: {name: ['Chevalier creux', 'Hollow knight'], art: 'enemy_neant_creux_c'}, devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], art: 'boss_devoreur_c'}, diablotin: {name: ['Diablotin de braise', 'Ember imp'], art: 'enemy_forge_diablotin_c'}, eclat: {name: ['Éclat Mnémonique', 'Mnemonic shard'], art: 'enemy_neant_eclat_c'}, esprit_glace: {name: ['Esprit de glace', 'Ice wisp'], art: 'enemy_givre_esprit_c'}, forgeron: {name: ['Forgeron des Cendres', 'Ash smith'], art: 'enemy_forge_forgeron_c'}, fossoyeur: {name: ['Fossoyeur', 'Gravedigger'], art: 'elite_fossoyeur_c'}, garde_os: {name: ['Garde d’os', 'Bone guard'], art: 'mob_garde_os_c'}, gardien_astral: {name: ['Gardien Astral', 'Astral guardian'], art: 'enemy_neant_gardien_c'}, givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], art: 'boss_givrefer_c'}, golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], art: 'enemy_forge_golem_c'}, harpie: {name: ['Harpie de givre', 'Frost harpy'], art: 'enemy_givre_harpie_c'}, hydre: {name: ['Hydre des brumes', 'Mist hydra'], art: 'elite_hydre_c'}, ignis: {name: ['Maître-Fondeur Ignis', 'Master Smelter Ignis'], art: 'boss_forge_ignis_c'}, leviathan: {name: ['Léviathan du Vide', 'Void leviathan'], art: 'boss_neant_leviathan_c'}, loup: {name: ['Loup des cendres', 'Ash wolf'], art: 'mob_loup_c'}, medusa: {name: ['Méduse Pétrifiante', 'Petrifying Medusa'], art: 'boss_medusa_c'}, molosse: {name: ['Molosse de lave', 'Lava hound'], art: 'enemy_forge_molosse_c'}, nuee: {name: ['Nuée runique', 'Rune bats'], art: 'mob_nuee_c'}, oeil: {name: ['Œil du Vide', 'Void eye'], art: 'enemy_neant_oeil_c'}, ombre: {name: ['Ombre rampante', 'Creeping shade'], art: 'enemy_neant_ombre_c'}, oracle: {name: ['Oracle du Néant', 'Void oracle'], art: 'enemy_neant_oracle_c'}, pyromancien: {name: ['Pyromancien de Cendre', 'Ash pyromancer'], art: 'enemy_forge_pyromancien_c'}, rat: {name: ['Rat des cryptes', 'Crypt rat'], art: 'mob_rat_c'}, reine_givre: {name: ['Reine du Givre Éternel', 'Queen of Eternal Frost'], art: 'boss_givre_reine_c'}, revenant: {name: ['Revenant du Givre', 'Frost revenant'], art: 'enemy_givre_revenant_c'}, sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], art: 'enemy_givre_sentinelle_c'}, sorciere: {name: ['Sorcière du blizzard', 'Blizzard witch'], art: 'enemy_givre_sorciere_c'}, spectre: {name: ['Spectre affamé', 'Starving specter'], art: 'mob_spectre_c'}, stalker: {name: ['Stalker Boréal', 'Boreal stalker'], art: 'enemy_givre_stalker_c'}, titan_enclume: {name: ['Titan de l’Enclume', 'Anvil titan'], art: 'boss_forge_titan_c'}, yeti: {name: ['Yéti des cryptes', 'Crypt yeti'], art: 'enemy_givre_yeti_c'}};
+  const FOES = {acolyte: {name: ['Acolyte du Vide', 'Void acolyte'], art: 'enemy_neant_acolyte_c'}, alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], art: 'elite_alchimiste_c'}, araignee: {name: ['Araignée runique', 'Runic spider'], art: 'mob_araignee_c'}, archonte: {name: ['Archonte du Néant', 'Void archon'], art: 'boss_neant_archonte_c'}, automate: {name: ['Automate rouillé', 'Rusted automaton'], art: 'enemy_forge_automate_c'}, blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], art: 'boss_givre_blizzard_c'}, chaines: {name: ['Maître des chaînes', 'Chain master'], art: 'enemy_forge_chaines_c'}, chevalier: {name: ['Chevalier d’obsidienne', 'Obsidian knight'], art: 'elite_chevalier_c'}, colosse: {name: ['Colosse de la Forge', 'Forge colossus'], art: 'boss_colosse_c'}, creux: {name: ['Chevalier creux', 'Hollow knight'], art: 'enemy_neant_creux_c'}, devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], art: 'boss_devoreur_c'}, diablotin: {name: ['Diablotin de braise', 'Ember imp'], art: 'enemy_forge_diablotin_c'}, eclat: {name: ['Éclat Mnémonique', 'Mnemonic shard'], art: 'enemy_neant_eclat_c'}, esprit_glace: {name: ['Esprit de glace', 'Ice wisp'], art: 'enemy_givre_esprit_c'}, forgeron: {name: ['Forgeron des Cendres', 'Ash smith'], art: 'enemy_forge_forgeron_c'}, fossoyeur: {name: ['Fossoyeur', 'Gravedigger'], art: 'elite_fossoyeur_c'}, garde_os: {name: ['Garde d’os', 'Bone guard'], art: 'mob_garde_os_c'}, gardien_astral: {name: ['Gardien Astral', 'Astral guardian'], art: 'enemy_neant_gardien_c'}, givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], art: 'boss_givrefer_c'}, golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], art: 'enemy_forge_golem_c'}, harpie: {name: ['Harpie de givre', 'Frost harpy'], art: 'enemy_givre_harpie_c'}, hydre: {name: ['Hydre des brumes', 'Mist hydra'], art: 'elite_hydre_c'}, ignis: {name: ['Maître-Fondeur Ignis', 'Master Smelter Ignis'], art: 'boss_forge_ignis_c'}, leviathan: {name: ['Léviathan du Vide', 'Void leviathan'], art: 'boss_neant_leviathan_c'}, loup: {name: ['Loup des cendres', 'Ash wolf'], art: 'mob_loup_c'}, medusa: {name: ['Méduse Pétrifiante', 'Petrifying Medusa'], art: 'boss_medusa_c'}, molosse: {name: ['Molosse de lave', 'Lava hound'], art: 'enemy_forge_molosse_c'}, nuee: {name: ['Nuée runique', 'Rune bats'], art: 'mob_nuee_c'}, oeil: {name: ['Œil du Vide', 'Void eye'], art: 'enemy_neant_oeil_c'}, ombre: {name: ['Ombre rampante', 'Creeping shade'], art: 'enemy_neant_ombre_c'}, oracle: {name: ['Oracle du Néant', 'Void oracle'], art: 'enemy_neant_oracle_c'}, pyromancien: {name: ['Pyromancien de Cendre', 'Ash pyromancer'], art: 'enemy_forge_pyromancien_c'}, rat: {name: ['Rat des cryptes', 'Crypt rat'], art: 'mob_rat_c'}, reine_givre: {name: ['Reine du Givre Éternel', 'Queen of Eternal Frost'], art: 'boss_givre_reine_c'}, revenant: {name: ['Revenant du Givre', 'Frost revenant'], art: 'enemy_givre_revenant_c'}, sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], art: 'enemy_givre_sentinelle_c'}, sorciere: {name: ['Sorcière du blizzard', 'Blizzard witch'], art: 'enemy_givre_sorciere_c'}, spectre: {name: ['Spectre affamé', 'Starving specter'], art: 'mob_spectre_c'}, stalker: {name: ['Traqueur boréal', 'Boreal stalker'], art: 'enemy_givre_stalker_c'}, titan_enclume: {name: ['Titan de l’Enclume', 'Anvil titan'], art: 'boss_forge_titan_c'}, yeti: {name: ['Yéti des cryptes', 'Crypt yeti'], art: 'enemy_givre_yeti_c'}};
   /* ---------- 12.255.0 : Expédition de raid. Une run courte (Profondeur 1 : petit ennemi, gros ennemi, boutiques), puis le boss de la guilde à la place du Boss.
      Sa barre de vie est une cible : la vider = le maximum de dégâts pour la guilde. À bout de Frappes (ou à terre), l'expédition s'arrête et compte ce qui a été fait.
      raidDmg ramène les dégâts du Puits (qui montent très vite) à l'échelle du raid (0 à 4 000) : chaque doublement vaut 330 (réglé sur 600 expéditions du robot : médiane 1 000 à 1 400, comme l'ancien raid). ---------- */
@@ -818,21 +818,21 @@ const RF = (() => {
      ok(run, m) : m = {wins, dw (paquets gagnants), dmg (plus gros coup)}. hid = défi caché (« ????? » dans l'album). Les Rares absentes de la liste sont libres dès le départ. ---------- */
   const lvMax = run => Math.max(...HK.map(k => run.hl[k].lv)), wonNow = run => !!(run.fight && run.fight.over === 'win');
   const CHAL = {
-    prisme: {d: ['Monte une main au niveau 3 dans une run.', 'Level a hand up to 3 in one run.'], ok: r => lvMax(r) >= 3},
+    prisme: {d: ['Monte une main au niveau 3 dans une descente.', 'Level a hand up to 3 in one run.'], ok: r => lvMax(r) >= 3},
     berserker: {d: ['Gagne un combat avec 10 PV ou moins.', 'Win a fight with 10 HP or less.'], ok: r => wonNow(r) && r.hp > 0 && r.hp <= 10},
     cascadeur: {d: ['Fais un coup de 3 000 dégâts ou plus.', 'Land a hit of 3,000 damage or more.'], ok: r => (r.best | 0) >= 3000},
-    cerveau: {d: ['Achète 3 Bons dans une même run.', 'Buy 3 Vouchers in one run.'], ok: r => r.vo.length >= 3},
-    trinite: {d: ['Joue 4 Brelans dans une même run.', 'Play 4 Three of a kind in one run.'], ok: r => r.hl.brelan.n >= 4},
+    cerveau: {d: ['Achète 3 Bons dans une même descente.', 'Buy 3 Vouchers in one run.'], ok: r => r.vo.length >= 3},
+    trinite: {d: ['Joue 4 Brelans dans une même descente.', 'Play 4 Three of a kind in one run.'], ok: r => r.hl.brelan.n >= 4},
     famille: {d: ['Joue un Carré.', 'Play a Four of a kind.'], ok: r => r.hl.carre.n >= 1},
-    ordre: {d: ['Joue 4 Suites dans une même run.', 'Play 4 Straights in one run.'], ok: r => r.hl.suite.n >= 4},
+    ordre: {d: ['Joue 4 Suites dans une même descente.', 'Play 4 Straights in one run.'], ok: r => r.hl.suite.n >= 4},
     hydre: {d: ['Aie 58 cartes ou plus dans ton paquet.', 'Have 58 cards or more in your deck.'], ok: r => r.deck.length >= 58},
     phenix: {d: ['Réduis ton paquet à 46 cartes ou moins.', 'Trim your deck down to 46 cards or fewer.'], ok: r => r.deck.length <= 46},
-    rois: {d: ['Monte une main au niveau 5 dans une run.', 'Level a hand up to 5 in one run.'], ok: r => lvMax(r) >= 5},
-    sang: {d: ['Bats 3 Boss dans une même run.', 'Beat 3 Bosses in one run.'], ok: r => r.ante >= 4},
+    rois: {d: ['Monte une main au niveau 5 dans une descente.', 'Level a hand up to 5 in one run.'], ok: r => lvMax(r) >= 5},
+    sang: {d: ['Bats 3 Boss dans une même descente.', 'Beat 3 Bosses in one run.'], ok: r => r.ante >= 4},
     fruitor: {d: ['Aie 40 Or en même temps.', 'Hold 40 Gold at once.'], ok: r => r.gold >= 40},
     eclipse: {hid: 1, d: ['Fais un coup de 30 000 dégâts ou plus.', 'Land a hit of 30,000 damage or more.'], ok: (r, m) => Math.max(r.best | 0, m.dmg | 0) >= 30000},
-    ouroboros: {hid: 1, d: ['Gagne une run avec 2 paquets de départ différents.', 'Win a run with 2 different starting decks.'], ok: (r, m) => (m.dw | 0) >= 2},
-    titan: {hid: 1, d: ['Gagne une run.', 'Win a run.'], ok: (r, m) => (m.wins | 0) >= 1}
+    ouroboros: {hid: 1, d: ['Gagne une descente avec 2 paquets de départ différents.', 'Win a run with 2 different starting decks.'], ok: (r, m) => (m.dw | 0) >= 2},
+    titan: {hid: 1, d: ['Gagne une descente.', 'Win a run.'], ok: (r, m) => (m.wins | 0) >= 1}
   };
   const chalNew = (run, m, have = []) => Object.keys(CHAL).filter(id => !have.includes(id) && CHAL[id].ok(run, m || {}));
   const lk = run => run.lk || [];

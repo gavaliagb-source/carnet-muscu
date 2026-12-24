@@ -18,7 +18,7 @@ const Interiors = (() => {
       ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton niveau, ta classe et ton apparence', 'Your level, class and look'], 0, () => { closeAll(); heroMirror(); }] /* 12.190.0 : classe et apparence tout de suite ; niveau et XP par la plaque du bas (mir-stat → vue ghero) */,
       ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Tes attributs, tes talents de classe et de combat', 'Your attributes, class and combat talents'], 0, () => { closeAll(); Grimoire.open('attr'); }],
       ['gear', 'shield', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
-      ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
+      ['builds', 'package', ['Râtelier d’équipement', 'Build rack'], ['Enregistre un équipement complet et remets-le d’un seul toucher', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
       ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (anneaux, auras…)', 'Trophies, medals, bestiary and collection (rings, auras…)'], 1, () => { closeAll(); go('trophies'); }],
       ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }], /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
@@ -39,7 +39,7 @@ const Interiors = (() => {
     ],
     forge: [
       ['upgrade', 'hammer', ['Enclume', 'Anvil'], ['Améliorer ton équipement de +1 à +10', 'Upgrade your gear from +1 to +10'], 1],
-      ['craft', 'sparkles', ['Établi', 'Workbench'], ['Fabriquer une arme, une armure ou un anneau', 'Craft a weapon, armour or ring'], 1],
+      ['craft', 'sparkles', ['Établi', 'Workbench'], ['Fabriquer une arme, une armure ou un anneau', 'Craft a weapon, armor or ring'], 1],
       ['shop', 'store', ['Étal du forgeron', 'Smith’s stall'], ['Les objets de la semaine', 'This week’s items'], 1],
       ['recycle', 'recycle', ['Fonderie', 'Smelter'], ['Recycler un objet contre des matériaux', 'Recycle an item for materials'], 2]
     ],
@@ -71,7 +71,7 @@ const Interiors = (() => {
       ['stele', 'book', ['Stèle gravée', 'Engraved stele'], ['Règles du raid, saison et gestion de la guilde', 'Raid rules, season and guild management'], 0]
     ],
     barnabe: [
-      ['stall', 'store', ['Étal de Barnabé', 'Barnabé’s stall'], ['Potions, coffres et objets du sac', 'Potions, chests and bag items'], 0, () => { closeAll(); shopOpen(); }],
+      ['stall', 'store', ['Étal de Barnabé', 'Barnaby’s stall'], ['Potions, coffres et objets du sac', 'Potions, chests and bag items'], 0, () => { closeAll(); shopOpen(); }],
       ['rare', 'sparkles', ['Pièce rare', 'Rare find'], ['1 objet Rare ou mieux par semaine', '1 Rare or better item each week'], 0]
     ]
   };
@@ -245,7 +245,7 @@ const Interiors = (() => {
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
-      : `<div class="inban s${s}">${isBarn(id) || isCellar(id) ? `<span class="inbart">${ic(iconOf(id), 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : isCellar(id) ? celSub() : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
+      : `<div class="inban s${s}">${isBarn(id) || isCellar(id) ? `<span class="inbart">${ic(iconOf(id), 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Traveling merchant') : isCellar(id) ? celSub() : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
     let up = '';
     if (!fixed(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
     const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');

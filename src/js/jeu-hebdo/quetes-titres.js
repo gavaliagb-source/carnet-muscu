@@ -199,8 +199,8 @@ function prExplain() {
     else {
       const parts = [];
       if (cur.v > 0) parts.push(T(`1RM estimé ${Math.round(cur.v)} (ton meilleur : ${Math.round(pv.v)})`, `Est. 1RM ${Math.round(cur.v)} (your best: ${Math.round(pv.v)})`));
-      Object.keys(cur.wr).forEach(w => { const p = bestAtW(pv, w, cur.wr[w].t); if (p != null) parts.push(T(`${w} ${U()} : ${cur.wr[w].r} reps (ton meilleur à ce poids, 3 derniers mois : ${p})`, `${w} ${U()}: ${cur.wr[w].r} reps (your best at this weight, last 3 months: ${p})`)); else if (pv.wr[w]) parts.push(T(`${w} ${U()} : pas fait à ce poids dans les 3 derniers mois`, `${w} ${U()}: not done at this weight in the last 3 months`)); else parts.push(T(`${w} ${U()} : jamais fait avant à ce poids`, `${w} ${U()}: never done at this weight before`)); });
-      if (cur.b > 0) parts.push(T(`poids du corps : ${cur.b} reps (ton meilleur : ${pv.b || '—'})`, `bodyweight: ${cur.b} reps (your best: ${pv.b || '—'})`));
+      Object.keys(cur.wr).forEach(w => { const p = bestAtW(pv, w, cur.wr[w].t); if (p != null) parts.push(T(`${w} ${U()} : ${cur.wr[w].r} répétitions (ton meilleur à ce poids, 3 derniers mois : ${p})`, `${w} ${U()}: ${cur.wr[w].r} reps (your best at this weight, last 3 months: ${p})`)); else if (pv.wr[w]) parts.push(T(`${w} ${U()} : pas fait à ce poids dans les 3 derniers mois`, `${w} ${U()}: not done at this weight in the last 3 months`)); else parts.push(T(`${w} ${U()} : jamais fait avant à ce poids`, `${w} ${U()}: never done at this weight before`)); });
+      if (cur.b > 0) parts.push(T(`poids du corps : ${cur.b} répétitions (ton meilleur : ${pv.b || '—'})`, `bodyweight: ${cur.b} reps (your best: ${pv.b || '—'})`));
       if (cur.vol.n > 1) { const vb = volBest(pv, cur.vol), cv = cur.vol.v > 0 ? cur.vol.v : cur.vol.b, un = cur.vol.v > 0 ? U() : 'reps'; if (cv > 0) parts.push(vb != null ? T(`volume ${Math.round(cv)} ${un} en ${cur.vol.n} séries (ton meilleur, 3 derniers mois : ${Math.round(vb)})`, `volume ${Math.round(cv)} ${un} in ${cur.vol.n} sets (your best, last 3 months: ${Math.round(vb)})`) : T(`volume : pas de séance comparable (${cur.vol.n} séries ou plus) dans les 3 derniers mois`, `volume: no comparable workout (${cur.vol.n}+ sets) in the last 3 months`)); }
       why = parts.join(' · ');
     }
@@ -211,8 +211,8 @@ function prExplain() {
     const ks = Object.keys(cur.wr).sort((x, y) => +y - +x);
     ks.slice(0, 2).forEach(w => { const bb = bestAtW(nx, w, now2); if (bb != null) add(`${w} ${U()} × ${bb + 1}`, bb + 1, 1); });
     { const c = cur.vol, vb = volBest(nx, {...c, t: now2});
-      if (vb != null && c.n > 1) { if (c.v > 0 && ks.length === 1 && c.b === 0) { const W = +ks[0], tot = Math.floor(vb / W + 1e-9) + 1; add(T(`${c.n} séries à ${W} ${U()} pour ${tot} reps au total`, `${c.n} sets at ${W} ${U()} for ${tot} total reps`), Math.ceil(tot / c.n), 2); }
-        else if (c.v === 0 && c.b > 0) add(T(`${c.n} séries pour ${vb + 1} reps au total`, `${c.n} sets for ${vb + 1} total reps`), Math.ceil((vb + 1) / c.n), 2); } }
+      if (vb != null && c.n > 1) { if (c.v > 0 && ks.length === 1 && c.b === 0) { const W = +ks[0], tot = Math.floor(vb / W + 1e-9) + 1; add(T(`${c.n} séries à ${W} ${U()} pour ${tot} répétitions au total`, `${c.n} sets at ${W} ${U()} for ${tot} total reps`), Math.ceil(tot / c.n), 2); }
+        else if (c.v === 0 && c.b > 0) add(T(`${c.n} séries pour ${vb + 1} répétitions au total`, `${c.n} sets for ${vb + 1} total reps`), Math.ceil((vb + 1) / c.n), 2); } }
     if (cur.v > 0) { const W = +ks[0], st = isDB(e.name) && +S.settings.dbStep > 0 ? +S.settings.dbStep : Math.max(incFor(e.name) || 0, U() === 'kg' ? 2 : 5);
       for (let k = 1; k <= 3; k++) { const Wn = Math.round((W + st * k) * 100) / 100, bb = bestAtW(nx, String(Wn), now2), rE = Math.max(1, Math.floor(30 * (nx.v / Wn - 1) + 1e-9) + 1), r = bb != null ? Math.min(bb + 1, rE) : rE;
         if (r <= hi) { add(`${Wn} ${U()} × ${r}`, r, 3); break; } } }

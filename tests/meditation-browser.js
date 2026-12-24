@@ -118,7 +118,7 @@ async function main() {
       /* Historique */
       await page.click('.sh-week[data-k="med"]');
       await page.waitForSelector('.ah-cal');
-      assert.match(await page.textContent('header'), /Historique Méditation/);
+      assert.match(await page.textContent('header'), /Historique des méditations/);
       assert.deepEqual(errors, []);
       await ctx.close();
     }

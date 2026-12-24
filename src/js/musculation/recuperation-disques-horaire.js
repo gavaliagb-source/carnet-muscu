@@ -1,7 +1,7 @@
-/* ---------- Semaine de récupération (deload) ---------- */
+/* ---------- Semaine de décharge ---------- */
 const deloadOn = () => !!(S.settings.deload && dkey(new Date()) <= S.settings.deload.until);
 function openDeload() {
-  modal(`<div class="row between"><h2>🪶 Semaine de récupération</h2><button class="btn sm" data-act="close">✕</button></div>
+  modal(`<div class="row between"><h2>🪶 Semaine de décharge</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="small">Pendant 7 jours, les charges proposées en séance sont réduites automatiquement. Tes routines ne changent pas, et les suggestions de charge sont mises en pause.</p>
     <div class="grid2" style="margin-top:10px">${[30, 40, 50].map(pc => `<button class="btn" data-act="deload-on" data-p="${pc}">−${pc} %</button>`).join('')}</div>
     <p class="muted small">Le plus courant : −40 % de charge en gardant les mêmes exercices.</p>`);
@@ -27,7 +27,7 @@ function openPlates(w, exName) {
   modal(`${shHead(T('Calculateur de disques', 'Plate calculator'))}
     <div class="grid2 pltin"><div><label>${T('Charge totale', 'Total weight')} (${U()})</label><input id="pltw" inputmode="decimal" maxlength="7" value="${esc(w || '')}"></div>
     <div><label>${T('Barre', 'Bar')}</label><select id="pltb">${bars.map(b => `<option value="${b}" ${b === bar ? 'selected' : ''}>${b ? b + ' ' + U() : T('Aucune (machine)', 'None (machine)')}</option>`).join('')}</select></div></div>
-    <label>${T('Où vont les disques?', 'Where do plates go?')}</label><div class="seg pltseg" id="pltsd"><button class="${pltSides() === 2 ? 'on' : ''}" data-act="plt-sides" data-n="2">${T('2 côtés', '2 sides')}</button><button class="${pltSides() === 1 ? 'on' : ''}" data-act="plt-sides" data-n="1">${ic('arrowr', 14)} ${T('1 seul côté', '1 side only')}</button></div>
+    <label>${T('Où places-tu les disques?', 'Where do the plates go?')}</label><div class="seg pltseg" id="pltsd"><button class="${pltSides() === 2 ? 'on' : ''}" data-act="plt-sides" data-n="2">${T('2 côtés', '2 sides')}</button><button class="${pltSides() === 1 ? 'on' : ''}" data-act="plt-sides" data-n="1">${ic('arrowr', 14)} ${T('1 seul côté', '1 side only')}</button></div>
     <p class="muted small" style="margin:6px 0 0">${T('« 1 seul côté » : machines à mollets, T-bar, presse à un chargement…', '“1 side only”: calf machines, T-bar, single-load press…')}${pltEx ? ' ' + T('Retenu pour cet exercice.', 'Remembered for this exercise.') : ''}</p>
     <div id="pltres" style="margin-top:12px"></div><button class="btn primary block" data-act="close" style="margin-top:14px">OK</button>`, {id: 'plates'});
   renderPlates();

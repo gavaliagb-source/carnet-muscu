@@ -67,12 +67,12 @@ function parseText(txt, defaultName) {
   return out.filter(r => r.exercises.length);
 }
 /* Intensité des séries (pour l'IA) : à l'échec / 1-2 reps en réserve / normal */
-const EFFORTS = () => [['fail', T('À l\'échec (0 rep en réserve)', 'To failure (0 reps in reserve)')], ['rir', T('Proche de l\'échec (1-2 reps en réserve)', 'Close to failure (1-2 reps in reserve)')], ['normal', T('Normal / je ne sais pas', 'Normal / not sure')]];
+const EFFORTS = () => [['fail', T('À l\'échec (0 répétition en réserve)', 'To failure (0 reps in reserve)')], ['rir', T('Proche de l\'échec (1 ou 2 répétitions en réserve)', 'Close to failure (1-2 reps in reserve)')], ['normal', T('Normal ou je ne sais pas', 'Normal or not sure')]];
 function effTxt() { let p = ''; try { p = expTxt(); } catch (e) {} return p + effTxt0(); }
 function effTxt0() {
   const e = S.settings.effort || (S.settings.failDefault ? 'fail' : 'normal');
   if (e === 'fail') return T(", j'aime m'entraîner à l'échec : indique avec F: quelles séries le méritent", ', I like training to failure: use F: to say which sets are worth it');
-  if (e === 'rir') return T(', je garde environ 1-2 reps en réserve (RIR 1-2)', ', I keep about 1-2 reps in reserve (RIR 1-2)');
+  if (e === 'rir') return T(', je garde environ 1 ou 2 répétitions en réserve (RIR 1-2)', ', I keep about 1-2 reps in reserve (RIR 1-2)');
   return '';
 }
 function aiPrompt(routines) {
@@ -126,7 +126,7 @@ const blobB64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onl
 async function shareOut(file, title) { // 'shared' | 'dl' | 'abort' | 'none'
   if (typeof isNative === 'function' && isNative()) {
     const L = LV(); if (L && L.shareFile) { try { await L.shareFile({data: await blobB64(file), name: file.name, mime: file.type || 'application/octet-stream', title: title || ''}); return 'shared'; } catch (e) {} }
-    modal(`<h2>${T('Mise à jour nécessaire', 'Update needed')}</h2><p>${T('Pour partager ou enregistrer des fichiers depuis l\'appli, installe la dernière version de l\'APK. En attendant, ça marche depuis le navigateur.', 'To share or save files from the app, install the latest APK. Meanwhile, it works from the browser.')}</p><button class="btn primary block" data-act="close">OK</button>`); return 'none';
+    modal(`<h2>${T('Mise à jour nécessaire', 'Update needed')}</h2><p>${T('Pour partager ou enregistrer des fichiers depuis l\'appli, installe la dernière version de l\'APK. En attendant, c’est possible depuis le navigateur.', 'To share or save files from the app, install the latest APK. Until then, you can do it from the browser.')}</p><button class="btn primary block" data-act="close">OK</button>`); return 'none';
   }
   if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: title || file.name}); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'dl';
@@ -165,7 +165,7 @@ function rtDiff(old, nw) {
     const w = e.nw && (e.weight === '' || e.weight == null) && o.weight !== '' && o.weight != null ? o.weight : e.weight, rest = e.rest || o.rest;
     const sl = o.sl && +o.sets === +e.sets && String(o.reps) === String(e.reps) && String(o.weight ?? '') === String(w ?? '') ? o.sl : e.sl || o.sl;
     const add = (l, a, b) => { if (String(a ?? '') !== String(b ?? '')) ch.push({l, a, b}); };
-    add(T('séries', 'sets'), o.sets, e.sets); add(T('reps', 'reps'), o.reps, e.reps); if (!(e.nw && (w === '' || w == null))) add(T('charge', 'weight'), fmtW(o.weight), fmtW(w));
+    add(T('séries', 'sets'), o.sets, e.sets); add(T('répétitions', 'reps'), o.reps, e.reps); if (!(e.nw && (w === '' || w == null))) add(T('charge', 'weight'), fmtW(o.weight), fmtW(w));
     if (rest) add(T('repos', 'rest'), o.rest ? fmtRest(o.rest) : '—', fmtRest(rest));
     if (e.sl || o.sl) { add(T('échauffement', 'warm-up'), cnt(o.sl, 'W'), cnt(sl, 'W')); add(T('à l’échec', 'to failure'), cnt(o.sl, 'F'), cnt(sl, 'F')); }
     add('superset', o.ss || '—', e.ss || '—'); add(T('note', 'note'), o.note || '—', e.note || '—'); if (!!o.timed !== !!e.timed) add(T('durée', 'timed'), o.timed ? T('oui', 'yes') : T('non', 'no'), e.timed ? T('oui', 'yes') : T('non', 'no'));
@@ -209,7 +209,7 @@ function applyPaste(rid) {
   const r = S.routines.find(x => x.id === rid);
   const res = parseText($('#pasteTa').value, r && r.name);
   if (!res.length) { const vd = vidParse($('#pasteTa').value); if (vd && vd.items.some(x => x.t != null)) { const v = $('#pasteTa').value; closeModal(); openVidImport(vd.type, v); return; } }
-  if (!res.length) { const sts = stParseAIAll($('#pasteTa').value), st = sts[0]; if (st) { const v = $('#pasteTa').value, nx = sts.reduce((t, r) => t + r.items.length, 0); askConfirm(sts.length > 1 ? T(`Ça ressemble à un plan d'étirements de ${sts.length} séances (${nx} exercices). Les ajouter dans Étirements, une routine par séance?`, `This looks like a ${sts.length}-session stretching plan (${nx} exercises). Add them to Stretching, one routine per session?`) : T(`Ça ressemble à une routine d'étirements ou de mobilité (${st.items.length} exercices). L'ajouter dans Étirements?`, `This looks like a stretching or mobility routine (${st.items.length} exercises). Add it to Stretching?`), T('Ajouter', 'Add')).then(ok => { if (ok) stAiAdd(v); else toast('Aucun exercice reconnu'); }); return; } toast('Aucun exercice reconnu'); return; }
+  if (!res.length) { const sts = stParseAIAll($('#pasteTa').value), st = sts[0]; if (st) { const v = $('#pasteTa').value, nx = sts.reduce((t, r) => t + r.items.length, 0); askConfirm(sts.length > 1 ? T(`On dirait un plan d'étirements de ${sts.length} séances (${nx} exercices). Les ajouter dans Étirements, une routine par séance?`, `This looks like a ${sts.length}-session stretching plan (${nx} exercises). Add them to Stretching, one routine per session?`) : T(`On dirait une routine d'étirements ou de mobilité (${st.items.length} exercices). L'ajouter dans Étirements?`, `This looks like a stretching or mobility routine (${st.items.length} exercises). Add it to Stretching?`), T('Ajouter', 'Add')).then(ok => { if (ok) stAiAdd(v); else toast('Aucun exercice reconnu'); }); return; } toast('Aucun exercice reconnu'); return; }
   incsFrom(res);
   const newF = new Set();
   res.forEach(x => {
@@ -249,7 +249,7 @@ function renderRestPick() {
   const box = $('#restpick'); if (!box) return;
   const res = parseText($('#pasteTa').value, editName);
   const exs = res.length ? res[0].exercises : [];
-  box.innerHTML = exs.length ? `<label>Repos après chaque série — le minuteur démarre quand tu coches ✓</label>` + exs.map((e, i) => {
+  box.innerHTML = exs.length ? `<label>Le minuteur de repos démarre quand tu coches une série</label>` + exs.map((e, i) => {
     const opts = REST_OPTS.includes(e.rest) || !e.rest ? REST_OPTS : [...REST_OPTS, e.rest].sort((a, b) => a - b);
     return `<div class="row between" style="margin:6px 0"><span class="small" style="flex:1">${esc(e.name)}</span><select style="width:150px" data-restpick="${i}"><option value="">Défaut (${fmtRest(+S.settings.rest || 150)})</option>${opts.map(v => `<option value="${v}" ${e.rest === v ? 'selected' : ''}>${fmtRest(v)}</option>`).join('')}</select></div>`;
   }).join('') : '';

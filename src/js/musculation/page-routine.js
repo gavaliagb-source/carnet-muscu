@@ -13,7 +13,7 @@ function routinePoints(r) {
 }
 function setTable(e) {
   let n = 0; const lw = liveWeights(e);
-  return `<table class="stbl"><thead><tr><th>SÉRIE</th><th>${U().toUpperCase()}</th><th>${isTimed(e) ? 'DURÉE (SEC)' : 'PLAGE DE RÉPS'}</th></tr></thead><tbody>${setsOf(e).map((s, i) =>
+  return `<table class="stbl"><thead><tr><th>SÉRIE</th><th>${U().toUpperCase()}</th><th>${isTimed(e) ? 'DURÉE (SEC)' : T('RÉPÉTITIONS', 'REP RANGE')}</th></tr></thead><tbody>${setsOf(e).map((s, i) =>
     `<tr><td>${s.t === 'W' ? '<b style="color:var(--warm)">É</b>' : s.t === 'D' ? '<b style="color:var(--drop)">D</b>' : ++n}</td><td>${(lw[i] ?? s.w) === '' || (lw[i] ?? s.w) == null ? '—' : esc(lw[i] ?? s.w)}</td><td>${esc(s.r || '—')}</td></tr>`).join('')}</tbody></table>`;
 }
 function vRoutineDetail() {
@@ -55,7 +55,7 @@ function vRoutineEditor() {
 }
 function vRoutineEditor0(d, RS, fl) {
   return `<label>${T('Nom de la routine', 'Routine name')}</label><input class="tinput" data-rd="name" placeholder="${T('Nom de la routine', 'Routine name')}" value="${esc(d.name)}">
-    ${d.cl ? `<p class="small muted" style="margin:8px 2px 0">${d.cl === PT_MOD ? T('Modèle : il ne va pas dans tes routines à toi.', 'Template: it won’t go into your own routines.') : T(`Pour ${esc(ptNm(d.cl))} seulement : ça ne va pas dans tes routines à toi.`, `For ${esc(ptNm(d.cl))} only: it won’t go into your own routines.`)}</p>` : `<label>${T('Dossier', 'Folder')}</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ ${T('Nouveau dossier…', 'New folder…')}</option></select>`}
+    ${d.cl ? `<p class="small muted" style="margin:8px 2px 0">${d.cl === PT_MOD ? T('Ce modèle ne s’ajoute pas à tes propres routines.', 'This template isn’t added to your own routines.') : T(`Pour ${esc(ptNm(d.cl))} seulement. Cette routine ne s’ajoute pas à tes propres routines.`, `For ${esc(ptNm(d.cl))} only. This routine isn’t added to your own.`)}</p>` : `<label>${T('Dossier', 'Folder')}</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ ${T('Nouveau dossier…', 'New folder…')}</option></select>`}
     <div class="gap"></div>
     ${d.exercises.length ? '' : `<div class="empty">${T('Commence par ajouter un exercice.', 'Start by adding an exercise.')}</div>`}
     ${d.exercises.map((e, ei) => {
@@ -64,9 +64,9 @@ function vRoutineEditor0(d, RS, fl) {
       return `<div class="card ${e.ss ? 'ss' : ''}" ${ssSty(e)}>
       <div class="row between"><div class="row" style="gap:10px;min-width:0">${thumb(e.name, 44)}<span class="exlink acc" data-act="exo" data-n="${esc(e.name)}">${esc(e.name)}</span></div><button class="btn sm ghost" data-act="rd-ex-menu" data-e="${ei}" aria-label="Options de l'exercice">⋯</button></div>
       ${e.ss ? `<span class="sspill" style="margin-top:8px">Superset</span>` : ''}${d.cl ? ptCrLast(e.name) : ''}
-      <input class="ninput" data-rdnote="${ei}" placeholder="${d.cl ? T('Consigne pour ton client…', 'Instruction for your client…') : T('📌 Note (suit l\'exercice partout)…', '📌 Note (follows the exercise everywhere)…')}" value="${esc(e.note || '')}">
+      <input class="ninput" data-rdnote="${ei}" placeholder="${d.cl ? T('Consigne pour ton client…', 'Instruction for your client…') : T('📌 Note (gardée pour cet exercice dans toutes tes routines)…', '📌 Note (kept for this exercise in every routine)…')}" value="${esc(e.note || '')}">
       <div class="row between" style="margin-top:10px"><span class="small muted">⏱ Minuteur de repos</span><select style="width:170px" data-rdrest="${ei}">${RS.map(([v, l]) => `<option value="${v}" ${rv === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="colhead c3"><span>SÉRIE</span><span>${U().toUpperCase()}</span><span>${isTimed(e) ? 'DURÉE (SEC)' : 'PLAGE DE RÉPS'}</span><span></span></div>
+      <div class="colhead c3"><span>SÉRIE</span><span>${U().toUpperCase()}</span><span>${isTimed(e) ? 'DURÉE (SEC)' : T('RÉPÉTITIONS', 'REP RANGE')}</span><span></span></div>
       ${e.sl.map((s, si) => `<div class="setrow c3">
         <button class="nb t-${s.t || 'N'}" data-act="rd-set-type" data-e="${ei}" data-s="${si}" aria-label="Type de série">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : ++n}</button>
         <input inputmode="decimal" placeholder="—" value="${esc(weightText(s.w) ?? '')}" data-rdw="${ei}" data-s="${si}">
@@ -76,7 +76,7 @@ function vRoutineEditor0(d, RS, fl) {
     </div>`; }).join('')}
     <button class="btn primary block" data-act="rd-add-ex">＋ Ajouter un exercice</button>
     <div class="gap"></div>
-    ${d.exercises.length ? `<button class="btn block" data-act="rd-smart" style="margin-bottom:8px">⚡ ${T('Plan auto : échauffements + échec', 'Auto plan: warm-ups + failure')}</button>
+    ${d.exercises.length ? `<button class="btn block" data-act="rd-smart" style="margin-bottom:8px">⚡ ${T('Plan automatique : échauffements et échec', 'Automatic plan: warm-ups and failure')}</button>
     <div class="grid2"><button class="btn" data-act="rd-reorder">↕ ${T('Réorganiser', 'Reorder')}</button><button class="btn" data-act="rd-text">${ic('file', 17)} ${T('Mode texte / IA', 'Text / AI mode')}</button></div>`
       : `<button class="btn block" data-act="rd-text">${ic('file', 17)} ${T('Mode texte / IA', 'Text / AI mode')}</button>`}
     <button class="linkbtn rdtips" data-act="rd-tips">${ic('info', 16)} ${T('Astuces de séries', 'Set tips')}</button>

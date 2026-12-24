@@ -51,7 +51,7 @@ function evAnnounce() {
   setTimeout(() => { if (modals.length || S.active || S.evSeen[e.id]) return; S.evSeen[e.id] = 1; save(); modal(`<div style="text-align:center"><div class="sysh" style="color:#f5c542">[ ${T('NOUVEL ÉVÉNEMENT', 'NEW EVENT')} ]</div><div style="font-size:46px;margin:8px 0">🎪</div>
     <h2 style="margin:0 0 6px">${esc(T(e.n[0], e.n[1]))}</h2><p style="margin:0 0 8px">${esc(T(e.d[0], e.d[1])).replace('{g}', e.q ? fmt(e.q.g) : '')}</p>
     ${e.x2 ? `<div class="evx2">2× XP</div>` : `<b style="color:var(--ok)">${T('Récompense', 'Reward')}${CLN()} +${evGold(e)} ${T('Or', 'Gold')}</b>`}
-    <p class="small muted" style="margin:10px 0 0">${T('Jusqu\'au', 'Until')} ${end}. ${T('Tu suis ta progression dans l\'onglet Entraînement.', 'Track your progress in the Workout tab.')}</p>
+    <p class="small muted" style="margin:10px 0 0">${T('Jusqu\'au', 'Until')} ${end}. ${T('Tu suis ta progression dans l\'onglet Entraînement.', 'Track your progress in the Training tab.')}</p>
     <button class="btn primary block" style="margin-top:14px" data-act="close">${T('C\'est parti!', 'Let\'s go!')}</button></div>`); }, 900);
 }
 function evWin(e) {

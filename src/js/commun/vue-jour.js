@@ -27,7 +27,7 @@ function vDay() {
   if (!hid.includes('food') || edit) rows.push(edit ? row('food', 'apple', T('Alimentation', 'Food'), T('Journal alimentaire', 'Food diary'), false, '', '') : foodDayCard());
   if (!edit && GAME()) try { rows.push(guildStrip()); } catch (e) {} /* 12.127.0 : carte Guilde (quête, défi, épreuve) venue de Muscu */
   return `${trSeg('day')}<div class="sthome dyhome"><div class="sh-h" style="margin-top:2px"><h3>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(now.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})))}</h3><button class="btn sm${edit ? ' primary' : ''}" data-act="day-edit">${edit ? T('OK', 'Done') : T('Modifier', 'Edit')}</button></div>
-    ${edit ? `<p class="muted small" style="margin:0 0 10px">${T('Masque les activités que tu ne fais pas : elles disparaissent de Jour.', 'Hide the activities you don’t do: they disappear from Today.')}</p>` : ''}
+    ${edit ? `<p class="muted small" style="margin:0 0 10px">${T('Masque les activités que tu ne fais pas : elles n’apparaîtront plus dans Jour.', 'Hide the activities you don’t do: they won’t appear in Today.')}</p>` : ''}
     ${rows.join('') || `<p class="muted small">${T('Tout est masqué. Touche « Modifier » pour réafficher une activité.', 'Everything is hidden. Tap “Edit” to show an activity again.')}</p>`}</div>`;
 }
 /* 12.133.0 : toucher une carte de Jour = aperçu de la séance prévue (exercices, séries, étapes), avec Démarrer en bas */

@@ -68,7 +68,7 @@ async function main() {
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
       assert.ok(!home.guild, '12.127.0 : la carte Guilde est dans l’onglet Jour, plus dans Muscu');
       assert.ok(await page.evaluate(() => { setRoot('day'); render(); const ok = !!document.querySelector('#app .gstrip .qchips'); setRoot('train'); render(); return ok; }), 'carte Guilde dans Jour');
-      assert.deepEqual(home.rc.map(r => r.n), ['6 exos', '5 exos', '6 exos']);
+      assert.deepEqual(home.rc.map(r => r.n), ['6 exercices', '5 exercices', '6 exercices']);
       for (const r of home.rc) { assert.ok(r.h <= r.lh * 2 + 2, 'aperçu sur 2 lignes au plus'); assert.ok(r.go && r.m); }
       assert.doesNotMatch(home.h1, SERIF);
       assert.ok(await noHScroll(page));
@@ -101,7 +101,7 @@ async function main() {
       /* Menu d'une routine */
       await page.click('#app .rc2 [data-act="routine-menu"]');
       const rm = await page.evaluate(() => ({sec: [...document.querySelectorAll('#rmenu .msect')].map(x => x.textContent), acts: [...document.querySelectorAll('#rmenu .mitem')].map(x => x.dataset.act), sel: !!document.querySelector('#rmenu select[data-move]')}));
-      assert.deepEqual(rm.sec, ['Édition', 'Partage & IA', 'Organisation']);
+      assert.deepEqual(rm.sec, ['Édition', 'Partage et IA', 'Organisation']);
       assert.deepEqual(rm.acts, ['edit-routine', 'edit', 'dup-routine', 'r-ai', 'share-r', 'del-routine']); assert.ok(rm.sel);
       await page.click('#rmenu [data-act="r-ai"]');
       assert.deepEqual(await page.$$eval('.sheet .mitem', b => b.map(x => x.dataset.act)), ['ai-copy', 'paste', 'ai-share']);
@@ -109,7 +109,7 @@ async function main() {
       /* Menu d'un dossier */
       await page.click('#app .fhead [data-act="folder-menu"]');
       const fm = await page.evaluate(() => ({sec: [...document.querySelectorAll('#fmenu .msect')].map(x => x.textContent), x: !!document.querySelector('#fmenu .fsx'), cancel: [...document.querySelectorAll('#fmenu button')].some(b => /Annuler/.test(b.textContent))}));
-      assert.deepEqual(fm.sec, ['IA', 'Partage & édition', 'Organisation']); assert.ok(fm.x && !fm.cancel);
+      assert.deepEqual(fm.sec, ['IA', 'Partage et modification', 'Organisation']); assert.ok(fm.x && !fm.cancel);
       await page.evaluate(() => closeAll());
       /* Coller la version de l'IA */
       await page.evaluate(() => openPaste('ra'));

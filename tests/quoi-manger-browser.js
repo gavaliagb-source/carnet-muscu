@@ -21,7 +21,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       const shot = async n => { if (process.env.SHOT) await p.screenshot({path: `${process.env.SHOT}/qm-${lang}-${n}.png`}); };
       /* Protéines faites, 776 kcal : 4 idées, jamais plus que ce qui reste, gâteries en bas, ni calories seules ni alcool */
       await set(776, 0); assert.equal(await p.locator('.fjidea').count(), 4); await shot('1');
-      assert.match(await p.locator('.fjsgl').innerText(), lang === 'fr' ? /Tes protéines sont faites.*776/ : /protein is done.*776/i);
+      assert.match(await p.locator('.fjsgl').innerText(), lang === 'fr' ? /objectif de protéines.*776/ : /protein goal.*776/i);
       let I = await ideas(); assert.ok(I.every(i => i.k <= 776 * 1.02)); if (hour === 22) assert.ok(I.every(i => i.k <= 330), 'collation légère le soir : ' + JSON.stringify(I));
       const tx = await p.locator('#fdsgb').innerText(); assert.doesNotMatch(tx, /Quick calories|Bière/); assert.match(tx, /Chicken breast boneless skinless/);
       assert.ok(tx.search(/Pour te gâter|Treat yourself/i) > tx.search(/Dans tes aliments|From your foods/i)); assert.ok(tx.indexOf('Poutine Buffalo') > tx.search(/Pour te gâter|Treat yourself/i));

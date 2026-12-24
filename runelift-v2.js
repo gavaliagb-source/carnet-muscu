@@ -301,7 +301,7 @@
   };
   /* Textes des bénéfices par niveau [fr, en] */
   const BEN = {
-    house: [null, ['Coffre de 10 cases, équipement et 1 emplacement de build', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 emplacements de build, le sous-sol s’ouvre', '20-slot Chest, 2 build slots, the cellar opens'], ['Coffre de 30 cases, 3 emplacements de build, coffres du sous-sol niv. 3', '30-slot Chest, 3 build slots, cellar chests lv. 3'], ['Coffre de 40 cases, 4 emplacements de build, coffres du sous-sol niv. 4', '40-slot Chest, 4 build slots, cellar chests lv. 4'], ['Coffre de 50 cases, 5 emplacements de build, coffres du sous-sol niv. 5', '50-slot Chest, 5 build slots, cellar chests lv. 5']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) ; 12.138.0 : sous-sol (CELLAR) */
+    house: [null, ['Coffre de 10 cases, équipement et 1 équipement enregistré', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 équipements enregistrés, le sous-sol s’ouvre', '20-slot Chest, 2 build slots, the cellar opens'], ['Coffre de 30 cases, 3 équipements enregistrés, coffres du sous-sol niv. 3', '30-slot Chest, 3 build slots, cellar chests lv. 3'], ['Coffre de 40 cases, 4 équipements enregistrés, coffres du sous-sol niv. 4', '40-slot Chest, 4 build slots, cellar chests lv. 4'], ['Coffre de 50 cases, 5 équipements enregistrés, coffres du sous-sol niv. 5', '50-slot Chest, 5 build slots, cellar chests lv. 5']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) ; 12.138.0 : sous-sol (CELLAR) */
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), boutique de 3 objets, meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), 3-item shop, better rarities'], ['Améliorations jusqu’à +8, meilleures raretés', 'Upgrades up to +8, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Fusion Élixir du gardien', 'Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
     runes: [null, ['1 Gemme sertie sur ton arme', '1 Gem set in your weapon'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), safer removal']],
@@ -319,10 +319,10 @@
     robe: {slot: 'armor', n: ['Robe d’arcaniste', 'Arcanist robe'], w: 3, wt: 'l', imp: {heal: .05}},
     maille: {slot: 'armor', n: ['Cotte de mailles', 'Chainmail'], hp: .06, gold: 300, ore: 40, forge: 1, w: 9, wt: 'm', imp: {hp: .02}},
     brigandine: {slot: 'armor', n: ['Brigandine', 'Brigandine'], w: 10, wt: 'm', imp: {parry: .08}},
-    ecailles: {slot: 'armor', n: ['Armure d’écailles', 'Scale armour'], hp: .08, gold: 550, ore: 70, forge: 3, w: 11, wt: 'm', imp: {shield0: .04}},
-    plates: {slot: 'armor', n: ['Armure de plates', 'Plate armour'], hp: .10, gold: 900, ore: 110, forge: 4, w: 15, wt: 'h', imp: {hp: .03}},
+    ecailles: {slot: 'armor', n: ['Armure d’écailles', 'Scale armor'], hp: .08, gold: 550, ore: 70, forge: 3, w: 11, wt: 'm', imp: {shield0: .04}},
+    plates: {slot: 'armor', n: ['Armure de plates', 'Plate armor'], hp: .10, gold: 900, ore: 110, forge: 4, w: 15, wt: 'h', imp: {hp: .03}},
     harnois: {slot: 'armor', n: ['Harnois runique', 'Runic harness'], hp: .12, gold: 1400, ore: 160, forge: 5, w: 18, wt: 'h', imp: {shield0: .06}},
-    colosse: {slot: 'armor', n: ['Armure du colosse', 'Colossus armour'], w: 17, wt: 'h', imp: {parry: .15}},
+    colosse: {slot: 'armor', n: ['Armure du colosse', 'Colossus armor'], w: 17, wt: 'h', imp: {parry: .15}},
     cuivre: {slot: 'ring', mat: 'wood', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1, w: 0, kind: 'crit', imp: {}},
     jade: {slot: 'ring', mat: 'herb', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1, w: 0, kind: 'pay', imp: {}},
     argent: {slot: 'ring', mat: 'ore', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3, w: 1, kind: 'crit', imp: {parry: .05}},
@@ -383,7 +383,7 @@
     seve: {lv: 2, n: ['Bénédiction de la Sève', 'Sap blessing'], d: ['+50 % de bois et d’herbes gagnés par tes activités', '+50% wood and herbs from your activities'], gold: 80, herb: 10},
     lien: {lv: 3, n: ['Bénédiction du Lien', 'Bond blessing'], d: ['+50 % d’XP de familier', '+50% familiar XP'], gold: 100, herb: 14},
     garde: {lv: 4, n: ['Bénédiction de la Garde', 'Guard blessing'], d: ['+10 % de PV max au Donjon et au raid', '+10% max HP in the Dungeon and the raid'], gold: 150, herb: 20},
-    fortune: {lv: 5, n: ['Bénédiction de Fortune', 'Fortune blessing'], d: ['+25 % d’Or en fin de run du Donjon', '+25% Gold at the end of a Dungeon run'], gold: 200, herb: 30}
+    fortune: {lv: 5, n: ['Bénédiction de Fortune', 'Fortune blessing'], d: ['+25 % d’Or en fin de descente au Donjon', '+25% Gold at the end of a Dungeon run'], gold: 200, herb: 30}
   };
   const BLESS_MS = 24 * 3600e3;
   const blessOn = (s, now = Date.now()) => obj(s.bless) && BLESS[s.bless.id] && +s.bless.until > now ? s.bless.id : '';
@@ -484,7 +484,7 @@
     pelerin: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de pèlerin', 'Pilgrim’s staff'], imp: {heal: .05}},
     braise: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de braise', 'Ember staff'], imp: {dmg: .06}},
     vipere: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de la vipère', 'Viper staff'], imp: {poison: 4}},
-    sceptre: {t: 'staff', atk: 'a', w: 4, n: ['Sceptre runique', 'Runic sceptre'], imp: {cdm: 1}},
+    sceptre: {t: 'staff', atk: 'a', w: 4, n: ['Sceptre runique', 'Runic scepter'], imp: {cdm: 1}},
     ermite: {t: 'staff', atk: 'a', w: 6, n: ['Bourdon de l’ermite', 'Hermit’s staff'], imp: {shield0: .05}},
     etoile: {t: 'staff', atk: 'a', w: 3, n: ['Baguette d’étoile', 'Star wand'], imp: {crit: .03}},
     glaive: {t: 'shield', atk: 'b', w: 9, n: ['Glaive et rondache', 'Gladius and buckler'], imp: {parry: .1}},
@@ -583,7 +583,7 @@
       ['om4', ['Réflexes', 'Reflexes'], {roll1: 1}], ['om5', ['Insaisissable', 'Elusive'], {dodge: .04}]]},
     arcanes: {n: ['Arcanes', 'Arcana'], c: '#a78bfa', nodes: [
       ['ar1', ['Venin', 'Venom'], {poison: 3}], ['ar2', ['Focalisation', 'Focus'], {crit: .03}], ['ar3', ['Rituel de soin', 'Healing rite'], {heal: .04}],
-      ['ar4', ['Canalisation', 'Channelling'], {cdm: 1}], ['ar5', ['Maîtrise', 'Mastery'], {dmg: .04, crit: .02}]]}
+      ['ar4', ['Canalisation', 'Channeling'], {cdm: 1}], ['ar5', ['Maîtrise', 'Mastery'], {dmg: .04, crit: .02}]]}
   };
   const CT_NODE = {}; for (const [b, B] of Object.entries(CTREE)) B.nodes.forEach(([id, n, fx], i) => { CT_NODE[id] = {b, i, n, fx}; });
   const ctPoints = level => Math.max(0, Math.floor(int(level) / 5));

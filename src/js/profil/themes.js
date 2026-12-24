@@ -16,7 +16,7 @@ function myThemesHtml() {
   const L = myThemes();
   return `<label style="margin-top:16px">${T('Mes thèmes', 'My themes')}</label>
     ${L.length ? `<div class="mythl">${L.map(t => `<div class="mythr ${thmIsOn(t) ? 'on' : ''}"><button class="mythb" data-act="mythm" data-id="${t.id}"><span class="sw2" style="background:linear-gradient(135deg,${esc(t.sbg)} 50%,${esc(t.sacc)} 50%)"></span><span class="mythn">${esc(t.n)}</span>${thmIsOn(t) ? `<span class="mythk">${ic('check', 16)}</span>` : ''}</button><button class="mythx" data-act="mythm-menu" data-id="${t.id}" aria-label="Options">${ic('more', 18)}</button></div>`).join('')}</div>`
-      : `<p class="muted small" style="margin:2px 0 0">${T('Choisis tes couleurs plus bas, puis enregistre-les ici pour les remettre en un clic.', 'Pick your colors below, then save them here to switch back in one tap.')}</p>`}
+      : `<p class="muted small" style="margin:2px 0 0">${T('Choisis tes couleurs plus bas, puis enregistre-les ici pour les remettre d’un seul toucher.', 'Pick your colors below, then save them here to switch back in one tap.')}</p>`}
     <button class="btn sm block" data-act="mythm-save" style="margin-top:8px">＋ ${T('Enregistrer mes couleurs actuelles', 'Save my current colors')}</button>`;
 }
 const THEMES = [['noir', 'Noir & lime', '#c6f135'], ['oled', 'Noir OLED', '#c6f135'], ['clair', 'Clair', '#1f9d55'], ['bleu', 'Bleu glace', '#4cc9f0'],

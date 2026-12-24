@@ -17,7 +17,7 @@ function soundRows() {
       volRow('lofiVol', T('Musique des étirements', 'Stretching music'), S.settings.lofiVol ?? 50) +
       mrg('av', m.av, T('Ambiance de méditation', 'Meditation ambience')) + mrg('vv', m.vv, T('Voix guidée', 'Voice guide')) +
       (GAME() ? volRow('musicVol', T('Musique du jeu (Village, Donjon)', 'Game music (Village, Dungeon)'), S.settings.musicVol ?? 40) + volRow('sfxVol', T('Effets du jeu', 'Game effects'), S.settings.sfxVol ?? 100) : ''),
-      T('Tout au fond à gauche = coupé. Le tout suit aussi le volume « média » de ton téléphone.', 'All the way left = muted. Everything also follows your phone’s media volume.')) +
+      T('Glisse complètement à gauche pour couper le son. Le volume « média » de ton téléphone s’applique aussi.', 'Slide all the way left to mute. Your phone’s media volume also applies.')) +
     (GAME() ? sGrp(T('Jeu', 'Game'), sTog('sfx', S.settings.sfx !== false, T('Sons du jeu', 'Game sounds'), T('Coupe toute la musique et les effets du jeu', 'Mutes all game music and effects')) + sTog('amb', S.settings.amb !== false, T('Musique du Village', 'Village music'), T('Village, intérieurs, grimoire, Aventure', 'Village, interiors, grimoire, Adventure'))) : '');
 }
 function soundPanel() { modal(`<h2>${ic('vol', 20)} ${T('Sons et musique', 'Sounds and music')}</h2>${soundRows()}<button class="btn" data-act="close" style="width:100%;margin-top:12px">${T('Fermer', 'Close')}</button>`); }

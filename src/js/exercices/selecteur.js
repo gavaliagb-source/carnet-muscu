@@ -44,8 +44,8 @@ function renderPicker() {
   } else if (pk.st) { /* 12.170.0 : les étirements illustrés se parcourent sans rien taper */
     const sl = LIB.filter(L => isStretch(L) && rdOf(L) && canonicalExId(L.id) === L.id).sort((a, b) => exerciseLabel(a.name).localeCompare(exerciseLabel(b.name), LOC()));
     html += xsPicker('stretch', null) + `<div class="pkh">${T('Étirements illustrés', 'Illustrated stretches')} (${sl.length})</div>` + sl.map(L => add('lib', L.name, L.p.map(m => musN(m)).join(', '), L.id)).join('');
-  } else if (!pk.libOnly) html += `<p class="muted small">${T('Tape un nom ou choisis un muscle pour chercher dans la bibliothèque.', 'Type a name or pick a muscle to search the library.')}</p>`;
-  else html += `<p class="muted small">${T('Tape un nom ou choisis un muscle.', 'Type a name or pick a muscle.')}</p>`;
+  } else if (!pk.libOnly) html += `<p class="muted small">${T('Entre un nom ou choisis un muscle pour chercher dans la bibliothèque.', 'Type a name or pick a muscle to search the library.')}</p>`;
+  else html += `<p class="muted small">${T('Entre un nom ou choisis un muscle.', 'Type a name or pick a muscle.')}</p>`;
   if (pk.st) { const own = (S.custom || []).filter(c => c.st && (/^(stretch|etirement)s?$/.test(norm(q)) || !q || exerciseSearchMatches(c.name, q))).slice(0, 20); if (own.length) html = `<div class="pkh">${T('Mes étirements', 'My stretches')}</div>` + own.map(c => add('mine', c.name, (c.p || []).map(musN).join(', '))).join('') + html; }
   if (pk.st && !/^(stretch|etirement)s?$/.test(norm(q))) html += `<div class="pkh">${T('Autre', 'Other')}</div>` + add('new', q, T('Créer un étirement, avec photo et consignes', 'Create a stretch, with a photo and instructions'));
   if (q && !pk.libOnly && !exerciseId(q) && !shown.has(exerciseKey(q))) html += `<div class="pkh">${T('Autre', 'Other')}</div>` + add('new', q, T('Créer cet exercice, avec photo et consignes', 'Create this exercise, with a photo and instructions'));

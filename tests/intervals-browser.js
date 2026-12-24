@@ -121,7 +121,7 @@ async function main() {
       await page.fill('#asktin', '1:30'); await page.click('.askt [data-askc="1"]'); /* 12.252.0 : fenêtre de l'appli, plus la boîte du téléphone */
       assert.equal((await page.locator('.tme-step').nth(1).locator('.tme-v').textContent()).trim(), '01:30', 'saisie directe au toucher');
       await page.locator('.tme-step').nth(1).locator('[data-act="tm-mode"][data-v="reps"]').click();
-      assert.match(await page.locator('.tme-step').nth(1).locator('.tme-v').textContent(), /réps/);
+      assert.match(await page.locator('.tme-step').nth(1).locator('.tme-v').textContent(), /rép\./);
       await page.locator('.tme-step').nth(1).locator('.tme-bar2').click();
       assert.ok(await page.locator('.modal [data-act="tm-col"]').count() > 4, 'barre de couleur → sélecteur');
       await page.locator('.modal [data-act="tm-col"]').first().click();

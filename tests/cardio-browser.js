@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
-/* 12.16.4 : onglet Cardio. Ordre des blocs (7 derniers jours, Cardio en direct, Convertisseur & Saisie), une seule rangée
+/* 12.16.4 : onglet Cardio. Ordre des blocs (7 derniers jours, Cardio en direct, Convertisseur et saisie), une seule rangée
    d'activités partagée, interrupteur GPS, « Par pas » / « Temps et vitesse », estimation en direct, ajout à l'historique,
    démarrage du cardio en direct avec la même activité. 360 et 390 px, fr et en.
    Usage : node tests/cardio-browser.js http://localhost:8770/ */
@@ -95,7 +95,7 @@ async function main() {
     await en.page.evaluate(() => { S.settings.lang = 'en'; applyLang(); setRoot('cardio'); render(); });
     assert.match(await en.page.locator('.cd-week').textContent(), /Last 7 days/i);
     assert.match(await en.page.locator('.cd-live').textContent(), /Live cardio.*Start the session/s);
-    assert.match(await en.page.locator('.cd-conv').textContent(), /Converter & Log.*Time and speed.*Add to my history/s);
+    assert.match(await en.page.locator('.cd-conv').textContent(), /Converter and log.*Time and speed.*Add to my history/s);
     await en.ctx.close();
     console.log('Cardio : 7 derniers jours, une seule rangée d’activités partagée, interrupteur GPS, Par pas / Temps et vitesse, estimation, ajout et départ en direct (360 et 390 px, fr et en).');
   } finally { await browser.close(); }

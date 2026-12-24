@@ -9,7 +9,7 @@ const xpAt = L => 60 * (L - 1) * (L - 1);
    La maîtrise monte avec tes résultats dans le style de la classe (pas avec le temps). */
 const qIc = n => ic(n, 18); /* icône d'une quête */
 const PCL = {
-  g: ['swords', ['Guerrier', 'Warrior'], ['Force : armes lourdes et armure lourde. Il encaisse les coups et frappe fort.', 'Strength: heavy weapons and heavy armour. Takes the hits and hits back hard.']],
+  g: ['swords', ['Guerrier', 'Warrior'], ['Force : armes lourdes et armure lourde. Il encaisse les coups et frappe fort.', 'Strength: heavy weapons and heavy armor. Takes the hits and hits back hard.']],
   r: ['crun', ['Rôdeur', 'Ranger'], ['Endurance : beaucoup de vie et de bons Boucliers. Il tient le front plus longtemps que tous.', 'Endurance: lots of health and solid Shields. Holds the front line longer than anyone.']],
   m: ['flame', ['Moine', 'Monk'], ['Agilité : il esquive et frappe vite, à la dague comme à l\'arc.', 'Agility: dodges and strikes fast, with dagger or bow.']],
   s: ['heart', ['Soigneur', 'Healer'], ['Esprit : soins, familier puissant et bâton chargé de magie.', 'Spirit: heals, a powerful familiar and a staff charged with magic.']],

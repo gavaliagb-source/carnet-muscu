@@ -22,7 +22,7 @@ function h2rModal(ids) {
   window._h2r = hs.map(x => x.id);
   const one = hs.length === 1, fs = folders();
   modal(`<div class="row between"><h2 style="margin:0">📁 ${one ? T('Créer une routine', 'Create a routine') : T(`Créer ${hs.length} routines`, `Create ${hs.length} routines`)}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="muted small">${T('Les exercices, séries, reps et charges de ' + (one ? 'cette séance' : 'ces séances') + ' deviennent ' + (one ? 'une routine' : 'des routines') + ' prête' + (one ? '' : 's') + ' à relancer. Ton historique ne change pas.', 'The exercises, sets, reps and weights of ' + (one ? 'this workout become a routine' : 'these workouts become routines') + ' ready to run again. Your history does not change.')}</p>
+    <p class="muted small">${T('Les exercices, les séries, les répétitions et les charges de ' + (one ? 'cette séance' : 'ces séances') + ' deviennent ' + (one ? 'une routine' : 'des routines') + ' prête' + (one ? '' : 's') + ' à refaire. Ton historique ne change pas.', 'The exercises, sets, reps and weights of ' + (one ? 'this workout become a routine' : 'these workouts become routines') + ' ready to use again. Your history doesn’t change.')}</p>
     ${one ? `<label>${T('Nom de la routine', 'Routine name')}</label><input id="h2n" value="${esc(hs[0].routineName)}">` : `<div class="small" style="margin:6px 0">${hs.map(x => '• ' + esc(x.routineName) + ` <span class="muted">(${dateFr(x.date)})</span>`).join('<br>')}</div>`}
     <label>${T('Dans quel dossier?', 'Which folder?')}</label>
     <select id="h2f">${fs.map(f => `<option>${esc(f)}</option>`).join('')}<option value="__new" ${fs.length ? '' : 'selected'}>＋ ${T('Nouveau dossier…', 'New folder…')}</option></select>

@@ -17,7 +17,7 @@ async function frReqSend(id, name, h) {
     if (ref) { try { await inboxAdd(id, {...msg, ref: 1}); } catch (e) { await inboxAdd(id, msg); } } else await inboxAdd(id, msg); /* règles qui refusent « ref » : la demande part quand même */ toast(T(`📨 Demande envoyée${name ? ' à ' + name : ''}`, `📨 Request sent${name ? ' to ' + name : ''}`)); }
   catch (e) { /* pas partie : on ne la montre pas comme envoyée, et le parrainage reste possible */
     fr.reqOut = fr.reqOut.filter(r => r.uid !== id); if (ref) delete S.refBy; save(); fbAllowSync();
-    toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Cette personne ne peut pas recevoir de demande pour le moment : réessaie demain', '⚠️ This person can’t receive requests right now: try again tomorrow') : T('⚠️ Demande pas envoyée : vérifie ta connexion Internet', '⚠️ Request not sent: check your Internet connection')); }
+    toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Cette personne ne peut pas recevoir de demande pour le moment : réessaie demain', '⚠️ This person can’t receive requests right now: try again tomorrow') : T('⚠️ Demande non envoyée : vérifie ta connexion Internet', '⚠️ Request not sent: check your Internet connection')); }
   frSearchRender();
 }
 async function frReqAccept(id) {
@@ -83,7 +83,7 @@ function fbInboxMsg(m, me) {
   }
   if (m.type === 'ch') { notifAdd({type: 'ch', key: 'ch:' + m.id, uid: from, name: m.name, k: m.k, chid: m.id}); toast(T(`⚔️ ${m.name} te lance un défi!`, `⚔️ ${m.name} challenges you!`), true, false); setTimeout(() => { try { frLoad(true); } catch (e) {} }, 500); return; }
   if (m.type === 'chx') { const e = CH_TX.includes(m.e) ? m.e : '👀'; notifAdd({type: 'chx', key: 'chx:' + m.id + ':' + (m.t || Date.now()), uid: from, name: m.name, e, chid: m.id}); toast(`${m.name} : ${e}`, true, false); return; }
-  if (m.type === 'chr') { const txt = m.k === 'w' ? T(`${m.name} est au bout de votre course !`, `${m.name} finished your race!`) : T(`${m.name} est à la moitié de votre course`, `${m.name} is halfway through your race`); if (notifAdd({type: 'gg', key: `chr:${m.id}:${m.k === 'w' ? 'w' : 'h'}`, uid: from, name: m.name, chid: m.id, txt})) toast(txt, true, false); setTimeout(() => { try { frLoad(true); } catch (e) {} }, 500); return; } /* 12.300.0 : course « Premier à… » */
+  if (m.type === 'chr') { const txt = m.k === 'w' ? T(`${m.name} est au bout de votre course!`, `${m.name} finished your race!`) : T(`${m.name} est à la moitié de votre course`, `${m.name} is halfway through your race`); if (notifAdd({type: 'gg', key: `chr:${m.id}:${m.k === 'w' ? 'w' : 'h'}`, uid: from, name: m.name, chid: m.id, txt})) toast(txt, true, false); setTimeout(() => { try { frLoad(true); } catch (e) {} }, 500); return; } /* 12.300.0 : course « Premier à… » */
   if (m.type === 'cha' || m.type === 'chn') { notifAdd({type: m.type, key: m.type + ':' + m.id, uid: from, name: m.name, k: m.k, chid: m.id}); toast(m.type === 'cha' ? T(`⚔️ ${m.name} a accepté ton défi!`, `⚔️ ${m.name} accepted your challenge!`) : T(`${m.name} a refusé ton défi`, `${m.name} declined your challenge`), true, false); setTimeout(() => { try { frLoad(true); } catch (e) {} }, 500); return; }
   if (m.type === 'acc') {
     if (!isFr && !(fr.reqOut || []).some(r => r.uid === from)) return; // je ne lui ai rien demandé : personne ne peut s'ajouter tout seul à mes amis

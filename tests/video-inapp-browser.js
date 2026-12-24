@@ -32,7 +32,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/', SHOTS = process.env.SH
   await page.evaluate(() => stGoto(1));
   await page.evaluate(() => openStHelp()); await page.locator('.modal a.stvid').click(); await page.locator('#vidf').waitFor();
   if (SHOTS) await page.screenshot({path: SHOTS + '/v3.png'});
-  await page.locator('#vidfu').fill('https://exemple.com/page'); await page.locator('[data-act="vid-keep"]').click(); assert.match(await page.locator('#vidfe').textContent(), /ne peut pas jouer/);
+  await page.locator('#vidfu').fill('https://exemple.com/page'); await page.locator('[data-act="vid-keep"]').click(); assert.match(await page.locator('#vidfe').textContent(), /ne peut pas être lu/);
   await page.locator('#vidfu').fill('Regarde https://youtu.be/abcdefghijk?si=zzz'); await page.locator('[data-act="vid-keep"]').click();
   assert.match(await page.locator('#vidp iframe').getAttribute('src'), /embed\/abcdefghijk/);
   assert.deepEqual(await page.evaluate(() => [S.stretches[0].items[1].yt, stp.steps[1].it.yt, S.exYt.x]), Array(3).fill('https://youtu.be/abcdefghijk'), 'lien gardé partout');

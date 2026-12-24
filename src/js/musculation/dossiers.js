@@ -9,7 +9,7 @@ function openFolderMenu(f) {
   modal(`<div class="fsh"><div class="fsht"><h2>${ic('folder', 20)} ${esc(f)}</h2></div><button class="fsx" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button></div>
     ${mSec(T('IA', 'AI'), [n ? mItem(`data-act="ai-folder" data-f="${esc(f)}"`, 'bot', T('Modifier ce dossier avec l\'IA', 'Edit this folder with AI'), '', T(`${n} routine${n > 1 ? 's' : ''}`, `${n} routine${n > 1 ? 's' : ''}`)) : '',
       mItem(`data-act="paste-folder" data-f="${esc(f)}"`, 'clip', T('Coller la réponse de l\'IA dans ce dossier', 'Paste the AI\'s answer into this folder'), '', T('Les autres dossiers ne changent pas.', 'Other folders stay unchanged.'))])}
-    ${mSec(T('Partage & édition', 'Sharing & editing'), [n ? mItem(`data-act="share-f" data-f="${esc(f)}"`, 'share', T('Partager le dossier à un ami', 'Share the folder with a friend')) : '', mItem(`data-act="rename-folder" data-f="${esc(f)}"`, 'pencil', T('Renommer', 'Rename'))])}
+    ${mSec(T('Partage et modification', 'Sharing & editing'), [n ? mItem(`data-act="share-f" data-f="${esc(f)}"`, 'share', T('Partager le dossier avec un ami', 'Share the folder with a friend')) : '', mItem(`data-act="rename-folder" data-f="${esc(f)}"`, 'pencil', T('Renommer', 'Rename'))])}
     ${mSec(T('Organisation', 'Organization'), [mItem(`data-act="del-folder" data-f="${esc(f)}"`, 'trash', T('Supprimer le dossier', 'Delete folder'), 'danger')])}`, {id: 'fmenu'});
 }
 function openFolderReo() {

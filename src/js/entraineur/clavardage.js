@@ -8,7 +8,7 @@ const ptLink = t => esc(t).replace(/https:\/\/(?:www\.|m\.)?(?:youtube\.com|yout
 /* Une ligne : bulle (mot) ou proposition. mine = écrit par celui qui regarde */
 function ptBub(m, mine, st) { return `<div class="ptb${mine ? ' me' : ''}"><div class="ptbx">${m.ref ? `<small class="ptbr">${esc(m.ref)}</small>` : ''}${ptLink(m.x)}</div><small class="muted">${ptWhen(m.t)}${st || ''}</small></div>`; }
 const ptProp = (m, tx, st) => `<div class="ptsent"><div class="row between small muted"><span>${ptWhen(m.t)}</span>${st}</div><div>${esc(tx)}${m.x ? `<p class="small" style="margin:4px 0 0">${ptLink(m.x)}</p>` : ''}</div></div>`;
-function ptThrIn(L) { const n = L.length, O = L.sort((a, b) => a.t - b.t).map(x => x.h); return !n ? `<p class="small muted" style="margin:0">${T('Aucun message encore.', 'No messages yet.')}</p>` : n > 10 ? `<details><summary class="small muted">${T('Voir les plus vieux', 'See older')} (${n - 8})</summary>${O.slice(0, -8).join('')}</details>${O.slice(-8).join('')}` : O.join(''); }
+function ptThrIn(L) { const n = L.length, O = L.sort((a, b) => a.t - b.t).map(x => x.h); return !n ? `<p class="small muted" style="margin:0">${T('Aucun message pour l’instant.', 'No messages yet.')}</p>` : n > 10 ? `<details><summary class="small muted">${T('Voir les messages précédents', 'See earlier messages')} (${n - 8})</summary>${O.slice(0, -8).join('')}</details>${O.slice(-8).join('')}` : O.join(''); }
 /* Vue du client : ses réponses, les mots de l'entraîneur, et les propositions déjà répondues */
 function ptThrC() {
   const c = ptC(); if (!c) return ''; const L = (c.rp || []).map(m => ({t: m.t, h: ptBub(m, 1)}));

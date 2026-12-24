@@ -10,7 +10,7 @@ function chrFmt(ms, cs = true) { const t = Math.floor(ms / 10), c = t % 100, s =
   return (hh ? hh + ':' + pad2(m) : pad2(m)) + ':' + pad2(s) + (cs ? '<small>.' + pad2(c) + '</small>' : ''); }
 function chrCard() {
   const on = chr.start || chr.acc;
-  return `<div class="card sh-card tm-chcard"><span class="tm-chi">${ic('timer', 22)}</span><span class="sh-rn" style="flex:1"><b>${T('Chronomètre', 'Stopwatch')}</b><span class="sh-sub" id="chrmini">${on ? (chr.start ? '▶ ' : '⏸ ') + chrFmt(chrNow(), false) + (chr.laps.length ? ` · ${chr.laps.length} ${T('tours', 'laps')}` : '') : T('Mesure un temps, avec des tours', 'Time anything, with laps')}</span></span>
+  return `<div class="card sh-card tm-chcard"><span class="tm-chi">${ic('timer', 22)}</span><span class="sh-rn" style="flex:1"><b>${T('Chronomètre', 'Stopwatch')}</b><span class="sh-sub" id="chrmini">${on ? (chr.start ? '▶ ' : '⏸ ') + chrFmt(chrNow(), false) + (chr.laps.length ? ` · ${chr.laps.length} ${T('tours', 'laps')}` : '') : T('Chronomètre avec des tours', 'Time anything, with laps')}</span></span>
     <button class="sh-round" data-act="chr-open" aria-label="${on ? T('Ouvrir le chronomètre', 'Open the stopwatch') : T('Démarrer le chronomètre', 'Start the stopwatch')}">${ic('play', 20)}</button></div>`;
 }
 function chrTog() { if (chr.start) { chr.acc += Date.now() - chr.start; chr.start = null; tmWakeOff(); } else { chr.start = Date.now(); tmWakeOn(); } chrSave(); chrDraw(true); if (!$('#chrplayer') && cur().v === 'timers') render(); }
@@ -45,7 +45,7 @@ function chrDraw(full) {
             <button class="stbig" data-act="chr-toggle" aria-label="${run ? 'Pause' : T('Démarrer', 'Start')}">${run ? icf('pause', 32) : icf('play', 34)}</button>
             <button class="stmb" data-act="chr-reset" ${t ? '' : 'disabled'} aria-label="${T('Réinitialiser', 'Reset')}"><i class="chcb">${ic('refresh', 22)}</i><span>${T('Réinitialiser', 'Reset')}</span></button>
           </div>
-          <div class="chlaps2">${laps.length ? laps.map((l, i) => ({l, i})).reverse().map(({l, i}) => { const df = i ? l.d - laps[i - 1].d : null; return `<div class="sw-lap${l.d === best ? ' best' : l.d === worst ? ' worst' : ''}"><span>${T('Tour', 'Lap')} ${i + 1}</span><b>${chrFmt(l.d)}</b><em class="${df == null ? '' : df > 0 ? 'up' : 'down'}">${df == null ? '' : chrDiff(df)}</em></div>`; }).join('') : `<p class="muted small chempty">${T('Touche « Tour » pendant que le chrono tourne pour noter un tour.', 'Tap “Lap” while the stopwatch runs to record a lap.')}</p>`}</div>
+          <div class="chlaps2">${laps.length ? laps.map((l, i) => ({l, i})).reverse().map(({l, i}) => { const df = i ? l.d - laps[i - 1].d : null; return `<div class="sw-lap${l.d === best ? ' best' : l.d === worst ? ' worst' : ''}"><span>${T('Tour', 'Lap')} ${i + 1}</span><b>${chrFmt(l.d)}</b><em class="${df == null ? '' : df > 0 ? 'up' : 'down'}">${df == null ? '' : chrDiff(df)}</em></div>`; }).join('') : `<p class="muted small chempty">${T('Touche « Tour » pendant que le chronomètre tourne pour noter un tour.', 'Tap “Lap” while the stopwatch runs to record a lap.')}</p>`}</div>
         </div>
       </div></div>`;
   }

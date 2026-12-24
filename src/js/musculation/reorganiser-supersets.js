@@ -94,7 +94,7 @@ function openSSPicker(list, ei, onDone) {
     <p class="muted small" style="margin:2px 0 8px">Superset <b>${esc(c.name)}</b> avec…</p>
     ${list.map((x, j) => `<button class="ssrow" data-act="ss-pick" data-j="${j}" ${j === ei ? 'disabled' : ''}><span class="ssbar" style="background:${x.ss ? ssColor(x.ss) : 'transparent'}"></span>${thumb(x.name, 34)}<span style="flex:1;min-width:0">${esc(x.name)}</span>${j === ei ? '<span style="color:var(--accent);font-size:22px">✓</span>' : ''}</button>`).join('')}
     ${c.ss ? '<button class="btn danger block" data-act="ss-remove" style="margin-top:12px">Retirer du superset</button>' : ''}
-    <p class="muted small">${T('Les exercices d\'un même superset ont la même couleur. Ils restent à leur place : pendant la séance, l\'appli t\'amène automatiquement de l\'un à l\'autre.', 'Exercises in the same superset share a color. They stay in place: during the workout, the app takes you from one to the other automatically.')}</p>`);
+    <p class="muted small">${T('Les exercices d\'un même superset ont la même couleur. Ils restent à leur place : pendant la séance, l\'appli passe automatiquement de l\'un à l\'autre.', 'Exercises in the same superset share a color. They stay in place: during the workout, the app takes you from one to the other automatically.')}</p>`);
 }
 function ssJoin(list, ei, j) { // les exercices restent à leur place
   const a = list[ei], b = list[j];

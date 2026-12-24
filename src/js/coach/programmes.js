@@ -113,7 +113,7 @@ ROUTINE: Full Body C
 - Rowing Poulie Assis | 3 x 10-12 | ? | R:90
 - Leg Curl Couché (Machine) | 2 x 10-15 | ? | R:60
 - Mollets Debout (Machine) | 3 x 10-15 | ? | R:60`],
-  ['bro', 'Split classique (bro split)', '5 routines · 5 jours/semaine', '5 routines · 5 days/week', `ROUTINE: Pectoraux
+  ['bro', 'Un muscle par jour', '5 routines · 5 jours/semaine', '5 routines · 5 days/week', `ROUTINE: Pectoraux
 - Développé Couché (Barre) | 4 x 6-10 | ? | R:150
 - Développé Incliné (Haltère) | 3 x 8-12 | ? | R:120
 - Écarté (Haltère) | 3 x 10-12 | ? | R:90

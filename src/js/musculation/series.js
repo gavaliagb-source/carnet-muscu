@@ -49,7 +49,7 @@ function fmtSet(s, short, n) { /* 12.103.0 : n = nom de l'exercice ; charge par 
   if (sd) x += T(' /côté', ' /side');
   if (s.rir != null && s.rir !== '') x += ` RIR ${s.rir}`;
   if (s.t === 'W') x += short ? ' (É)' : ' (échauffement)';
-  else if (s.t === 'D') x += short ? ' (D)' : ' (dropset)';
+  else if (s.t === 'D') x += short ? ' (D)' : T(' (dégressive)', ' (drop set)');
   else if (s.t === 'F' && !(short && S.settings.failDefault)) x += short ? ' (F)' : ' (échec)';
   if (s.n) x += short ? ' 📝' : ` [${s.n}]`;
   return x;

@@ -521,7 +521,7 @@ async function main() {
       /* mémoire : proposée par le coach, confirmée, lue ensuite ; retirée = plus lue, et le retrait gagne à la synchro */
       gem.reply = 'C’est noté.\n<<<MEMOIRE\n- Genou droit fragile, pas de sauts\n>>>';
       await page.fill('#coachtx', 'j’ai mal au genou droit quand je saute'); await tap(page, '[data-act="coach-send"]');
-      await page.waitForSelector('.cbr [data-act="coach-do"]'); assert.match(await page.locator('.cbr').last().textContent(), /Retenir/);
+      await page.waitForSelector('.cbr [data-act="coach-do"]'); assert.match(await page.locator('.cbr').last().textContent(), /Garder en mémoire/);
       await page.locator('.cbr [data-act="coach-do"]').last().click();
       assert.deepEqual(await page.evaluate(() => [coachMem().map(m => m.t), /Genou droit fragile/.test(coachSys())]), [['Genou droit fragile, pas de sauts'], true]);
       await page.evaluate(() => closeAll()); await tap(page, '[data-act="coach-mem"]'); await page.waitForSelector('#cmem');

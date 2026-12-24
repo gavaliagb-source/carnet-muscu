@@ -85,7 +85,7 @@ async function sharePack(kind, items, folder, u) {
   return id;
 }
 async function shareItem(kind, items, label, folder) {
-  if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Le partage en ligne t’est fermé', 'Online sharing is closed to you')); return; }
+  if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Ton accès au partage en ligne est suspendu', 'Your access to online sharing is suspended')); return; }
   if (!(await ugcGate())) return;
   let u = null; try { u = await fbSignIn(false); } catch (e) {}
   if (!u) { shPending = [kind, items, label, folder]; modal(`${shHead(T('Partager', 'Share'))}<div class="sbd"><p style="margin:0 0 14px">${T('Pour envoyer à un ami dans Runelift, connecte-toi une fois avec Google.', 'To send to a friend in Runelift, sign in once with Google.')}</p></div>
@@ -93,7 +93,7 @@ async function shareItem(kind, items, label, folder) {
   const who = (S.settings.name || '').trim();
   const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine'), c: T('sa recette', 'their recipe'), m: T('son repas', 'their meal')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine'), c: T('ma recette', 'my recipe'), m: T('mon repas', 'my meal')})[kind];
   const head = T(`${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » sur Runelift :`, `${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” on Runelift:`);
-  toast(T('Préparation du partage…', 'Preparing the share…')); let id = null;
+  toast(T('Préparation du partage…', 'Preparing to share…')); let id = null;
   try { id = await sharePack(kind, items, folder, u); } catch (e) { toast(T('⚠️ Partage impossible : vérifie ta connexion Internet', '⚠️ Couldn’t share: check your Internet connection')); return; }
   shDeliver({id, kind, label, head, uid: u.uid});
 }
@@ -113,7 +113,7 @@ function shDeliver(o) {
 async function shSendTo(b) {
   const o = shOut, c = b.dataset.c, st = b.querySelector('[data-shst]'); if (!o || !c || b.disabled) return; b.disabled = true; if (st) st.textContent = '…';
   try { await inboxAdd(c.slice(3), inboxPayload(o.uid, myNm(), {type: 'sh', id: o.id, k: o.kind, n: String(o.label || '').slice(0, 60)})); if (st) { st.innerHTML = ic('check', 16) + ' ' + T('Envoyé', 'Sent'); st.classList.remove('muted'); } }
-  catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry'); toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Trop d’envois à cet ami aujourd’hui : réessaie demain', '⚠️ Too many sends to this friend today: try again tomorrow') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
+  catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry'); toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Limite d’envois à cet ami atteinte aujourd’hui. Réessaie demain.', '⚠️ You’ve reached today’s limit for this friend. Try again tomorrow.') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
 }
 const SH_KIND = k => ({r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine'), c: T('sa recette', 'their recipe'), m: T('son repas', 'their meal')})[k] || T('une routine', 'a routine');
 function shInShow(m) {
@@ -128,7 +128,7 @@ async function shOpen(id) {
   if (window._impPt && window._impPt.sid !== id) window._impPt = null; toast(T('Ouverture du partage…', 'Opening the share…'));
   let d = null; try { d = await shareGet(id); } catch (e) { toast(T('⚠️ Connexion Internet requise pour ouvrir ce partage', '⚠️ Internet connection required to open this share')); return; }
   if (!d || typeof d.z !== 'string') { toast(T('⚠️ Partage introuvable (lien effacé ou mal copié)', '⚠️ Share not found (link deleted or miscopied)')); return; }
-  try { showImport(await unpackShare(d.z), id); } catch (e) { toast(T('⚠️ Partage abîmé', '⚠️ Damaged share')); }
+  try { showImport(await unpackShare(d.z), id); } catch (e) { toast(T('⚠️ Partage endommagé', '⚠️ Damaged share')); }
 }
 const SH_RE = /(?:runelift\.web\.app\/p\/|#p=)([A-Za-z0-9]{8})(?![A-Za-z0-9])/;
 function showImport(d, sid) {
@@ -156,7 +156,7 @@ async function pasteCodeOk() {
   const v = ($('#pcode') || {}).value || '', L = v.match(SH_RE); if (L) { closeModal(); shOpen(L[1]); return; } /* 12.223.0 : lien de partage */
   const m = v.match(/CARNET:\s*([A-Za-z0-9_-]+)/);
   if (!m) { toast(T('⚠️ Code introuvable : colle le message au complet', '⚠️ Code not found: paste the whole message')); return; }
-  try { const d = await unpackShare(m[1]); closeModal(); showImport(d); } catch (e) { toast(T('⚠️ Code incomplet ou abîmé', '⚠️ Incomplete or damaged code')); }
+  try { const d = await unpackShare(m[1]); closeModal(); showImport(d); } catch (e) { toast(T('⚠️ Code incomplet ou endommagé', '⚠️ Incomplete or damaged code')); }
 }
 async function checkImport() {
   const p = location.hash.match(/#p=([A-Za-z0-9]{8})(?![A-Za-z0-9])/);

@@ -38,7 +38,7 @@ const mmss = s => `${pad2(Math.floor(s / 60))}:${pad2(Math.round(s % 60))}`;
 function tmCard(t) {
   const own = (S.timers || []).some(x => x.id === t.id);
   if (selX && selX.k === 't') return selCard(t.id, tmN(t), own);
-  const pill = (s) => `<span class="tm-pill"><span class="tm-pn"><i style="background:${esc(s.c)}"></i>${esc(tmN(s))}</span><b>${s.mode === 'reps' ? `${s.reps} ${T('réps', 'reps')}` : mmss(s.sec)}</b></span>`;
+  const pill = (s) => `<span class="tm-pill"><span class="tm-pn"><i style="background:${esc(s.c)}"></i>${esc(tmN(s))}</span><b>${s.mode === 'reps' ? `${s.reps} ${T('rép.', 'reps')}` : mmss(s.sec)}</b></span>`;
   return `<div class="card sh-card tm-card" data-lp="t" data-id="${t.id}"><div class="tm-ch"><b>${esc(tmN(t))}</b><span class="tm-tot">${mmss(tmTotal(t))}${tmHasReps(t) ? '+' : ''}</span></div>
     <div class="tm-pills">${tmBlocks(t).map(b => (+b.reps > 1 ? `<span class="tm-x">${b.reps}×</span>` : '') + b.steps.map(pill).join('')).join('')}</div>
     <div class="tm-cf"><button class="sh-round ghost" data-act="tm-menu" data-id="${t.id}" aria-label="${T('Options du minuteur', 'Timer options')}">${ic('more', 20)}</button>${own ? '' : `<span class="tm-pre">${T('prêt', 'preset')}</span>`}
@@ -58,7 +58,7 @@ function vTimers() {
 function openTmNewMenu() {
   const opt = (act, k, icon, t, d) => `<button class="sh-opt" data-act="tmn-pick" data-a="${act}"${k ? ` data-k="${k}"` : ''}><span class="sh-oic">${ic(icon, 20)}</span><span class="sh-rn"><b>${t}</b><span class="sh-sub">${d}</span></span></button>`;
   modal(`<div class="sh-menu"><h2 style="margin-top:0">${T('Nouveau minuteur', 'New timer')}</h2>
-    ${opt('tm-new', '', 'pencil', T('Créer un minuteur', 'Create a timer'), T('Blocs, étapes, temps ou réps', 'Blocks, steps, time or reps'))}
+    ${opt('tm-new', '', 'pencil', T('Créer un minuteur', 'Create a timer'), T('Blocs, étapes, durée ou répétitions', 'Blocks, steps, time or reps'))}
     ${opt('pcode', 't', 'clip', T('Coller un minuteur', 'Paste a timer'), T('Un code ou un texte partagé', 'A shared code or text'))}
     <button class="btn block" data-act="close" style="margin-top:6px">${T('Annuler', 'Cancel')}</button></div>`, {id: 'tmnew'});
 }
@@ -85,8 +85,8 @@ function tmStepCard(s, bi, i) {
     <div class="tme-sm">
       <div class="tme-r1"><input class="tme-n" data-tmn="${bi}-${i}" value="${esc(s.n)}" placeholder="${T('Nom de l\'étape', 'Step name')}" aria-label="${T('Nom de l\'étape', 'Step name')}"><span class="handle" aria-label="${T('Glisser pour déplacer', 'Drag to move')}">≡</span></div>
       <div class="tme-r2">
-        <div class="tme-val"><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><button class="tme-v" data-act="tm-type" data-b="${bi}" data-i="${i}" aria-label="${T('Écrire la valeur', 'Type the value')}">${val}${reps ? ` <small>${T('réps', 'reps')}</small>` : ''}</button><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="1" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div>
-        <div class="seg tme-mode"><button class="${reps ? '' : 'on'}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="time">${T('Temps', 'Time')}</button><button class="${reps ? 'on' : ''}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="reps">${T('Réps', 'Reps')}</button></div>
+        <div class="tme-val"><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><button class="tme-v" data-act="tm-type" data-b="${bi}" data-i="${i}" aria-label="${T('Entrer la valeur', 'Type the value')}">${val}${reps ? ` <small>${T('rép.', 'reps')}</small>` : ''}</button><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="1" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div>
+        <div class="seg tme-mode"><button class="${reps ? '' : 'on'}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="time">${T('Temps', 'Time')}</button><button class="${reps ? 'on' : ''}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="reps">${T('Rép.', 'Reps')}</button></div>
         <span class="tme-acts"><button class="tme-ib" data-act="tm-dup" data-b="${bi}" data-i="${i}" aria-label="${T('Dupliquer l\'étape', 'Duplicate step')}">${ic('copy', 18)}</button><button class="tme-ib" data-act="tm-rm" data-b="${bi}" data-i="${i}" aria-label="${T('Supprimer l\'étape', 'Delete step')}">${ic('trash', 18)}</button></span>
       </div></div></div>`;
 }
@@ -100,8 +100,8 @@ function renderTmEdit() {
         <button class="tme-ib" data-act="tm-bmenu" data-b="${bi}" aria-label="${T('Options du bloc', 'Block options')}">${ic('more', 20)}</button></div>
       <div class="tmsteps" data-b="${bi}">${b.steps.map((s, i) => tmStepCard(s, bi, i)).join('')}</div>
       <div class="tme-bf"><button class="tme-addst" data-act="tm-add" data-b="${bi}">${ic('plus', 16)} ${T('Étape', 'Step')}</button><span class="small muted">${b.skipLast && b.steps.length > 1 && b.reps > 1 ? T('Sans la dernière étape à la fin', 'Without the last step at the end') : ''}</span><b>${mmss(blkTotal(b))}${b.steps.some(s => s.mode === 'reps') ? '+' : ''}</b></div></div>`).join('')}
-    <p class="muted small tme-tip">${T('Touche le temps pour l\'écrire, et la barre de couleur pour changer la couleur. Une étape en Réps attend que tu touches « Fait » pendant le minuteur.', 'Tap the time to type it, and the color bar to change the color. A Reps step waits for you to tap “Done” during the timer.')}</p>`;
-  const tot = $('#tmtot'); if (tot) tot.textContent = mmss(tmTotal(d)) + (tmHasReps(d) ? ' + ' + T('réps', 'reps') : '');
+    <p class="muted small tme-tip">${T('Touche la durée pour la modifier, et la barre de couleur pour changer la couleur. Une étape en répétitions attend que tu touches « Fait » pendant le minuteur.', 'Tap the time to edit it, and the color bar to change the color. A Reps step waits for you to tap “Done” during the timer.')}</p>`;
+  const tot = $('#tmtot'); if (tot) tot.textContent = mmss(tmTotal(d)) + (tmHasReps(d) ? ' + ' + T('rép.', 'reps') : '');
   box.querySelectorAll('.tmsteps').forEach(el => { const bi = +el.dataset.b; makeSortable(el, sc, order => { d.blocks[bi].steps = order.map(i => d.blocks[bi].steps[i]); renderTmEdit(); }); });
   if (sc) sc.scrollTop = y;
 }
@@ -161,10 +161,10 @@ function tmDraw(full) {
         <button class="stpill" data-act="tm-sub15" ${ph.reps ? 'disabled' : ''} aria-label="${T('Retirer 15 secondes', 'Remove 15 seconds')}">-15s</button>
         <div class="string2"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="sttrack" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
           <circle id="string" cx="100" cy="100" r="88" fill="none" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="552.9" stroke-dashoffset="0"/></svg>
-          <div class="stnum tmnum" aria-live="polite"><em>${esc(ph.n)}</em><b id="tmbig">${ph.reps ? ph.reps : mmss(Math.ceil(left))}</b><small>${ph.reps ? T('réps', 'reps') : esc(tmSer(ph))}</small></div></div>
+          <div class="stnum tmnum" aria-live="polite"><em>${esc(ph.n)}</em><b id="tmbig">${ph.reps ? ph.reps : mmss(Math.ceil(left))}</b><small>${ph.reps ? T('rép.', 'reps') : esc(tmSer(ph))}</small></div></div>
         <button class="stpill" data-act="tm-add15" ${ph.reps ? 'disabled' : ''} aria-label="${T('Ajouter 15 secondes', 'Add 15 seconds')}">+15s</button>
       </div>
-      <button class="stnextp" data-act="tm-next">${nx ? `<i class="tm-dot" style="background:${esc(nx.c || 'var(--accent)')}"></i>` : ''}<span>${nx ? T('Ensuite : ', 'Next: ') + esc(nx.n) + ' · ' + (nx.reps ? nx.reps + ' ' + T('réps', 'reps') : mmss(nx.sec)) : T('Dernière étape', 'Last step')}</span>${ic('arrowr', 16)}</button>
+      <button class="stnextp" data-act="tm-next">${nx ? `<i class="tm-dot" style="background:${esc(nx.c || 'var(--accent)')}"></i>` : ''}<span>${nx ? T('Ensuite : ', 'Next: ') + esc(nx.n) + ' · ' + (nx.reps ? nx.reps + ' ' + T('rép.', 'reps') : mmss(nx.sec)) : T('Dernière étape', 'Last step')}</span>${ic('arrowr', 16)}</button>
       <div class="stmedia">
         <button class="stmb" data-act="tm-prev">${ic('skipb', 26)}<span>${T('Précédent', 'Previous')}</span></button>
         ${ph.reps ? `<button class="stbig tm-done" data-act="tm-done" aria-label="${T('Fait', 'Done')}">${ic('check', 30)}<span>${T('Fait', 'Done')}</span></button>`
@@ -193,7 +193,7 @@ function tmTick() {
     const ph = tmp.seq[tmp.i];
     try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
     haptic(ph.sec > 3 ? [200, 80, 200] : 60);
-    if ((ph.reps || ph.sec >= 10) && typeof notifOn === 'function' && notifOn()) notify(`⏱ ${ph.n} · ${ph.reps ? ph.reps + ' ' + T('réps', 'reps') : mmss(ph.sec)}`, ph.r ? `${T('Tour', 'Round')} ${ph.r}/${ph.R}` : tmN(tmp.t));
+    if ((ph.reps || ph.sec >= 10) && typeof notifOn === 'function' && notifOn()) notify(`⏱ ${ph.n} · ${ph.reps ? ph.reps + ' ' + T('rép.', 'reps') : mmss(ph.sec)}`, ph.r ? `${T('Tour', 'Round')} ${ph.r}/${ph.R}` : tmN(tmp.t));
     return;
   }
   tmDraw(false);
@@ -207,6 +207,6 @@ function tmFinish() {
     <button class="btn block" data-act="tm-go" data-id="${tmp.t.id}" style="margin-bottom:8px">${ic('refresh', 16)} ${T('Recommencer', 'Restart')}</button><button class="btn primary block" data-act="close">OK</button></div></div>`;
   confetti(true);
 }
-function tmText(t) { return `⏱ ${tmN(t)} (${mmss(tmTotal(t))})\n` + tmBlocks(t).map(b => `${b.reps} × [ ${b.steps.map(s => `${tmN(s)} ${s.mode === 'reps' ? s.reps + ' ' + T('réps', 'reps') : mmss(s.sec)}`).join(' → ')} ]`).join('\n') + '\n— Runelift 💪'; }
+function tmText(t) { return `⏱ ${tmN(t)} (${mmss(tmTotal(t))})\n` + tmBlocks(t).map(b => `${b.reps} × [ ${b.steps.map(s => `${tmN(s)} ${s.mode === 'reps' ? s.reps + ' ' + T('rép.', 'reps') : mmss(s.sec)}`).join(' → ')} ]`).join('\n') + '\n— Runelift 💪'; }
 
 

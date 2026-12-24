@@ -3,12 +3,12 @@ function startGuide() {
   if (S.settings.guideOff || S.history.length >= 8) return '';
   const m = ME(), hasW = S.body.some(b => +b.w > 0), fr = (S.settings.fr || {}).list || [];
   const steps = [
-    [!!(m.h && m.age && m.sex), T('Complète tes infos', 'Complete your info'), T('Taille, âge, objectif : pour tes reps, tes séries et ton plan nutrition', 'Height, age, goal: for your reps, sets and nutrition plan'), 'data-act="ob-edit"'],
+    [!!(m.h && m.age && m.sex), T('Complète ton profil', 'Complete your profile'), T('Taille, âge et objectif : pour adapter tes séries, tes répétitions et ton plan nutrition', 'Height, age, goal: for your reps, sets and nutrition plan'), 'data-act="ob-edit"'],
     [hasW, T('Ajoute ton poids', 'Add your weight'), T('Pour suivre tes progrès et calculer tes calories', 'To track progress and work out your calories'), 'data-act="go" data-v="measures"'],
     [S.settings.hurtSeen || hurtOn(), T('Dis-nous si tu as mal quelque part', 'Tell us if something hurts'), T('Dos, genoux, épaules… tout s\'adapte', 'Back, knees, shoulders… everything adapts'), 'data-act="guide-hurt"'],
-    [S.history.length > 0, T('Fais ta première séance', 'Do your first workout'), T('Touche « Démarrer » sur une routine : les charges se remplissent toutes seules ensuite', 'Tap “Start” on a routine: weights fill in by themselves after that'), ''],
+    [S.history.length > 0, T('Fais ta première séance', 'Do your first workout'), T('Touche « Démarrer » sur une routine : les charges se rempliront ensuite automatiquement', 'Tap “Start” on a routine: after that, weights fill in automatically'), ''],
     [!!S.settings.nutriSeen, T('Regarde ton plan nutrition', 'See your nutrition plan'), T('Calories, protéines, glucides et lipides pour ton objectif', 'Calories, protein, carbs and fat for your goal'), 'data-act="nutri-info"'],
-    [fr.length > 0, T('Ajoute un ami', 'Add a friend'), T('On progresse mieux à deux', 'You progress better together'), 'data-act="go" data-v="friends"']];
+    [fr.length > 0, T('Ajoute un ami', 'Add a friend'), T('On progresse mieux à deux', 'Progress comes easier together'), 'data-act="go" data-v="friends"']];
   const done = steps.filter(x => x[0]).length; if (done === steps.length) return '';
   return `<div class="card guide"><div class="row between"><b>${T('Bien démarrer', 'Get started')}</b><span class="row" style="gap:8px"><span class="small muted">${done}/${steps.length}</span><button class="btn sm ghost" data-act="guide-off" aria-label="${T('Masquer', 'Hide')}">${ic('x', 14)}</button></span></div>
     <div class="gbar"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
@@ -29,21 +29,21 @@ function vProfile() {
   const vals = wk.map(b => pfMetric === 'dur' ? b.dur : pfMetric === 'vol' ? b.vol : b.reps);
   const step = Math.max(30, 290 / wk.length) >= 44 ? 1 : 2;
   const labels = wk.map((b, i) => (wk.length - 1 - i) % step === 0 ? dateFr(b.s) : '');
-  const fmtT = b => pfMetric === 'dur' ? hm(b.dur * 60) : pfMetric === 'vol' ? Math.round(b.vol).toLocaleString(LOC()) + ' ' + U() : b.reps + T(' réps', ' reps');
+  const fmtT = b => pfMetric === 'dur' ? hm(b.dur * 60) : pfMetric === 'vol' ? Math.round(b.vol).toLocaleString(LOC()) + ' ' + U() : b.reps + T(' rép.', ' reps');
   window._chtips = wk.map(b => T(`Semaine du ${dateFr(b.s)} : <b>${fmtT(b)}</b> · ${b.n} séance${b.n > 1 ? 's' : ''}`, `Week of ${dateFr(b.s)}: <b>${fmtT(b)}</b> · ${b.n} workout${b.n !== 1 ? 's' : ''}`));
   if (pfSel != null && pfSel >= wk.length) pfSel = null;
   setTimeout(() => { const c = $('#chs'); if (c) c.scrollLeft = c.scrollWidth; }, 0);
   const fmtV = {dur: v => (Math.round(v * 10) / 10) + ' h', vol: v => v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : Math.round(v) + '', reps: v => Math.round(v) + ''}[pfMetric];
   const f1 = v => dec1(v);
   const headline = pfMetric === 'dur' ? `<b>${hm(last.dur * 60)}</b> <span class="muted">cette semaine</span>`
-    : pfMetric === 'vol' ? `<b>${Math.round(last.vol).toLocaleString(LOC())} ${U()}</b> <span class="muted">cette semaine</span>` : `<b>${last.reps} réps</b> <span class="muted">cette semaine</span>`;
+    : pfMetric === 'vol' ? `<b>${Math.round(last.vol).toLocaleString(LOC())} ${U()}</b> <span class="muted">cette semaine</span>` : `<b>${last.reps} rép.</b> <span class="muted">cette semaine</span>`;
   const n0 = new Date();
   const month = S.history.filter(h => { const d = new Date(h.date); return d.getMonth() === n0.getMonth() && d.getFullYear() === n0.getFullYear(); }).length;
   const PFS = {
     nutri: () => '', food: () => foodProfileCard(), body: () => bodyCard(), friends: () => '', year: () => yearBanner(), stag: () => stagCard(),
-    chart: () => `${!S.history.length ? '' : `<div class="card pfchart"><div class="seg" style="margin:0 0 12px">${[['act', T('Activité', 'Activity')], ['dur', T('Durée', 'Time')], ['vol', 'Volume'], ['reps', T('Réps', 'Reps')]].map(([k, l]) => `<button class="${pfMetric === k ? 'on' : ''}" data-act="pf-metric" data-m="${k}">${l}</button>`).join('')}</div>
+    chart: () => `${!S.history.length ? '' : `<div class="card pfchart"><div class="seg" style="margin:0 0 12px">${[['act', T('Activité', 'Activity')], ['dur', T('Durée', 'Time')], ['vol', 'Volume'], ['reps', T('Rép.', 'Reps')]].map(([k, l]) => `<button class="${pfMetric === k ? 'on' : ''}" data-act="pf-metric" data-m="${k}">${l}</button>`).join('')}</div>
     ${pfMetric === 'act' ? actGrid(true) : `<div class="row between"><span>${headline}</span><select style="width:auto" data-pf="range"><option value="12" ${pfWeeks === 12 ? 'selected' : ''}>3 derniers mois</option><option value="26" ${pfWeeks === 26 ? 'selected' : ''}>6 mois</option><option value="52" ${pfWeeks === 52 ? 'selected' : ''}>1 an</option><option value="0" ${pfWeeks === 0 ? 'selected' : ''}>Tout</option></select></div>
-    <div style="margin-top:8px">${barsSVG(vals, labels, fmtV, window._chtips, pfSel)}<div class="chtip" id="chtip">${pfSel != null ? window._chtips[pfSel] : T('Touche une barre pour voir le détail · glisse pour voir avant', 'Tap a bar for details · swipe to see earlier weeks')}</div></div>`}</div>`}`,
+    <div style="margin-top:8px">${barsSVG(vals, labels, fmtV, window._chtips, pfSel)}<div class="chtip" id="chtip">${pfSel != null ? window._chtips[pfSel] : T('Touche une barre pour voir le détail · glisse pour voir les semaines d’avant', 'Tap a bar for details · swipe to see earlier weeks')}</div></div>`}</div>`}`,
     tiles: () => `<p class="muted" style="margin:16px 0 8px">Tableau de bord</p>
     <div class="grid2">
       <button class="btn tile" data-act="go" data-v="stats">${IC('chart', '📈')} ${T('Statistiques', 'Statistics')}</button>
@@ -69,7 +69,7 @@ function stHistCard(x, open = false) {
   return `<details class="card hist" data-hid="${id}" ${open ? 'open' : ''}><summary>
     <div class="row between"><div><h3>${esc(x.name || T('Étirements', 'Stretching'))}</h3>
     <span class="muted small">${d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} · ${d.toLocaleTimeString(LOC(), {hour: 'numeric', minute: '2-digit'})} · ${fmtDur((+x.sec || 0) * 1000)}</span></div>
-    <span class="tag">${items.length} ${items.length === 1 ? T('exo', 'exercise') : T('exos', 'exercises')} ▾</span></div>
+    <span class="tag">${items.length} ${items.length === 1 ? T('exercice', 'exercise') : T('exercices', 'exercises')} ▾</span></div>
     </summary>
     ${items.length ? `<ul class="exlist">${items.map((it, i) => `<li><span class="row" style="gap:8px">${stTh(it, i, 32)}${esc(stName(it))}</span><span class="tag">${stVolTxt(it)}</span></li>`).join('')}</ul>`
       : `<p class="muted small">${T('La liste des exercices de cette séance est introuvable.', 'The exercise list for this session is unavailable.')}</p>`}

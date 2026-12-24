@@ -12,7 +12,7 @@ function openColorPicker(k) {
   cpS = {k, old: S.settings[k], hh, s, v};
   const rec = (S.settings.recentColors || {})[k] || [], base = k === 'accent' ? ACCENTS : BGS;
   const m = modal(`<div class="row between"><h2 style="margin:0">🎨 ${k === 'accent' ? T('Couleur des boutons', 'Button color') : T('Couleur du fond', 'Background color')}</h2><button class="btn sm" data-act="cp-cancel">✕</button></div>
-    <p class="muted small" style="margin:6px 0 10px">${T('Touche ou glisse dans le carré, puis choisis la teinte en dessous. L\'appli change en direct.', 'Tap or drag in the square, then pick the hue below. The app updates live.')}</p>
+    <p class="muted small" style="margin:6px 0 10px">${T('Touche ou glisse dans le carré, puis choisis la teinte en dessous. L\'appli change immédiatement.', 'Tap or drag in the square, then pick the hue below. The app updates instantly.')}</p>
     <div class="cp-sv" id="cpsv"><div class="cp-dot" id="cpsvd"></div></div>
     <div class="cp-hue" id="cphue"><div class="cp-dot" id="cphued"></div></div>
     <div class="cp-row"><div class="cp-prev" id="cpprev"></div><input id="cphex" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;font-family:ui-monospace,Menlo,monospace"></div>

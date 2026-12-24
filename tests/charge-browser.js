@@ -34,11 +34,11 @@ async function main() {
     /* 1. Machine : 145 lb × 16 jusqu'au bout → 150 lb pour 12 reps (bas de la plage), série test gardée comme échauffement. */
     await page.evaluate(() => openFirstLoad(0));
     let box = await page.locator('#flbox').textContent();
-    assert.match(box, /Objectif : 12 à 15 reps/); assert.match(box, /Reps faites \(max\)/);
+    assert.match(box, /Objectif : 12 à 15 répétitions/); assert.match(box, /Répétitions faites \(maximum\)/);
     assert.equal(await page.locator('#flbox [data-act="fl-rir"]').count(), 0, 'pas de question des reps restantes à la machine');
     await page.fill('#flw', '145'); await page.locator('#flw').dispatchEvent('change'); await page.fill('#flr', '16'); await page.locator('#flr').dispatchEvent('change');
     box = await page.locator('#flbox').textContent();
-    assert.match(box, /150 lb/); assert.match(box, /pour 12 reps, puis monte jusqu’à 15/);
+    assert.match(box, /150 lb/); assert.match(box, /pour 12 répétitions, puis monte jusqu’à 15/);
     await page.locator('#flbox [data-act="fl-apply"]').click();
     assert.deepEqual(await sets(0), [['W', 145, 16, true], ['N', 150, '', false], ['N', 150, '', false], ['N', 150, '', false]]);
     assert.equal(await page.evaluate(() => S.active.exercises[0].sets[1].ph), '12');
@@ -48,7 +48,7 @@ async function main() {
     const check = (si, r) => page.evaluate(([si, r]) => { const s = S.active.exercises[0].sets[si]; s.r = String(r); fakeAct('done', {e: '0', s: String(si)}); }, [si, r]);
     await check(1, 18);
     assert.deepEqual((await sets(0)).map(x => x[1]), [145, 150, 160, 160]);
-    await page.waitForFunction(() => /18 reps, au-dessus de 15 : séries suivantes à 160 lb/.test(document.querySelector('#toast').textContent), null, {timeout: 6000});
+    await page.waitForFunction(() => /18 répétitions, au-dessus de 15 : séries suivantes à 160 lb/.test(document.querySelector('#toast').textContent), null, {timeout: 6000});
     await check(2, 13);
     assert.deepEqual((await sets(0)).map(x => x[1]), [145, 150, 160, 160]);
     await check(3, 9);

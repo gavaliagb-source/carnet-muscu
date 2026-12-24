@@ -49,7 +49,7 @@ const RaidTalents = (() => {
       [['wellspring', 'Source', 'Wellspring', 'Soins +12 %.', 'Heals +12%.', {heal: .12}],
         ['keenEye', 'Œil vif', 'Keen eye', 'Épées et Fauchages +5 %.', 'Swords and Cleaves +5%.', {dmg: .05}]],
       [['deepBond', 'Lien profond', 'Deep bond', 'Ton familier +20 % (ses dés et ses PV).', 'Your familiar +20% (its dice and HP).', {fam: .20}],
-        ['harvest', 'Récolte', 'Harvest', 'Or de fin de run du Donjon +10 %.', 'Gold at the end of a Dungeon run +10%.', {pay: .10}]],
+        ['harvest', 'Récolte', 'Harvest', 'Or de fin de descente au Donjon +10 %.', 'Gold at the end of a Dungeon run +10%.', {pay: .10}]],
       [['guardian', 'Gardien', 'Guardian', 'Dégâts envoyés au boss du raid +8 %.', 'Damage dealt to the raid boss +8%.', {raid: .08}],
         ['blessing', 'Bénédiction', 'Blessing', 'Soins +15 % et PV max +5 %.', 'Heals +15% and max HP +5%.', {heal: .15, hp: .05}]]
     ]

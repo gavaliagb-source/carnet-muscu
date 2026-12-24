@@ -126,7 +126,7 @@ async function main() {
         {id: 'a', type: 'toast', txt: 'Échauffement ajouté', t: '2026-12-06T18:00:00Z'},
         {id: 'b', type: 'toast', txt: 'Série supprimée', t: '2026-12-06T18:01:00Z'},
         {id: 'c', type: 'toast', txt: '💪 Nouvelle charge appliquée', t: '2026-12-06T18:02:00Z'},
-        {id: 'd', type: 'toast', txt: '📋 Code copié : colle-le à ton ami', t: '2026-12-06T18:03:00Z'},
+        {id: 'd', type: 'toast', txt: '📋 Code copié : envoie-le à ton ami', t: '2026-12-06T18:03:00Z'},
         {id: 'e', type: 'toast', txt: 'Séance terminée · +40 Or', t: '2026-12-06T18:04:00Z'},
         {id: 'f', type: 'toast', txt: '✅ Léa ajouté à tes amis', t: '2026-12-06T18:05:00Z'}
       ];

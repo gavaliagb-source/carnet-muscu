@@ -38,7 +38,7 @@ function iosHint() {
       <li>${T('Touche le bouton <b>Partager</b> (le carré avec la flèche ⬆️) en bas de Safari.', 'Tap the <b>Share</b> button (square with arrow ⬆️) at the bottom of Safari.')}</li>
       <li>${T('Choisis <b>Sur l\'écran d\'accueil</b> (fais défiler si besoin).', 'Choose <b>Add to Home Screen</b> (scroll if needed).')}</li>
       <li>${T('Touche <b>Ajouter</b>, puis ouvre Runelift depuis son icône.', 'Tap <b>Add</b>, then open Runelift from its icon.')}</li></ol>
-    <p class="muted small">${T('Tes séances déjà faites dans Safari ne passent pas toutes seules dans l\'appli installée : fais d\'abord Réglages → Sauvegarde → Créer un fichier, puis restaure ce fichier dans l\'appli installée.', 'Workouts already logged in Safari don\'t carry over by themselves: first do Settings → Backup → Create a file, then restore that file in the installed app.')}</p>
+    <p class="muted small">${T('Tes séances déjà faites dans Safari ne se transfèrent pas automatiquement dans l\'appli installée. Va d\'abord dans Réglages → Sauvegarde → Créer un fichier, puis restaure ce fichier dans l\'appli installée.', 'Workouts already logged in Safari don\'t transfer automatically. First go to Settings → Backup → Create a file, then restore that file in the installed app.')}</p>
     <button class="btn primary block" data-act="close">${T('Compris', 'Got it')}</button>
     <button class="btn ghost block" data-act="ios-hint-off" style="margin-top:8px">${T('Ne plus afficher', 'Don\'t show again')}</button>`);
 }

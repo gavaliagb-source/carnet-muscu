@@ -65,7 +65,7 @@ const RogueSfx = (() => {
     glass(t) { [2093, 2794, 3520, 4699, 5588].forEach((f, k) => partial('sine', f * (.97 + Math.random() * .06), t + k * .012, .22 + k * .03, .1)); nz(t, .09, 'highpass', 5200, 0, 1, .42, .001); nz(t + .07, .2, 'highpass', 7000, 0, 1, .12, .01); },
     levelup(t) { [523, 659, 784, 1047, 1319].forEach((f, k) => { partial('triangle', f, t + k * .055, .3, .17); partial('sine', f * 2, t + k * .055, .2, .05); }); nz(t + .26, .2, 'highpass', 6000, 0, 1, .07, .02); },
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); },
-    /* 12.76.1 : la voix du familier à la fin d'une run : une syllabe très courte, p = hauteur (chaque personnage a la sienne, et elle bouge un peu à chaque syllabe) */
+    /* 12.76.1 : la voix du familier à la fin d'une descente : une syllabe très courte, p = hauteur (chaque personnage a la sienne, et elle bouge un peu à chaque syllabe) */
     /* 12.208.0 : w = timbre propre à chaque familier, même style court : 0 pépiement, 1 métal, 2 souffle, 3 pierre, 4 crépitement (braise, suie), 5 doux, 6 mou */
     talk(t, p = 1, w = 0) {
       if (w === 1) { osc('square', 300 * p, 262 * p, t, .045, .1, .002); osc('triangle', 600 * p, 540 * p, t, .05, .2, .002); return; }

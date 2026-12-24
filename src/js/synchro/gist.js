@@ -8,7 +8,7 @@ const ghTok = () => { try { return localStorage.getItem(TKEY) || ''; } catch (e)
 const cloudOn = () => !!(ghTok() && S.cloud && S.cloud.gist);
 /* Petit bouton « i » : l'explication s'ouvre au toucher au lieu d'encombrer l'écran */
 const IBX = {};
-const ib = (title, html) => { const k = 'i' + strHash(title + html).replace(/\W/g, ''); IBX[k] = [title, html]; return `<button class="ibtn" data-act="ibx" data-k="${k}" aria-label="${T('Plus d\'infos', 'More info')}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v5.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg></button>`; };
+const ib = (title, html) => { const k = 'i' + strHash(title + html).replace(/\W/g, ''); IBX[k] = [title, html]; return `<button class="ibtn" data-act="ibx" data-k="${k}" aria-label="${T('En savoir plus', 'Learn more')}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v5.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg></button>`; };
 const strHash = s => { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return s.length + ':' + x; };
 const backupBody = () => JSON.stringify({...S, active: null, cloud: undefined, gd: undefined, cb: undefined});
 async function gh(path, opt = {}) {
@@ -38,7 +38,7 @@ async function cloudFetch() {
 }
 /* Remet TOUTES les données d'une sauvegarde (routines, historique, étirements, minuteurs, exercices perso, réglages…) */
 function restoreAll(d) {
-  if (!d || !Array.isArray(d.history) || !Array.isArray(d.routines)) throw new Error(T('Cette sauvegarde est vide ou abîmée : rien n’a été changé', 'This backup is empty or damaged: nothing was changed'));
+  if (!d || !Array.isArray(d.history) || !Array.isArray(d.routines)) throw new Error(T('Cette sauvegarde est vide ou endommagée : rien n’a été changé', 'This backup is empty or damaged: nothing was changed'));
   const keep = {cloud: S.cloud, gd: S.gd, cb: S.cb, photos: S.photos || []}; const x = {...d}; delete x.exportedAt; delete x.photoData;
   const ph = [...(Array.isArray(d.photos) ? d.photos : [])]; keep.photos.forEach(p => { if (!ph.some(q => q.id === p.id)) ph.push(p); });
   ph.sort((a, b) => (a.d || '').localeCompare(b.d || ''));
@@ -62,7 +62,7 @@ function cloudRestoreData(d) {
 async function cloudConnect() {
   const tok = (($('#ghtok') || {}).value || '').trim();
   const name = (($('#ghname') || {}).value || '').trim();
-  if (!name) { toast('Écris ton prénom'); return; }
+  if (!name) { toast('Entre ton prénom'); return; }
   if (!tok) { toast('Colle ta clé GitHub'); return; }
   try { localStorage.setItem(TKEY, tok); } catch (e) {}
   if (!S.settings.name) S.settings.name = name;
@@ -111,17 +111,17 @@ const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000);
 function cloudCard() {
   const c = S.cloud || {};
   if (!cloudOn()) return `<details class="card"><summary><b>☁️ ${T('Sauvegarde automatique (avancé, compte GitHub)', 'Automatic backup (advanced, GitHub account)')}</b></summary>
-    <p class="small" style="margin:6px 0">Tes données sont copiées toutes seules dans ton compte GitHub (gratuit, privé) après chaque modification. Sur un nouveau téléphone, tu remets la même clé et tout revient. À faire une seule fois :</p>
+    <p class="small" style="margin:6px 0">Tes données sont copiées automatiquement dans ton compte GitHub (gratuit, privé) après chaque modification. Sur un nouveau téléphone, tu remets la même clé et tout revient. À faire une seule fois :</p>
     <ol class="small" style="padding-left:20px;margin:6px 0">
       <li>Pas de compte GitHub? <a href="https://github.com/signup" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Crée-en un gratuitement</a> (courriel + mot de passe), puis reviens ici.</li>
       <li>Ouvre <a href="https://github.com/settings/tokens/new?scopes=gist&description=Runelift" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">ce lien GitHub</a> (connecté à ton compte).</li>
       <li><b>Expiration</b> : choisis « No expiration ». La case <b>gist</b> est déjà cochée, ne touche à rien d'autre.</li>
       <li>Touche <b>Generate token</b>, copie la clé (elle commence par ghp_) et colle-la ici.</li></ol>
     <label>Ton prénom (un fichier de sauvegarde par personne)</label>
-    <input id="ghname" placeholder="Ex. : Alissa" value="${esc(S.settings.name || '')}">
+    <input id="ghname" placeholder="Ex. : Camille" value="${esc(S.settings.name || '')}">
     <label>Clé GitHub</label>
     <input id="ghtok" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p class="muted small" style="margin:6px 0 0">🔒 Ta clé donne accès à toutes les sauvegardes de ton compte : partage-la seulement avec une personne de confiance (ex. ta conjointe), qui écrit son prénom pour avoir son propre profil. Tes amis doivent créer <b>leur propre clé</b>.</p>
+    <p class="muted small" style="margin:6px 0 0">🔒 Ta clé donne accès à toutes les sauvegardes de ton compte : partage-la seulement avec une personne de confiance, qui entre son prénom pour avoir son propre profil. Tes amis doivent créer <b>leur propre clé</b>.</p>
     <button class="btn primary block" data-act="cloud-connect" style="margin-top:8px">Connecter</button><p class="small muted" id="cloudmsg" style="margin:6px 0 0"></p>
     <p class="muted small" style="margin:10px 0 0">⚠️ ${T('GitHub affiche « Too many requests »? C\'est GitHub qui bloque les inscriptions faites trop vite ou depuis l\'appli. Attends 15 à 30 minutes, puis crée ton compte dans <b>Chrome ou Safari</b> (pas dans l\'appli) ou sur un <b>ordinateur</b>, sans VPN. Une fois le compte créé, reviens ici pour la clé. En attendant, utilise la sauvegarde simple.', 'GitHub says “Too many requests”? GitHub blocks sign-ups made too fast or from inside the app. Wait 15 to 30 minutes, then create your account in <b>Chrome or Safari</b> (not in the app) or on a <b>computer</b>, without a VPN. Once the account exists, come back here for the key. Meanwhile, use the simple backup.')}</p></details>`;
   return `<div class="card"><h3>☁️ Sauvegarde automatique</h3>

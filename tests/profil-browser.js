@@ -47,7 +47,7 @@ async function main() {
         wBtns: [...document.querySelectorAll('#app .wcard .btn')].map(b => b.dataset.act + ':' + b.textContent.trim()), meEdit: !!document.querySelector('#app .wcard [data-act="me-edit"]'),
         yban: !!document.querySelector('#app .yban [data-act="yb-x"]'), chips: [...document.querySelectorAll('#app .hfilt .chip')].map(c => c.textContent), sw: document.documentElement.scrollWidth <= innerWidth}));
       assert.ok(pf.cust && !pf.oldLink, 'bouton ✎ à la place du lien du bas');
-      assert.ok(!pf.meEdit); assert.equal(pf.wBtns.length, 2); assert.match(pf.wBtns[1], /^go:Mesures, nutrition & photos/);
+      assert.ok(!pf.meEdit); assert.equal(pf.wBtns.length, 2); assert.match(pf.wBtns[1], /^go:Mesures, nutrition et photos/);
       assert.ok(pf.yban); assert.ok(pf.sw);
       await page.click('#app .yban [data-act="yb-x"]');
       assert.equal(await page.$('#app .yban'), null, 'bilan fermé');
@@ -154,7 +154,7 @@ async function main() {
       const t = await page.textContent('#app');
       for (const x of ['Reviews', 'Muscles', 'Compare two periods', 'Records & top exercises']) assert.ok(t.includes(x), x);
       await page.evaluate(() => { bodyTab = 'obj'; go('measures'); });
-      assert.deepEqual(await page.$$eval('#app .bttabs button', b => b.map(x => x.textContent)), ['Goal', 'Measures', 'Photos']);
+      assert.deepEqual(await page.$$eval('#app .bttabs button', b => b.map(x => x.textContent)), ['Goal', 'Measurements', 'Photos']);
       assert.deepEqual(errors, []); await ctx.close(); }
     console.log('Profil : accueil, semaine, calendrier (anneaux, filtres, 4 vues, haut fixe), Statistiques, Bilans, Muscles, Records, Mesures (3 onglets), questionnaire vérifiés (360 et 390 px, fr et en).');
   } finally { await browser.close(); }

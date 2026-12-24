@@ -7,7 +7,7 @@ function wallTo(k) { return {view: 'trophies', k}; }
 const NTF_LINKS = [
   [/^Modération|^Moderation/, {run: () => mdrOpen()}], [/par les joueurs$|reported by players$/, {run: () => brList()}],
   [/bug que tu as signalé|bug you reported|^Mise à jour|^Updating/, null], [/ par erreur : | by mistake: /, null],
-  [/[Cc]onflit de synchronisation|Sync conflict|Sauvegarde impossible|Could not save|photos sauvegardées|saved photos limit/, {view: 'settings'}],
+  [/[Cc]onflit de synchronisation|Sync conflict|Sauvegarde impossible|Could not save|photos sauvegardées|saved photos limit|saved photos reached/, {view: 'settings'}],
   [/tes amis|your friends|maintenant ton ami|now your friend/, {view: 'friends'}],
   [/Barnabé t’a rendu|Barnaby gave you back|Barnabé t'offre|Barnaby gives you|l[’']ancien raid|[Oo]ld raid/, vilTo('barnabe')],
   [/Œuf parasite|Parasite egg/, {egg: 1}],
@@ -17,7 +17,7 @@ const NTF_LINKS = [
   [/[Qq]uête de jeu|[Gg]ame quest/, {view: 'gquests', tab: 'd'}],
   [/Passe de saison|Season pass/, {view: 'gquests'}], /* passe-saison.js */
   [/sont maintenant des trophées|are now trophies/, wallTo('tro')],
-  [/record|Plateau|Plan de relance|Relaunch plan/i, {view: 'st-rec'}],
+  [/record|Plateau|Plan de relance|Relaunch plan|Comeback plan/i, {view: 'st-rec'}],
   [/^Séance terminée|^Workout complete|^Bon retour|^Welcome back/, {view: 'history'}],
   [/^Rituel|^Ritual/, vilTo('sanctuary')], [/^Encens de la forge|^Forge incense/, vilTo('forge')],
   [/double *!|twin!|Barnabé a retrouvé|Barnaby found/, {view: 'guild'}],

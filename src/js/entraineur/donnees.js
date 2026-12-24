@@ -78,11 +78,11 @@ function ptAlerts(x) {
   const t0 = dkey(new Date(x.t0 || Date.now())), last = ptLast(o), idle = Math.max(0, ptGap(last || t0, today)), old = Math.max(0, ptGap(o.d, today)), since = ptGap(t0, today);
   if (since <= 3) add('new', 0, T('Nouveau client', 'New client'));
   if ((o.h || []).some(z => z[1] >= 2)) add('pain', 2, T('Douleur : ', 'Pain: ') + o.h.filter(z => z[1] >= 2).map(z => hurtZN(z[0]).toLowerCase()).join(', '));
-  if (old >= PT_IDLE) add('off', 2, T(`Appli pas ouverte depuis ${old} jours`, `App not opened for ${old} days`));
-  else if (idle >= PT_IDLE && (last || since >= PT_IDLE)) add('idle', 2, last ? T(`Pas entraîné depuis ${idle} jours`, `No training for ${idle} days`) : T('Aucune séance encore', 'No workout yet'));
+  if (old >= PT_IDLE) add('off', 2, T(`Appli non ouverte depuis ${old} jours`, `App not opened for ${old} days`));
+  else if (idle >= PT_IDLE && (last || since >= PT_IDLE)) add('idle', 2, last ? T(`Aucun entraînement depuis ${idle} jours`, `No training for ${idle} days`) : T('Aucune séance pour l’instant', 'No workout yet'));
   const n = ptGoalN(o), W8 = ptW8(o), lw = W8 ? W8[6] : null; if (n && lw != null && since >= 7 && lw < Math.ceil(n / 2) && idle < PT_IDLE) add('low', 1, T(`Semaine passée : ${lw} jour${lw > 1 ? 's' : ''} sur ${n}`, `Last week: ${lw} of ${n} days`));
-  if (o.f) { const D = Object.keys(o.f.d).sort(), l = D[D.length - 1]; if (l && ptGap(l, today) >= 3 && D.length >= 3 && old < PT_IDLE) add('food', 1, T(`Alimentation pas notée depuis ${ptGap(l, today)} jours`, `Food not logged for ${ptGap(l, today)} days`)); }
-  const w = ptWeight(o); if (w && w.pc <= -1.2 && w.n >= 4) add('drop', 2, T('Poids qui baisse vite', 'Weight dropping fast'));
+  if (o.f) { const D = Object.keys(o.f.d).sort(), l = D[D.length - 1]; if (l && ptGap(l, today) >= 3 && D.length >= 3 && old < PT_IDLE) add('food', 1, T(`Alimentation non notée depuis ${ptGap(l, today)} jours`, `Food not logged for ${ptGap(l, today)} days`)); }
+  const w = ptWeight(o); if (w && w.pc <= -1.2 && w.n >= 4) add('drop', 2, T('Poids en baisse rapide', 'Weight dropping fast'));
   const rp = o.rp[o.rp.length - 1]; if (rp && rp.t > (x.seen || 0)) add('msg', 1, T('Message à lire', 'Message to read'));
   ptMyPg().forEach(p => { if (p.u !== x.u) return; const l = ptLeft(p); if (l <= 7 && l > -14) add('end', 1, l > 0 ? T(`Programme fini dans ${l} jour${l > 1 ? 's' : ''}`, `Program ends in ${l} day${l > 1 ? 's' : ''}`) : T('Programme terminé', 'Program finished')); });
   const ci = o.ci[o.ci.length - 1]; if (ci && ci.t > (x.seen || 0)) add('ci', 1, T('Bilan de la semaine à lire', 'Weekly check-in to read'));

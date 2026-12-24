@@ -8,7 +8,7 @@ function medStart(kind, o = {}) {
   closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock(); MedGuide.stop();
   medp = {kind, pid: o.pid || (br ? 'br_' + kind : 'mf'), name: o.n || (br ? T(...br.n) : T('Méditation libre', 'Free meditation')), dur: (o.dur != null ? o.dur : br ? br.min : p.dur) * 60000, t0: Date.now(), acc: 0, run: null, bells: 0, ph: -1, prep: {left: MED_PREP, t: Date.now()}};
   medp.cues = br || gd ? [] : medCues(medp.dur);
-  if (gd) { medp.g = gd.id; medp.saidFin = 1; MedGuide.load(gd.id, ok => { if (!medp || medp.g !== gd.id || medp.done) return; if (!ok) { medStop(); closeAll(); toast(T('⚠️ Méditation introuvable : il faut Internet la première fois', '⚠️ Meditation not found: you need Internet the first time')); return; } medp.gok = 1; if (!medp.prep && medp.run) { MedGuide.play(); MedAmb.duck(.6); } }); }
+  if (gd) { medp.g = gd.id; medp.saidFin = 1; MedGuide.load(gd.id, ok => { if (!medp || medp.g !== gd.id || medp.done) return; if (!ok) { medStop(); closeAll(); toast(T('⚠️ Méditation introuvable : une connexion Internet est nécessaire la première fois', '⚠️ Meditation not found: an internet connection is needed the first time')); return; } medp.gok = 1; if (!medp.prep && medp.run) { MedGuide.play(); MedAmb.duck(.6); } }); }
   try { medp.fvp = FamVoice.stillHtml('med_pre'); } catch (e) {} /* 12.208.0 : un mot du familier, déjà écrit et sans son, seulement pendant la préparation */
   if (p.voice && !gd) MedVoice.preload(['intro', ...(br ? [...new Set(br.ph.map(([k, sec]) => brVoKey(k, sec))), 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))])]);
   medModal();

@@ -31,14 +31,14 @@ function mdrFresh() { if (Date.now() - mdrT < 60e3 || !mdrMe() || !navigator.onL
 function mdrSay(o) {
   modal(`<h2 style="margin:0 0 6px">${o.ban ? T('Fonctions en ligne retirées', 'Online features removed') : T(`Avertissement ${o.n} sur ${MDR_MAX}`, `Warning ${o.n} of ${MDR_MAX}`)}</h2><p class="small">${T('Raison : ', 'Reason: ')}<b>${esc(mdrWhy(o.why))}</b></p>
     <p class="small muted">${o.ban ? T('Tu ne peux plus partager, écrire dans le chat, être dans une guilde, les amis ou les classements. Ton carnet, tes séances et ta sauvegarde ne changent pas.', 'You can no longer share, chat, or be in a guild, friends or rankings. Your log, workouts and backup don’t change.') : T(`Ce que tu as partagé a été retiré. Au ${MDR_MAX}e avertissement, tu perds les fonctions en ligne.`, `What you shared was removed. At warning ${MDR_MAX}, you lose online features.`)}</p>
-    <p class="small muted">${T('Une erreur ? Écris à runelift.app@gmail.com.', 'A mistake? Write to runelift.app@gmail.com.')}</p><button class="btn primary block" data-act="close">OK</button>`);
+    <p class="small muted">${T('Une erreur? Écris à runelift.app@gmail.com.', 'A mistake? Write to runelift.app@gmail.com.')}</p><button class="btn primary block" data-act="close">OK</button>`);
 }
-const mdrCard = () => `<div class="card"><h3>${T('Fonctions en ligne retirées', 'Online features removed')}</h3><p class="small">${T('Raison : ', 'Reason: ')}${esc(mdrWhy(mdrMine().why))}</p><p class="small muted">${T('Ton carnet et tes séances marchent comme avant. Une erreur ? Écris à runelift.app@gmail.com.', 'Your log and workouts work as before. A mistake? Write to runelift.app@gmail.com.')}</p></div>`;
+const mdrCard = () => `<div class="card"><h3>${T('Fonctions en ligne retirées', 'Online features removed')}</h3><p class="small">${T('Raison : ', 'Reason: ')}${esc(mdrWhy(mdrMine().why))}</p><p class="small muted">${T('Ton carnet et tes séances fonctionnent comme avant. Une erreur? Écris à runelift.app@gmail.com.', 'Your log and workouts work as before. A mistake? Write to runelift.app@gmail.com.')}</p></div>`;
 /* ----- Signaler une fiche d'exercice ----- */
 let mdrR = null;
 function mdrReport(id, name, lib) {
   mdrR = {id, name: String(name || '').slice(0, 60), k: ''};
-  modal(`${shHead(T('Signaler', 'Report'), esc(mdrR.name))}<div class="sbd"><p class="small muted" style="margin:0 0 6px">${T('Pourquoi ? L’auteur ne saura pas que c’est toi.', 'Why? The author won’t know it was you.')}</p>
+  modal(`${shHead(T('Signaler', 'Report'), esc(mdrR.name))}<div class="sbd"><p class="small muted" style="margin:0 0 6px">${T('Pourquoi? L’auteur ne saura pas que c’est toi.', 'Why? The author won’t know it was you.')}</p>
     <div class="chips" id="mdrk">${MDR_WHY.filter(x => !lib || !x[3]).map(([k, fr, en]) => `<button class="chip" data-act="mod-why" data-k="${k}" aria-pressed="false">${esc(T(fr, en))}</button>`).join('')}</div>
     <label for="mdrt">${T('Détail (optionnel)', 'Details (optional)')}</label><textarea id="mdrt" rows="3" maxlength="200" placeholder="${T('Exemple : c’est l’arrière d’épaule, pas le dos', 'Example: it’s the rear delts, not the back')}"></textarea></div>
     <div class="sft"><button class="btn primary block" data-act="mod-send">${T('Envoyer', 'Send')}</button></div>`, {id: 'mdrs'});
@@ -50,7 +50,7 @@ async function mdrSend() {
     const db = fbDb(), r = db.collection('xrep').doc(R.id + '_' + u.uid), x = {id: R.id, uid: u.uid, n: R.name, why: R.k, txt, ts: firebase.firestore.FieldValue.serverTimestamp(), v: APP_VERSION};
     if (grave) { const b = db.batch(); b.set(r, x); b.update(db.collection('exos').doc(R.id), {hd: true}); try { await b.commit(); } catch (e) { await r.set(x); } /* déjà cachée, ou déjà approuvée par la modération : le signalement part quand même */ } else await r.set(x);
     const c = (S.custom || []).find(y => y.cid === R.id && y.sh === 2); if (grave && c && c.im) { const id = 'xs_' + c.cid; delete phCache[id]; phDel(id).catch(() => {}); delete c.im; save(); }
-    Object.keys(xsC).forEach(k => delete xsC[k]); mdrR = null; closeAll(); render(); toast(grave ? T('Merci. La fiche est cachée en attendant la vérification.', 'Thanks. The page is hidden until it’s reviewed.') : T('Merci, on va vérifier', 'Thanks, we’ll check it'));
+    Object.keys(xsC).forEach(k => delete xsC[k]); mdrR = null; closeAll(); render(); toast(grave ? T('Merci. La fiche est cachée en attendant la vérification.', 'Thanks. The page is hidden until it’s reviewed.') : T('Merci, nous allons vérifier', 'Thanks, we’ll check it'));
   } catch (e) { R.busy = 0; toast(T('Déjà signalé, ou envoi impossible pour l’instant', 'Already reported, or can’t send right now')); }
 }
 /* ----- Écran de modération (administrateur seulement ; les règles refusent la lecture à tous les autres) ----- */
@@ -90,7 +90,7 @@ async function mdrSet(uid, ban, n, why) { await fbDb().collection('mod').doc(uid
 async function mdrDo(kind, g, user) { /* kind : ok | del | warn | ban ; user = signalement d'un joueur */
   const D = mdrD, db = fbDb(), me = mdrMe(), uid = user ? g.who : g.x && g.x.by, w = uid ? D.W[uid] || {} : {}, n = (+w.n || 0) + (kind === 'warn' ? 1 : 0), ban = kind === 'ban' || (kind === 'warn' && n >= MDR_MAX), why = user ? g.why : g.L.slice().sort((a, b) => mdrGrave(b.why) - mdrGrave(a.why))[0].why;
   if ((kind === 'warn' || kind === 'ban') && (!uid || (me && uid === me.uid) || w.adm)) { toast(T('Tu ne peux pas sanctionner ce compte', 'You can’t sanction this account')); return; }
-  const q = ban ? T(`Bannir ce joueur de tout ce qui est en ligne ?${kind === 'warn' ? ` C’est son ${MDR_MAX}e avertissement.` : ''} Ses fiches partagées, sa carte d’ami et son classement sont effacés. Il garde son carnet.`, `Ban this player from everything online?${kind === 'warn' ? ` This is warning ${MDR_MAX}.` : ''} Their shared pages, friend card and ranking are deleted. They keep their log.`) : kind === 'del' ? T('Retirer cette fiche de la base commune ?', 'Remove this page from the shared library?') : '';
+  const q = ban ? T(`Bannir ce joueur de tout ce qui est en ligne?${kind === 'warn' ? ` C’est son ${MDR_MAX}e avertissement.` : ''} Ses fiches partagées, sa carte d’ami et son classement sont effacés. Il garde son carnet.`, `Ban this player from everything online?${kind === 'warn' ? ` This is warning ${MDR_MAX}.` : ''} Their shared pages, friend card and ranking are deleted. They keep their log.`) : kind === 'del' ? T('Retirer cette fiche de la base commune?', 'Remove this page from the shared library?') : '';
   if (q && !await askConfirm(q, ban ? T('Bannir', 'Ban') : T('Retirer', 'Remove'))) return;
   try {
     if (kind === 'ok') { if (!user && g.x) await db.collection('exos').doc(g.id).update({hd: false, ok: true}); }
@@ -98,7 +98,7 @@ async function mdrDo(kind, g, user) { /* kind : ok | del | warn | ban ; user = s
     if (user) { await db.collection('reports').doc(g.id).delete(); D.R = D.R.filter(x => x !== g); } else { for (const l of g.L) await db.collection('xrep').doc(l.id).delete(); D.E = D.E.filter(x => x !== g); }
     const m = mdrGet(); mdrPut({...m, c: D.E.reduce((t, x) => t + x.L.length, 0) + D.R.length}); Object.keys(xsC).forEach(k => delete xsC[k]);
     toast(ban ? T('Joueur banni', 'Player banned') : kind === 'warn' ? T(`Averti (${n} sur ${MDR_MAX})`, `Warned (${n} of ${MDR_MAX})`) : kind === 'del' ? T('Fiche retirée', 'Page removed') : T('Réglé', 'Done')); mdrDraw();
-  } catch (e) { toast(T('Pas réussi : ', 'Failed: ') + String(e.code || e.message || e).slice(0, 80)); }
+  } catch (e) { toast(T('Échec : ', 'Failed: ') + String(e.code || e.message || e).slice(0, 80)); }
 }
 function mdrAct(act, b) {
   const D = mdrD, i = +b.dataset.i;
@@ -107,7 +107,7 @@ function mdrAct(act, b) {
   if (act === 'mod-img') { const g = D.E[i]; fbDb().collection('exoimg').doc(g.id).get().then(d => { const v = d.exists ? d.data().d : ''; if (/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v || '')) g.d = v; else toast(T('Photo introuvable', 'Photo not found')); mdrDraw(); }).catch(() => toast(T('Photo impossible à lire', 'Can’t read the photo'))); }
   else if (act === 'mod-see') { D.E[i].see = 1; mdrDraw(); }
   else if (act === 'mod-copy') copy(D.E.filter(g => g.lib).map(g => { const L = LIBMAP[g.id.slice(4)]; return `${g.id.slice(4)} ${L ? L.name + ' [' + L.p.join(',') + ' + ' + L.s.join(',') + ']' : g.n} : ` + g.L.map(l => mdrWhy(l.why) + (l.txt ? ' (' + l.txt + ')' : '')).join(' ; '); }).join('\n'));
-  else if (act === 'mod-unban') { const x = D.B[i]; askConfirm(T('Rendre les fonctions en ligne à ce joueur ?', 'Give this player their online features back?'), T('Débannir', 'Unban')).then(ok => { if (ok) mdrSet(x.u, false, 0, '').then(() => { D.B.splice(i, 1); mdrDraw(); toast(T('Joueur débanni', 'Player unbanned')); }, e => toast(String(e.message || e))); }); }
+  else if (act === 'mod-unban') { const x = D.B[i]; askConfirm(T('Rendre les fonctions en ligne à ce joueur?', 'Give this player their online features back?'), T('Débannir', 'Unban')).then(ok => { if (ok) mdrSet(x.u, false, 0, '').then(() => { D.B.splice(i, 1); mdrDraw(); toast(T('Joueur débanni', 'Player unbanned')); }, e => toast(String(e.message || e))); }); }
   else { const u = /^mod-u/.test(act), k = act.replace(/^mod-u?/, ''), g = (u ? D.R : D.E)[i]; if (g && ['ok', 'del', 'warn', 'ban'].includes(k)) mdrDo(k, g, u); }
   return true;
 }

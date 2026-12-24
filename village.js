@@ -96,7 +96,7 @@ const Village = (() => {
     herb: ['Surtout les étirements et la méditation ; un peu par les autres activités, les coffres et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities, chests and the Dungeon. For potions and blessings.'],
     soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire, déplacer tes points vers une autre classe et maudire un objet au Cercle rituel.', 'Guild raid loot. To respec at the Sanctuary, move your points to another class and curse an item at the Ritual circle.'],
     raidCore: ['Un par boss de raid vaincu. Pour les niveaux 4 et 5 du Monument, la fabrication Épique et l’éveil adulte d’un familier.', 'One per raid boss defeated. For Monument levels 4 and 5, Epic crafting and a familiar’s adult awakening.'],
-    bossEss: ['Gagnée en battant le Boss d’une run du Donjon. Pour forger un Légendaire garanti.', 'Earned by beating the Boss of a Dungeon run. To forge a guaranteed Legendary.']
+    bossEss: ['Gagnée en battant le Boss d’une descente au Donjon. Pour forger un Légendaire garanti.', 'Earned by beating the Boss of a Dungeon run. To forge a guaranteed Legendary.']
   };
   function resInfo(k) {
     if (!RES_HOW[k]) return;
@@ -415,7 +415,7 @@ const Village = (() => {
   const odds = w => { const tot = w.reduce((x, y) => x + y, 0); return w.map((v, r) => v ? `<span style="color:${V2.RAR[r].c}">${esc(T(...V2.RAR[r].n))} ${Math.round(v / tot * 100)} %</span>` : '').filter(Boolean).join(' · '); };
   let craftSel = 'heavy';
   const CRAFTS = [...V2.WTYPES.map(t => ['weapon', t]), ['armor', ''], ['ring', '']];
-  const craftName = (slot, t) => slot === 'weapon' ? T(...V2.WTYPE[t].g) : slot === 'armor' ? T('Armure', 'Armour') : T('Anneau', 'Ring');
+  const craftName = (slot, t) => slot === 'weapon' ? T(...V2.WTYPE[t].g) : slot === 'armor' ? T('Armure', 'Armor') : T('Anneau', 'Ring');
   const craftIc = (slot, t) => slot === 'weapon' ? V2.WTYPE[t].ic : slot === 'armor' ? 'shield' : 'ring';
 
   /* Maison : stockage, équipement actif, builds */
@@ -430,12 +430,12 @@ const Village = (() => {
     const slots = Array.from({length: F.presets}, (_, i) => {
       const p = P['p' + (i + 1)];
       const sum = p ? [Gear.nameOfId(p.w), Gear.nameOfId(p.a), Gear.nameOfId(p.r), p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
-      return row(art('package', 36), T(`Build ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
+      return row(art('package', 36), T(`Équipement ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
     }).join('');
     const n = V2.itemsOf(S).length;
-    return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
+    return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armor'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
       + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${(() => { try { const sp = Gear.space(); return T(`Tout l’équipement · Coffre ${sp.used}/${sp.cap}`, `All gear · Chest ${sp.used}/${sp.cap}`); } catch (e) { return T('Tout l’équipement', 'All gear'); } })()}</button>`, 'user')
-      , builds: sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
+      , builds: sec(T('Équipements enregistrés', 'Builds'), `<p class="small muted vlp0">${T('Un équipement enregistré garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un seul toucher.', 'A build keeps your weapon, armor, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
       , storage: Gear.chest()}; /* 12.123.0 : tout l'inventaire en grille (gear.js) */
   }
   function runeLine() {
@@ -464,7 +464,7 @@ const Village = (() => {
       ${full ? `<p class="small vlp0" style="color:var(--warm)">${esc(fullTxt())}</p>` : ''}
       <button class="btn block${afford(c0) && !full ? ' primary' : ''}" data-act="vl-craft" ${afford(c0) && !full ? '' : 'disabled'}>${ic('hammer', 16)} ${T('Forger', 'Forge')} · ${costTxt(c0)}</button>
       <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')}<span class="vlcl">${costTxt(c1)}</span></button>
-      ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')}<span class="vlcl">${costTxt(c2)}</span></button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une run du Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
+      ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')}<span class="vlcl">${costTxt(c2)}</span></button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une descente au Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
     /* Boutique de la semaine */
     const wk = wkKey(new Date()), got = S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b) ? S.fshop.b : [];
     const shopRows = V2.forgeItems(S, wk, hl).map(({i, it, price}) => {
@@ -477,7 +477,7 @@ const Village = (() => {
       : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
     return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Dans le Puits, une arme ou une armure est une carte de ton paquet : tous les 5 niveaux, sa puissance monte de 1. Ça coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `In the Well, a weapon or an armor is a card in your deck: every 5 levels its power goes up by 1. It costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
       , craft: sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
-      , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armes et armures, nouveau choix chaque lundi. Chaque objet s’achète une fois. Les anneaux sont à l’Atelier des Gemmes.', 'Weapons and armour, new picks every Monday. Each item can be bought once. Rings are at the Gem Workshop.')}</p>${shopRows}`, 'store')
+      , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armes et armures, nouveau choix chaque lundi. Chaque objet s’achète une fois. Les anneaux sont à l’Atelier des Gemmes.', 'Weapons and armor, new picks every Monday. Each item can be bought once. Rings are at the Gem Workshop.')}</p>${shopRows}`, 'store')
       , recycle: sec(T('Recyclage', 'Recycling'), recy, 'recycle')};
   }
 
@@ -536,7 +536,7 @@ const Village = (() => {
   function alchemy() { return {recipes: alembic()}; }
 
   /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
-  /* Effet d'une Gemme sertie (12.134.0 : ce que le Donjon applique vraiment) : sa Rune au départ de chaque run (ArenaEngine.GEM_RUNE),
+  /* Effet d'une Gemme sertie (12.134.0 : ce que le Donjon applique vraiment) : sa Rune au départ de chaque descente (ArenaEngine.GEM_RUNE),
      plus un bonus chiffré (RUNE_FX × puissance de l'Atelier × rareté, lu par Gear.fxText) */
   /* 12.256.0 : dans le Puits, une Gemme sertie monte la puissance de la carte d'arme (Commune +1, Rare ou mieux +2, 3 au plus), quelle que soit sa sorte */
   /* 12.258.0 : chaque sorte de Gemme fait aussi copier une chose (RF.GEMS) */
@@ -544,7 +544,7 @@ const Village = (() => {
     return (G ? T(`Sertie sur ton arme : dans le Puits, la carte qui porte ton arme copie ${G.n[0]} sur la carte jouée à sa droite, le temps de la Frappe. `, `Set on your weapon: in the Well, the card carrying your weapon copies ${G.n[1]} from the card played to its right, for that Strike. `) : '') +
       T('Elle ajoute aussi 1 à la puissance de ta carte d’arme (2 si la Gemme est Rare ou mieux, 3 au plus).', 'It also adds 1 power to your weapon card (2 if the Gem is Rare or better, 3 at most).'); };
   const runeFxTextOld = (k, p) => { const runeOf = () => null; const R = runeOf(k), nb = (() => { try { return Gear.fxText(V2.RUNE_FX[k](p)).join(', '); } catch (e) { return ''; } })();
-    return R ? T(`Rune ${R.n} au départ de chaque run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', et ' + nb : ''}.`, `${R.n} Rune at the start of each run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', and ' + nb : ''}.`) : nb; };
+    return R ? T(`Rune ${R.n} au départ de chaque descente (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', et ' + nb : ''}.`, `${R.n} Rune at the start of each run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', and ' + nb : ''}.`) : nb; };
   /* Gemmes en stock : [{k, r, n}] (Commune d'abord) */
   const gemStock = () => Object.keys(V2.RUNES).flatMap(k => V2.GEM_R.map(r => ({k, r, n: V2.gemCount(S, k, r)}))).filter(x => x.n > 0);
   const gemShort = e => { const g = V2.gemParse(e); return g ? T(...V2.RUNES[g.k].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim() : '?'; };
@@ -610,7 +610,7 @@ const Village = (() => {
     const rit = L < 2 ? `<p class="small muted vlp0">${ic('lock', 12)} ${T('Le rituel s’ouvre au niveau 2 du Sanctuaire.', 'The ritual opens at Sanctuary level 2.')}</p>`
       : can.map(x => row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-curse" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>${cc.soulStone} ${ic('gem', 12)} ${cc.herb} ${ic('leaf', 12)}</button>`)).join('')
       || `<p class="small muted vlp0">${T('Aucun objet Peu commun ou mieux sans malédiction.', 'No Uncommon or better item without a curse.')}</p>`;
-    const ritual = `<p class="small muted vlp0">${T('Une arme ou une armure Maudite donne +2 à la puissance de sa carte dans le Puits, contre un vrai malus pendant toute la run (une carte de moins en main, une carte qui vaut la moitié, moins de PV…). Le rituel en tire une au hasard ; la purification retire le bonus et le malus.', 'A Cursed weapon or armor gives +2 power to its card in the Well, against a real drawback for the whole run (one fewer card in hand, a card worth half, less HP…). The ritual draws one at random; purification removes both the bonus and the drawback.')}</p><h4 class="vlh4">${T('Purifier', 'Purify')}</h4>${pur}<h4 class="vlh4">${T('Rituel', 'Ritual')}</h4>${rit}`;
+    const ritual = `<p class="small muted vlp0">${T('Une arme ou une armure Maudite donne +2 à la puissance de sa carte dans le Puits, contre un vrai malus pendant toute la descente (une carte de moins en main, une carte qui vaut la moitié, moins de PV…). Le rituel en tire une au hasard ; la purification retire le bonus et le malus.', 'A Cursed weapon or armor gives +2 power to its card in the Well, against a real drawback for the whole run (one fewer card in hand, a card worth half, less HP…). The ritual draws one at random; purification removes both the bonus and the drawback.')}</p><h4 class="vlh4">${T('Purifier', 'Purify')}</h4>${pur}<h4 class="vlh4">${T('Rituel', 'Ritual')}</h4>${rit}`;
     return {ritual: sec(T('Cercle rituel', 'Ritual circle'), ritual, 'flame'), stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles')};
   }
 
@@ -702,13 +702,13 @@ const Village = (() => {
         if (from >= 5) { preview.mix = -1; preview.lv = 0; render(); } else if (!demoOn()) { preview.lv = from; render(); }
         animate('forge', to, true); break;
       }
-      case 'vl-psave': { const i = b.dataset.i; if (+i > F.presets) break; I.presets['p' + i] = {w: I.equipped.weapon || '', a: I.equipped.armor || '', r: I.equipped.ring || '', f: compSt().act || ''}; refresh('house'); toast(T(`Build ${i} enregistré`, `Build ${i} saved`)); break; }
+      case 'vl-psave': { const i = b.dataset.i; if (+i > F.presets) break; I.presets['p' + i] = {w: I.equipped.weapon || '', a: I.equipped.armor || '', r: I.equipped.ring || '', f: compSt().act || ''}; refresh('house'); toast(T(`Équipement ${i} enregistré`, `Build ${i} saved`)); break; }
       case 'vl-pload': {
         const p = I.presets['p' + b.dataset.i]; if (!p) break;
         if (p.w && Gear.exists(p.w)) I.equipped.weapon = p.w;
         I.equipped.armor = p.a && I.armors[p.a] ? p.a : ''; I.equipped.ring = p.r && I.rings[p.r] ? p.r : '';
         if (p.f && compSt().own[p.f]) compSt().act = p.f;
-        RC = {}; refresh('house'); toast(T(`Build ${b.dataset.i} équipé`, `Build ${b.dataset.i} equipped`)); break;
+        RC = {}; refresh('house'); toast(T(`Équipement ${b.dataset.i} porté`, `Build ${b.dataset.i} equipped`)); break;
       }
       /* Phase 3 : améliorer un objet porté, choisir et fabriquer, acheter à la boutique de la semaine */
       case 'vl-iup': {
@@ -746,7 +746,7 @@ const Village = (() => {
         const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv());
         if ((S.bshop && S.bshop.w === wk && S.bshop.b) || !afford(o.price)) break; if (!roomFor('g') && I.equipped[V2.slotOf(o.it)]) { toast(fullTxt()); break; }
         pay(o.price); S.bshop = {w: wk, b: 1};
-        const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnabé']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
+        const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnaby']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
         try { sfx('orb'); } catch (e) {} RC = {}; refresh('barnabe'); confetti(60); break;
       }
       case 'vl-brew': alBrew(id); break;
@@ -776,7 +776,7 @@ const Village = (() => {
         RC = {}; DV++; save();
         const z = document.getElementById('vlgemz'), end = () => {
           const zz = document.getElementById('vlgemz'); if (!zz) return;
-          zz.insertAdjacentHTML('beforeend', broke ? `<div class="chdq vlgemres bad"><b>${a2 || a1}. ${T('La Gemme se brise !', 'The Gem shatters!')}</b><div class="small muted">${T(`Tu récupères ${sh.ore} éclats de forge et ${sh.herb} herbes.`, `You get back ${sh.ore} forge shards and ${sh.herb} herbs.`)}</div></div>`
+          zz.insertAdjacentHTML('beforeend', broke ? `<div class="chdq vlgemres bad"><b>${a2 || a1}. ${T('La Gemme se brise!', 'The Gem shatters!')}</b><div class="small muted">${T(`Tu récupères ${sh.ore} éclats de forge et ${sh.herb} herbes.`, `You get back ${sh.ore} forge shards and ${sh.herb} herbs.`)}</div></div>`
             : `<div class="chdq vlgemres"><b>${a2 || a1}. ${T('Gemme retirée intacte', 'Gem removed intact')}</b><div class="small muted">${T('Elle retourne dans ton stock.', 'It goes back to your stock.')}</div></div>`);
           try { haptic(broke ? [80, 40, 80] : [40, 60, 120]); } catch (e) {}
           try { rePanel('runes'); } catch (e) {}
@@ -797,12 +797,12 @@ const Village = (() => {
       case 'vl-purify': {
         const x = V2.itemsOf(S).find(y => y.id === b.dataset.id); if (!x || !V2.curseOf(x.it)) break;
         const c = V2.purifyCost(x.it); if (!afford(c)) break;
-        if (!ask(T(`Purifier ${Gear.fullName(x.it)} ? Son bonus et son malus disparaissent.`, `Purify ${Gear.fullName(x.it)}? Its bonus and drawback both go away.`))) break;
+        if (!ask(T(`Purifier ${Gear.fullName(x.it)}? Son bonus et son malus disparaissent.`, `Purify ${Gear.fullName(x.it)}? Its bonus and drawback both go away.`))) break;
         pay(c); delete x.it.cu; try { sfx('bless'); } catch (e) {} refresh('sanctuary'); try { Gear.refresh(); } catch (e) {} toast(T('Objet purifié', 'Item purified')); break;
       }
       case 'vl-curse': {
         const x = V2.itemsOf(S).find(y => y.id === b.dataset.id), cc = V2.CURSE_COST; if (!x || !V2.cursable(x.it) || lv('sanctuary') < 2 || !afford(cc)) break;
-        if (!ask(T(`Lancer le rituel sur ${Gear.fullName(x.it)} ? Une malédiction au hasard : gros bonus, vrai malus.`, `Perform the ritual on ${Gear.fullName(x.it)}? A random curse: big bonus, real drawback.`))) break;
+        if (!ask(T(`Lancer le rituel sur ${Gear.fullName(x.it)}? Une malédiction au hasard : gros bonus, vrai malus.`, `Perform the ritual on ${Gear.fullName(x.it)}? A random curse: big bonus, real drawback.`))) break;
         pay(cc); x.it.cu = V2.rollCurse(Math.random);
         try { sfx('bless'); } catch (e) {} refresh('sanctuary'); try { Gear.refresh(); } catch (e) {}
         notice(T(`Rituel : ${Gear.fullName(x.it)} reçoit ${T(...V2.CURSE[x.it.cu[0]].n)}`, `Ritual: ${Gear.fullName(x.it)} gets ${T(...V2.CURSE[x.it.cu[0]].n)}`));
@@ -811,7 +811,7 @@ const Village = (() => {
       case 'vl-bless': {
         const B = V2.BLESS[id]; if (!B || lv('sanctuary') < B.lv) break; const p = {gold: B.gold, herb: B.herb}; if (!afford(p)) break;
         const on = V2.blessOn(S);
-        if (on && on !== id && !ask(T(`Remplacer ${T(...V2.BLESS[on].n)} ?`, `Replace ${T(...V2.BLESS[on].n)}?`))) break;
+        if (on && on !== id && !ask(T(`Remplacer ${T(...V2.BLESS[on].n)}?`, `Replace ${T(...V2.BLESS[on].n)}?`))) break;
         pay(p); S.bless = {id, until: Date.now() + V2.BLESS_MS}; try { sfx('bless'); } catch (e) {} confetti(40); refresh('sanctuary'); toast(T(`${T(...B.n)} active pendant 24 h`, `${T(...B.n)} active for 24 hours`)); break;
       }
       case 'vl-evo': {

@@ -27,7 +27,7 @@ function vShadows() {
 /* ----- Écran « Rang supérieur » (changement de rang) ----- */
 function awaken(fromRk, hu) {
   const o = document.createElement('div'); o.id = 'awaken'; o.style.setProperty('--rc', hu.col);
-  o.innerHTML = `<div class="awk"><div class="sysh">[ ${T('GUILDE', 'GUILD')} ]</div><div class="awt" style="font-size:24px;letter-spacing:4px">${T('RANG SUPÉRIEUR !', 'RANK UP!')}</div>
+  o.innerHTML = `<div class="awk"><div class="sysh">[ ${T('GUILDE', 'GUILD')} ]</div><div class="awt" style="font-size:24px;letter-spacing:4px">${T('RANG SUPÉRIEUR!', 'RANK UP!')}</div>
     <div class="awr"><span class="awold">${esc(HRK_N[fromRk] || fromRk)}</span><span class="awarr">→</span>${rkBadgeH(hu.rk, 'rkbig awnew')}</div>
     <div class="awn">${T('Tu es maintenant', 'You are now a')} <b style="color:var(--rc)">${esc(hu.title)}</b></div>
     <div class="muted small" style="margin-top:6px">${T('Niveau', 'Level')} ${hu.lvl}</div>

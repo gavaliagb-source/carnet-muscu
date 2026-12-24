@@ -55,7 +55,7 @@ const EXTRA = [
     ['Lie on a bench and hold the EZ bar above you.', 'Bend your elbows to lower the bar toward your forehead, then straighten your arms.']],
   ['x_ht', 'Barbell Hip Thrust', 'glutes', 'hamstrings,quads', 'barbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers barre',
     ['Appuie le haut du dos sur un banc stable, pose les pieds à plat et centre la barre rembourrée au pli des hanches.', 'Pousse dans les pieds pour monter les hanches, sans cambrer le dos, puis redescends lentement.'],
-    ['Rest your upper back against a stable bench, plant your feet and centre the padded bar across your hip crease.', 'Push through your feet to lift your hips without arching your back, then lower slowly.']],
+    ['Rest your upper back against a stable bench, plant your feet and center the padded bar across your hip crease.', 'Push through your feet to lift your hips without arching your back, then lower slowly.']],
   ['x_htd', 'Dumbbell Hip Thrust', 'glutes', 'hamstrings,quads', 'dumbbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers haltere',
     ['Appuie le haut du dos sur un banc stable, les pieds à plat, et tiens un haltère au pli des hanches avec les deux mains.', 'Pousse dans les pieds pour monter les hanches en stabilisant l’haltère, puis redescends lentement.'],
     ['Rest your upper back against a stable bench, plant your feet and hold a dumbbell across your hip crease with both hands.', 'Push through your feet to lift your hips while keeping the dumbbell steady, then lower slowly.']],

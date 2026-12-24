@@ -34,9 +34,9 @@ function saveEditor() {
   const exercises = d.exercises.map(e => ({...e, sets: e.sets.filter(s => +s.r > 0).map(s => ({
     ...s, w: s.w === '' || s.w == null ? '' : +s.w, r: +s.r
   }))})).filter(e => e.sets.length);
-  if (!exercises.length) { toast(T('Ajoute au moins une série avec des reps', 'Add at least one set with reps')); return false; }
+  if (!exercises.length) { toast(T('Ajoute au moins une série avec des répétitions', 'Add at least one set with reps')); return false; }
   if (exercises.some(e => e.sets.some(s => s.w !== '' && !Number.isFinite(s.w)))) {
-    toast(T('Corrige la charge invalide avant d’enregistrer.', 'Correct the invalid weight before saving.'));
+    toast(T('Corrige la charge invalide avant d’enregistrer.', 'Fix the invalid weight before saving.'));
     return false;
   }
   d.exercises = exercises;

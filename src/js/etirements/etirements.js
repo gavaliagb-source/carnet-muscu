@@ -1,7 +1,7 @@
 /* ===================== Étirements et mobilité (minuteur guidé) ===================== */
 const SI = (fr, en, lib, sec, sides) => ({n: [fr, en], lib, sec, sides: !!sides});
 const ST_PRESETS = [
-  {id: 'p_upper', n: ['Après Upper', 'After Upper'], d: ['Pecs, épaules, dos, bras', 'Chest, shoulders, back, arms'], items: [
+  {id: 'p_upper', n: ['Après Upper', 'After Upper'], d: ['Pectoraux, épaules, dos, bras', 'Chest, shoulders, back, arms'], items: [
     SI('Pectoraux et avant des épaules', 'Chest and front shoulders', 'Chest And Front Of Shoulder Stretch', 30, 1),
     SI('Dorsaux à genoux', 'Kneeling lats', 'Kneeling Lat Stretch', 30),
     SI('Étirement latéral debout', 'Standing side stretch', 'Standing Side Bend', 30, 1),
@@ -10,7 +10,7 @@ const ST_PRESETS = [
     SI('Haut du dos (enfiler l’aiguille)', 'Upper back (thread the needle)', 'Thread the Needle', 30, 1),
     SI('Cou sur le côté', 'Neck side stretch', 'Neck Side Stretch', 20, 1),
     SI('Poignets et avant-bras', 'Wrists and forearms', 'Kneeling Wrist Stretch', 30)]},
-  {id: 'p_lower', n: ['Après Lower', 'After Lower'], d: ['Quads, ischios, fessiers, mollets, hanches', 'Quads, hamstrings, glutes, calves, hips'], items: [
+  {id: 'p_lower', n: ['Après Lower', 'After Lower'], d: ['Quadriceps, ischios, fessiers, mollets, hanches', 'Quads, hamstrings, glutes, calves, hips'], items: [
     SI('Quadriceps couché sur le côté', 'Side-lying quads', 'Lying (Side) Quads Stretch', 30, 1),
     SI('Fléchisseurs de hanche', 'Hip flexors', 'Kneeling Hip Flexor Stretch', 30, 1),
     SI('Ischio-jambiers', 'Hamstrings', 'Bench Hamstring Stretch', 30, 1),
@@ -160,7 +160,7 @@ function vStretch0() {
   const stretch = stp && !stp.done ? stp : S.syncStretch;
   const run = stretch ? `<button class="card strun sh-card" data-act="st-resume"><span class="sh-round">${ic('play', 20)}</span><span class="sh-rn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="sh-sub">${esc(T(stretch.rt.n[0], stretch.rt.n[1] || stretch.rt.n[0]))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
   const min = Math.round(wk.reduce((t, x) => t + (+x.sec || 0), 0) / 60);
-  return `<div class="sthome">` + run + `<div class="card sh-card sh-week ah-link" data-act="ah-open" data-k="stretch" role="button" tabindex="0" aria-label="${T('Historique Étirements', 'Stretching history')}"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
+  return `<div class="sthome">` + run + `<div class="card sh-card sh-week ah-link" data-act="ah-open" data-k="stretch" role="button" tabindex="0" aria-label="${T('Historique des étirements', 'Stretching history')}"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
       <div class="sh-days">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div><span class="ah-chev in">${ic('chevr', 18)}</span></div>
     ${sug ? `<div class="card sh-card sh-hero" data-act="st-open" data-id="${sug.id}" role="button" tabindex="0">
       <div class="sh-hc"><span class="sh-tag">${h0 && sid !== 'p_full' ? T('Après ta dernière séance', 'After your last workout') : T('Suggestion du jour', 'Today\'s pick')}</span><h2>${nm(sug)}</h2><span class="sh-sub">${stMeta(sug)}</span>
@@ -168,7 +168,7 @@ function vStretch0() {
       <div class="sh-himg">${cov(sug, 'sthi')}<span class="stico">${ic('person', 40)}</span></div></div>` : ''}
     ${stfCard()}
     <div class="sh-h"><h3>${T('Mes routines', 'My routines')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="pl-open" data-k="st" aria-label="${T('Planning', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm primary sh-new" data-act="st-newmenu">${ic('plus', 16)} ${T('Nouvelle', 'New')}</button></span></div>
-    ${mine.length ? `<div class="card sh-card sh-list">${mine.map(row).join('')}</div><div style="margin:8px 0 0">${coachQBtn('st')}</div>` : `<button class="stempty" data-act="st-newmenu">${ic('plus', 22)}<span><b>${T('Crée ta routine', 'Create your routine')}</b><br><span class="muted small">${T('À la main, avec le coach, en collant un texte ou depuis une vidéo.', 'By hand, with the coach, by pasting a text or from a video.')}</span></span></button>`}
+    ${mine.length ? `<div class="card sh-card sh-list">${mine.map(row).join('')}</div><div style="margin:8px 0 0">${coachQBtn('st')}</div>` : `<button class="stempty" data-act="st-newmenu">${ic('plus', 22)}<span><b>${T('Crée ta routine', 'Create your routine')}</b><br><span class="muted small">${T('Manuellement, avec le coach, en collant un texte ou à partir d’une vidéo.', 'Manually, with the coach, from pasted text or from a video.')}</span></span></button>`}
     ${pre.length ? `<div class="sh-h"><h3>${T('Routines prêtes', 'Ready-made routines')}</h3></div><div class="sh-rail">${pre.map(tile).join('')}</div>` : ''}
     ${stPre().length < ST_PRESETS.length ? `<button class="btn sm ghost block" data-act="pre-restore" data-k="s" style="margin-top:14px">${ic('refresh', 15)} ${T('Remettre les routines prêtes supprimées', 'Restore deleted ready-made routines')}</button>` : ''}</div>`;
 }
@@ -178,7 +178,7 @@ function openStNewMenu() {
   modal(`<div class="sh-menu"><h2 style="margin-top:0">${T('Nouvelle routine', 'New routine')}</h2>
     ${opt('st-new', '', 'pencil', T('Créer manuellement', 'Create manually'), T('Choisis tes étirements un par un', 'Pick your stretches one by one'))}
     ${opt('st-ai', '', 'spark', T('Créer avec le coach', 'Create with the coach'), T('Décris ce que tu veux, le coach écrit la routine avec images et vidéos', 'Describe what you want, the coach writes the routine with pictures and videos'))}
-    ${opt('pcode', 's', 'clip', T('Coller une routine', 'Paste a routine'), T('Un code ou un texte copié', 'A copied code or text'))}
+    ${opt('pcode', 's', 'clip', T('Coller une routine', 'Paste a routine'), T('Un code ou un texte copié', 'A code or text you copied'))}
     ${opt('vid-import', 'stretch', 'film', T('Importer depuis une vidéo', 'Import from a video'), T('Une vidéo YouTube, lue par le coach', 'A YouTube video, read by the coach'))}
     <button class="btn block" data-act="close" style="margin-top:6px">${T('Annuler', 'Cancel')}</button></div>`, {id: 'stnew'});
 }
@@ -203,7 +203,7 @@ function stExDraw() {
     <div class="row" style="gap:8px;margin-top:8px">${own ? `<button class="btn" style="flex:1" data-act="st-ex-edit">${ic('pencil', 16)} ${T('Modifier', 'Edit')}</button>` : ''}<button class="btn" style="flex:1" data-act="st-ex-img">${ic('image', 16)} ${T('Changer l’image', 'Change picture')}</button></div>
     <div id="stexim" ${stEx.img ? '' : 'hidden'} style="margin-top:10px">
       <div class="row" style="gap:8px"><label class="btn" style="flex:1;margin:0">${ic('camera', 16)} ${T('Appareil photo', 'Camera')}<input type="file" accept="image/*" capture="environment" data-stexph="1" hidden></label><label class="btn" style="flex:1;margin:0">${ic('image', 16)} ${T('Photo déjà prise', 'Existing photo')}<input type="file" accept="image/*" data-stexph="1" data-nopick="1" hidden></label></div>
-      ${own ? `<label style="margin-top:10px">${T('Ou l’adresse d’une image (.gif, .jpg, .png)', 'Or a picture address (.gif, .jpg, .png)')}</label><div class="row" style="gap:8px"><input id="stexurl" inputmode="url" placeholder="https://…" style="flex:1;margin:0"><button class="btn primary" data-act="st-ex-url">OK</button></div>` : ''}
+      ${own ? `<label style="margin-top:10px">${T('Ou l’adresse d’une image (.gif, .jpg, .png)', 'Or an image address (.gif, .jpg, .png)')}</label><div class="row" style="gap:8px"><input id="stexurl" inputmode="url" placeholder="https://…" style="flex:1;margin:0"><button class="btn primary" data-act="st-ex-url">OK</button></div>` : ''}
       <p class="small muted" id="stexst" style="margin:6px 0 0"></p></div>`;
   try { iconize(b); } catch (e) {}
 }
@@ -215,7 +215,7 @@ async function stExPhoto(file) {
 }
 async function stExUrl() {
   const rt = stExRt(); if (!rt || !stExOwn(rt)) return; const it = rt.items[stEx.i], v = imgOk((($('#stexurl') || {}).value || '').trim()), st = $('#stexst');
-  if (!v) { if (st) st.textContent = T('Ce n’est pas l’adresse d’une image : fais « Copier l’adresse de l’image » sur l’image elle-même.', 'That’s not a picture address: use “Copy image address” on the picture itself.'); return; }
+  if (!v) { if (st) st.textContent = T('Ce n’est pas l’adresse d’une image : fais « Copier l’adresse de l’image » sur l’image elle-même.', 'That’s not an image address. Use “Copy image address” on the picture itself.'); return; }
   if (st) st.textContent = T('Vérification de l’image…', 'Checking the picture…');
   if (!(await imgCheck(v))) { if (st) st.textContent = T('Cette image ne s’ouvre pas. Essaie une autre adresse.', 'This picture won’t open. Try another address.'); return; }
   it.img = v; stEx.img = 0; stExRefresh(); toast(T('Image changée', 'Picture changed'));

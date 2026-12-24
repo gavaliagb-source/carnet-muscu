@@ -4,7 +4,7 @@
 const Gear = (() => {
   const V2 = RuneliftV2;
   const SLOTS = ['weapon', 'armor', 'ring'];
-  const SLOT_N = {weapon: ['Arme', 'Weapon'], armor: ['Armure', 'Armour'], ring: ['Anneau', 'Ring']};
+  const SLOT_N = {weapon: ['Arme', 'Weapon'], armor: ['Armure', 'Armor'], ring: ['Anneau', 'Ring']};
   const SLOT_IC = {weapon: 'sword', armor: 'shield', ring: 'ring'};
   const ARM_IC = 'shield', RING_IC = 'ring';
   const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
@@ -49,7 +49,7 @@ const Gear = (() => {
     if (P.fam) out.push(T(`PV rendus par la Parade +${pa(P.fam)} %`, `HP restored by Parry +${pa(P.fam)}%`));
     if (P.ph) out.push(T(`La Parade rend ${P.ph} PV de plus`, `Parry restores ${P.ph} more HP`));
     if (P.gold) out.push(T(`+${P.gold} Or par combat gagné`, `+${P.gold} Gold per fight won`));
-    if (P.pay) out.push(T(`Or de fin de run du Donjon +${pc(P.pay)} %`, `Gold at the end of a Dungeon run +${pc(P.pay)}%`));
+    if (P.pay) out.push(T(`Or de fin de descente au Donjon +${pc(P.pay)} %`, `Gold at the end of a Dungeon run +${pc(P.pay)}%`));
     return out;
   }
   /* 12.256.0 : ce qu'un objet fait dans le Puits des Runes (le seul combat du jeu). Arme et armure = une carte de ton paquet, de puissance rareté + niveau / 5,
@@ -166,7 +166,7 @@ const Gear = (() => {
       return row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}`, esc([typeLine(x.it), ...fl.slice(0, 2)].join(' · ') + (fl.length > 2 ? ' …' : '')), `<button class="btn sm" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`);
     }).join('');
     const L = items(tab === 'all' ? '' : tab), n = V2.itemsOf(S).length;
-    const tabs = [['all', T('Tout', 'All')], ['weapon', T('Armes', 'Weapons')], ['armor', T('Armures', 'Armour')], ['ring', T('Anneaux', 'Rings')]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="gr-tab" data-gt="${k}">${l}</button>`).join('');
+    const tabs = [['all', T('Tout', 'All')], ['weapon', T('Armes', 'Weapons')], ['armor', T('Armures', 'Armor')], ['ring', T('Anneaux', 'Rings')]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="gr-tab" data-gt="${k}">${l}</button>`).join('');
     const list = L.length ? L.map(x => row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}${isWorn(x.id) ? ` <span class="gron">${T('porté', 'worn')}</span>` : ''}`, esc(typeLine(x.it)), `<button class="btn sm${isWorn(x.id) ? '' : ' primary'}" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`)).join('')
       : `<p class="small muted grp0">${T('Rien ici pour l’instant. Le Donjon, le raid et la Forge donnent de l’équipement.', 'Nothing here yet. The Dungeon, the raid and the Forge give gear.')}</p>`;
     const ars = `<button class="btn block" style="margin-top:8px" data-act="gr-arsenal">${ic('trophy', 16)} ${T('Trophées de tes records', 'Your record trophies')}</button>`;
@@ -223,13 +223,13 @@ const Gear = (() => {
   const gemList = () => Object.keys(V2.RUNES).flatMap(k => V2.GEM_R.map(r => ({k, r, key: V2.gemKey(k, r), n: V2.gemCount(S, k, r)}))).filter(x => x.n > 0).sort((a, b) => b.r - a.r);
   const inBuild = id => Object.values(I().presets).some(p => p && ['w', 'a', 'r'].some(k => p[k] === id));
   /* Pourquoi un équipement ne part pas dans un lot ('' : il peut partir) */
-  const cfHeld = x => isWorn(x.id) ? T('Porté : retire-le d’abord.', 'Worn: unequip it first.') : x.it.lk ? T('Verrouillé : ouvre sa fiche pour enlever le cadenas.', 'Locked: open its sheet to unlock it.') : inBuild(x.id) ? T('Il fait partie d’un build.', 'It is part of a build.') : '';
+  const cfHeld = x => isWorn(x.id) ? T('Porté : retire-le d’abord.', 'Worn: unequip it first.') : x.it.lk ? T('Verrouillé : ouvre sa fiche pour enlever le cadenas.', 'Locked: open its sheet to unlock it.') : inBuild(x.id) ? T('Il fait partie d’un équipement enregistré.', 'It’s part of a saved build.') : '';
   const cfTile = (key, pic, nm, {n, c = '#6b7280', marks = '', off = '', lab = ''} = {}) => { const on = CF.pick && CF.pick.has(key);
     return `<button class="cfi${on ? ' on' : ''}${CF.pick && off ? ' off' : ''}" style="--rc:${c}" data-act="gr-cf" data-k="${esc(key)}"${CF.pick ? ` aria-pressed="${!!on}"` : ''} aria-label="${esc(nm)}${n != null ? ` ×${n}` : ''}"><span class="cfp">${pic}${n != null ? `<em>${on ? `${CF.pick.get(key)}/${fmt(n)}` : `×${fmt(n)}`}</em>` : ''}${marks ? `<span class="cfm">${marks}</span>` : ''}${on ? `<span class="cfck">${ic('check', 14)}</span>` : ''}</span><small>${esc(lab || nm)}</small></button>`; };
   const cfBox = (icon, sz = 26) => `<span class="grart" style="--rc:#8a7a5c">${ic(icon, sz)}</span>`;
   function cfGroups() {
     const G = [], all = CF.tab === 'all', want = k => all || CF.tab === k, add = (t, L) => { if (L.length) G.push([t, L]); };
-    if (want('gear')) for (const [slot, t] of [['weapon', ['Armes', 'Weapons']], ['armor', ['Armures', 'Armour']], ['ring', ['Anneaux', 'Rings']]])
+    if (want('gear')) for (const [slot, t] of [['weapon', ['Armes', 'Weapons']], ['armor', ['Armures', 'Armor']], ['ring', ['Anneaux', 'Rings']]])
       add(T(...t), items(slot).map(x => cfTile('g:' + x.id, art(x.it, 60), name(x.it), {c: rarCol(rarOf(x.it)), off: cfHeld(x), marks: (isWorn(x.id) ? ic('user', 11) : '') + (inBuild(x.id) ? ic('package', 11) : '') + (x.it.lk ? ic('lock', 11) : '')})));
     if (want('pot')) add(T('Potions et élixirs', 'Potions and elixirs'), potKeys().filter(k => potHave(k) > 0).map(k => cfTile('p:' + k, `<span class="grart" style="--rc:#8a7a5c">${potIm(k, 42)}</span>`, potNm(k), {n: potHave(k)})));
     if (want('gem')) add(T('Gemmes', 'Gems'), gemList().map(x => cfTile('r:' + x.key, gemArt(x.k, 60, x.r), gemName(x.k, x.r), {n: x.n, c: rarCol(x.r), lab: gemShort(x.k, x.r)}))); /* 12.131.0 : sous « Gemmes », le nom court garde la rareté visible */
@@ -327,7 +327,7 @@ const Gear = (() => {
     const foot = P ? `<div class="cfft"><div class="cfsum"><b>${R.n ? T(`${R.n} objet${R.n > 1 ? 's' : ''} choisi${R.n > 1 ? 's' : ''}`, `${R.n} item${R.n > 1 ? 's' : ''} selected`) : T('Touche les objets à vendre ou à détruire', 'Tap the items to sell or destroy')}</b><button class="btn sm" data-act="gr-cfcom">${T('+ Communs et Peu communs', '+ Common and Uncommon')}</button></div>
       ${(() => { const L = [...P].filter(([k]) => k[0] !== 'g' && stk(k).n > 1); return L.length ? `<div class="cfqs">${L.map(([k, q]) => `<div class="cfq"><span>${esc(stk(k).nm)}</span>${stepper(k, q, stk(k).n, 'gr-cfq')}</div>`).join('')}</div>` : ''; })()}
       <div class="cfbt"><button class="btn${R.n ? ' primary' : ''}" data-act="gr-cfsell" ${R.n ? '' : 'disabled'}>${ic('coins', 15)} ${T('Vendre', 'Sell')}${R.n ? ` · ${fmt(R.gold)} ${T('Or', 'Gold')}` : ''}</button><button class="btn" data-act="gr-cfrecy" ${R.gear.length && F.recycle ? '' : 'disabled'}>${ic(F.recycle ? 'recycle' : 'lock', 15)} ${T('Détruire', 'Destroy')}${R.gear.length && F.recycle ? ` (${R.gear.length})` : ''}</button></div>
-      <small class="muted">${!F.recycle ? T('Détruire rend des matériaux : s’ouvre avec la Forge niveau 2.', 'Destroying gives back materials: opens with the Forge at level 2.') : R.gear.length ? T(`Détruire rend ${matTxt(R.mats)}.`, `Destroying gives back ${matTxt(R.mats)}.`) + (R.pots.length || R.gems.length ? T(' Les potions et les Gemmes se vendent seulement.', ' Potions and Gems can only be sold.') : '') : T('Détruire marche seulement sur l’équipement, contre des matériaux.', 'Destroying only works on gear, for materials.')}</small></div>` : '';
+      <small class="muted">${!F.recycle ? T('Détruire rend des matériaux : s’ouvre avec la Forge niveau 2.', 'Destroying gives back materials: opens with the Forge at level 2.') : R.gear.length ? T(`Détruire rend ${matTxt(R.mats)}.`, `Destroying gives back ${matTxt(R.mats)}.`) + (R.pots.length || R.gems.length ? T(' Les potions et les Gemmes se vendent seulement.', ' Potions and Gems can only be sold.') : '') : T('Détruire fonctionne seulement sur l’équipement, contre des matériaux.', 'Destroying only works on gear, for materials.')}</small></div>` : '';
     return `${top}<div class="grtabs cftabs" role="tablist">${tabs}</div>${body}${foot}`;
   }
   /* Contenu du poste Coffre (village.js) ; un Coffre qu'on vient d'ouvrir n'est jamais en mode Choisir */
@@ -349,7 +349,7 @@ const Gear = (() => {
     return `<div class="grhd">${g ? gemArt(g.k, 48, g.r) : potIm(k, 48)}<h2>${esc(g ? T(...V2.RUNES[g.k].n) : potNm(k))} <small class="muted">×${n}</small></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       ${g ? `<p class="grp0">${gemTag(g.r)}</p>` : ''}<p>${esc(fx)}</p>${t === 'p' && V2.MIXES.some(m => m.from.includes(k)) ? `<p class="small muted grp0">${T('Se fusionne à l’Alambic de l’Alchimiste.', 'Can be fused at the Alchemist’s Alembic.')}</p>` : ''}${auto ? `<p class="small muted grp0">${auto}</p>` : ''}
       <div class="grbtns">${on ? `<button class="btn" disabled>${T('Déjà actif', 'Already active')}</button>` : use ? `<button class="btn primary" data-act="${k === 'force' ? 'force-drink' : 'inv-use'}" data-id="${k}">${T('Utiliser', 'Use')}</button>` : ''}
-        ${p ? `${n > 1 ? `<div class="cfq"><span>${T('Combien en vendre ?', 'How many to sell?')}</span>${stepper(key, q, n, 'gr-cfsq')}</div>` : ''}<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="${q}">${ic('coins', 14)} ${T(`Vendre ${q} · ${q * p} Or`, `Sell ${q} · ${q * p} Gold`)}</button>` : ''}</div>`;
+        ${p ? `${n > 1 ? `<div class="cfq"><span>${T('Combien en vendre?', 'How many to sell?')}</span>${stepper(key, q, n, 'gr-cfsq')}</div>` : ''}<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="${q}">${ic('coins', 14)} ${T(`Vendre ${q} · ${q * p} Or`, `Sell ${q} · ${q * p} Gold`)}</button>` : ''}</div>`;
   }
   /* Après une utilisation ou une vente : fiche et Coffre à jour ; plus rien en stock, la fiche se ferme */
   function stackRe(only) {
@@ -365,7 +365,7 @@ const Gear = (() => {
     }
     if (t === 'g') { sheet(k); return; }
     if (t === 'm') { if (k !== 'key') { Village.resInfo(k); return; }
-      modal(`<div class="grhd">${ic('key', 22)}<h2>${T('Clés du Donjon', 'Dungeon Keys')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p>${T('Une Clé ouvre une run du Donjon. Tu en gagnes une par séance.', 'One Key opens a Dungeon run. You earn one per workout.')}</p>`); return; }
+      modal(`<div class="grhd">${ic('key', 22)}<h2>${T('Clés du Donjon', 'Dungeon Keys')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p>${T('Une Clé ouvre une descente au Donjon. Tu en gagnes une par séance.', 'One Key opens a Dungeon run. You earn one per workout.')}</p>`); return; }
     CF.q = 1; const h = stackHtml(key); if (h) { modal(h, {id: 'gearcf'}); document.getElementById('gearcf').dataset.k = key; }
   }
   const cfWarn = R => (R.rare ? T(`\nAttention : ${R.rare} objet${R.rare > 1 ? 's' : ''} Épique${R.rare > 1 ? 's' : ''} ou mieux.`, `\nCareful: ${R.rare} Epic or better item${R.rare > 1 ? 's' : ''}.`) : '') + (R.set ? T('\nLes Gemmes serties dessus sont perdues.', '\nThe Gems set on them are lost.') : '');
@@ -399,7 +399,7 @@ const Gear = (() => {
         const x = items().find(y => y.id === id); if (!x || isWorn(id) || x.it.lk) break;
         const g = V2.sellValue(x.it);
         const gl = (x.it.runes || []).length ? T(' Ses Gemmes serties sont perdues.', ' Its set Gems are lost.') : '';
-        if (!ask(T(`Vendre ${fullName(x.it)} pour ${g} Or ?${gl}`, `Sell ${fullName(x.it)} for ${g} Gold?${gl}`))) break;
+        if (!ask(T(`Vendre ${fullName(x.it)} pour ${g} Or?${gl}`, `Sell ${fullName(x.it)} for ${g} Gold?${gl}`))) break;
         if (!V2.removeItem(S, id)) break;
         goldAdd(null, g); save(); RC = {}; closeSheet(); refresh(); toast(T(`+${g} Or`, `+${g} Gold`)); break;
       }
@@ -414,16 +414,16 @@ const Gear = (() => {
       case 'gr-cfsq': CF.q = stepTo(CF.q, stk(b.dataset.k || '').n, +b.dataset.d); stackRe(1); break;
       case 'gr-cfs1': { const key = b.dataset.k || '', t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null, have = t === 'r' ? (g ? V2.gemCount(S, g.k, g.r) : 0) : potHave(k), n = Math.min(have, Math.max(1, +b.dataset.n || 1)), p = g ? V2.GEM_SELL[g.r] : t === 'p' ? V2.POT_SELL[k] : 0;
         if (!n || !p) break; const nm = g ? gemName(g.k, g.r) : potNm(k);
-        if (!ask(T(`Vendre ${n} × ${nm} pour ${n * p} Or ?`, `Sell ${n} × ${nm} for ${n * p} Gold?`))) break;
+        if (!ask(T(`Vendre ${n} × ${nm} pour ${n * p} Or?`, `Sell ${n} × ${nm} for ${n * p} Gold?`))) break;
         if (g) I()['rune_' + k] = have - n; else potTake(k, n);
         goldAdd(null, n * p); save(); CF.q = 1; stackRe(); toast(T(`+${n * p} Or`, `+${n * p} Gold`)); break; }
       case 'gr-cfsell': { const R = cfSum(); if (!R.n) break;
-        if (!ask(T(`Vendre ${R.n} objet${R.n > 1 ? 's' : ''} pour ${R.gold} Or ?`, `Sell ${R.n} item${R.n > 1 ? 's' : ''} for ${R.gold} Gold?`) + cfWarn(R))) break;
+        if (!ask(T(`Vendre ${R.n} objet${R.n > 1 ? 's' : ''} pour ${R.gold} Or?`, `Sell ${R.n} item${R.n > 1 ? 's' : ''} for ${R.gold} Gold?`) + cfWarn(R))) break;
         let gold = 0; R.gear.forEach(x => { if (V2.removeItem(S, x.id)) gold += V2.sellValue(x.it); });
         R.pots.forEach(([k, n]) => { potTake(k, n); gold += n * V2.POT_SELL[k]; }); R.gems.forEach(([k, n]) => { I()['rune_' + k] = Math.max(0, (+I()['rune_' + k] || 0) - n); gold += n * V2.GEM_SELL[V2.gemParse(k).r]; });
         goldAdd(null, gold); save(); RC = {}; CF.pick = null; refresh(); toast(T(`+${gold} Or`, `+${gold} Gold`)); break; }
       case 'gr-cfrecy': { const R = cfSum(), F = V2.fx(S); if (!R.gear.length || !F.recycle) break;
-        if (!ask(T(`Détruire ${R.gear.length} équipement${R.gear.length > 1 ? 's' : ''} contre ${matTxt(R.mats)} ?`, `Destroy ${R.gear.length} gear item${R.gear.length > 1 ? 's' : ''} for ${matTxt(R.mats)}?`) + cfWarn(R))) break;
+        if (!ask(T(`Détruire ${R.gear.length} équipement${R.gear.length > 1 ? 's' : ''} contre ${matTxt(R.mats)}?`, `Destroy ${R.gear.length} gear item${R.gear.length > 1 ? 's' : ''} for ${matTxt(R.mats)}?`) + cfWarn(R))) break;
         const got = {}; R.gear.forEach(x => { if (V2.removeItem(S, x.id)) for (const [m, n] of Object.entries(V2.recycleMats(x.it, F.recycle))) got[m] = (got[m] || 0) + n; });
         for (const [m, n] of Object.entries(got)) matAdd(m, n);
         save(); RC = {}; CF.pick = null; refresh(); toast(`+${matTxt(got)}`); break; }
@@ -431,7 +431,7 @@ const Gear = (() => {
         const x = items().find(y => y.id === id), F = V2.fx(S); if (!x || isWorn(id) || x.it.lk || !F.recycle) break;
         const m = V2.recycleMats(x.it, F.recycle), txt = Object.entries(m).map(([k, n]) => `${n} ${matName(k, n)}`).join(', ');
         const gl = (x.it.runes || []).length ? T(' Ses Gemmes serties sont perdues.', ' Its set Gems are lost.') : '';
-        if (!txt || !ask(T(`Détruire ${fullName(x.it)} contre ${txt} ?${gl}`, `Destroy ${fullName(x.it)} for ${txt}?${gl}`))) break;
+        if (!txt || !ask(T(`Détruire ${fullName(x.it)} contre ${txt}?${gl}`, `Destroy ${fullName(x.it)} for ${txt}?${gl}`))) break;
         if (!V2.removeItem(S, id)) break;
         for (const [k, n] of Object.entries(m)) matAdd(k, n);
         save(); RC = {}; closeSheet(); refresh(); toast(`+${txt}`); break;

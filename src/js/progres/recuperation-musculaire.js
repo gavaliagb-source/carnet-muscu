@@ -160,7 +160,7 @@ function formeCard() {
     : [T('Récupération estimée faible', 'Low estimated recovery'), T('Récupération estimée moyenne', 'Moderate estimated recovery'), T('Récupération estimée élevée', 'High estimated recovery')][lvl];
   const tip = d.done ? T('Séance du jour terminée · récupération en cours', 'Today’s workout is complete · recovering')
     : d.rs
-    ? (lvl === 2 ? T('Bonne journée pour viser un record.', 'A good day to go for a record.') : lvl === 1 ? T('Séance normale, sans forcer les records.', 'Normal workout, no need to chase records.') : T(`Mieux vaut une séance allégée : −${LIGHT_PCT} % de charge et une série de moins.`, `Better go light today: −${LIGHT_PCT} % load and one set less.`))
+    ? (lvl === 2 ? T('Bonne journée pour viser un record.', 'A good day to go for a record.') : lvl === 1 ? T('Séance normale, sans forcer les records.', 'Normal workout, no need to chase records.') : T(`Mieux vaut une séance allégée : −${LIGHT_PCT} % de charge et une série de moins.`, `Better go light today: −${LIGHT_PCT} % weight and one set fewer.`))
     : (d.usesRoutine ? T('Estimation pour les muscles de ta séance prévue.', 'Estimate for the muscles in your planned workout.')
       : T('Estimation pour les muscles travaillés récemment.', 'Estimate for the muscles you trained recently.'));
   const x = d.rs && d.rs.x || {}, hm2 = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}`, det = [];
@@ -181,6 +181,6 @@ function lightStart(rid) { // séance allégée : charges −10 %, une série de
     if (ws.length > 1) e.sets.splice(ws[ws.length - 1], 1);
     e.sets.forEach(x => { if (x.t === 'W') return; ['w', 'ph'].forEach(k => {}); if (x.w !== '' && x.w != null && +x.w > 0) x.w = String(Math.max(inc, Math.round(+x.w * (1 - LIGHT_PCT / 100) / inc) * inc)); });
     if (e.target && +e.target.sets > 1) e.target.sets = +e.target.sets - 1; });
-  a.light = 1; a.routineName = a.routineName + T(' (allégée)', ' (light)'); saveLocal(); render(); toast(T(`Séance allégée : −${LIGHT_PCT} % et une série de moins`, `Light workout: −${LIGHT_PCT} % and one set less`));
+  a.light = 1; a.routineName = a.routineName + T(' (allégée)', ' (light)'); saveLocal(); render(); toast(T(`Séance allégée : −${LIGHT_PCT} % et une série de moins`, `Light workout: −${LIGHT_PCT} % and one set fewer`));
 }
 

@@ -16,7 +16,7 @@ async function ptNeedUser() {
 }
 /* Réservé aux 18 ans et plus au début (données de santé) ; un joueur banni n'y a pas accès */
 function ptAllowed() {
-  if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Les fonctions en ligne te sont fermées', 'Online features are closed to you')); return false; }
+  if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Ton accès aux fonctions en ligne est suspendu', 'Your access to online features is suspended')); return false; }
   if (ugcAge() < 18) { toast(T('Réservé aux 18 ans et plus', 'For ages 18 and up')); return false; } return true;
 }
 const ptErr = e => /permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('Refusé par le serveur', 'Refused by the server') : T('Connexion trop lente ou coupée : réessaie', 'Connection too slow or lost: try again');
@@ -31,7 +31,7 @@ async function ptJoin(co, sh) {
   const u = await ptNeedUser(); if (!u) return false; const c = {u: co.u, me: u.uid, n: co.n, t: new Date().toISOString(), sh, goal: 0, ack: {}, ci: []};
   S.pt = S.pt || {}; const old = S.pt.c; S.pt.c = c; const o = ptSnap(sh);
   try { await ptRace(ptCol(co.u).collection('c').doc(u.uid).set({n: myNm().slice(0, 40), sh, j: JSON.stringify(o), cv: 1, t0: ptNow(), ts: ptNow()})); }
-  catch (e) { S.pt.c = old || null; toast(/permission|insufficient/i.test(String(e.code || e.message)) ? T('Cet entraîneur ne prend pas ta demande', 'This coach isn’t accepting your request') : ptErr(e)); return false; }
+  catch (e) { S.pt.c = old || null; toast(/permission|insufficient/i.test(String(e.code || e.message)) ? T('Cet entraîneur n’accepte pas ta demande', 'This coach isn’t accepting your request') : ptErr(e)); return false; }
   ptLs({h: strHash(JSON.stringify(o)), t: Date.now()}); save(); ptWatch(); ptPing(co.u, 'n'); return true;
 }
 /* Envoie le résumé s'il a changé. force = tout de suite (choix de partage, réponse, bilan) */
@@ -85,7 +85,7 @@ async function ptMsgs(u) { if (PTD.demo) return PTD.m[u] || []; const me = await
 /* Envoyer un mot ou une proposition : relit la liste (autre appareil), ajoute, garde les 20 derniers */
 let ptSending = false;
 async function ptSend(u, m) {
-  if (PTD.demo) { (PTD.m[u] = PTD.m[u] || []).push({...m, id: uid(), t: Date.now()}); toast(T('Exemple : rien n’est envoyé pour vrai', 'Example: nothing is really sent')); return 'demo'; }
+  if (PTD.demo) { (PTD.m[u] = PTD.m[u] || []).push({...m, id: uid(), t: Date.now()}); toast(T('Exemple : rien n’est réellement envoyé', 'Example: nothing is actually sent')); return 'demo'; }
   if (ptSending) return false; ptSending = true;
   try { const me = await ptNeedUser(); if (!me) return false; const ref = ptCol(me.uid).collection('m').doc(u), d = await ptRace(ref.get()), id = uid().replace(/[^a-z0-9]/gi, '').slice(0, 20), L = (d.exists ? ptMsgIn(String((d.data() || {}).j || '')) : []).filter(x => !(m.pg && x.pg && x.pg.id === m.pg.id) && !(m.rv && x.rv === m.rv)) /* une nouvelle version remplace l'ancienne */; L.push({...m, id, t: Date.now()}); while (L.length > 20 || (L.length > 1 && JSON.stringify({l: L}).length > 19000)) L.shift();
     await ptRace(ref.set({j: JSON.stringify({l: L}), ts: ptNow()})); PTD.m[u] = L; ptPing(u, m.k === 'x' ? 'm' : 'p'); return id; }

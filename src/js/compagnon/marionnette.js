@@ -180,8 +180,8 @@ function compArt(k, cls = '') {
   return `<div class="cpw ${cls} ${k.st < 0 ? 'egg' + (k.ready || k.L >= HATCH_LV - 1 ? ' near' : '') : own ? 'own' : 'm-' + k.mood}${k.st === 3 ? ' gold' : ''}" style="--cpm:url(${k.img})"><img src="${compSrc(k)}" onerror="this.onerror=null;this.src='${k.img}'" alt="${esc(k.name)}" loading="lazy"><i class="cpfx"${tearStyle}>${k.mood === 'sleep' ? 'z' : k.mood === 'sad' ? ic('droplet', 12) : '✦'}</i><i class="cpfx b">${k.mood === 'sleep' ? 'z' : '✦'}</i></div>`;
 }
 function compMoodTxt(k) {
-  if (k.st < 0) return k.ready ? T('Il est prêt à éclore : choisis ton compagnon !', 'It\'s ready to hatch: choose your companion!') : k.L >= HATCH_LV - 1 ? T('Il bouge… il va bientôt éclore !', 'It\'s moving… it will hatch soon!') : T('Chaque séance le réchauffe.', 'Every workout warms it up.');
-  return {happy: T('Content : tu t\'es entraîné aujourd\'hui !', 'Happy: you trained today!'), sleep: T('Il se repose avec toi.', 'Resting with you.'), idle: T('Il a hâte de retourner à l\'entraînement.', 'Eager to get back to training.'), sad: T(`Il s'ennuie de toi… ${k.gap} jours sans séance.`, `Misses you… ${k.gap} days without a workout.`)}[k.mood];
+  if (k.st < 0) return k.ready ? T('Il est prêt à éclore : choisis ton compagnon!', 'It\'s ready to hatch: choose your companion!') : k.L >= HATCH_LV - 1 ? T('Il bouge… il va bientôt éclore!', 'It\'s moving… it will hatch soon!') : T('Chaque séance le réchauffe.', 'Every workout warms it up.');
+  return {happy: T('Content : tu t\'es entraîné aujourd\'hui!', 'Happy: you trained today!'), sleep: T('Il se repose avec toi.', 'Resting with you.'), idle: T('Il a hâte de retourner à l\'entraînement.', 'Eager to get back to training.'), sad: T(`Il s'ennuie de toi… ${k.gap} jours sans séance.`, `Misses you… ${k.gap} days without a workout.`)}[k.mood];
 }
 function compCard() {
   if (!compOn() || !GAME() || !S.history.length) return '';
@@ -290,7 +290,7 @@ function labOpen() {
     <div class="compc${k.st >= 3 ? ' best' : ''}" style="--cc:${k.col};cursor:default">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${k.st >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[labSel.bl][1][0], BOND[labSel.bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span></span></div>
     ${k.st >= 0 ? `<div style="--cc:${k.col}">${bondHtml(k.h + (BOND[labSel.bl + 1] ? Math.round((BOND[labSel.bl + 1][0] - k.h) * .4) : 20), 6, k)}</div>
       <div class="small muted" style="margin:12px 0 6px">${T('Fin de séance', 'End of workout')}</div>
-      <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend !', 'A new egg is waiting!')}</b>` : ''}</span></div>
+      <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend!', 'A new egg is waiting!')}</b>` : ''}</span></div>
       ${labSel.bl >= 1 ? `<div class="small muted" style="margin:12px 0 6px">${T('Pendant le repos', 'During rest')}</div><div class="labrest"><span id="tcompx"><img src="${k.img}" alt=""></span><span style="flex:1">${T('Repos', 'Rest')} <b>1:24</b></span><span class="small muted">« ${esc((l => T(l[0], l[1]))(compVoice('gen', k.sp)))} »</span></div>` : ''}` : ''}
     ${compPreviewReady(labSel.sp) ? `<button class="btn block" data-act="lab-evo" style="margin-top:12px">✨ ${k.st <= 0 ? T('Voir l\'éclosion', 'See the hatching') : T('Voir l\'évolution', 'See the evolution')}</button>` : ''}
     <button class="btn block" data-act="lab-off" style="margin-top:8px">${T('Cacher le mode test', 'Hide test mode')}</button>
@@ -344,10 +344,10 @@ function labChests() {
 }
 function compEvolve(from, to) {
   const hatch = from.st < 0, gold = to.st === 3;
-  modal(`<h2 style="text-align:center">${hatch ? T('Ton œuf éclot !', 'Your egg hatches!') : gold ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon évolue !', 'Your companion evolves!')}</h2>
+  modal(`<h2 style="text-align:center">${hatch ? T('Ton œuf éclot!', 'Your egg hatches!') : gold ? T('Forme dorée!', 'Golden form!') : T('Ton compagnon évolue!', 'Your companion evolves!')}</h2>
     <div class="cpbig cpevo" id="cpevo" style="--cc:${to.col}">${compArt(from)}<div class="cpflash"></div></div>
     <p style="text-align:center;margin:6px 0 2px"><b id="cpevon" style="font-size:18px">${esc(from.name)}</b></p><p class="muted small" style="text-align:center;margin:0 0 12px" id="cpevot">…</p>
     ${hatch && !to.fake ? `<div class="row" id="cpevonm" style="gap:8px;margin:0 0 12px;display:none"><input id="compnm" maxlength="20" placeholder="${esc(to.base)}"><button class="btn primary" data-act="comp-name">OK</button></div>` : ''}
-    <button class="btn primary block" data-act="close">${T('Super !', 'Awesome!')}</button>`);
+    <button class="btn primary block" data-act="close">${T('Super!', 'Awesome!')}</button>`);
   setTimeout(() => { const w = $('#cpevo'); if (!w) return; w.classList.add('go'); setTimeout(() => { const t = document.createElement('div'); t.innerHTML = compArt(to); w.querySelector('.cpw').replaceWith(t.firstElementChild); if (!w.isConnected || !$('#cpevon')) return; $('#cpevon').textContent = to.name; $('#cpevot').textContent = hatch ? T('Il te suivra dans toute ton aventure. Donne-lui un nom :', 'It will follow you on your whole adventure. Give it a name:') : T(`${from.base} → ${to.base}`, `${from.base} → ${to.base}`); const nb = $('#cpevonm'); if (nb) nb.style.display = ''; if (S.settings.haptic !== false) haptic([40, 60, 40, 60, 200]); }, 560); }, 700);
 }

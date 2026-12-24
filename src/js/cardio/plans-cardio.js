@@ -51,12 +51,12 @@ function cdpDraw() {
       ${x.s.map((y, j) => cdpRow(y, i, j)).join('')}<button class="btn sm ghost" data-act="cdp-add" data-i="${i}">＋ ${T('Étape dans le bloc', 'Step in the block')}</button></div>` : cdpRow(x, i, -1)).join('');
   b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="cdpname" maxlength="40" value="${esc(cdpD.n)}" placeholder="${esc(cdpAuto())}">
     <label>${T('Activité', 'Activity')}</label><div class="chips">${CV_KINDS.map(([k, , n]) => ch('cdp-k', k, cdpD.k === k, esc(T(...n)))).join('')}</div>
-    ${CL_GPSK.includes(cdpD.k) ? `<div class="sgrp" style="margin-top:12px"><label class="srow">${sLab(T('Dehors avec le GPS', 'Outdoors with GPS'), T('Les étapes en distance avancent seules. Sur machine : touche « Suivante »', 'Distance steps move on by themselves. On a machine: tap “Next”'))}<input type="checkbox" class="tgl" id="cdpgps" ${cdpD.gps ? 'checked' : ''}></label></div>` : ''}
+    ${CL_GPSK.includes(cdpD.k) ? `<div class="sgrp" style="margin-top:12px"><label class="srow">${sLab(T('Dehors avec le GPS', 'Outdoors with GPS'), T('Les étapes en distance s’enchaînent automatiquement. Sur une machine, touche « Suivante ».', 'Distance steps move on automatically. On a machine, tap “Next”.'))}<input type="checkbox" class="tgl" id="cdpgps" ${cdpD.gps ? 'checked' : ''}></label></div>` : ''}
     <label>${T('Partir d’un modèle', 'Start from a template')}</label><div class="chips">${Object.keys(CDP_TPL).map(k => ch('cdp-tpl', k, false, esc(T(...CDP_TPLN[k])))).join('')}</div>
     <div class="row between" style="align-items:flex-end"><label>${T('Étapes', 'Steps')}</label><span class="small muted">${T('Total', 'Total')} : ${esc(cdpTotTxt(cdpD.steps)) || '—'}</span></div>
     <div class="cdpsteps">${steps || `<p class="muted small">${T('Aucune étape.', 'No steps.')}</p>`}</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-act="cdp-add" data-i="-1">＋ ${T('Étape', 'Step')}</button><button class="btn" style="flex:1" data-act="cdp-addblk">＋ ${T('Répétition', 'Repeat')}</button></div>
-    <p class="small muted" style="margin:6px 0 0">${T('Temps en mm:ss (ex. 1:30), distance en ', 'Time as mm:ss (e.g. 1:30), distance in ')}${kmU() === 'mi' ? 'mi' : 'km'} ${T('(ex. 0,4 = 400 m)', '(e.g. 0.4 = 400 m)')}. ${T('« Libre » : tu passes à la suite toi-même.', '“Open”: you move on yourself.')}</p>
+    <p class="small muted" style="margin:6px 0 0">${T('Temps en mm:ss (ex. 1:30), distance en ', 'Time as mm:ss (e.g. 1:30), distance in ')}${kmU() === 'mi' ? 'mi' : 'km'} ${T('(ex. 0,4 = 400 m)', '(e.g. 0.4 = 400 m)')}. ${T('« Libre » : tu passes toi-même à l’étape suivante.', '“Open”: you decide when to move on.')}</p>
     <label>${T('Note (optionnelle)', 'Note (optional)')}</label><textarea id="cdpnote" rows="2" maxlength="200" placeholder="${T('Ex. zone 2, allure 5:30/km…', 'E.g. zone 2, 5:30/km pace…')}">${esc(cdpD.note || '')}</textarea>
     ${cdpD.isNew ? '' : `<button class="btn block ghost" data-act="cdp-del" style="margin-top:14px;color:var(--danger,#e5534b)">${T('Supprimer', 'Delete')}</button>`}`;
   const nm = $('#cdpname'); if (nm) nm.addEventListener('input', () => { cdpD.n = nm.value; });
@@ -121,7 +121,7 @@ function cdpNext(c, ms, km) {
 }
 function cdpHtml(r) {
   if (!r) return '';
-  if (r.end) return `<b>${T('Plan terminé', 'Plan done')}</b><small>${T('continue libre ou termine', 'keep going or finish')}</small>`;
+  if (r.end) return `<b>${T('Plan terminé', 'Plan done')}</b><small>${T('continue librement ou termine', 'keep going or finish')}</small>`;
   const st = r.st, lab = T(...CDP_T[st.t]) + (st.r ? ` ${st.r}/${st.n}` : ''), mm = x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
   const big = st.by === 'time' ? mm(r.left) : st.by === 'dist' ? (r.distOk ? cdpKmTxt(Math.round(r.left * 1000) / 1000) : cdpKmTxt(st.v)) : T('Libre', 'Open');
   const sub = st.by === 'dist' && !r.distOk ? T('touche « Suivante » à la fin', 'tap “Next” at the end') : r.nx ? T('Ensuite', 'Next') + ' : ' + T(...CDP_T[r.nx.t]) + ' ' + cdpVal(r.nx) : T('dernière étape', 'last step');
@@ -129,7 +129,7 @@ function cdpHtml(r) {
 }
 function cdpMine() {
   const L = S.cplans || [];
-  return `<div class="sh-h"><h3>${T('Mes plans cardio', 'My cardio plans')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="pl-open" data-k="cd" aria-label="${T('Planning', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm" data-act="cdp-new">＋ ${T('Créer', 'Create')}</button></span></div>
+  return `<div class="sh-h"><h3>${T('Mes plans cardio', 'My cardio plans')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="pl-open" data-k="cd" aria-label="${T('Horaire', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm" data-act="cdp-new">＋ ${T('Créer', 'Create')}</button></span></div>
     ${L.length ? L.map(c => `<div class="card sh-card"><div class="row between" style="gap:10px"><div style="min-width:0"><b>${esc(c.n)}</b><div class="sh-sub">${esc(T(...(CV_KINDS.find(x => x[0] === c.k) || CV_KINDS[1])[2]))} · ${esc(cdpSum(cdpSteps(c)))}${c.gps && CL_GPSK.includes(c.k) ? ' · GPS' : ''}</div>${c.note ? `<div class="sh-sub">${esc(c.note)}</div>` : ''}</div><span class="row" style="gap:6px;flex:none"><button class="btn sm" data-act="cdp-edit" data-id="${c.id}" aria-label="${T('Modifier', 'Edit')}">${ic('more', 16)}</button><button class="btn primary sm" data-act="cdp-go" data-id="${c.id}">${ic('play', 14)} ${T('Démarrer', 'Start')}</button></span></div></div>`).join('')
-      : `<p class="muted small" style="margin:0 0 8px">${T('Crée tes séances de cardio : footing, distance, fractionné (ex. 6 × 400 m avec 1:30 de récup), en temps ou en distance, pour les lancer en un toucher.', 'Create your cardio sessions: easy run, distance, intervals (e.g. 6 × 400 m with 1:30 recovery), by time or distance, to start them in one tap.')}</p>`}`;
+      : `<p class="muted small" style="margin:0 0 8px">${T('Crée tes séances de cardio : footing, distance, fractionné (ex. 6 × 400 m avec 1:30 de récupération), en temps ou en distance, pour les lancer en un toucher.', 'Create your cardio sessions: easy run, distance, intervals (e.g. 6 × 400 m with 1:30 recovery), by time or distance, to start them in one tap.')}</p>`}`;
 }

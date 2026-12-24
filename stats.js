@@ -12,13 +12,13 @@ function vRecords() {
     recs.map(r => `<div class="card">
       <div class="row between"><h3>${exl(r.name)}${recent(r.date) ? ' <span class="chip main" style="font-size:11px;padding:2px 8px">Nouveau</span>' : ''}</h3><span class="tag">${new Date(r.date).toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'})}</span></div>
       <div class="row" style="margin-top:8px;align-items:stretch">${r.best ? `
-        <div class="stat"><span class="muted small">${T('Top série', 'Top set')}</span><b class="pr">${DN(r.best.w)}×${r.best.r}</b></div>
+        <div class="stat"><span class="muted small">${T('Meilleure série', 'Best set')}</span><b class="pr">${DN(r.best.w)}×${r.best.r}</b></div>
         <div class="stat"><span class="muted small">1RM estimé</span><b>${Math.round(r.best.v)}</b></div>
         <div class="stat"><span class="muted small">Charge max</span><b>${r.heavy ? DN(r.heavy.w) + '×' + r.heavy.r : '—'}</b></div>` : r.cardio ? `
         <div class="stat"><span class="muted small">${T('Durée max', 'Longest')}</span><b class="pr">${hm(r.cmin)}</b></div>
         ${r.ckm ? `<div class="stat"><span class="muted small">${T('Distance max', 'Longest distance')}</span><b>${DN(Math.round(r.ckm * 100) / 100)} ${kmU()}</b></div>` : ''}
         <div class="stat"><span class="muted small">${T('Séances', 'Sessions')}</span><b>${r.count}</b></div>` : `
-        <div class="stat"><span class="muted small">${r.timed ? 'Durée max' : 'Reps max'}</span><b class="pr">${r.timed ? fmtSec(r.reps.r) : r.reps.r}</b></div>
+        <div class="stat"><span class="muted small">${r.timed ? 'Durée max' : 'Rép. max'}</span><b class="pr">${r.timed ? fmtSec(r.reps.r) : r.reps.r}</b></div>
         <div class="stat"><span class="muted small">Séances</span><b>${r.count}</b></div>`}
       </div></div>`).join('');
 }
@@ -51,14 +51,14 @@ function vHistList() {
   const limit = Math.max(histLim, focus ? L.findIndex(o => o.h?.id === focus || (o.x && (o.x.id || o.x.date) === focus)) + 1 : 0);
   const more = L.length - limit;
   return ''/* le bouton « Ajouter une séance oubliée » est déjà sous le calendrier */ +
-    (L.length ? L.slice(0, limit).map(o => histItem(o, focus)).join('') + (more > 0 ? `<button class="btn block" data-act="hist-more">${T(`Voir plus (${more} autres)`, `Show more (${more} more)`)}</button>` : '') : `<div class="empty">${T('Aucune séance encore.', 'No workouts yet.')}<button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`);
+    (L.length ? L.slice(0, limit).map(o => histItem(o, focus)).join('') + (more > 0 ? `<button class="btn block" data-act="hist-more">${T(`Voir plus (${more} autres)`, `Show more (${more} more)`)}</button>` : '') : `<div class="empty">${T('Aucune séance pour l’instant.', 'No workouts yet.')}<button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`);
 }
 
 function vStats() { /* 12.17.2 : 4 KPIs (Médailles ouvre la collection) et 4 blocs */
-  const B = [['bilans', 'calendar', T('Bilans', 'Reviews'), T('Semaine, mois et bilan de l’année', 'Week, month and year review')],
+  const B = [['bilans', 'calendar', T('Bilans', 'Reviews'), T('Semaine, mois et bilan de l’année', 'Week, month and year in review')],
     ['muscles', 'person', T('Muscles', 'Muscles'), T('Carte thermique, radar et rangs S–E', 'Heat map, radar and S–E ranks')],
     ['compare', 'scale', T('Comparer deux périodes', 'Compare two periods'), T('Force et volume sur 1 à 12 mois', 'Strength and volume over 1 to 12 months')],
-    ['rectop', 'trophy', T('Records & Top exercices', 'Records & top exercises'), T('Meilleures performances et favoris', 'Best performances and favorites')]];
+    ['rectop', 'trophy', T('Records et meilleurs exercices', 'Records & top exercises'), T('Meilleures performances et favoris', 'Best performances and favorites')]];
   return (S.history.length >= 3 ? `<div style="margin:0 0 10px">${coachQBtn('stats')}</div>` : '') + (S.history.length ? `<div class="stkpi">${sysStatsCard().replace('data-act="stat-info" data-k="med"', `data-act="go" data-v="medals" role="button" aria-label="${T('Médailles', 'Medals')}"`)}</div>` : '')
     + B.map(([v, i, t, d]) => `<button class="mrow st4" data-act="go" data-v="${v}"><span class="mic">${ic(i, 22)}</span><span style="flex:1;min-width:0"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="st4c">${ic('chevr', 18)}</span></button>`).join('');
 }
@@ -78,7 +78,7 @@ function vMuscles() {
 }
 
 function vRecTop() {
-  return pgSeg('rt', rtT, [['rec', T('Records', 'Records')], ['top', T('Top exercices', 'Top exercises')]]) + (rtT === 'top' ? vTopEx() : vRecords());
+  return pgSeg('rt', rtT, [['rec', T('Records', 'Records')], ['top', T('Meilleurs exercices', 'Top exercises')]]) + (rtT === 'top' ? vTopEx() : vRecords());
 }
 
 function vRadar() {
@@ -161,7 +161,7 @@ function vMonth() {
   const mmax = Math.max(1, ...mus.map(x => x[1]));
   const tile = (l, v, d) => `<div class="stat"><span class="muted small">${l}</span><b>${v}</b>${d}</div>`;
   return `<div class="row between" style="margin-bottom:12px"><button class="btn sm" data-act="month-prev" aria-label="Mois précédent">‹</button><h3 style="text-transform:capitalize">${esc(title)}</h3><button class="btn sm" data-act="month-next" aria-label="Mois suivant">›</button></div>
-    ${a.n ? `<div class="grid2">${tile('Séances', a.n, dl(a.n, b.n))}${tile('Durée totale', hm(a.dur), dl(a.dur, b.dur))}${tile('Volume', Math.round(a.vol).toLocaleString(LOC()) + ' ' + U(), dl(a.vol, b.vol))}${tile('Séries', a.sets, dl(a.sets, b.sets))}${tile('Réps', a.reps.toLocaleString(LOC()), dl(a.reps, b.reps))}${tile('Jours actifs', a.days.size, '')}</div>
+    ${a.n ? `<div class="grid2">${tile('Séances', a.n, dl(a.n, b.n))}${tile('Durée totale', hm(a.dur), dl(a.dur, b.dur))}${tile('Volume', Math.round(a.vol).toLocaleString(LOC()) + ' ' + U(), dl(a.vol, b.vol))}${tile('Séries', a.sets, dl(a.sets, b.sets))}${tile('Répétitions', a.reps.toLocaleString(LOC()), dl(a.reps, b.reps))}${tile('Jours actifs', a.days.size, '')}</div>
     <p class="muted small">${live ? T(`Les flèches comparent avec le mois précédent, du 1er au ${now.getDate()}.`, `Arrows compare with the previous month, from the 1st to the ${now.getDate()}th.`) : T('Les flèches comparent avec le mois précédent.', 'Arrows compare with the previous month.')}</p>
     <div class="card"><h3>🏆 Records du mois (${prs.length})</h3>${prs.length ? prs.map(e => `<div class="row between" style="padding:5px 0"><span>${esc(e.name)}</span><span class="pr">${DN(e.s.w)}×${e.s.r}</span></div>`).join('') : '<p class="muted small">Aucun record ce mois-ci.</p>'}</div>
     <div class="card"><h3>Exercices les plus travaillés</h3>${top.map(t => `<div class="row between mtop" style="padding:5px 0;gap:10px"><span class="row" style="gap:8px;min-width:0;flex:1">${thumb(t.name, 28)}<span style="min-width:0">${esc(t.name)}</span></span><span class="muted small" style="white-space:nowrap;flex:none">${t.sets} ${T('séries', 'sets')}</span></div>`).join('')}</div>
@@ -225,7 +225,7 @@ function vMuscleRanks() {
       ${sel ? `<div style="margin-top:12px">${mrRow(sel)}</div>` : ''}
     </div>
     ${bw > 0 ? '' : `<div class="card" style="border-color:var(--warm)"><b>⚖️ ${T('Ajoute ton poids', 'Add your bodyweight')}</b><p class="small muted" style="margin:4px 0 8px">${T('Sans ton poids, le rang se base seulement sur ton volume. Avec ton poids, ta force compte aussi (ex. couché à 1,5 × ton poids).', 'Without your weight, the rank uses only your volume. With it, your strength counts too (e.g. bench at 1.5 × bodyweight).')}</p><button class="btn sm" data-act="go" data-v="measures">${T('Ajouter mon poids', 'Add my weight')}</button></div>`}
-    <h3 style="margin:16px 0 8px">${T('Tous les muscles', 'All muscles')}${ib(T('Comment marche le rang', 'How the rank works'), T('Le rang combine ton volume (séries par semaine sur les 8 dernières semaines, objectif 12 pour les gros muscles et 6 à 9 pour les petits) et ta force sur 6 mois, comparée à ton poids sur les grands exercices : couché, squat, soulevé de terre, développé militaire, rowing barre, tractions, dips, curl barre et hip thrust. S = 85 et plus, A = 70, B = 55, C = 40, D = 22.', 'The rank combines your volume (sets per week over the last 8 weeks, target 12 for big muscles and 6 to 9 for small ones) and your strength over 6 months compared to your bodyweight on the big lifts: bench, squat, deadlift, overhead press, barbell row, pull-ups, dips, barbell curl and hip thrust. S = 85+, A = 70, B = 55, C = 40, D = 22.'))}</h3>
+    <h3 style="margin:16px 0 8px">${T('Tous les muscles', 'All muscles')}${ib(T('Comment le rang est calculé', 'How ranks work'), T('Le rang combine ton volume (séries par semaine sur les 8 dernières semaines, objectif 12 pour les gros muscles et 6 à 9 pour les petits) et ta force sur 6 mois, comparée à ton poids sur les grands exercices : couché, squat, soulevé de terre, développé militaire, rowing barre, tractions, dips, curl barre et hip thrust. S = 85 et plus, A = 70, B = 55, C = 40, D = 22.', 'The rank combines your volume (sets per week over the last 8 weeks, target 12 for big muscles and 6 to 9 for small ones) and your strength over 6 months compared to your bodyweight on the big lifts: bench, squat, deadlift, overhead press, barbell row, pull-ups, dips, barbell curl and hip thrust. S = 85+, A = 70, B = 55, C = 40, D = 22.'))}</h3>
     ${L.slice().sort((a, b) => b.score - a.score).map(mrRow).join('')}`;
 }
 
@@ -258,7 +258,7 @@ function vYear() {
   const big = (ic, v, l) => `<div class="card ybig"><div class="mic2">${ic}</div><b>${v}</b><span class="muted small">${l}</span></div>`;
   const mName = st.n ? new Date(y, st.bestM, 1).toLocaleDateString(LOC(), {month: 'long'}) : '—';
   return `${ys.length > 1 ? `<div class="seg">${ys.map(v => `<button class="${v === y ? 'on' : ''}" data-act="yr" data-y="${v}">${v}</button>`).join('')}</div>` : ''}
-    <div class="card" style="text-align:center;border-color:var(--accent)"><div style="font-size:44px">🎉</div><h2 style="margin:4px 0">${T(`Ton année ${y}`, `Your ${y}`)}</h2><p class="muted small" style="margin:0">${T('en muscu', 'in the gym')}</p></div>
+    <div class="card" style="text-align:center;border-color:var(--accent)"><div style="font-size:44px">🎉</div><h2 style="margin:4px 0">${T(`Ton année ${y}`, `Your ${y}`)}</h2><p class="muted small" style="margin:0">${T('d’entraînement', 'in the gym')}</p></div>
     <div class="grid2">
       ${big('🏋️', st.n, T('séances', 'workouts'))}${big('⏱️', hm(st.dur), T('d\'entraînement', 'of training'))}
       ${big('🏗️', Math.round(st.vol).toLocaleString(LOC()), U() + ' ' + T('soulevées', 'lifted'))}${big('📅', st.days.size, T('jours actifs', 'active days'))}
@@ -312,7 +312,7 @@ function vActHist() {
   if (!all.length) return `<div class="sthome ahist"><div class="card sh-card"><p class="muted" style="margin:0">${T('Rien à afficher pour l’instant : tes séances apparaîtront ici, avec un graphique et un calendrier.', 'Nothing to show yet: your sessions will appear here, with a chart and a calendar.')}</p></div></div>`; /* 12.127.0 : état vide plutôt qu'un graphique à zéro */
   return `<div class="sthome ahist">
     <div class="seg ah-per">${PER.map(([v, l]) => `<button class="${st.p === v ? 'on' : ''}" data-act="ah-per" data-k="${k}" data-v="${v}" aria-pressed="${st.p === v}">${l}</button>`).join('')}</div>
-    <div class="card sh-card ah-sum"><div class="ah-sh"><b>${T('Résumé & Graphique', 'Summary & Chart')}</b><span class="sh-sub ah-pt">${esc(periodTxt)}</span></div>
+    <div class="card sh-card ah-sum"><div class="ah-sh"><b>${T('Résumé et graphique', 'Summary and chart')}</b><span class="sh-sub ah-pt">${esc(periodTxt)}</span></div>
       <div class="ah-top"><div class="cd-stats">${tots.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="seg ah-met">${mets.map(([v, fr, en]) => `<button class="${st.m === v ? 'on' : ''}" data-act="ah-met" data-k="${k}" data-v="${v}" aria-pressed="${st.m === v}">${T(fr, en)}</button>`).join('')}</div></div>
       <div class="ah-chart" role="img" aria-label="${T('Graphique', 'Chart')}"><div class="ah-grid"><i></i><i></i><i></i><i></i></div>${bars.map(x => `<div class="ah-col${x.on ? ' on' : ''}" title="${f(x.v)}"><span class="ah-bw"><em style="height:${x.v ? Math.max(4, Math.round(x.v / mx * 100)) : 0}%"></em></span><small>${esc(x.l)}</small></div>`).join('')}</div></div>

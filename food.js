@@ -234,7 +234,7 @@ function fdAdd(d, m, rec, pl) {
   fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; if (!rec && fdPlOn() && (pl || fdCtx.d > fdToday())) fdCtx.pl = 1; /* 12.193.0 : un jour à venir se planifie */ fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
   const title = fdCtx.pl ? T(`Prévoir : ${fdMN(fdCtx.m).toLowerCase()}`, `Plan: ${fdMN(fdCtx.m).toLowerCase()}`) : rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
   modal(`${shHead(esc(title))}<div class="sbd">
-    <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
+    <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search for a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
     <div class="fjways">${rec ? '' : `<button data-act="fd-ai">${fdTl('camera', '#a78bfa')}<span>${T('Photo ou texte', 'Photo or text')}</span></button>`}<button data-act="fd-man">${fdTl('pencil', '#60a5fa')}<span>${T('À la main', 'Manual')}</span></button>${rec ? '' : `<button data-act="fd-quick">${fdTl('zap', '#facc15')}<span>${T('Calories', 'Calories')}</span></button>`}</div>
     <div id="fdlist" style="margin-top:10px"></div></div><div class="sft" id="fdbkbar" hidden></div>`, {fs: true, id: 'fdadd'});
   const q = $('#fdq'); if (q) q.addEventListener('input', () => { fdQ = q.value; fdOffSt = ''; clearTimeout(fdT); fdDraw(); if (norm(fdQ).length >= 3) fdT = setTimeout(fdResto, 600); });
@@ -244,7 +244,7 @@ function fdAdd(d, m, rec, pl) {
 function fdRow(f, i) {
   const dq = fdDefQ(f), u = dq.units[dq.ui], k = fdTot({per: f.per, q: dq.q, ug: u.g}).k, on = fdBk.has(f.id);
   const lab = u.g === 1 ? `${DN(dq.q)} ${esc(u.l)}` : fdQl(dq.q, u.l);
-  return `<div class="fjrw${/^k:/.test(f.id) ? ' lg' : ''}"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}${f.rec ? fdRecRest(f.id) : ''}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Choisir pour ajouter plusieurs', 'Pick to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
+  return `<div class="fjrw${/^k:/.test(f.id) ? ' lg' : ''}"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}${f.rec ? fdRecRest(f.id) : ''}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Sélectionner pour en ajouter plusieurs', 'Select to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
 }
 const fdMealRow = r => `<button class="fjrow" data-act="fd-meal" data-id="${r.id}">${fdTl('utensils', '#34d399')}<span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${T('Repas', 'Meal')} · ${fdNb(r.it.length, 'aliment', 'food')}</span></span><span class="fjk">${fdMealKcal(r)}<small> kcal</small></span></button>`;
 function fdDraw() {
@@ -263,7 +263,7 @@ function fdDraw() {
       const hab = rec ? [] : mine.filter(f => ((f.mc || {})[m] || 0) >= 2).sort((a, b) => ((b.mc || {})[m] || 0) - ((a.mc || {})[m] || 0)).slice(0, 8);
       const rest = mine.filter(f => !hab.includes(f)).slice(0, 30);
       h += sec(T(`Souvent au ${fdMN(m).toLowerCase()}`, `Often at ${fdMN(m).toLowerCase()}`), hab) + sec(T('Récents', 'Recent'), rest);
-      if (!mine.length) h += `<p class="small muted">${T('Cherche un aliment, scanne un code-barres ou entre-le à la main. Ceux que tu utilises se retrouvent ici, avec ta dernière portion.', 'Search a food, scan a barcode or enter it manually. The ones you use show up here, with your last portion.')}</p>`;
+      if (!mine.length) h += `<p class="small muted">${T('Cherche un aliment, scanne un code-barres ou entre-le à la main. Ceux que tu utilises se retrouvent ici, avec ta dernière portion.', 'Search for a food, scan a barcode or enter it manually. The ones you use show up here, with your last portion.')}</p>`;
     } else if (fdTab === 'f') {
       const fav = mine.filter(f => f.fav); h += fav.length ? rows(fav) : `<p class="small muted">${T('Touche l’étoile d’un aliment (quand tu choisis sa portion) pour le mettre ici.', 'Tap a food’s star (when picking its portion) to put it here.')}</p>`;
     } else if (fdTab === 'm') {
@@ -286,7 +286,7 @@ function fdDraw() {
     h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + sec(T('Partagés par les joueurs', 'Shared by players'), shp.slice(0, 8)) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
       `<div class="fjsec">${T('Produits de marque (Open Food Facts)', 'Brand products (Open Food Facts)')}</div>` +
       (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : fdOffHtml(q)) +
-      `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé ? Entrer à la main', 'Not found? Enter manually')}</button>`;
+      `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé? Entrer à la main', 'Not found? Enter manually')}</button>`;
   }
   box.innerHTML = h; try { iconize(box); } catch (e) {}
   fdBkBar();
@@ -300,8 +300,8 @@ function fdBkBar() {
 function fdOffHtml(q) {
   const p = x => `<p class="small muted">${x}</p>`, b = (l, i) => `<button class="btn block" data-act="fd-off" style="margin-top:6px">${ic(i, 15)} ${l}</button>`;
   if (q.length < 3) return p(T('Écris au moins 3 lettres', 'Type at least 3 letters'));
-  if (fdOffSt === 'load') return p(T('Recherche des produits… (ça peut prendre quelques secondes)', 'Searching products… (this can take a few seconds)'));
-  if (fdOffSt === 'off') return p(T('Pas de connexion internet : les produits de marque ont besoin du réseau.', 'No internet connection: brand products need the network.')) + b(T('Réessayer', 'Try again'), 'search');
+  if (fdOffSt === 'load') return p(T('Recherche des produits… (quelques secondes)', 'Searching products… (a few seconds)'));
+  if (fdOffSt === 'off') return p(T('Aucune connexion Internet. La recherche de produits de marque a besoin du réseau.', 'No internet connection. Searching brand products needs one.')) + b(T('Réessayer', 'Try again'), 'search');
   if (fdOffSt === 'err') return p(T('Open Food Facts est surchargé en ce moment. Réessaie dans une minute, ou scanne le code-barres du produit.', 'Open Food Facts is overloaded right now. Try again in a minute, or scan the product’s barcode.')) + b(T('Réessayer', 'Try again'), 'search');
   if (fdOffSt === 'none' || offCache[q]) return p(T('Aucun produit trouvé', 'No product found'));
   return b(T('Chercher les produits de marque', 'Search brand products'), 'search');
@@ -356,10 +356,10 @@ function fdPDraw() {
     <label>${T('Quantité', 'Amount')}</label><div class="fjqt"><button data-fdstep="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 18)}</button><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" aria-label="${T('Quantité', 'Amount')}"><button data-fdstep="1" aria-label="${T('Plus', 'More')}">${ic('plus', 18)}</button><select id="fdpu" aria-label="${T('Unité', 'Unit')}">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     <div class="chips fjqs">${qs.map(x => `<button class="chip${+fdP.q === x ? ' on' : ''}" data-fdqs="${x}">${x === .5 ? '½' : x === 1.5 ? '1 ½' : x === .25 ? '¼' : x === .75 ? '¾' : x}${u.g === 1 || /oz|lb/.test(u.l) ? ' ' + esc(u.l) : ''}</button>`).join('')}</div>
     ${f.rec && !fdP.ed ? fdRecRestBox(f.id) : ''}${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
-    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${fdKc(f.per.k)} kcal · P ${DN(r1(f.per.p))} · ${T('G', 'C')} ${DN(r1(f.per.c))} · ${T('L', 'F')} ${DN(r1(f.per.f))}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${DN(r1(f.per.fi))}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${DN(r1(f.per.su))}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : f.site ? ` · <span style="color:#22c55e">${T(`selon ${esc(f.site)}`, `from ${esc(f.site)}`)}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
+    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${fdKc(f.per.k)} kcal · P ${DN(r1(f.per.p))} · ${T('G', 'C')} ${DN(r1(f.per.c))} · ${T('L', 'F')} ${DN(r1(f.per.f))}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${DN(r1(f.per.fi))}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${DN(r1(f.per.su))}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : f.site ? ` · <span style="color:#22c55e">${T(`selon ${esc(f.site)}`, `from ${esc(f.site)}`)}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'entry created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
     ${canFav ? `<div class="row" style="gap:8px;margin:10px 0 0"><button class="btn sm" style="flex:1" data-act="fd-fix">${ic('pencil', 14)} ${T('Corriger les valeurs', 'Edit the values')}</button>${f.est ? `<button class="btn sm" style="flex:1" data-act="fd-fix-scan">${ic('scan', 14)} ${T('Scanner le produit', 'Scan the product')}</button>` : ''}</div>` : ''}
-    ${f.site && /^r:/.test(f.id) && !RESTO_IT.some(it => 'r:' + restoKey(it[0], it[1]) === f.id) && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-rs-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
-    ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
+    ${f.site && /^r:/.test(f.id) && !RESTO_IT.some(it => 'r:' + restoKey(it[0], it[1]) === f.id) && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-rs-rep">${T('Signaler une erreur sur cette fiche', 'Report an error in this entry')}</button>` : ''}
+    ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error in this entry')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
     ${fdP.ed && !fdCtx.rec ? `<button class="btn block" data-act="fd-rep" style="margin-top:8px">${ic('repeat', 15)} ${T('Remplacer par un autre produit', 'Replace with another product')}</button>` : ''}
     ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${fdP.pl ? T('Retirer du plan', 'Remove from the plan') : T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
@@ -447,18 +447,18 @@ async function fdShFlag(code) { try { const u = await fdShWait(fbSignIn(false), 
 function fdManual(make, code, pre, ed) {
   fdMk = !!make && !ed; code = String(code || '').replace(/\D/g, '').slice(0, 14); fdMan = {code, x: {}, ed: ed || null}; const edF = ed && fdMine(ed), edSh = edF && (edF.sh || /^s:/.test(ed)), edOff = edF && /^o:/.test(ed);
   modal(`${shHead(ed ? T('Corriger les valeurs', 'Fix the values') : make ? T('Créer un aliment', 'Create a food') : T('Aliment à la main', 'Manual food'))}<div class="sbd">
-    ${ed ? `<p class="small" style="margin:0 0 8px">${T('Corrige les chiffres, ou prends l’étiquette en photo. La correction s’applique partout : dans Mes aliments et toutes les fois où tu l’as noté.', 'Fix the numbers, or take a photo of the label. The fix applies everywhere: in My foods and every time you logged it.')}${edSh ? ' ' + T('La fiche partagée sera signalée pour les autres joueurs.', 'The shared sheet will be reported for other players.') : ''}</p>` : ''}
-    ${code && !pre ? `<p class="small" style="margin:0 0 8px"><b>${T('Produit introuvable.', 'Product not found.')}</b> ${T('Prends son étiquette en photo : la fiche se remplit toute seule.', 'Take a photo of its label: the sheet fills itself in.')}</p>` : ''}
+    ${ed ? `<p class="small" style="margin:0 0 8px">${T('Corrige les chiffres, ou prends l’étiquette en photo. La correction s’applique partout : dans Mes aliments et toutes les fois où tu l’as noté.', 'Fix the numbers, or take a photo of the label. The fix applies everywhere: in My foods and every time you logged it.')}${edSh ? ' ' + T('La fiche partagée sera signalée pour les autres joueurs.', 'The shared entry will be reported for other players.') : ''}</p>` : ''}
+    ${code && !pre ? `<p class="small" style="margin:0 0 8px"><b>${T('Produit introuvable.', 'Product not found.')}</b> ${T('Prends son étiquette en photo : la fiche se remplira automatiquement.', 'Take a photo of its label: the entry fills in automatically.')}</p>` : ''}
     <label style="margin-top:0">${T('Étiquette de valeur nutritive', 'Nutrition facts label')}</label><div class="row" style="gap:8px"><label class="btn${code && !pre ? ' primary' : ''}" style="flex:1;margin:0">${ic('camera', 16)} ${T('Appareil photo', 'Camera')}<input type="file" accept="image/*" capture="environment" data-fdlab="1" hidden></label><label class="btn" style="flex:1;margin:0">${ic('image', 16)} ${T('Photo déjà prise', 'Existing photo')}<input type="file" accept="image/*" data-fdlab="1" data-nopick="1" hidden></label></div>
-    <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('Le coach lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'The coach reads the table and fills the sheet. Check before saving.')}</p>
+    <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('Le coach lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'The coach reads the table and fills in the entry. Check before saving.')}</p>
     <label>${T('Nom', 'Name')}</label><input id="fdmn" maxlength="60" value="${esc(make || code ? '' : fdQ || '')}">
     <label>${T('Marque (facultatif)', 'Brand (optional)')}</label><input id="fdmb" maxlength="30">
     <label>${T('Pour une portion de', 'For one serving of')}</label><input id="fdmg" maxlength="30" placeholder="${T('ex. 1 bol', 'e.g. 1 bowl')}">
     <label>${T('Poids de la portion (facultatif)', 'Serving weight (optional)')}</label><div class="row" style="gap:8px"><input id="fdmw" inputmode="decimal" placeholder="${T('ex. 30', 'e.g. 30')}" style="flex:1;margin:0"><select id="fdmu" style="width:90px;margin:0"><option value="g">g</option><option value="ml">ml</option></select></div>
     <div class="grid2" style="margin-top:8px"><div><label>${T('Calories', 'Calories')}</label><input id="fdmk" inputmode="decimal"></div><div><label>${T('Protéines (g)', 'Protein (g)')}</label><input id="fdmp" inputmode="decimal"></div><div><label>${T('Glucides (g)', 'Carbs (g)')}</label><input id="fdmc" inputmode="decimal"></div><div><label>${T('Lipides (g)', 'Fat (g)')}</label><input id="fdmf" inputmode="decimal"></div><div><label>${T('Fibres (g)', 'Fiber (g)')}</label><input id="fdmfi" inputmode="decimal"></div><div><label>${T('Sucres (g)', 'Sugars (g)')}</label><input id="fdmsu" inputmode="decimal"></div><div><label>Sodium (mg)</label><input id="fdmna" inputmode="decimal"></div></div>
     <label>${T('Code-barres', 'Barcode')}</label><div class="row" style="gap:8px"><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}" style="flex:1;margin:0"><button class="btn" data-act="fd-man-scan">${ic('scan', 16)} ${T('Scanner', 'Scan')}</button></div>
-    ${code || ed ? '' : `<label class="row" style="gap:10px;margin-top:8px;align-items:center"><input type="checkbox" id="fdmnb" style="width:auto;margin:0"><span>${T('Ce produit n’a pas de code-barres (vrac, maison, resto)', 'This product has no barcode (bulk, homemade, restaurant)')}</span></label>`}
-    ${fdO('share') && !edSh && !edOff ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code && !ed ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le poids de la portion, et le code-barres s’il y en a un. Les autres joueurs le trouvent en le scannant ou en cherchant son nom. Seule sa fiche est partagée.', 'Needs the serving weight, and the barcode if it has one. Other players find it by scanning it or searching its name. Only its sheet is shared.')}</span></span></label>` : ''}
+    ${code || ed ? '' : `<label class="row" style="gap:10px;margin-top:8px;align-items:center"><input type="checkbox" id="fdmnb" style="width:auto;margin:0"><span>${T('Ce produit n’a pas de code-barres (vrac, maison, restaurant)', 'This product has no barcode (bulk, homemade, restaurant)')}</span></label>`}
+    ${fdO('share') && !edSh && !edOff ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code && !ed ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le poids de la portion, et le code-barres s’il y en a un. Les autres joueurs le trouvent en le scannant ou en cherchant son nom. Seule sa fiche est partagée.', 'The serving weight is required, and the barcode if there is one. Other players find it by scanning it or searching its name. Only its entry is shared.')}</span></span></label>` : ''}
     <p class="small muted">${ed ? (edF && !edF.man ? T('Le poids de la portion est obligatoire : cet aliment se note aussi en grammes.', 'The serving weight is required: this food is also logged in grams.') : '') : T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${ed ? T('Enregistrer partout', 'Save everywhere') : make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
   if (pre) fdManFill(pre);
@@ -477,7 +477,7 @@ async function fdLabRead(file) {
   try { const img = await shrinkImg(file, 1600, .85), o = fdLabParse(await gemAsk(fdLabPrompt(), {imgs: [img]}));
     if (!$('#fdman')) return;
     if (!o) { say(T('Étiquette illisible. Reprends la photo bien droite, nette, avec tout le tableau.', 'Unreadable label. Retake the photo straight, sharp, with the whole table.')); return; }
-    fdManFill(o); say(T('Fiche remplie par le coach. Vérifie les chiffres avec l’étiquette, puis enregistre.', 'Sheet filled by the coach. Check the numbers against the label, then save.')); }
+    fdManFill(o); say(T('Fiche remplie par le coach. Vérifie les chiffres avec l’étiquette, puis enregistre.', 'Entry filled in by the coach. Check the numbers against the label, then save.')); }
   catch (e) { say(e && e.code ? gemMsg(e) : String((e && e.message) || T('Lecture impossible', 'Couldn’t read it')).slice(0, 160)); }
 }
 function fdManOk() {
@@ -519,21 +519,21 @@ async function fdShPut(f, lab) {
     const near = (a, b) => ['k', 'p', 'c', 'f'].every(k => Math.abs((+(a || {})[k] || 0) - (+(b || {})[k] || 0)) <= Math.max(1, 0.03 * Math.max(+(a || {})[k] || 0, +(b || {})[k] || 0)));
     let msg = T('Produit partagé avec les autres joueurs', 'Product shared with other players');
     if (!old || old.by === u.uid) await ref.set({...mine, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts});
-    else if (old.alt && old.alt.by !== u.uid && near(old.alt.per, per)) { const a = old.alt; await ref.set({n: a.n, b: a.b || '', l: a.l || '', g: a.g, u: a.u, per: a.per, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts}); msg = T('Correction confirmée : la fiche partagée est à jour', 'Correction confirmed: the shared sheet is updated'); }
-    else if (!near(old.per, per) || (old.rp || []).length) { await ref.update({alt: {...mine, by: u.uid, ts}}); msg = T('Correction proposée : elle remplacera la fiche quand un autre joueur entrera les mêmes valeurs', 'Correction proposed: it replaces the sheet once another player enters the same values'); }
+    else if (old.alt && old.alt.by !== u.uid && near(old.alt.per, per)) { const a = old.alt; await ref.set({n: a.n, b: a.b || '', l: a.l || '', g: a.g, u: a.u, per: a.per, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts}); msg = T('Correction confirmée : la fiche partagée est à jour', 'Correction confirmed: the shared entry is updated'); }
+    else if (!near(old.per, per) || (old.rp || []).length) { await ref.update({alt: {...mine, by: u.uid, ts}}); msg = T('Correction proposée : elle remplacera la fiche quand un autre joueur entrera les mêmes valeurs', 'Correction proposed: it replaces the entry once another player enters the same values'); }
     else return;
     delete fdShC[f.code]; toast(msg); } catch (e) {}
 }
 function restoShReport(id) {
-  askConfirm(T('Signaler une erreur sur cette fiche de resto ? Elle ne sera plus proposée aux autres joueurs.', 'Report an error on this restaurant sheet? It will no longer be offered to other players.'), async () => {
+  askConfirm(T('Signaler une erreur sur cette fiche de restaurant? Elle ne sera plus proposée aux autres joueurs.', 'Report an error in this restaurant entry? It will no longer be offered to other players.'), async () => {
     try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
-      await fbDb().collection('resto').doc(id).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); Object.keys(restoShC).forEach(w => delete restoShC[w]); toast(T('Merci, fiche signalée', 'Thanks, sheet reported')); }
+      await fbDb().collection('resto').doc(id).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); Object.keys(restoShC).forEach(w => delete restoShC[w]); toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
     catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); } });
 }
 function fdShReport(code) {
-  askConfirm(T('Signaler une erreur sur cette fiche ? Elle ne sera plus proposée aux autres jusqu’à ce qu’elle soit corrigée. Pour la corriger, crée l’aliment avec les bonnes valeurs : dès qu’un autre joueur entre les mêmes, la fiche est remplacée.', 'Report an error on this sheet? It will no longer be offered to others until it is fixed. To fix it, create the food with the right values: as soon as another player enters the same ones, the sheet is replaced.'), T('Signaler', 'Report')).then(async yes => { if (!yes) return;
+  askConfirm(T('Signaler une erreur sur cette fiche? Elle ne sera plus proposée aux autres jusqu’à ce qu’elle soit corrigée. Pour la corriger, crée l’aliment avec les bonnes valeurs : dès qu’un autre joueur entre les mêmes, la fiche est remplacée.', 'Report an error in this entry? It will no longer be offered to others until it is fixed. To fix it, create the food with the right values: as soon as another player enters the same ones, the entry is replaced.'), T('Signaler', 'Report')).then(async yes => { if (!yes) return;
     try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
-      await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; toast(T('Merci, fiche signalée', 'Thanks, sheet reported')); }
+      await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
     catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); } });
 }
 /* Modifier un aliment de « Mes aliments » (les journées déjà notées ne changent pas) */
@@ -579,16 +579,16 @@ let fdScanMk = null;
 function fdMakeStart(make, pre) { if (!fdO('share')) { fdManual(make, '', pre); return; } fdScanMk = {make: !!make, pre: pre || null}; fdScan(); }
 async function fdScan() {
   const cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), mk = fdScanMk;
-  modal(`${shHead(mk && (mk.fix || mk.ed) ? T('Scanne le produit', 'Scan the product') : mk ? T('Créer un aliment : son code-barres', 'Create a food: its barcode') : T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${mk && (mk.fix || mk.ed) ? `<p class="small" style="margin:0 0 8px">${T('Scanne le code-barres du produit : ses vraies valeurs remplacent les estimées.', 'Scan the product’s barcode: its real values replace the estimated ones.')}</p>` : mk ? `<p class="small" style="margin:0 0 8px">${T('Scanne d’abord le code-barres du produit. S’il existe déjà, tu l’auras tout de suite. Sinon tu le crées, et les autres joueurs le trouveront en le scannant.', 'First scan the product’s barcode. If it already exists, you get it right away. Otherwise you create it, and other players will find it by scanning.')}</p>` : ''}${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou tape ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
+  modal(`${shHead(mk && (mk.fix || mk.ed) ? T('Scanne le produit', 'Scan the product') : mk ? T('Créer un aliment : son code-barres', 'Create a food: its barcode') : T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${mk && (mk.fix || mk.ed) ? `<p class="small" style="margin:0 0 8px">${T('Scanne le code-barres du produit : ses vraies valeurs remplacent les estimées.', 'Scan the product’s barcode: its real values replace the estimated ones.')}</p>` : mk ? `<p class="small" style="margin:0 0 8px">${T('Scanne d’abord le code-barres du produit. S’il existe déjà, tu l’auras tout de suite. Sinon tu le crées, et les autres joueurs le trouveront en le scannant.', 'First scan the product’s barcode. If it already exists, you get it right away. Otherwise you create it, and other players will find it by scanning.')}</p>` : ''}${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou entre ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
     <label class="btn block" style="margin-top:4px">${ic('camera', 16)} ${T('Prendre une photo du code-barres', 'Take a photo of the barcode')}<input type="file" accept="image/*" capture="environment" data-fdcode="1" hidden></label>
-    <label style="margin-top:12px">${T('Ou tape le code', 'Or type the code')}</label><div class="row" style="gap:8px"><input id="fdcode" inputmode="numeric" style="flex:1;margin:0"><button class="btn primary" data-act="fd-code">OK</button></div>
-    ${mk ? `<button class="btn block ghost" data-act="fd-scan-skip" style="margin-top:14px">${mk.fix || mk.ed ? T('Revenir à la fiche', 'Back to the sheet') : T('Pas de code-barres (ne sera pas partagé)', 'No barcode (won’t be shared)')}</button>` : ''}</div>`, {fs: true, id: 'fdscan', onclose: () => { fdScanStop(); setTimeout(() => { if (!$('#fdscan')) fdScanMk = null; }, 0); }});
+    <label style="margin-top:12px">${T('Ou entre le code', 'Or type the code')}</label><div class="row" style="gap:8px"><input id="fdcode" inputmode="numeric" style="flex:1;margin:0"><button class="btn primary" data-act="fd-code">OK</button></div>
+    ${mk ? `<button class="btn block ghost" data-act="fd-scan-skip" style="margin-top:14px">${mk.fix || mk.ed ? T('Revenir à la fiche', 'Back to the entry') : T('Pas de code-barres (ne sera pas partagé)', 'No barcode (won’t be shared)')}</button>` : ''}</div>`, {fs: true, id: 'fdscan', onclose: () => { fdScanStop(); setTimeout(() => { if (!$('#fdscan')) fdScanMk = null; }, 0); }});
   if (!cam) return;
   const say = t => { const s = $('#fdscs'); if (s) s.textContent = t; };
   try {
     fdCam = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
     const v = $('#fdvid'); if (!v) { fdScanStop(); return; } v.srcObject = fdCam; await v.play().catch(() => {});
-    const det = await fdDetector(); if (!det) { try { await fdZx(); } catch (e) { say(T('Lecture du code impossible ici : prends une photo ou tape le code.', 'Can’t read codes here: take a photo or type the code.')); return; } }
+    const det = await fdDetector(); if (!det) { try { await fdZx(); } catch (e) { say(T('Lecture du code impossible ici : prends une photo ou entre le code.', 'Can’t read codes here: take a photo or type the code.')); return; } }
     const cv = document.createElement('canvas'); let busy = false;
     fdScanT = setInterval(async () => {
       if (!$('#fdvid')) { fdScanStop(); return; } if (busy || v.readyState < 2 || !v.videoWidth) return; busy = true;
@@ -601,7 +601,7 @@ async function fdScan() {
   } catch (e) {
     fdScanStop(); const c = document.querySelector('#fdscan .fjcam'); if (c) c.style.display = 'none';
     say(fdNative() ? T('L’appli n’a pas accès à la caméra : installe la dernière version de l’appli (APK), ou prends une photo du code ci-dessous.', 'The app can’t use the camera: install the latest app version (APK), or take a photo of the code below.')
-      : T('Caméra refusée ou introuvable : autorise la caméra pour ce site, prends une photo du code ou tape-le plus bas.', 'Camera denied or not found: allow the camera for this site, take a photo of the code or type it below.'));
+      : T('Caméra refusée ou introuvable : autorise la caméra pour ce site, prends une photo du code ou entre-le plus bas.', 'Camera denied or not found: allow the camera for this site, take a photo of the code or type it below.'));
   }
 }
 async function fdCodePhoto(file) {
@@ -613,7 +613,7 @@ async function fdCodePhoto(file) {
     if (!c) { await fdZx(); c = fdZxRead(cv); }
     if (c) { fdScanStop(); fdByCode(c); return; }
     if (s) s.textContent = T('Aucun code-barres trouvé sur la photo. Reprends-la plus près, bien droite et nette.', 'No barcode found in the photo. Retake it closer, straight and sharp.');
-  } catch (e) { if (s) s.textContent = T('Photo illisible : tape le code plus bas.', 'Unreadable photo: type the code below.'); }
+  } catch (e) { if (s) s.textContent = T('Photo illisible : entre le code plus bas.', 'Unreadable photo: type the code below.'); }
 }
 async function fdByCode(code) {
   code = String(code || '').replace(/\D/g, ''); if (code.length < 6) { toast(T('Code trop court', 'Code too short')); return; }
@@ -651,19 +651,19 @@ function fdGoalDraw() {
   const kOf = pct ? null : Math.round((+fdG.p || 0) * 4 + (+fdG.c || 0) * 4 + (+fdG.f || 0) * 9);
   b.innerHTML = `<div class="chips"><button class="chip${fdG.on ? '' : ' on'}" data-act="fd-g-on" data-v="0">${T('Automatique', 'Automatic')}</button><button class="chip${fdG.on ? ' on' : ''}" data-act="fd-g-on" data-v="1">${T('À la main', 'Manual')}</button></div>
     ${!fdG.on ? (n ? `<div class="fjgo"><b>${n.kcal.toLocaleString(LOC())}</b><span>${T('kcal par jour', 'kcal per day')}</span></div><div class="fjmac g3">${[['p', T('Protéines', 'Protein'), n.prot], ['c', T('Glucides', 'Carbs'), n.carb], ['f', T('Lipides', 'Fat'), n.fat]].map(([k, l, v]) => `<div style="--c:${FD_MC[k]}"><b>${v} g</b><span>${l}</span></div>`).join('')}</div><p class="small muted" style="margin-top:12px">${T('Calculé avec ton profil et ton objectif. Il s’ajuste chaque semaine selon ton poids.', 'Worked out from your profile and goal. It adjusts weekly with your weight.')}</p><button class="btn block" data-act="ob-edit">${ic('pencil', 16)} ${T('Modifier mon profil', 'Edit my profile')}</button>`
-      : `<p class="small muted" style="margin-top:12px">${T('Donne ton poids, ta taille, ton âge et ton sexe : l’appli calcule ton objectif. Ou choisis « À la main ».', 'Give your weight, height, age and sex: the app works out your goal. Or pick “Manual”.')}</p><button class="btn primary block fjneed" data-act="ob-edit">${T('Calculer mon objectif', 'Work out my goal')}</button>`)
+      : `<p class="small muted" style="margin-top:12px">${T('Entre ton poids, ta taille, ton âge et ton sexe : l’appli calcule ton objectif. Ou choisis « À la main ».', 'Enter your weight, height, age and sex, and the app works out your goal. Or choose “Manual”.')}</p><button class="btn primary block fjneed" data-act="ob-edit">${T('Calculer mon objectif', 'Work out my goal')}</button>`)
     : `<label>${T('Calories par jour', 'Calories per day')}</label><input data-fdg="kcal" inputmode="numeric" value="${fdG.kcal}">
     <label>${T('Macros en', 'Macros in')}</label><div class="chips"><button class="chip${pct ? '' : ' on'}" data-act="fd-g-mode" data-v="g">${T('grammes', 'grams')}</button><button class="chip${pct ? ' on' : ''}" data-act="fd-g-mode" data-v="%">%</button></div>
     <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><div><label>${T('Protéines', 'Protein')} (${pct ? '%' : 'g'})</label><input data-fdg="p" inputmode="decimal" value="${fdG.p}"></div><div><label>${T('Glucides', 'Carbs')} (${pct ? '%' : 'g'})</label><input data-fdg="c" inputmode="decimal" value="${fdG.c}"></div><div><label>${T('Lipides', 'Fat')} (${pct ? '%' : 'g'})</label><input data-fdg="f" inputmode="decimal" value="${fdG.f}"></div></div>
-    <p class="small ${pct && Math.abs(sum - 100) > .5 ? '' : 'muted'}" id="fdgh" style="margin-top:8px">${pct ? T(`Total : ${sum} % (doit faire 100 %)`, `Total: ${sum}% (must be 100%)`) : T(`Les macros font ${kOf} kcal.`, `The macros add up to ${kOf} kcal.`)}</p>
+    <p class="small ${pct && Math.abs(sum - 100) > .5 ? '' : 'muted'}" id="fdgh" style="margin-top:8px">${pct ? T(`Total : ${sum} % (il faut arriver à 100 %)`, `Total: ${sum}% (must be 100%)`) : T(`Les macros font ${kOf} kcal.`, `The macros add up to ${kOf} kcal.`)}</p>
     <p class="small muted">${T('Seul le journal alimentaire suit ces objectifs. Le plan nutrition du Profil garde son calcul.', 'Only the food diary follows these goals. The Profile nutrition plan keeps its own calculation.')}</p>
     <p class="small muted" style="margin-top:8px">${ic('info', 13)} ${T('Ces objectifs sont des estimations pour un adulte en santé, pas un avis médical. Si tu es enceinte, que tu as une condition médicale ou une relation difficile avec la nourriture, parle-en à un médecin ou à un·e diététiste.', 'These goals are estimates for a healthy adult, not medical advice. If you are pregnant, have a medical condition or a difficult relationship with food, talk to a doctor or a dietitian.')}</p>`}`;
-  b.querySelectorAll('[data-fdg]').forEach(i => i.addEventListener('input', () => { const v = parseFloat(i.value.replace(',', '.')); fdG[i.dataset.fdg] = v >= 0 ? v : 0; const h = $('#fdgh'); if (!h) return; const pc = fdG.mode === '%', s2 = (+fdG.p || 0) + (+fdG.c || 0) + (+fdG.f || 0); h.textContent = pc ? T(`Total : ${s2} % (doit faire 100 %)`, `Total: ${s2}% (must be 100%)`) : T(`Les macros font ${fdKc((+fdG.p || 0) * 4 + (+fdG.c || 0) * 4 + (+fdG.f || 0) * 9)} kcal.`, `The macros add up to ${fdKc((+fdG.p || 0) * 4 + (+fdG.c || 0) * 4 + (+fdG.f || 0) * 9)} kcal.`); }));
+  b.querySelectorAll('[data-fdg]').forEach(i => i.addEventListener('input', () => { const v = parseFloat(i.value.replace(',', '.')); fdG[i.dataset.fdg] = v >= 0 ? v : 0; const h = $('#fdgh'); if (!h) return; const pc = fdG.mode === '%', s2 = (+fdG.p || 0) + (+fdG.c || 0) + (+fdG.f || 0); h.textContent = pc ? T(`Total : ${s2} % (il faut arriver à 100 %)`, `Total: ${s2}% (must be 100%)`) : T(`Les macros font ${fdKc((+fdG.p || 0) * 4 + (+fdG.c || 0) * 4 + (+fdG.f || 0) * 9)} kcal.`, `The macros add up to ${fdKc((+fdG.p || 0) * 4 + (+fdG.c || 0) * 4 + (+fdG.f || 0) * 9)} kcal.`); }));
 }
 function fdGoalOk() {
   if (!fdG) return;
   if (fdG.on) { if (!(+fdG.kcal >= 800)) { toast(T('Entre au moins 800 kcal', 'Enter at least 800 kcal')); return; }
-    if (fdG.mode === '%' && Math.abs((+fdG.p || 0) + (+fdG.c || 0) + (+fdG.f || 0) - 100) > .5) { toast(T('Les % doivent faire 100', 'The % must add up to 100')); return; } }
+    if (fdG.mode === '%' && Math.abs((+fdG.p || 0) + (+fdG.c || 0) + (+fdG.f || 0) - 100) > .5) { toast(T('Le total doit être de 100 %', 'The total must be 100%')); return; } }
   S.settings.fdGoal = {on: fdG.on ? 1 : 0, mode: fdG.mode, kcal: Math.round(+fdG.kcal || 0), p: +fdG.p || 0, c: +fdG.c || 0, f: +fdG.f || 0}; fdG = null; save(); closeAll(); render(); toast(T('Objectifs enregistrés', 'Goals saved'));
 }
 const fdShift = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dkey(x); };
@@ -716,7 +716,7 @@ function vFood() {
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
   return `${sel ? fdSelBar(c) : fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
-    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${fdPlOn() ? T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.') : T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
+    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${fdPlOn() ? T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.') : T('Journée planifiée d’avance : elle comptera le moment venu.', 'Day planned ahead: it will count once it arrives.')}</p>` : ''}
     ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
     ${fdDash(d, t, n)}
     ${sel ? '' : fdPlLine(d, t, n)}
@@ -727,13 +727,13 @@ function vFood() {
       ${sel ? '' : fdPlBlock(d, m)}
       ${hy ? `<button class="fjhy" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 14)} ${T('Comme hier', 'Same as yesterday')} · ${fdKc(fdSum(y.filter(e => e.m === m)).k)} kcal</button>` : ''}</div>`; }).join('')}
     ${sel ? '<div style="height:72px"></div>' : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
-    ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite ?', 'What to eat next?')}</b><span class="small muted">${T(`Des repas complets pour tes ${fdKc(n.kcal - t.k)} kcal restantes`, `Complete meals for your ${fdKc(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
+    ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite?', 'What to eat next?')}</b><span class="small muted">${T(`Des repas complets pour les ${fdKc(n.kcal - t.k)} kcal qu’il te reste`, `Complete meals for your ${fdKc(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
     ${fdWater(d, n)}
     ${wkHas || list.length ? `<h3 class="fjh">${T('Ton bilan', 'Your summary')}</h3>` : ''}
     ${!wkHas && !list.length ? '' : fdWeek(d, fdTarget())}
     ${fdNutCard(d, t, n, list)}
     ${(() => { if (!fdO('ins')) return ''; const I = fdInsights(); return I.length ? `<div class="card"><b>${T('Ce qu’on remarque', 'What we noticed')}</b>${I.map(x => `<div class="fjinr">${fdTl('bulb', '#a78bfa', 16)}<span>${esc(x)}</span></div>`).join('')}<p class="small muted" style="margin:8px 0 0">${T('D’après tes journées notées des 4 dernières semaines.', 'From your logged days of the last 4 weeks.')}</p></div>` : ''; })()}
-    <div class="card"><b>${T('Note du jour', 'Day note')}</b><textarea class="fjnote" data-fdnote="${d}" rows="1" maxlength="500" placeholder="${T('ex. resto, fête, malade…', 'e.g. restaurant, party, sick…')}">${esc(note)}</textarea></div>
+    <div class="card"><b>${T('Note du jour', 'Day note')}</b><textarea class="fjnote" data-fdnote="${d}" rows="1" maxlength="500" placeholder="${T('ex. restaurant, fête, maladie…', 'e.g. restaurant, party, sick…')}">${esc(note)}</textarea></div>
     <h3 class="fjh">${T('Plus', 'More')}</h3>
     <div class="fjtls">${[['go', 'book', '#60a5fa', T('Mes aliments', 'My foods'), 'data-v="foodmine"'], ['go', 'calendar', '#34d399', T('Mes journées', 'My days'), 'data-v="foodh"'], ['go', 'package', '#fb923c', T('Épicerie', 'Groceries'), 'data-v="foodshop"'], ['fd-ai', 'spark', '#a78bfa', T('Avec le coach', 'With the coach'), `data-d="${d}"`], ['fd-goal', 'target', '#f472b6', T('Objectifs', 'Goals'), ''], ['fd-optm', 'gear', '#94a3b8', T('Options', 'Options'), '']].map(([a, i, c, l, x]) => `<button data-act="${a}" ${x}>${fdTl(i, c)}<span>${l}</span></button>`).join('')}</div>
     <div style="height:110px"></div>`}`;
@@ -778,7 +778,7 @@ function fdPhotoView(d, m, id) {
   phFill();
 }
 async function fdPhotoDel(d, m, id) {
-  if (!(await askConfirm(T('Supprimer cette photo ?', 'Delete this photo?'), T('Supprimer', 'Delete')))) return;
+  if (!(await askConfirm(T('Supprimer cette photo?', 'Delete this photo?'), T('Supprimer', 'Delete')))) return;
   const D = ((FD().ph || {})[d] || {}); D[m] = (D[m] || []).filter(x => x !== id); if (!D[m].length) delete D[m]; if (!Object.keys(D).length) delete FD().ph[d];
   try { await phDel(id); } catch (e) {} delete phCache[id]; try { cpGone(id); } catch (e) {} save(); closeAll(); render(); setTimeout(phFill, 50);
 }
@@ -988,7 +988,7 @@ function fdDayMenu(d) {
       d > fdToday() || !fdPlOn() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
       d < fdToday() || !fdPlOn() ? '' : fdMenuBtn('coach-q', 'bot', T('Plan de repas avec le coach', 'Meal plan with the coach'), `data-id="${d}" data-k="fdpl"`, T('Il propose, tu confirmes', 'It suggests, you confirm')),
       fdMenuBtn('fd-ai', 'spark', T('Avec le coach', 'With the coach'), a, T('Photo, description ou étiquette', 'Photo, description or label')),
-      y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'Yesterday’s day'), a + ' data-m="-1"') : '',
+      y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'All of yesterday'), a + ' data-m="-1"') : '',
       fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Fichier ou captures d’écran', 'File or screenshots')), fdFiUndoBtn()])}
     ${fdPlan(d).length ? fdGrp(T('Plan de la journée', 'Day plan'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a + ' data-m="-1"', fdNbPl(fdPlan(d).length)), fdMenuBtn('fd-plclr', 'trash', T('Retirer le plan', 'Remove the plan'), a + ' data-m="-1"')]) : ''}
     ${L.length ? fdGrp(T('Cette journée', 'This day'), [
@@ -1015,7 +1015,7 @@ function fdMealMenu(d, m) {
 }
 async function fdClear(d, m) {
   const L = fdDay(d), keep = L.filter(e => m >= 0 && e.m !== m); if (keep.length === L.length) return;
-  if (!(await askConfirm(m < 0 ? T('Retirer tous les aliments de cette journée ?', 'Remove all foods from this day?') : T(`Retirer les aliments du ${fdMN(m).toLowerCase()} ?`, `Remove the foods from ${fdMN(m).toLowerCase()}?`), T('Retirer', 'Remove')))) return;
+  if (!(await askConfirm(m < 0 ? T('Retirer tous les aliments de cette journée?', 'Remove all foods from this day?') : T(`Retirer les aliments du ${fdMN(m).toLowerCase()}?`, `Remove the foods from ${fdMN(m).toLowerCase()}?`), T('Retirer', 'Remove')))) return;
   const old = L.slice(); FD().log[d] = keep; fdSync(d); save(); closeAll(); render();
   fdUndo = {d, old}; toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.'));
 }
@@ -1063,7 +1063,7 @@ let fdAskCb = null;
 function fdAsk(title, val, cb) { fdAskCb = cb; modal(`${shHead(esc(title))}<div class="sbd"><input id="fdaskv" maxlength="30" value="${esc(val || '')}"></div><div class="sft"><button class="btn primary block" data-act="fd-ask-ok">OK</button></div>`, {id: 'fdask'}); }
 async function fdMtDel(i) {
   const M = FD().mt || [], n = M[i]; if (n == null) return;
-  if (!(await askConfirm(T(`Supprimer « ${n} » ? Ses aliments passent dans les collations.`, `Delete “${n}”? Its foods move to snacks.`), T('Supprimer', 'Delete')))) return;
+  if (!(await askConfirm(T(`Supprimer « ${n} »? Ses aliments passent dans les collations.`, `Delete “${n}”? Its foods move to snacks.`), T('Supprimer', 'Delete')))) return;
   const idx = 4 + i; Object.values(FD().log).forEach(L => L.forEach(e => { if (e.m === idx) e.m = 3; else if (e.m > idx) e.m--; }));
   const P = FD().ph || {}; Object.values(P).forEach(D => { const nd = {}; Object.keys(D).forEach(k => { const m = +k; const to = m === idx ? 3 : m > idx ? m - 1 : m; nd[to] = [...(nd[to] || []), ...D[k]]; }); Object.keys(D).forEach(k => delete D[k]); Object.assign(D, nd); });
   M.splice(i, 1); save(); render();
@@ -1119,13 +1119,13 @@ const FD_FI_APPS = () => [
   ['Lose It!', 'CSV', T('Sur loseit.com → Insights → Weekly Summary → Export to spreadsheet. Un fichier par semaine : choisis-les tous d’un coup.', 'On loseit.com → Insights → Weekly Summary → Export to spreadsheet. One file per week: pick them all at once.')],
   ['MacroFactor', 'XLSX', T('Plus → Data Management → export qui contient le journal des aliments (Food Log).', 'More → Data Management → the export that includes the Food Log.')],
   ['FatSecret', 'CSV', T('Journal → tout en bas → icône d’export → rapport détaillé en CSV.', 'Food Diary → all the way down → export icon → detailed CSV report.')],
-  ['KiloTrack', '.ktp', T('Réglages → Sauvegarde. Le contenu de ce fichier n’est pas public : essaie-le, Runelift te dit s’il arrive à le lire.', 'Settings → Backup. What’s inside this file isn’t public: try it, Runelift tells you if it can read it.')],
+  ['KiloTrack', '.ktp', T('Réglages → Sauvegarde. Le format de ce fichier n’est pas public. Essaie-le : Runelift t’indiquera s’il peut le lire.', 'Settings → Backup. This file’s format isn’t public. Try it, and Runelift will tell you if it can read it.')],
   [T('Autre appli', 'Other app'), 'CSV, XLSX, JSON, ZIP', T('Cherche « Exporter mes données ». Il faut au moins la date, l’aliment et les calories.', 'Look for “Export my data”. It needs at least the date, the food and the calories.')]];
 function fdFiOpen(d) { fdFi = {d: d || fdToday(), files: null, busy: false, err: '', R: null, dup: 'keep', per: '', ord: 'dmy', w: true, wa: true, fo: true}; modal(`${shHead(T('Importer d’une autre appli', 'Import from another app'))}<div class="sbd" id="fdfib"></div><div class="sft" id="fdfif"></div>`, {fs: true, id: 'fdfi'}); fdFiDraw(); }
 const fdFiErr = (R, e) => { const c = e && e.code, b = R && R.bad || [];
   if (c === 'enc' ) return T('Ce ZIP est protégé par un mot de passe. Ouvre-le d’abord, puis choisis les fichiers qu’il contient.', 'This ZIP is password protected. Open it first, then pick the files inside.');
-  if (c === 'big') return T('Ce fichier est trop gros. Exporte une période plus courte.', 'This file is too big. Export a shorter period.');
-  if (b.includes('sqlite') || b.includes('bin')) return T('Ce fichier est une sauvegarde fermée, faite seulement pour son appli : Runelift ne peut pas la lire. Cherche plutôt « Exporter » en CSV, Excel ou JSON, ou utilise des captures d’écran.', 'This file is a closed backup, made only for its own app: Runelift can’t read it. Look for an “Export” to CSV, Excel or JSON instead, or use screenshots.');
+  if (c === 'big') return T('Ce fichier est trop volumineux. Exporte une période plus courte.', 'This file is too big. Export a shorter period.');
+  if (b.includes('sqlite') || b.includes('bin')) return T('Ce fichier est une sauvegarde réservée à son appli : Runelift ne peut pas la lire. Cherche plutôt « Exporter » en CSV, Excel ou JSON, ou utilise des captures d’écran.', 'This file is a backup that only its own app can open: Runelift can’t read it. Look for an “Export” to CSV, Excel or JSON instead, or use screenshots.');
   if (b.includes('xls')) return T('C’est un ancien fichier Excel (.xls). Enregistre-le en .xlsx ou en CSV, puis réessaie.', 'This is an old Excel file (.xls). Save it as .xlsx or CSV, then try again.');
   return T('Aucun repas trouvé dans ce fichier. Il faut un export du journal alimentaire, avec la date, l’aliment et les calories.', 'No meals found in this file. It needs to be a food diary export, with the date, the food and the calories.'); };
 async function fdFiAdd(files) {
@@ -1148,10 +1148,10 @@ const fdFiFrom = I => (I.pers.find(p => p.k === I.per) || {from: '9999'}).from;
 function fdFiDraw() {
   const b = $('#fdfib'), ft = $('#fdfif'), I = fdFi; if (!b || !ft || !I) return;
   if (!I.R) {
-    b.innerHTML = `<p style="margin:0 0 14px;line-height:1.45">${T('Ramène tes repas, ton poids et ton eau d’une autre appli. Tu vois tout avant de confirmer, et rien n’est écrasé sans ton accord.', 'Bring your meals, weight and water from another app. You see everything before confirming, and nothing is overwritten without your say.')}</p>
+    b.innerHTML = `<p style="margin:0 0 14px;line-height:1.45">${T('Importe tes repas, ton poids et ton eau depuis une autre appli. Tu vérifies tout avant de confirmer, et rien n’est remplacé sans ton accord.', 'Import your meals, weight and water from another app. You review everything first, and nothing is overwritten without your approval.')}</p>
       <label class="btn primary block" style="margin:0;justify-content:center">${ic('down', 18)} ${I.busy ? T('Lecture du fichier…', 'Reading the file…') : T('Choisir le fichier', 'Choose the file')}<input type="file" multiple data-fdfile="1" hidden ${I.busy ? 'disabled' : ''}></label>
       ${I.err ? `<p class="small" role="alert" style="color:#f97316;margin:10px 0 0;line-height:1.45">${esc(I.err)}</p>` : ''}
-      <div class="fjsec" style="margin-top:20px">${T('Pas de fichier ?', 'No file?')}</div><div class="fjml">${fdMenuBtn('fd-imp-cap', 'image', T('Avec des captures d’écran', 'With screenshots'), '', T('Une journée à la fois, lue par le coach', 'One day at a time, read by the coach'))}${fdFiUndoBtn()}</div>
+      <div class="fjsec" style="margin-top:20px">${T('Pas de fichier?', 'No file?')}</div><div class="fjml">${fdMenuBtn('fd-imp-cap', 'image', T('Avec des captures d’écran', 'With screenshots'), '', T('Une journée à la fois, lue par le coach', 'One day at a time, read by the coach'))}${fdFiUndoBtn()}</div>
       <div class="fjsec" style="margin-top:20px">${T('Où trouver le fichier', 'Where to find the file')}</div><div class="fjml">${FD_FI_APPS().map(([n, f, t]) => `<details class="fjapp"><summary><b>${esc(n)}</b><span>${esc(f)}</span></summary><p>${esc(t)}</p></details>`).join('')}</div>`;
     ft.innerHTML = ''; ft.hidden = true; try { iconize(b); } catch (e) {} return;
   }
@@ -1198,7 +1198,7 @@ function fdFiOk() {
 /* Retire seulement ce que l'import a ajouté : ce qui a été noté ou changé depuis reste */
 async function fdFiUndo(ask) {
   let u = fdFiU; if (!u) { if (!fdFiMark()) return; try { u = await phGet('fdimp'); } catch (e) {} } if (!u || !u.days) { toast(T('Cet import ne peut plus être annulé', 'This import can no longer be undone')); return; }
-  if (ask && !(await askConfirm(T('Retirer tout ce que cet import a ajouté ? Ce que tu as noté toi-même depuis reste.', 'Remove everything this import added? What you logged yourself since then stays.'), T('Annuler l’import', 'Undo import')))) return;
+  if (ask && !(await askConfirm(T('Retirer tout ce que cet import a ajouté? Ce que tu as noté toi-même depuis reste.', 'Remove everything this import added? What you logged yourself since then stays.'), T('Annuler l’import', 'Undo import')))) return;
   const F = FD(), B = new Map(S.body.map(x => [x.d, x]));
   Object.keys(u.days).forEach(d => { const ids = new Set(u.days[d]), L = fdDay(d), keep = L.filter(e => !ids.has(e.id)); if (keep.length === L.length) return;
     (u.old[d] || []).forEach(e => { if (!keep.some(x => x.id === e.id)) keep.push(e); }); F.log[d] = keep; fdSync(d, true); const b = B.get(d) || S.body.find(x => x.d === d); if (!keep.length && u.n[d] && b) b.n = u.n[d]; });
@@ -1271,13 +1271,13 @@ function fdEdOpen(d, id) {
 const FD_OPT = {plan: 1, streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
 const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!FD_OPT[k]; };
 const FD_OPT_TXT = () => [
-  ['plan', T('Plan de repas', 'Meal plan'), T('Prévoir ce que tu vas manger, puis le cocher quand c’est mangé. Un jour à venir se planifie. Coupé : un aliment noté d’avance compte quand le jour arrive', 'Plan what you’ll eat, then check it off once eaten. Upcoming days are planned. Off: food logged ahead counts when the day comes')],
-  ['streak', T('Série de jours notés', 'Logging streak'), T('Compteur de jours de suite, avec de l’Or à 7, 30 et 100 jours', 'Days-in-a-row counter, with Gold at 7, 30 and 100 days')],
+  ['plan', T('Plan de repas', 'Meal plan'), T('Prévoir ce que tu vas manger, puis le cocher quand c’est mangé. Un jour à venir se planifie. Désactivé : un aliment noté d’avance compte le jour venu', 'Plan what you’ll eat, then check it off once eaten. Upcoming days are planned. When off, food logged ahead counts on that day')],
+  ['streak', T('Série de jours notés', 'Logging streak'), T('Compte les jours notés de suite et donne de l’Or à 7, 30 et 100 jours', 'Counts days logged in a row and gives Gold at 7, 30 and 100 days')],
   ['ins', T('Constats', 'Insights'), T('Ce que tes journées montrent (fin de semaine, protéines, repas)', 'What your days show (weekends, protein, meals)')],
   ['sug', T('Quoi manger pour finir la journée', 'What to eat to finish the day'), T('Des repas complets selon ce qui te reste, l’heure et tes goûts', 'Complete meals based on what’s left, the time and your tastes')],
   ['micro', T('Vitamines et minéraux', 'Vitamins and minerals'), T('Gras saturés, cholestérol, potassium, calcium, fer, vitamines, quand le produit les donne', 'Saturated fat, cholesterol, potassium, calcium, iron, vitamins, when the product gives them')],
-  ['score', T('Nutri-Score et transformation', 'Nutri-Score and processing'), T('Note A à E et niveau NOVA des produits', 'A to E grade and NOVA level of products')],
-  ['src', T('D’où ça vient', 'Where it comes from'), T('Les aliments qui apportent le plus de calories, protéines, sucres, sodium', 'The foods that bring the most calories, protein, sugars, sodium')],
+  ['score', T('Nutri-Score et transformation', 'Nutri-Score and processing'), T('Cote de A à E et niveau NOVA des produits', 'A to E grade and NOVA level of products')],
+  ['src', T('Provenance des calories', 'Where it comes from'), T('Les aliments qui apportent le plus de calories, protéines, sucres, sodium', 'The foods that bring the most calories, protein, sugars, sodium')],
   ['share', T('Base commune d’aliments', 'Shared food database'), T('Trouver les produits créés par d’autres joueurs quand tu scannes, et partager les tiens', 'Find products created by other players when you scan, and share yours')],
   ['mgoal', T('Objectifs par repas', 'Per-meal goals'), T('Une part des calories pour chaque repas', 'A share of calories for each meal')],
   ['wk', T('Budget de la semaine', 'Weekly budget'), T('Ce que tu n’as pas mangé se reporte, un écart se rattrape sur les jours qui restent', 'What you didn’t eat carries over, an overage is spread over the remaining days')],
@@ -1287,7 +1287,7 @@ const FD_OPT_TXT = () => [
 function fdOptOpen() { modal(`${shHead(T('Personnaliser le journal', 'Customize the diary'))}<div class="sbd" id="fdoptb"></div>`, {fs: true, id: 'fdopt', onclose: () => setTimeout(render, 0)}); fdOptDraw(); }
 function fdOptDraw() {
   const b = $('#fdoptb'); if (!b) return;
-  b.innerHTML = `<p class="small muted" style="margin:0 0 6px">${T('Active seulement ce qui te sert. Tout se change n’importe quand.', 'Turn on only what’s useful to you. Everything can be changed anytime.')}</p>` + FD_OPT_TXT().map(([k, l, s]) => `<button class="fjrow" data-act="fd-opt" data-k="${k}"><span class="fjchk${fdO(k) ? ' on' : ''}">${fdO(k) ? ic('check', 14) : ''}</span><span class="fjn"><b style="white-space:normal">${l}</b><span class="small muted">${s}</span></span></button>`).join('') +
+  b.innerHTML = `<p class="small muted" style="margin:0 0 6px">${T('Active seulement ce qui t’est utile. Tu peux tout modifier en tout temps.', 'Turn on only what’s useful to you. You can change it anytime.')}</p>` + FD_OPT_TXT().map(([k, l, s]) => `<button class="fjrow" data-act="fd-opt" data-k="${k}"><span class="fjchk${fdO(k) ? ' on' : ''}">${fdO(k) ? ic('check', 14) : ''}</span><span class="fjn"><b style="white-space:normal">${l}</b><span class="small muted">${s}</span></span></button>`).join('') +
     (fdO('mgoal') ? `<button class="btn block" data-act="fd-mg" style="margin-top:10px">${ic('target', 15)} ${T('Régler la part de chaque repas', 'Set each meal’s share')}</button>` : '');
   try { iconize(b); } catch (e) {}
 }
@@ -1320,7 +1320,7 @@ function fdDV(k, n) { const x = FD_NUT.find(y => y[0] === k); if (k === 'fi') re
 const FD_LIM = ['su', 'na', 'sat', 'chol']; /* plafonds à ne pas dépasser ; les autres sont des cibles à atteindre */
 function fdNutRows(t, n, cnt) {
   const keys = FD_NUT.filter(x => fdO('micro') || ['fi', 'su', 'na'].includes(x[0])), have = keys.filter(x => t[x[0] + 'n']);
-  if (!have.length) return `<p class="small muted" style="margin:6px 0 0">${T('Aucun aliment ne donne ces valeurs. Les produits scannés les ont souvent.', 'No food gives these values. Scanned products often have them.')}</p>`;
+  if (!have.length) return `<p class="small muted" style="margin:6px 0 0">${T('Aucun aliment ne fournit ces valeurs. Les produits scannés les indiquent souvent.', 'No food provides these values. Scanned products often do.')}</p>`;
   return have.map(([k, fr, en, u]) => { const v = t[k], dv = fdDV(k, n), pc = dv ? v / dv * 100 : 0, lim = FD_LIM.includes(k), col = lim ? (pc > 100 ? '#f97316' : '#94a3b8') : (pc >= 100 ? '#22c55e' : '#60a5fa');
     return `<div class="fjnut"><div class="fjmh"><span>${T(fr, en)} <small class="muted">${t[k + 'n']}/${cnt}</small></span><span><b>${v >= 10 ? Math.round(v) : r1(v)}</b> ${u}${dv ? ` <small class="muted">/ ${dv}${lim ? ' max' : ''}</small>` : ''}</span></div><div class="ntbar"><i style="width:${Math.min(100, pc)}%;background:${col}"></i></div></div>`; }).join('');
 }
@@ -1331,16 +1331,16 @@ function fdNutOpen(d, m) {
     return `<div class="fjsec">${lab}</div>${R.map(([nm, v]) => `<div class="fjmh" style="font-size:14px;padding:3px 0"><span style="overflow:hidden;text-overflow:ellipsis">${esc(nm)}</span><span><b>${Math.round(v)}</b> ${u} <small class="muted">${Math.round(v / tot * 100)} %</small></span></div>`).join('')}`; };
   const ns = L.filter(e => e.ns), nv = L.filter(e => e.nv);
   modal(`${shHead(T('Nutriments', 'Nutrients') + (m != null && m >= 0 ? ' · ' + esc(fdMN(m)) : ''))}<div class="sbd">
-    <p class="small muted" style="margin:0 0 6px">${T('Le petit chiffre (ex. 2/5) dit combien d’aliments donnent la valeur.', 'The small number (e.g. 2/5) says how many foods give the value.')}</p>${fdNutRows(t, n, L.length)}
+    <p class="small muted" style="margin:0 0 6px">${T('Le petit chiffre (ex. 2/5) indique combien d’aliments fournissent cette valeur.', 'The small number (e.g. 2/5) shows how many foods provide this value.')}</p>${fdNutRows(t, n, L.length)}
     ${fdO('score') && (ns.length || nv.length) ? `<div class="fjsec">${T('Qualité des produits', 'Product quality')}</div>${ns.length ? `<p style="margin:4px 0">Nutri-Score : ${['a', 'b', 'c', 'd', 'e'].map(g => { const k = ns.filter(e => e.ns === g).length; return k ? fdNsB(g) + ' × ' + k : ''; }).filter(Boolean).join(' &nbsp; ')}</p>` : ''}${nv.length ? `<p class="small" style="margin:4px 0">${T('Ultra-transformés (NOVA 4)', 'Ultra-processed (NOVA 4)')} : <b>${nv.filter(e => +e.nv === 4).length}</b> ${T('sur', 'of')} ${nv.length}</p>` : ''}` : ''}
-    ${fdO('src') && L.length ? top(T('Calories : d’où ça vient', 'Calories: where from'), e => fdTot(e).k, 'kcal') + top(T('Protéines', 'Protein'), e => fdTot(e).p, 'g') + top(T('Sucres', 'Sugars'), e => fdTot(e).su, 'g') + top('Sodium', e => fdTot(e).na, 'mg') : ''}</div>`, {fs: true, id: 'fdnut'});
+    ${fdO('src') && L.length ? top(T('Provenance des calories', 'Where your calories come from'), e => fdTot(e).k, 'kcal') + top(T('Protéines', 'Protein'), e => fdTot(e).p, 'g') + top(T('Sucres', 'Sugars'), e => fdTot(e).su, 'g') + top('Sodium', e => fdTot(e).na, 'mg') : ''}</div>`, {fs: true, id: 'fdnut'});
 }
 /* ---------- Objectifs par repas (part des calories) ---------- */
 const fdMg = () => ({0: 25, 1: 30, 2: 30, 3: 15, ...(S.settings.fdMg || {})});
 const fdMealGoal = (m, n) => n && fdO('mgoal') ? Math.round(n.kcal * (+fdMg()[m] || 0) / 100) : 0;
 function fdMgOpen() {
   const g = fdMg();
-  modal(`${shHead(T('Part de chaque repas', 'Each meal’s share'))}<div class="sbd"><p class="small muted" style="margin:0 0 6px">${T('En % des calories de la journée. Le total doit faire 100.', 'In % of the day’s calories. The total must be 100.')}</p>
+  modal(`${shHead(T('Part de chaque repas', 'Each meal’s share'))}<div class="sbd"><p class="small muted" style="margin:0 0 6px">${T('En % des calories de la journée. Le total doit être de 100 %.', 'In % of the day’s calories. The total must be 100%.')}</p>
     ${FDM().map((x, i) => `<div class="row between" style="gap:10px;margin:6px 0"><b>${esc(T(...x))}</b><input data-fdmg="${i}" inputmode="numeric" value="${+g[i] || 0}" style="width:90px;margin:0"></div>`).join('')}</div>
     <div class="sft"><button class="btn primary block" data-act="fd-mg-ok">${T('Enregistrer', 'Save')}</button></div>`, {id: 'fdmg'});
 }
@@ -1499,18 +1499,18 @@ function fdSugDraw() {
   let rest = A.slice(), pages = []; while (rest.length) { const p = [], mn = new Set(); rest.forEach(i => { if (p.length < 4 && !mn.has(i.it[0].g[0])) { p.push(i); mn.add(i.it[0].g[0]); } }); pages.push(p); rest = rest.filter(i => !p.includes(i)); }
   const sh = pages.length ? pages[pg % pages.length] : []; fdSg.sh = sh;
   const left = R < 60 ? T('Ton objectif de calories est atteint pour aujourd’hui. Si tu as encore faim, écoute-toi : une journée ne change rien.', 'You’ve reached your calorie goal for today. If you’re still hungry, listen to your body: one day changes nothing.')
-    : P < 5 ? T(`Tes protéines sont faites. Il te reste ${fdKc(R)} kcal, pas obligé de tout manger.`, `Your protein is done. You have ${fdKc(R)} kcal left, no need to eat it all.`)
+    : P < 5 ? T(`Tu as atteint ton objectif de protéines. Il te reste ${fdKc(R)} kcal, sans obligation de tout manger.`, `You’ve reached your protein goal. You have ${fdKc(R)} kcal left, but there’s no need to eat it all.`)
     : T(`Il te reste ${fdKc(R)} kcal et ${Math.round(P)} g de protéines.`, `You have ${fdKc(R)} kcal and ${Math.round(P)} g of protein left.`);
   const ch = (on, at, l) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${!!on}" ${at}>${l}</button>`, row = c => { fdRes.push(c.f); return `<button class="fjrow" data-act="fd-pick" data-i="${fdRes.length - 1}">${fdIco(c.f.n, c.f.per)}<span class="fjn fj2"><b>${esc(c.f.n)}</b><span class="small muted">${c.lab} · ${Math.round(c.p)} g ${T('prot.', 'protein')}</span></span><span class="fjk">${Math.round(c.k)}<small> kcal</small></span></button>`; };
   const M = f ? [] : fdMeals().filter(r => { const k = fdMealKcal(r); return k >= 60 && k <= R * 1.02; }).slice(0, 3), RC = f ? [] : fdRecs().filter(r => r.it.length).map(r => fdRecFood(r, 1)).filter(r => r.per.k >= 60 && r.per.k <= R * 1.02).slice(0, 3).map(r => ({f: r, k: r.per.k, p: r.per.p, lab: T('1 portion', '1 serving')}));
   b.innerHTML = `<p class="fjsgl">${left}</p>${R < 60 ? '' : `
     <div class="chips fjsgc">${FDM().map((mn, i) => ch(m === i, `data-act="fd-sg-m" data-i="${i}"`, esc(T(...mn)))).join('')}</div>
-    <div class="chips fjsgc">${[['q', T('Rapide', 'Quick')], ['p', T('Protéiné', 'High protein')], ['l', T('Léger', 'Light')], ['s', T('Sucré', 'Sweet')], ['v', T('Végé', 'Veggie')]].map(([k, l]) => ch(f === k, `data-act="fd-sg-f" data-k="${k}"`, l)).join('')}${ch(x.ex.length, `data-act="fd-sg-xo" aria-expanded="${fdSg.xo}"`, T('Exclure', 'Exclude') + (x.ex.length ? ` (${x.ex.length})` : ''))}</div>
+    <div class="chips fjsgc">${[['q', T('Rapide', 'Quick')], ['p', T('Protéiné', 'High protein')], ['l', T('Léger', 'Light')], ['s', T('Sucré', 'Sweet')], ['v', T('Végétarientarien', 'Veggie')]].map(([k, l]) => ch(f === k, `data-act="fd-sg-f" data-k="${k}"`, l)).join('')}${ch(x.ex.length, `data-act="fd-sg-xo" aria-expanded="${fdSg.xo}"`, T('Exclure', 'Exclude') + (x.ex.length ? ` (${x.ex.length})` : ''))}</div>
     ${fdSg.xo ? `<div class="fjsgx"><div class="chips">${FD_EXC.map(e => ch(x.ex.includes(e[0]), `data-act="fd-sg-x" data-k="${e[0]}"`, T(e[1], e[2]))).join('')}</div><p class="small muted">${T('Gardé pour les prochaines fois. En cas d’allergie, vérifie toujours les étiquettes.', 'Saved for next time. If you have an allergy, always check labels.')}</p></div>` : ''}
     ${sh.map((i, j) => `<div class="card fjidea"><div class="fjidh">${fdIco(T(i.it[0].g[1], i.it[0].g[2]), {k: i.it[0].g[3], p: i.it[0].g[4], c: i.it[0].g[5], f: i.it[0].g[6]})}<span class="fjn fj2"><b>${esc(i.n)}</b><span class="small fjwhy">${fdSugWhy(i, x)}</span></span><span class="fjk">${Math.round(i.k)}<small> kcal</small><small class="fjpr">${Math.round(i.p)} g ${T('prot.', 'protein')}</small></span></div>
       <ul>${i.it.map(y => `<li><span>${esc(T(y.g[1], y.g[2]))}</span><span>${fdSugPor(y)}</span></li>`).join('')}</ul>
       <button class="btn sm block" data-act="fd-sg-add" data-i="${j}">${ic('plus', 15)} ${T('Ajouter au journal', 'Add to log')}</button></div>`).join('')}
-    ${!sh.length ? `<p class="small muted">${T('Aucune idée ne rentre avec ces choix. Enlève un filtre ou change de repas.', 'No idea fits these choices. Remove a filter or switch meals.')}</p>` : pages.length > 1 ? `<button class="btn block ghost" data-act="fd-sg-more">${ic('refresh', 15)} ${T('D’autres idées', 'More ideas')}</button>` : ''}
+    ${!sh.length ? `<p class="small muted">${T('Aucune suggestion ne correspond à ces choix. Retire un filtre ou change de repas.', 'No suggestions match these choices. Remove a filter or switch meals.')}</p>` : pages.length > 1 ? `<button class="btn block ghost" data-act="fd-sg-more">${ic('refresh', 15)} ${T('D’autres suggestions', 'More ideas')}</button>` : ''}
     ${M.length || RC.length || mine.mine.length ? `<div class="fjsec">${T('Dans tes aliments', 'From your foods')}</div>${M.map(fdMealRow).join('')}${[...RC, ...mine.mine].slice(0, 5).map(row).join('')}` : ''}
     ${mine.treat.length ? `<div class="fjsec">${T('Pour te gâter', 'Treat yourself')}</div>${mine.treat.map(row).join('')}` : ''}`}`;
   try { iconize(b); } catch (e) {}
@@ -1629,8 +1629,8 @@ function fdAiDraw() {
   if (fdAI.chk) { const C = fdAI.chk, n = v => v == null ? '' : String(Math.round(v * 10) / 10);
     b.innerHTML = `${C.site ? `<div class="fjvf ok">${ic('check', 16)} <span>${T(`Valeurs officielles lues sur <b>${esc(C.site)}</b>. Vérifie le format, puis ajoute.`, `Official values read on <b>${esc(C.site)}</b>. Check the size, then add.`)}</span></div>`
       : C.rows.every(r => r.site) ? `<div class="fjvf ok">${ic('check', 16)} <span>${T('Valeurs officielles. Vérifie le format et la quantité, puis ajoute.', 'Official values. Check the size and amount, then add.')}</span></div>`
-      : `<div class="fjvf est">${ic('alert', 16)} <span>${T('Fiche officielle introuvable pour ce qui n’est pas marqué en vert : ce sont des <b>estimations</b> du coach. Le plus sûr : prends une capture de la fiche nutrition du resto (son site ou son appli, avec le bon format choisi).', 'Official facts not found for what isn’t marked green: these are the coach’s <b>estimates</b>. Safest: take a screenshot of the restaurant’s nutrition page (its site or app, with the right size picked).')}</span>
-        <label class="btn sm block" style="margin-top:8px">${ic('camera', 15)} ${T('Lire une capture de la fiche officielle', 'Read a screenshot of the official page')}<input type="file" accept="image/*" data-fdaicap="1" hidden></label>
+      : `<div class="fjvf est">${ic('alert', 16)} <span>${T('Fiche officielle introuvable pour ce qui n’est pas marqué en vert : ce sont des <b>estimations</b> du coach. Le plus sûr : prends une capture d’écran de la fiche nutritionnelle du restaurant (sur son site ou son appli, avec le bon format choisi).', 'Official facts not found for what isn’t marked green: these are the coach’s <b>estimates</b>. Safest: take a screenshot of the restaurant’s nutrition page (its site or app, with the right size picked).')}</span>
+        <label class="btn sm block" style="margin-top:8px">${ic('camera', 15)} ${T('Lire une capture d’écran de la fiche officielle', 'Read a screenshot of the official page')}<input type="file" accept="image/*" data-fdaicap="1" hidden></label>
         <button class="btn sm block ghost" data-act="fd-ai-lnk" style="margin-top:6px">${ic('link', 15)} ${T('Coller le lien de la page', 'Paste the page link')}</button></div>`}
       ${C.rows.map((r, i) => `<div class="card fjchkr" data-i="${i}"><div class="row" style="gap:6px;align-items:center"><input class="fjchkq" type="number" inputmode="decimal" min="0.25" step="0.5" value="${r.q || 1}" aria-label="${T('Quantité', 'Amount')}"><span class="muted">×</span><input class="fjchkn" value="${esc(r.n)}" aria-label="${T('Nom', 'Name')}" style="flex:1"><button class="btn sm ghost" data-act="fd-ai-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('x', 15)}</button></div>
         ${r.site && r.site !== C.site ? `<div class="small" style="color:#86efac;margin-top:4px">${ic('check', 13)} ${T(`Valeurs officielles · ${esc(r.site)}`, `Official values · ${esc(r.site)}`)}${r.from === 'base' ? ` · <span class="muted">${T('base partagée', 'shared base')}</span>` : ''}</div>` : ''}
@@ -1647,7 +1647,7 @@ function fdAiDraw() {
     ${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}
     <button class="btn primary block" data-act="${has ? 'fd-ai-go' : 'fd-ai-on'}" style="margin-top:10px" ${fdAI.busy ? 'disabled' : ''}>${ic('spark', 16)} ${fdAI.busy ? T(`${coachNm()} regarde…`, `${coachNm()} is looking…`) : has ? T(`Demander ${coachPer() ? 'à ' + coachNm() : 'au coach'}`, `Ask ${coachPer() ? coachNm() : 'the coach'}`) : T('Activer le coach (gratuit)', 'Turn on the coach (free)')}</button>
     <p id="fdaist" class="small" style="margin:8px 0 0;min-height:18px"></p>
-    <p class="small muted">${T('Ce sont des estimations : vérifie les chiffres qui te semblent bizarres.', 'These are estimates: check any number that looks off.')}</p>
+    <p class="small muted">${T('Ce sont des estimations : vérifie les chiffres qui te semblent inexacts.', 'These are estimates: check any number that looks off.')}</p>
     ${!has || open || an0 || fdAI.fail ? `<details id="fdaialt" class="fjalt"${open ? ' open' : ''}><summary>${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</summary>
       <p class="small muted" style="margin:8px 0">${T('1. Copie la demande. 2. Colle-la dans ton IA, avec ta photo s’il y en a une. 3. Colle sa réponse ici.', '1. Copy the request. 2. Paste it into your AI, with your photo if any. 3. Paste its answer here.')}</p>
       <button class="btn block" data-act="fd-ai-copy">${ic('copy', 15)} ${T('Copier la demande', 'Copy the request')}</button>
@@ -1715,7 +1715,7 @@ async function fdAiCap(img) {
   try { const raw = await gemAsk(T(`Cette image est une capture d’écran de la fiche nutritionnelle officielle d’un restaurant (son site ou son appli). Lis EXACTEMENT les chiffres affichés, sans rien estimer. Une ligne par article, avec le format sélectionné ou affiché entre parenthèses dans le nom, dans ce format exact :\n${FD_AI_FMT()}\nSi une valeur n’est pas visible, mets 0. Ajoute à la fin une ligne « SOURCE: » suivie du nom du site ou du restaurant visible (ex. mcdonalds.com), ou « SOURCE: aucune » si rien n’est lisible.${A.txt ? '\nCe que j’ai mangé : ' + A.txt : ''}`, `This image is a screenshot of a restaurant’s official nutrition page (its site or app). Read EXACTLY the numbers shown, without estimating anything. One line per item, with the selected or shown size in brackets in the name, in this exact format:\n${FD_AI_FMT()}\nIf a value isn’t visible, put 0. Add a last line “SOURCE:” followed by the site or restaurant name shown (e.g. mcdonalds.com), or “SOURCE: none” if nothing is readable.${A.txt ? '\nWhat I ate: ' + A.txt : ''}`), {imgs: [img]});
     if (fdAI !== A) return; A.busy = false; const sm = String(raw || '').match(/^\s*\**SOURCE\**\s*:\s*(.+)$/im), src = sm && !/aucune|none/i.test(sm[1]) ? (fdSite(sm[1]) || sm[1].trim().slice(0, 30)) : '';
     const rows = fdAiParse(String(raw || '').replace(/^\s*\**SOURCE\**\s*:.*$/gim, ''), 'meal').rows.filter(r => r.k > 0);
-    if (!rows.length || !src) { A.fail = 1; fdAiDraw(); say(T('Je ne lis pas de fiche nutrition sur cette image. Prends la capture quand les calories sont affichées, avec le bon format choisi.', 'I can’t read a nutrition page on this image. Take the screenshot when the calories are shown, with the right size picked.')); return; }
+    if (!rows.length || !src) { A.fail = 1; fdAiDraw(); say(T('Je ne trouve pas de fiche nutritionnelle sur cette image. Fais la capture d’écran quand les calories sont affichées, avec le bon format choisi.', 'I can’t find any nutrition facts in this image. Take the screenshot when the calories are shown, with the right size picked.')); return; }
     const cch = ch || Object.keys(RESTO_CH).find(k => (src + ' ' + rows.map(r => r.n).join(' ')).toLowerCase().includes(RESTO_CH[k].s.split('.')[0])) || '';
     A.chk = {rows: rows.map(r => ({...r, site: src + ' ' + T('(capture)', '(screenshot)'), ch: cch, q: rows.length === 1 ? restoQty(A.txt) : 1})), site: '', ch: cch}; /* plusieurs articles : la quantité se règle ligne par ligne */ fdAiDraw(); }
   catch (e) { if (fdAI !== A) return; A.busy = false; A.fail = 1; fdAiDraw(); say(gemMsg(e)); }

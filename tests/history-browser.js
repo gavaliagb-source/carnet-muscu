@@ -39,10 +39,10 @@ async function main() {
       /* Carrousel : la 5e activité dépasse */
       const peek = await page.evaluate(() => { const box = document.querySelector('.cd-kinds').getBoundingClientRect(), e = document.querySelectorAll('.cd-k')[4].getBoundingClientRect(); return e.left < box.right - 8 && e.right > box.right; });
       assert.equal(peek, true, `${w} px : la 5e activité dépasse à droite`);
-      /* Historique Cardio */
+      /* Historique de cardio */
       assert.equal(await page.locator('.cd-week .ah-chev').count(), 1, 'chevron');
       await page.locator('.cd-week').click();
-      assert.equal((await page.locator('#title').textContent()).trim(), 'Historique Cardio');
+      assert.equal((await page.locator('#title').textContent()).trim(), 'Historique de cardio');
       assert.deepEqual(await page.locator('.ah-per button').evaluateAll(g => g.map(b => b.textContent.trim())), ['Semaine', 'Mois', 'Année']);
       assert.deepEqual(await page.locator('.ah-sum .cd-stats b').evaluateAll(g => g.map(b => b.textContent.replace(/\s/g, ''))), ['147', '1160', '4'], 'mois de décembre');
       assert.deepEqual(await page.locator('.ah-col small').evaluateAll(g => g.map(x => x.textContent)), ['S1', 'S2', 'S3', 'S4', 'S5']);
@@ -67,11 +67,11 @@ async function main() {
       assert.match(await page.locator('.ah-ch b').textContent(), /octobre 2026/i);
       assert.deepEqual(await page.locator('.ah-d.has small').evaluateAll(g => g.map(x => x.textContent)), ['Rameur']);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'pas de débordement');
-      /* Historique Étirements */
+      /* Historique des étirements */
       await page.evaluate(() => { setRoot('stretch'); render(); });
       assert.equal(await page.locator('.sh-week .ah-chev').count(), 1);
       await page.locator('.sh-week').click();
-      assert.equal((await page.locator('#title').textContent()).trim(), 'Historique Étirements');
+      assert.equal((await page.locator('#title').textContent()).trim(), 'Historique des étirements');
       assert.deepEqual(await page.locator('.ah-met button').evaluateAll(g => g.map(b => b.textContent.trim())), ['Min', 'Séances']);
       assert.deepEqual(await page.locator('.ah-sum .cd-stats b').evaluateAll(g => g.map(b => b.textContent)), ['20', '3']);
       assert.deepEqual(await page.locator('.ah-d.has small').evaluateAll(g => g.map(x => x.textContent)), ['Upper', 'Libre', 'Lower']);
@@ -84,7 +84,7 @@ async function main() {
     const {ctx, page} = await open(browser, 390, 844);
     await page.evaluate(() => { S.settings.lang = 'en'; applyLang(); go('ahist', {k: 'cardio'}); });
     assert.match(await page.locator('#title').textContent(), /Cardio history/);
-    assert.match(await page.locator('.ahist').textContent(), /Week.*Month.*Year.*Summary & Chart/s);
+    assert.match(await page.locator('.ahist').textContent(), /Week.*Month.*Year.*Summary and chart/s);
     await ctx.close();
     console.log('Historiques Cardio et Étirements : carte cliquable, Semaine / Mois / Année, totaux et barres, filtre, calendrier, détail ; carrousel Cardio qui dépasse (360 et 390 px, fr et en).');
   } finally { await browser.close(); }

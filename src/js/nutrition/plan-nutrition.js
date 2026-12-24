@@ -61,12 +61,12 @@ function nToday(n) {
   return `<div class="ntoday"><div class="row between"><b class="small">${T('Aujourd\'hui', 'Today')}</b><button class="btn sm primary" data-act="n-log">${k || pr ? T('Modifier', 'Edit') : '+ ' + T('Noter', 'Log')}</button></div>
     <div class="ntrow"><span class="small">${T('Calories', 'Calories')} <b>${k ? k.toLocaleString(LOC()) : '—'}</b> / ${n.kcal.toLocaleString(LOC())}</span>${bar(k, n.kcal, '#facc15')}</div>
     <div class="ntrow"><span class="small">${T('Protéines', 'Protein')} <b>${pr || '—'}</b> / ${n.prot} g</span>${bar(pr, n.prot, '#60a5fa')}</div>
-    <p class="small muted" style="margin:6px 0 0">${n.tdSrc === 'r' ? T(`Ta dépense réelle, d'après ton poids et ce que tu manges : <b>${n.tdee.toLocaleString(LOC())} kcal</b> (la formule disait ${n.tdF.toLocaleString(LOC())}).`, `Your real expenditure, from your weight and intake: <b>${n.tdee.toLocaleString(LOC())} kcal</b> (the formula said ${n.tdF.toLocaleString(LOC())}).`) : T(`Note tes calories au moins 10 jours sur 4 semaines : l'appli calculera ta vraie dépense (${rt.n || 0}/10).`, `Log your calories at least 10 days over 4 weeks: the app will compute your real expenditure (${rt.n || 0}/10).`)}</p></div>`;
+    <p class="small muted" style="margin:6px 0 0">${n.tdSrc === 'r' ? T(`Ta dépense réelle, d'après ton poids et ce que tu manges : <b>${n.tdee.toLocaleString(LOC())} kcal</b> (selon la formule : ${n.tdF.toLocaleString(LOC())}).`, `Your real expenditure, from your weight and intake: <b>${n.tdee.toLocaleString(LOC())} kcal</b> (formula estimate: ${n.tdF.toLocaleString(LOC())}).`) : T(`Note tes calories au moins 10 jours sur 4 semaines : l'appli calculera ta vraie dépense (${rt.n || 0}/10).`, `Log your calories at least 10 days over 4 weeks: the app will compute your real expenditure (${rt.n || 0}/10).`)}</p></div>`;
 }
 function nLog() {
   const e = S.body.find(b => b.d === dkey(new Date())) || {}, n = e.n || {};
   modal(`<div class="row between"><h2 style="margin:0">${T('Aujourd\'hui', 'Today')}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="small muted" style="margin:4px 0 10px">${T('Le total de la journée, pas besoin d\'être parfait : une estimation suffit.', 'The day\'s total, no need to be perfect: an estimate is enough.')}</p>
+    <p class="small muted" style="margin:4px 0 10px">${T('Le total de la journée. Une estimation suffit.', 'The day\'s total. An estimate is enough.')}</p>
     <label>${T('Calories', 'Calories')} (kcal)</label><input id="nlk" inputmode="numeric" value="${n.kcal || ''}" placeholder="${nutriPlan().kcal || ''}">
     <label style="margin-top:10px">${T('Protéines', 'Protein')} (g)</label><input id="nlp" inputmode="numeric" value="${n.prot || ''}" placeholder="${nutriPlan().prot || ''}">
     <button class="btn primary block" data-act="n-log-save" style="margin-top:14px">${T('Enregistrer', 'Save')}</button>`, {id: 'nlog'});

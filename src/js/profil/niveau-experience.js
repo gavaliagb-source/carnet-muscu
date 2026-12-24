@@ -10,7 +10,7 @@ function expTxt() { const lv = expLv(), g = (typeof OB_GOALS === 'function' ? OB
   return T(`, mon niveau : ${EXP_NAME(lv).toLowerCase()} (${S.history.length} séances)${g ? ', mon objectif : ' + g[2].toLowerCase() : ''}`, `, my level: ${EXP_NAME(lv).toLowerCase()} (${S.history.length} workouts)${g ? ', my goal: ' + g[2].toLowerCase() : ''}`); }
 function EXP_WHAT() { return ({beg: T('2 séries proposées par exercice, des temps de récupération plus longs, et l\'IA garde des programmes simples avec les exercices de base.', '2 sets suggested per exercise, longer recovery times, and the AI keeps programs simple with basic exercises.'),
   int: T('3 séries proposées par exercice, une récupération normale, et l\'IA peut ajouter plus de variété et de volume.', '3 sets suggested per exercise, normal recovery, and the AI can add more variety and volume.'),
-  adv: T('3 séries et plus, une récupération plus rapide, et l\'IA peut utiliser des techniques avancées (drop sets, périodisation, surcharge plus fine).', '3+ sets, faster recovery, and the AI can use advanced techniques (drop sets, periodization, finer overload).')}); }
+  adv: T('3 séries et plus, une récupération plus rapide, et l\'IA peut utiliser des techniques avancées (séries dégressives, périodisation, surcharge plus précise).', '3+ sets, faster recovery, and the AI can use advanced techniques (drop sets, periodization, finer overload).')}); }
 function expCheck() { // après une séance : on monte de niveau si on a assez d'expérience
   const st = S.settings; if (!st.exp) { st.exp = expAuto(); return; } const before = st.exp, now = expLv(); if (now === before) return;
   st.exp = now; save();

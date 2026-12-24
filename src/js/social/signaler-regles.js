@@ -30,7 +30,7 @@ async function repSend(k) {
   const c = repCtx; if (!c) return; closeAll();
   const u = await fbSignIn(false).catch(() => null); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
   try { await fbDb().collection('reports').add({by: u.uid, who: c.u, why: k, ctx: c.x, txt: c.t, n: c.n, t: new Date().toISOString(), v: APP_VERSION}); } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; }
-  modal(`<h2 style="margin:0 0 6px">${T('Merci', 'Thank you')}</h2><p class="small">${T('Ton signalement a été envoyé. On le regarde au plus vite.', 'Your report was sent. We will look at it as soon as possible.')}</p>
+  modal(`<h2 style="margin:0 0 6px">${T('Merci', 'Thank you')}</h2><p class="small">${T('Ton signalement a été envoyé. Nous l’examinerons le plus vite possible.', 'Your report was sent. We’ll review it as soon as possible.')}</p>
     ${isBlk(c.u) ? '' : `<button class="btn block" style="margin-top:8px;color:var(--bad)" data-act="usr-blk" data-u="${c.u}" data-n="${esc(c.n)}">${T('Bloquer aussi', 'Block as well')} ${esc(c.n)}</button>`}<button class="btn primary block" style="margin-top:8px" data-act="close">OK</button>`);
 }
 
@@ -40,7 +40,7 @@ const AI_REP_WHY = [['ia_dang', 'Conseil dangereux pour la santé', 'Dangerous h
 let aiRepCtx = null;
 function aiReport(src, txt, done) {
   aiRepCtx = {src: String(src || 'ia').slice(0, 20), txt: String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 300), done};
-  modal(`${shHead(T('Signaler cette réponse', 'Report this answer'))}<div class="sbd"><p class="small muted" style="margin:0 0 8px">${T('Ça nous aide à corriger l’IA. La réponse et ta question sont envoyées à l’équipe de Runelift, rien d’autre.', 'It helps us fix the AI. The answer and your question are sent to the Runelift team, nothing else.')}</p>
+  modal(`${shHead(T('Signaler cette réponse', 'Report this answer'))}<div class="sbd"><p class="small muted" style="margin:0 0 8px">${T('Ton signalement nous aide à corriger l’IA. La réponse et ta question sont envoyées à l’équipe de Runelift, rien d’autre.', 'Your report helps us improve the AI. The answer and your question are sent to the Runelift team, nothing else.')}</p>
     ${AI_REP_WHY.map(([k, fr, en]) => `<button class="btn block" style="margin-top:6px;justify-content:flex-start" data-act="ai-rep-send" data-k="${k}">${esc(T(fr, en))}</button>`).join('')}</div>`, {id: 'airep'});
 }
 async function aiRepSend(k) {
@@ -48,7 +48,7 @@ async function aiRepSend(k) {
   const u = await fbSignIn(false).catch(() => null);
   if (u) { try { await fbDb().collection('reports').add({by: u.uid, who: 'ia', why: k, ctx: c.src, txt: c.txt, n: T('Réponse de l’IA', 'AI answer'), t: new Date().toISOString(), v: APP_VERSION}); } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; } if (c.done) c.done(); toast(T('Merci, la réponse est signalée', 'Thanks, the answer is reported')); return; }
   const why = (AI_REP_WHY.find(x => x[0] === k) || [])[1] || k, href = `mailto:runelift.app@gmail.com?subject=${encodeURIComponent(T('Signalement d’une réponse de l’IA', 'AI answer report'))}&body=${encodeURIComponent(`${why}\n\n${c.txt}\n\nv${APP_VERSION}`)}`;
-  if (c.done) c.done(); modal(`${shHead(T('Presque fini', 'Almost done'))}<div class="sbd"><p class="small">${T('Tu n’es pas connecté : envoie le signalement par courriel, il est déjà écrit.', 'You’re not signed in: send the report by email, it’s already written.')}</p><a class="btn primary block" data-ext="1" href="${esc(href)}">${ic('send', 16)} ${T('Envoyer par courriel', 'Send by email')}</a></div>`, {id: 'airep2'});
+  if (c.done) c.done(); modal(`${shHead(T('Presque fini', 'Almost done'))}<div class="sbd"><p class="small">${T('Tu n’es pas connecté : envoie le signalement par courriel. Le message est déjà rédigé.', 'You’re not signed in: send the report by email. The message is already written.')}</p><a class="btn primary block" data-ext="1" href="${esc(href)}">${ic('send', 16)} ${T('Envoyer par courriel', 'Send by email')}</a></div>`, {id: 'airep2'});
 }
 
 /* ---------- 12.171.0 : règles de la communauté, acceptées une fois avant d'écrire en ligne (chat, commentaire, pseudo, partage) ---------- */
@@ -61,7 +61,7 @@ function ugcGate() {
   if (ugcRes) ugcRes(false);
   return new Promise(res => { ugcRes = res;
     modal(`${shHead(T('Règles de la communauté', 'Community rules'))}<div class="sbd"><p class="small" style="margin:0 0 8px">${T('Avant d’écrire ou de partager en ligne, tu acceptes ces règles :', 'Before writing or sharing online, you agree to these rules:')}</p><ul class="small" style="margin:0 0 8px;padding-left:18px;line-height:1.5">${UGC_RULES().map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p class="small muted" style="margin:0">${T('Tu dois avoir 16 ans ou plus (à 16 ou 17 ans, avec l’autorisation de ton parent là où la loi l’exige). Un compte trop jeune peut être suspendu. Tout le monde peut signaler un message ou un joueur. Un contenu qui enfreint ces règles est retiré, et son auteur peut être averti ou banni de tout ce qui est en ligne.', 'You must be 16 or older (at 16 or 17, with your parent’s permission where the law requires it). An underage account may be suspended. Anyone can report a message or a player. Content that breaks these rules is removed, and its author can be warned or banned from everything online.')}</p></div>
+      <p class="small muted" style="margin:0">${T('Tu dois avoir 16 ans ou plus (à 16 ou 17 ans, avec l’autorisation de ton parent là où la loi l’exige). Le compte d’une personne trop jeune peut être suspendu. Tout le monde peut signaler un message ou un joueur. Un contenu qui enfreint ces règles est retiré, et son auteur peut être averti ou banni de tout ce qui est en ligne.', 'You must be 16 or older (at 16 or 17, with your parent’s permission where the law requires it). An underage account may be suspended. Anyone can report a message or a player. Content that breaks these rules is removed, and its author can be warned or banned from everything online.')}</p></div>
       <div class="sft"><button class="btn primary block" data-act="ugc-ok">${T('J’ai 16 ans ou plus et j’accepte', 'I’m 16 or older and I agree')}</button><button class="btn block ghost" data-act="ugc-no">${T('Pas maintenant', 'Not now')}</button></div>`, {id: 'ugcr', onclose: () => { if (ugcRes) { const r = ugcRes; ugcRes = null; r(false); } }});
   });
 }

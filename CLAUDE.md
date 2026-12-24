@@ -53,7 +53,7 @@ Pour chacun : `.claude/domaines/<d>.md` (comment c'est fait, état) et `.claude/
 
 ## Règles du projet
 - Réponds au propriétaire **en français**, simplement.
-- Tout texte affiché passe par `T('français', 'anglais')` (`t()` dans `rogue-ui.js`). Anglais naturel.
+- Tout texte affiché passe par `T('français', 'anglais')` (`t()` dans `rogue-ui.js`). Anglais naturel. Mots à employer et à éviter : `.claude/textes.md` (« tu », pas de franglais) ; `node scripts/textes.js verifier` le contrôle, et les tests aussi.
 - Commentaires `/* … */`, jamais `//` en milieu de ligne. Pas d'émoji ni d'icône dessinée à la main (icônes Lucide).
 - Jamais de secret, jeton, clé ni courriel privé dans le dépôt (il est public). Contact public : runelift.app@gmail.com.
 - Firebase reste sur le plan Spark : pas de lecture en boucle, penser à des milliers d'utilisateurs. `firestore.rules` est publié dès qu'il arrive sur `main`.

@@ -24,7 +24,7 @@ function load(S = {}) {
 
 test('Un toast de séance ne va pas dans le centre, une notice oui', () => {
   const {toast, notice, kept} = load();
-  for (const msg of ['Série retirée', 'Échauffement retiré', 'Nouvelle charge appliquée, échauffement recalculé', '📋 Code copié : colle-le à ton ami', 'Lien vidéo enregistré'])
+  for (const msg of ['Série retirée', 'Échauffement retiré', 'Nouvelle charge appliquée, échauffement recalculé', '📋 Code copié : envoie-le à ton ami', 'Lien vidéo enregistré'])
     toast(msg);
   assert.deepEqual(kept, []);
   notice('Séance terminée · +40 Or');

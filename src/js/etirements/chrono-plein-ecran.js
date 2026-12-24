@@ -24,5 +24,5 @@ function bigTimerSync() {
   o.classList.toggle('fin', !!fin);
   const v = document.getElementById('btv'); if (v) v.textContent = fin ? T('GO!', 'GO!') : on ? $('#tval').textContent : '0:00';
   const pb = document.getElementById('btp'); if (pb) { const left = Math.max(0, (timerEnd - Date.now()) / 1000); pb.style.width = (fin ? 0 : Math.min(100, left / Math.max(1, timerTot) * 100)) + '%'; }
-  const l = o.querySelector('.btlab'); if (l) l.textContent = fin ? T('C\'EST REPARTI', 'BACK TO WORK') : T('REPOS', 'REST');
+  const l = o.querySelector('.btlab'); if (l) l.textContent = fin ? T('ON REPREND', 'BACK TO WORK') : T('REPOS', 'REST');
 }
