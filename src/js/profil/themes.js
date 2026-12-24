@@ -139,7 +139,7 @@ const INC_OPTS = () => S.settings.unit === 'kg' ? [0.5, 1, 1.25, 2, 2.5, 5] : [1
 /* Sauvegarde différée : plusieurs actions rapprochées (séries cochées) = une seule écriture, 400 ms après la dernière.
    Écriture immédiate quand l'appli passe en arrière-plan ou se ferme, pour ne rien perdre. */
 let saveT = 0;
-function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { notice(T('⚠️ Sauvegarde impossible : la mémoire du navigateur est pleine. Exporte tes données dans Réglages.', '⚠️ Could not save: browser storage is full. Export your data in Settings.'), false); } }
+function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { carSave(JSON.stringify(S)); } catch (e) {} } /* stockage solide : synchro/stockage.js */
 function saveLocal(now) { if (now) { saveLocalNow(); return; } clearTimeout(saveT); saveT = setTimeout(saveLocalNow, 400); }
 window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });

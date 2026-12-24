@@ -1232,7 +1232,7 @@ break; }
     case 'plate-reset': if (S.settings.plates) delete S.settings.plates[U()]; save(); render(); break;
     case 'import': if (obSt && obSt.mode === 'demo') { toast(T('Dans l\'aperçu, rien n\'est importé', 'Nothing is imported in the preview')); break; } $('#fileIn').click(); break;
     case 'reset': openReset(); break;
-    case 'reset-go': closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY_SOS); } catch (e) {} phTx('readwrite', st => st.clear()).catch(() => {}); Object.keys(phCache).forEach(k => delete phCache[k]); save(); stack = [{v: 'train'}]; render(); toast(T('Tout a été effacé sur ce téléphone', 'Everything was erased on this phone')); break;
+    case 'reset-go': closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY_SOS); } catch (e) {} carClear(); phTx('readwrite', st => st.clear()).catch(() => {}); Object.keys(phCache).forEach(k => delete phCache[k]); save(); stack = [{v: 'train'}]; render(); toast(T('Tout a été effacé sur ce téléphone', 'Everything was erased on this phone')); break;
   }
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('mcatd')) { S.settings.medOpen = S.settings.medOpen || {}; S.settings.medOpen[d.dataset.c] = d.open; saveLocal(); } }, true);

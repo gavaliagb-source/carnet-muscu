@@ -8,6 +8,7 @@ Comment c'est fait : `.claude/domaines/synchro.md`.
 - Un champ que l'appli change seule sur chaque appareil doit être dans `CB_AUTO`, sinon faux conflit à chaque synchro.
 - Une liste doit avoir une clé dans `CB_LIST_KEYS`, sinon un appareil écrase l'autre.
 - Ne jamais envoyer avant d'avoir lu : un appareil neuf effacerait le nuage.
+- Stockage : `KEY_LITE` présent = localStorage n'a que la version allégée ; le carnet complet est dans IndexedDB (`runelift-carnet`). Ne jamais écrire le carnet avant la fin de `carBoot` (`carReady`), sinon l'allégé écraserait le complet. Ne jamais changer l'adresse de l'appli (APK qui charge une copie locale, autre domaine) sans migrer les carnets : chaque joueur repartirait vide.
 - Un repère de synchro ne vaut que pour le carnet qui l'a écrit (`S.cb.br`) : ne jamais s'en servir sans le vérifier.
 - Après un retour en arrière, l'ancienne appli reçoit des données de la plus récente : ne jamais supposer qu'un champ inconnu est faux.
 
@@ -18,6 +19,7 @@ Comment c'est fait : `.claude/domaines/synchro.md`.
 | Un joueur dit avoir tout perdu | Clé `carnet-muscu-v1-secours` du téléphone, sauvegarde en ligne | Ne rien effacer : une version qui sait lire le carnet le remet toute seule |
 | Données qui reculent | `mergeData`, `reconcileAccount` | ARRÊTER : retour en arrière, puis `tests/data-integrity.js` |
 | Rien ne se sauvegarde | `cbPush`, règles Firestore, quota Spark | Console Firebase > Utilisation |
+| Vieilles séances disparues à l'ouverture | `carBoot`, `KEY_LITE`, base IndexedDB `runelift-carnet` | `tests/stockage-browser.js` |
 
 ## Trouvé par les audits
 - 22 déc. 2026 (12.288.0) : les cinq fichiers de `src/js/synchro/` relus en entier. Corrigé :

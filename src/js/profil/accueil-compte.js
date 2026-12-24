@@ -110,7 +110,7 @@ async function delAccount(btn) {
   try { Object.keys(localStorage).filter(k => /^(carnet|cm-|rl-|rn_|runelift)/.test(k) || [KEY, TKEY, GDKEY, LBKEY, FRCACHE].includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { if (phDB) { phDB.close(); phDB = null; } } catch (e) {} /* une base ouverte bloque son effacement */
   try { indexedDB.deleteDatabase('carnet-muscu-photos'); indexedDB.deleteDatabase('rl-media'); } catch (e) {}
-  closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY); } catch (e) {}
+  closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY); } catch (e) {} carClear();
   toast(errs.includes('compte') ? T('Tes données sont effacées, mais Google n’a pas pu supprimer la connexion. Écris à runelift.app@gmail.com', 'Your data is erased, but Google couldn’t delete the sign-in. Please write to runelift.app@gmail.com') : errs.length ? T('Compte supprimé (certaines données en ligne seront effacées plus tard)', 'Account deleted (some online data will be erased later)') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
   setTimeout(() => location.reload(), 1200);
 }

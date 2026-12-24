@@ -51,6 +51,7 @@ js/commun/reparation.js
 js/commun/etat.js
 js/commun/region.js
 js/profil/themes.js
+js/synchro/stockage.js
 js/commun/navigation.js
 js/commun/messages-fenetres.js
 js/musculation/series.js
