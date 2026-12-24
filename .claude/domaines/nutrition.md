@@ -4,6 +4,7 @@ Code : `src/js/nutrition/`, `src/css/nutrition/` et les fichiers JS listés dans
 
 ## État : À tester sur téléphone
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 24 déc. 2026 : cuisiner d'avance (demande du propriétaire), `src/js/nutrition/recettes.js` : aliments cochés → « Recette » (`fdRecFromSel`), la portion remplace les ingrédients (`fdRecSwap`, avec « Annuler »), poids cuit `r.w` → recette au poids (`fdRecFood`, entrées `cw`), reste de la batch `fdRecLeft` recalculé du journal depuis `r.b`. Test `tests/recette-batch-browser.js`.
 - 23 déc. 2026 : choisir plusieurs aliments refait (demande du propriétaire) : `fdSelBar` en haut à la place de la date (« Annuler » écrit), `fdSelAct` = `#fdact` en bas à la place du menu, hors de `#app` et sous les fenêtres. `src/css/nutrition/selection.css`, `tests/sticky-browser.js`.
 - 12.274.0 : « Remplacer par un autre produit » dans la fiche d’un aliment noté (`fd-rep` → `fdCtx.rep`, même repas, jour et grammes) ; « Ce produit n’a pas de code-barres » (`#fdmnb`, identifiant `nb…`) ; base commune cherchée par le nom (`fdShSearch`, champ `q`, section « Partagés par les joueurs »)
 - 12.266.0 : « Copier vers… » coche Aujourd’hui d’avance (`fdCopyTo`)

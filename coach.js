@@ -1567,13 +1567,17 @@ function fdAct(a, b) {
     case 'fd-cp-go': fdCpGo(); break;
     case 'fd-sv-day': closeAll(); fdSaveMeal(fdDay(D.d), fdLbl(D.d, true)); break;
     case 'fd-sv-meal': closeAll(); fdSaveMeal(fdDay(D.d).filter(e => e.m === +D.m), fdMN(+D.m)); break;
-    case 'fd-mrec': closeAll(); fdRecNew(fdDay(D.d).filter(e => e.m === +D.m), fdMN(+D.m)); break;
+    case 'fd-mrec': closeAll(); fdRecNew(fdDay(D.d).filter(e => e.m === +D.m), '', {d: D.d, m: +D.m}); break;
+    case 'fd-sel-rec': fdRecFromSel(); break;
+    case 'fd-rec-later': { const r = fdRecs().find(x => x.id === D.id), s = fdRecSrcOf(D.id); if (r) { r.keep = 1; if (s) fdRecSwap(s, []); save(); closeAll(); render(); toast(T(`Recette gardée : ${r.n}`, `Recipe saved: ${r.n}`)); } break; }
+    case 'fd-rec-cook': { const r = fdRecs().find(x => x.id === D.id); if (r) { fdRecCook(r); save(); fdRecDraw(r.id); } break; }
+    case 'fd-rec-nob': { const r = fdRecs().find(x => x.id === D.id); if (r) { delete r.b; delete r.bo; save(); fdRecDraw(r.id); } break; }
     case 'fd-rec-new': closeAll(); fdRecNew([], ''); break;
     case 'fd-rec-open': fdRecOpen(D.id); break;
-    case 'fd-rec-add': { const id = D.id; fdAdd(fdToday(), fdMealNow(), id); break; }
-    case 'fd-rec-rm': { const r = fdRecs().find(x => x.id === D.id); if (r) { r.it.splice(+D.i, 1); save(); fdRecDraw(r.id); } break; }
+    case 'fd-rec-add': { const id = D.id, r = fdRecs().find(x => x.id === id); if (r && r.it.length) r.keep = 1; fdAdd(fdToday(), fdMealNow(), id); break; }
+    case 'fd-rec-rm': { const r = fdRecs().find(x => x.id === D.id); if (r) { r.it.splice(+D.i, 1); r.keep = 1; save(); fdRecDraw(r.id); } break; }
     case 'fd-rec-del': (async () => { const r = fdRecs().find(x => x.id === D.id); if (r && await askConfirm(T(`Supprimer la recette « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the recipe “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().rec = fdRecs().filter(x => x !== r); save(); closeAll(); render(); } })(); break;
-    case 'fd-rec-use': { const r = fdRecs().find(x => x.id === D.id); if (!r || !r.it.length) { toast(T('Ajoute d’abord des ingrédients', 'Add ingredients first')); break; } r.keep = 1; r.last = Date.now(); const c = cur(); fdCtx = {d: ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; save(); closeAll(); fdPortion(fdRecFood(r)); break; }
+    case 'fd-rec-use': { const r = fdRecs().find(x => x.id === D.id); if (!r || !r.it.length) { toast(T('Ajoute d’abord des ingrédients', 'Add ingredients first')); break; } r.keep = 1; r.last = Date.now(); const c = cur(), src = fdRecSrcOf(r.id); fdCtx = src ? {d: src.d, m: src.m, src} : {d: ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; save(); closeAll(); fdPortion(fdRecFood(r)); break; }
     case 'fd-mine-t': { const c = cur(); c.t = D.t; render(); break; }
     case 'fd-mt-add': fdAsk(T('Nouveau type de repas', 'New meal type'), '', n => { const M = FD().mt = FD().mt || []; if (M.length < 6) M.push(n); }); break;
     case 'fd-mt-ren': { const i = +D.i; fdAsk(T('Renommer', 'Rename'), (FD().mt || [])[i], n => { FD().mt[i] = n; }); break; }

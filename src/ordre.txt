@@ -87,6 +87,7 @@ js/progres/prediction.js
 js/heros/evenements-xp.js
 js/profil/disposition.js
 js/nutrition/plan-nutrition.js
+js/nutrition/recettes.js
 js/profil/guide-depart.js
 js/progres/statistiques.js
 js/exercices/liste-exercices.js

@@ -244,14 +244,14 @@ function fdAdd(d, m, rec, pl) {
 function fdRow(f, i) {
   const dq = fdDefQ(f), u = dq.units[dq.ui], k = fdTot({per: f.per, q: dq.q, ug: u.g}).k, on = fdBk.has(f.id);
   const lab = u.g === 1 ? `${DN(dq.q)} ${esc(u.l)}` : fdQl(dq.q, u.l);
-  return `<div class="fjrw${/^k:/.test(f.id) ? ' lg' : ''}"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Choisir pour ajouter plusieurs', 'Pick to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
+  return `<div class="fjrw${/^k:/.test(f.id) ? ' lg' : ''}"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}${f.rec ? fdRecRest(f.id) : ''}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Choisir pour ajouter plusieurs', 'Pick to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
 }
 const fdMealRow = r => `<button class="fjrow" data-act="fd-meal" data-id="${r.id}">${fdTl('utensils', '#34d399')}<span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${T('Repas', 'Meal')} · ${fdNb(r.it.length, 'aliment', 'food')}</span></span><span class="fjk">${fdMealKcal(r)}<small> kcal</small></span></button>`;
 function fdDraw() {
   const box = $('#fdlist'); if (!box) return;
   const q = norm(fdQ), ws = q.split(/\s+/).filter(Boolean), hit = s => ws.every(w => norm(s).includes(w)), rec = !!fdCtx.rec, m = fdCtx.m;
   const mine = FD().mine.slice().sort((a, b) => (b.last || 0) - (a.last || 0));
-  const recs = rec ? [] : fdRecs().map(fdRecFood);
+  const recs = rec ? [] : fdRecs().map(r => fdRecFood(r));
   let h = '', idx = 0; fdRes = [];
   const rows = L => L.map(f => { fdRes.push(f); return fdRow(f, idx++); }).join('');
   const sec = (t, L) => L.length ? `<div class="fjsec">${t}</div>${rows(L)}` : '';
@@ -321,8 +321,9 @@ async function fdOnline() {
   try { const r = await offSearch(q, 3); if (q === fdQ.trim()) { fdOffSt = r.length ? '' : 'none'; fdDraw(); } } catch (e) { if (q === fdQ.trim()) { fdOffSt = navigator.onLine === false ? 'off' : 'err'; fdDraw(); } }
 }
 /* Ajoute des entrées à la journée (ou à la recette en cours), puis referme */
-const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});
+const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {}), ...(f.cw ? {cw: 1} : {})});
 function fdPush(list) {
+  if (fdCtx.src) { fdRecSwap(fdCtx.src, list); fdCtx.src = null; return; } /* la portion remplace les ingrédients qu'on vient de cocher */
   /* 12.274.0 : remplacement : le produit choisi prend la place de l'ancien (même id, même repas, même jour, journal ou plan) */
   if (fdCtx.rep && list.length) { const r = fdCtx.rep, L = r.pl ? fdPlan(r.d).slice() : (FD().log[r.d] = FD().log[r.d] || []), i = L.findIndex(x => x.id === r.id), e = {...list[0], id: r.id, m: r.m};
     if (i >= 0) L[i] = e; else L.push(e); if (r.pl) fdPlanSet(r.d, L); else fdSync(r.d); fdCtx.repDone = e.n; fdCtx.rep = null; return; }
@@ -354,7 +355,7 @@ function fdPDraw() {
     <div class="fjmac">${[['p', T('Protéines', 'Protein')], ['c', T('Glucides', 'Carbs')], ['f', T('Lipides', 'Fat')]].map(([k, l]) => `<div style="--c:${FD_MC[k]}"><b><span data-pk="${k}">${DN(r1(t[k]))}</span> g</b><span>${l}</span></div>`).join('')}</div>
     <label>${T('Quantité', 'Amount')}</label><div class="fjqt"><button data-fdstep="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 18)}</button><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" aria-label="${T('Quantité', 'Amount')}"><button data-fdstep="1" aria-label="${T('Plus', 'More')}">${ic('plus', 18)}</button><select id="fdpu" aria-label="${T('Unité', 'Unit')}">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     <div class="chips fjqs">${qs.map(x => `<button class="chip${+fdP.q === x ? ' on' : ''}" data-fdqs="${x}">${x === .5 ? '½' : x === 1.5 ? '1 ½' : x === .25 ? '¼' : x === .75 ? '¾' : x}${u.g === 1 || /oz|lb/.test(u.l) ? ' ' + esc(u.l) : ''}</button>`).join('')}</div>
-    ${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
+    ${f.rec && !fdP.ed ? fdRecRestBox(f.id) : ''}${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
     <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${fdKc(f.per.k)} kcal · P ${DN(r1(f.per.p))} · ${T('G', 'C')} ${DN(r1(f.per.c))} · ${T('L', 'F')} ${DN(r1(f.per.f))}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${DN(r1(f.per.fi))}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${DN(r1(f.per.su))}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : f.site ? ` · <span style="color:#22c55e">${T(`selon ${esc(f.site)}`, `from ${esc(f.site)}`)}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
     ${canFav ? `<div class="row" style="gap:8px;margin:10px 0 0"><button class="btn sm" style="flex:1" data-act="fd-fix">${ic('pencil', 14)} ${T('Corriger les valeurs', 'Edit the values')}</button>${f.est ? `<button class="btn sm" style="flex:1" data-act="fd-fix-scan">${ic('scan', 14)} ${T('Scanner le produit', 'Scan the product')}</button>` : ''}</div>` : ''}
     ${f.site && /^r:/.test(f.id) && !RESTO_IT.some(it => 'r:' + restoKey(it[0], it[1]) === f.id) && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-rs-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
@@ -388,6 +389,7 @@ function fdFavTog(f) { if (!fdMine(f.id)) fdRemember(f); const x = fdMine(f.id);
 function fdSave() {
   if (!fdP || !(fdP.q > 0)) { toast(T('Entre une quantité', 'Enter an amount')); return; }
   const u = fdP.units[fdP.ui], f = fdP.f, e = {...fdEntry(f, fdP.q, u, fdP.m), ...(fdP.ed ? {id: fdP.ed.id} : {}), ...(f.id === 'q' ? {qa: 1} : {})};
+  if (f.rec) { const r = fdRecs().find(x => 'c:' + x.id === f.id); if (r) r.lq = {q: e.q, ul: u.l, ug: u.g}; }
   fdRemember(f, fdCtx.rec && !fdP.ed ? null : fdP.m, {q: e.q, ul: u.l, ug: u.g});
   if (fdP.ed && fdP.pl) { const d = fdP.d, L = fdPlan(d).slice(), i = L.findIndex(x => x.id === fdP.ed.id), eat = fdP.eat; if (i >= 0) L[i] = e; fdPlanSet(d, L); fdP = null; closeAll(); if (eat) fdPlEat(d, [e.id]); else { save(); render(); } return; }
   if (fdP.ed) { const d = fdP.d, L = FD().log[d] || [], i = L.findIndex(x => x.id === fdP.ed.id); if (i >= 0) L[i] = e; fdSync(d); fdP = null; save(); closeAll(); render(); return; }
@@ -912,7 +914,7 @@ function fdSelAct() {
   let el = document.getElementById('fdact'); const c = fdSelOf(); if (!c) { if (el) el.remove(); return; }
   const dis = fdSelList().length ? '' : 'disabled', B = (a, i, l, x = '') => `<button class="fjsb${x}" data-act="${a}" ${dis}>${ic(i, 24)}<span>${l}</span></button>`;
   if (!el) { el = document.createElement('div'); el.id = 'fdact'; el.className = 'fjsbr'; el.setAttribute('role', 'toolbar'); document.body.appendChild(el); }
-  el.setAttribute('aria-label', T('Actions sur les aliments choisis', 'Actions for selected foods')); el.innerHTML = B('fd-sel-mv', 'move', T('Déplacer', 'Move')) + B('fd-sel-cp', 'copy', T('Copier', 'Copy')) + B('fd-sel-save', 'bookmark', T('Garder', 'Save')) + B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg');
+  el.setAttribute('aria-label', T('Actions sur les aliments choisis', 'Actions for selected foods')); el.innerHTML = B('fd-sel-mv', 'move', T('Déplacer', 'Move')) + B('fd-sel-cp', 'copy', T('Copier', 'Copy')) + B('fd-sel-save', 'bookmark', T('Repas', 'Meal')) + B('fd-sel-rec', 'book', T('Recette', 'Recipe')) + B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg');
 }
 function fdMoveAsk(ids, d) { fdCp = {mv: ids, d, to: d, m: -1}; modal(`${shHead(T('Déplacer vers', 'Move to'))}<div class="sbd" id="fdmvb"></div><div class="sft"><button class="btn primary block" data-act="fd-mv-go">${T('Déplacer', 'Move')}</button></div>`, {id: 'fdmv'}); fdMvDraw(); }
 function fdMvDraw() {
@@ -1031,32 +1033,12 @@ function fdUndoOut(u, dir) { if (u && fdUndo !== u) return; fdUndo = null; const
 function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); if (fdUndo.pl2) fdPlanSet(fdUndo.d2, fdUndo.pl2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 /* ---------- Recettes : ingrédients + nombre de portions ; au journal, une recette s'ajoute en portions ---------- */
 const fdRecs = () => { const f = FD(); f.rec = f.rec || []; return f.rec; };
-function fdRecFood(r) {
-  const s = fdSum(r.it), k = Math.max(1, +r.srv || 1), per = {k: r1(s.k / k), p: r1(s.p / k), c: r1(s.c / k), f: r1(s.f / k)};
+/* La recette comme un aliment. Avec un poids cuit (r.w, en g) : pour 100 g, donc en grammes ou en portions (cw = « au poids »). Sans poids, ou si por : en portions seulement.
+   L'écran d'une recette, le reste de la batch et « En faire une recette » : src/js/nutrition/recettes.js */
+function fdRecFood(r, por) {
+  const s = fdSum(r.it), n = Math.max(1, +r.srv || 1), w = !por && +r.w > 0 ? +r.w : 0, k = w ? w / 100 : n, per = {k: r1(s.k / k), p: r1(s.p / k), c: r1(s.c / k), f: r1(s.f / k)};
   ['fi', 'su', 'na'].forEach(x => { if (s[x + 'n']) per[x] = r1(s[x] / k); });
-  return {id: 'c:' + r.id, n: r.n, man: 1, rec: 1, per, srv: [{l: T('1 portion', '1 serving'), g: 100}]};
-}
-function fdRecNew(items, name) {
-  const r = {id: 'c' + uid(), n: (name || T('Ma recette', 'My recipe')).slice(0, 50), srv: 1, it: (items || []).map(({id, m, ...x}) => x), last: Date.now()};
-  fdRecs().unshift(r); if (fdRecs().length > 100) fdRecs().length = 100; save(); closeAll(); fdRecOpen(r.id);
-}
-function fdRecOpen(id) {
-  const r = fdRecs().find(x => x.id === id); if (!r) { render(); return; }
-  modal(`${shHead(T('Recette', 'Recipe'))}<div class="sbd" id="fdrecb"></div><div class="sft"><button class="btn primary block" data-act="fd-rec-use" data-id="${id}">${T('Ajouter à ma journée', 'Add to my day')}</button></div>`, {fs: true, id: 'fdrec', onclose: () => { const x = fdRecs().find(y => y.id === id); if (x && !x.it.length && !x.keep) { FD().rec = fdRecs().filter(y => y !== x); save(); } setTimeout(render, 0); }});
-  fdRecDraw(id);
-}
-function fdRecDraw(id) {
-  const b = $('#fdrecb'), r = fdRecs().find(x => x.id === id); if (!b || !r) return; const s = fdSum(r.it), k = Math.max(1, +r.srv || 1);
-  b.innerHTML = `<label>${T('Nom', 'Name')}</label><input data-fdrn="${id}" maxlength="50" value="${esc(r.n)}">
-    <label>${T('Nombre de portions', 'Number of servings')}</label><input data-fdrs="${id}" inputmode="decimal" value="${DN(k)}" style="width:110px">
-    <div class="fjsec">${T('Ingrédients', 'Ingredients')}</div>
-    ${r.it.length ? r.it.map((e, i) => `<div class="fjrw"><div class="fjrow" style="cursor:default"><span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></div><button class="btn sm ghost" data-act="fd-rec-rm" data-id="${id}" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('x', 14)}</button></div>`).join('') : `<p class="small muted">${T('Ajoute les ingrédients de toute la recette, puis dis en combien de portions elle se sépare.', 'Add the ingredients of the whole recipe, then say how many servings it makes.')}</p>`}
-    <button class="btn block" data-act="fd-rec-add" data-id="${id}" style="margin-top:8px">${ic('plus', 15)} ${T('Ajouter un ingrédient', 'Add an ingredient')}</button>
-    <div class="fjsec">${T('Une portion', 'One serving')}</div>
-    <div class="fjmac"><div><b>${Math.round(s.k / k)}</b><span>kcal</span></div><div><b>${r1(s.p / k)}</b><span>${T('Prot. (g)', 'Prot. (g)')}</span></div><div><b>${r1(s.c / k)}</b><span>${T('Gluc. (g)', 'Carbs (g)')}</span></div><div><b>${r1(s.f / k)}</b><span>${T('Lip. (g)', 'Fat (g)')}</span></div></div>
-    <p class="small muted" style="margin-top:6px">${T(`Recette entière : ${fdKc(s.k)} kcal.`, `Whole recipe: ${fdKc(s.k)} kcal.`)}</p>
-    <button class="btn block ghost" data-act="fd-rec-del" data-id="${id}" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Supprimer la recette', 'Delete the recipe')}</button>`;
-  try { iconize(b); } catch (e) {}
+  return {id: 'c:' + r.id, n: r.n, rec: 1, per, ...(r.lq ? {lq: r.lq} : {}), ...(w ? {cw: 1, srv: n > 1 ? [{l: T('1 portion', '1 serving'), g: r1(w / n)}] : []} : {man: 1, srv: [{l: T('1 portion', '1 serving'), g: 100}]})};
 }
 /* ---------- Mes aliments, repas, recettes et types de repas ---------- */
 function vFoodMine() {
@@ -1069,7 +1051,7 @@ function vFoodMine() {
   } else if (t === 'm') {
     const L = fdMeals(); h += L.length ? `<div class="card">${L.map(fdMealRow).join('')}</div>` : `<p class="muted small">${T('Enregistre un repas depuis le menu ⋯ d’un repas, ou en sélectionnant des aliments.', 'Save a meal from a meal’s ⋯ menu, or by selecting foods.')}</p>`;
   } else if (t === 'c') {
-    const L = fdRecs(); h += `<button class="btn block primary" data-act="fd-rec-new">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec le coach', 'Import a recipe with the coach')}</button>${L.length ? `<div class="card" style="margin-top:10px">${L.map(r => `<button class="fjrow" data-act="fd-rec-open" data-id="${r.id}">${fdTl('book', '#a78bfa')}<span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${fdNb(r.it.length, 'ingrédient', 'ingredient')} · ${DN(+r.srv || 1)} ${T(+r.srv >= 2 ? 'portions' : 'portion', (+r.srv || 1) === 1 ? 'serving' : 'servings')}</span></span><span class="fjk">${Math.round(fdRecFood(r).per.k)}<small> kcal</small></span></button>`).join('')}</div>` : ''}`;
+    const L = fdRecs(); h += `<button class="btn block primary" data-act="fd-rec-new">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec le coach', 'Import a recipe with the coach')}</button>${L.length ? `<div class="card" style="margin-top:10px">${L.map(r => `<button class="fjrow" data-act="fd-rec-open" data-id="${r.id}">${fdTl('book', '#a78bfa')}<span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${fdNb(r.it.length, 'ingrédient', 'ingredient')} · ${DN(+r.srv || 1)} ${T(+r.srv >= 2 ? 'portions' : 'portion', (+r.srv || 1) === 1 ? 'serving' : 'servings')}${fdRecRest('c:' + r.id)}</span></span><span class="fjk">${Math.round(fdRecFood(r, 1).per.k)}<small> kcal</small></span></button>`).join('')}</div>` : ''}`;
   } else {
     const M = FDM(); h += `<div class="card">${M.map((x, i) => `<div class="row between" style="padding:8px 0;border-top:${i ? '1px solid var(--line)' : '0'};gap:8px"><b>${esc(T(...x))}</b>${i < 4 ? `<span class="small muted">${T('de base', 'default')}</span>` : `<span class="row" style="gap:6px"><button class="btn sm" data-act="fd-mt-ren" data-i="${i - 4}" aria-label="${T('Renommer', 'Rename')}">${ic('pencil', 14)}</button><button class="btn sm" data-act="fd-mt-del" data-i="${i - 4}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 14)}</button></span>`}</div>`).join('')}</div>
       ${M.length < 10 ? `<button class="btn block" data-act="fd-mt-add">${ic('plus', 15)} ${T('Ajouter un type de repas', 'Add a meal type')}</button>` : ''}<p class="small muted">${T('Ex. pré-entraînement, après-entraînement, collation du soir.', 'E.g. pre-workout, post-workout, evening snack.')}</p>`;
@@ -1270,6 +1252,8 @@ document.addEventListener('change', e => { if (typeof cur !== 'function') return
   if (t.dataset.fdnote) { const N = FD().note = FD().note || {}, v = t.value.trim().slice(0, 500); if (v) N[t.dataset.fdnote] = v; else delete N[t.dataset.fdnote]; save(); }
   else if (t.dataset.fdrn) { const r = fdRecs().find(x => x.id === t.dataset.fdrn); if (r && t.value.trim()) { r.n = t.value.trim().slice(0, 50); r.keep = 1; save(); } }
   else if (t.dataset.fdrs) { const r = fdRecs().find(x => x.id === t.dataset.fdrs), v = parseFloat(t.value.replace(',', '.')); if (r && v > 0) { r.srv = Math.min(100, r1(v)); r.keep = 1; save(); fdRecDraw(r.id); } }
+  else if (t.dataset.fdrw || t.dataset.fdrwu) fdRecW(t);
+  else if (t.dataset.fdrx && fdRecSrc) fdRecSrc.rm = t.checked;
   else if (t.dataset.fdphoto && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; closeAll(); fdPhotoAdd(f, t.dataset.d, +t.dataset.m); }
   else if (t.id === 'fdimd' && fdIm) { if (t.value && t.value <= fdToday()) fdIm.d = t.value; else t.value = fdIm.d; }
   else if (t.dataset.fdimp && t.files && t.files.length) { const fs = [...t.files]; t.value = ''; fdImpAdd(fs); }
@@ -1279,7 +1263,7 @@ document.addEventListener('change', e => { if (typeof cur !== 'function') return
 function fdEdOpen(d, id) {
   const e = fdDay(d).find(x => x.id === id); if (!e) return; fdCtx = {d, m: e.m};
   const r = e.ref && e.ref.startsWith('c:') && fdRecs().find(x => 'c:' + x.id === e.ref), g = e.ref && e.ref.startsWith('g:') && FD_GEN.find(x => 'g:' + x[0] === e.ref);
-  const f = e.ref === 'q' ? {id: 'q', man: 1, n: e.n, per: e.per, srv: [{l: e.ul, g: e.ug}]} : r ? fdRecFood(r) : fdMine(e.ref) || (g ? fdGen(g) : null) || caById(e.ref) || {id: e.ref, n: e.n, b: e.b, per: e.per, srv: []};
+  const f = e.ref === 'q' ? {id: 'q', man: 1, n: e.n, per: e.per, srv: [{l: e.ul, g: e.ug}]} : r && !!e.cw === +r.w > 0 ? fdRecFood(r) : r ? {id: e.ref, n: e.n, rec: 1, per: e.per, ...(e.cw ? {cw: 1} : {man: 1}), srv: e.ug > 1 ? [{l: e.ul, g: e.ug}] : []} /* notée avant que le poids cuit soit écrit (ou enlevé) */ : fdMine(e.ref) || (g ? fdGen(g) : null) || caById(e.ref) || {id: e.ref, n: e.n, b: e.b, per: e.per, srv: []};
   fdPortion(f, e);
 }
 /* ===================== 12.113.0 : journal alimentaire, options au choix =====================
@@ -1518,7 +1502,7 @@ function fdSugDraw() {
     : P < 5 ? T(`Tes protéines sont faites. Il te reste ${fdKc(R)} kcal, pas obligé de tout manger.`, `Your protein is done. You have ${fdKc(R)} kcal left, no need to eat it all.`)
     : T(`Il te reste ${fdKc(R)} kcal et ${Math.round(P)} g de protéines.`, `You have ${fdKc(R)} kcal and ${Math.round(P)} g of protein left.`);
   const ch = (on, at, l) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${!!on}" ${at}>${l}</button>`, row = c => { fdRes.push(c.f); return `<button class="fjrow" data-act="fd-pick" data-i="${fdRes.length - 1}">${fdIco(c.f.n, c.f.per)}<span class="fjn fj2"><b>${esc(c.f.n)}</b><span class="small muted">${c.lab} · ${Math.round(c.p)} g ${T('prot.', 'protein')}</span></span><span class="fjk">${Math.round(c.k)}<small> kcal</small></span></button>`; };
-  const M = f ? [] : fdMeals().filter(r => { const k = fdMealKcal(r); return k >= 60 && k <= R * 1.02; }).slice(0, 3), RC = f ? [] : fdRecs().filter(r => r.it.length).map(fdRecFood).filter(r => r.per.k >= 60 && r.per.k <= R * 1.02).slice(0, 3).map(r => ({f: r, k: r.per.k, p: r.per.p, lab: T('1 portion', '1 serving')}));
+  const M = f ? [] : fdMeals().filter(r => { const k = fdMealKcal(r); return k >= 60 && k <= R * 1.02; }).slice(0, 3), RC = f ? [] : fdRecs().filter(r => r.it.length).map(r => fdRecFood(r, 1)).filter(r => r.per.k >= 60 && r.per.k <= R * 1.02).slice(0, 3).map(r => ({f: r, k: r.per.k, p: r.per.p, lab: T('1 portion', '1 serving')}));
   b.innerHTML = `<p class="fjsgl">${left}</p>${R < 60 ? '' : `
     <div class="chips fjsgc">${FDM().map((mn, i) => ch(m === i, `data-act="fd-sg-m" data-i="${i}"`, esc(T(...mn)))).join('')}</div>
     <div class="chips fjsgc">${[['q', T('Rapide', 'Quick')], ['p', T('Protéiné', 'High protein')], ['l', T('Léger', 'Light')], ['s', T('Sucré', 'Sweet')], ['v', T('Végé', 'Veggie')]].map(([k, l]) => ch(f === k, `data-act="fd-sg-f" data-k="${k}"`, l)).join('')}${ch(x.ex.length, `data-act="fd-sg-xo" aria-expanded="${fdSg.xo}"`, T('Exclure', 'Exclude') + (x.ex.length ? ` (${x.ex.length})` : ''))}</div>
@@ -1558,7 +1542,7 @@ function fdShDel(ids, msg) {
 function fdShUndoGo() { if (!fdShUndo) return; clearTimeout(fdShUndo.tm); FD().shop = fdShUndo.old; fdShUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 function fdShopGen() {
   const t0 = fdToday(), agg = new Map(), add = (e, k = 1) => { const key = norm(e.n) + '|' + e.ul + '|' + e.ug, a = agg.get(key) || {n: e.n, ul: e.ul, ug: e.ug, q: 0}; a.q += e.q * k; agg.set(key, a); };
-  for (let i = 0; i <= 7; i++) fdDay(fdShift(t0, i)).forEach(e => { const r = e.ref && e.ref.startsWith('c:') && fdRecs().find(x => 'c:' + x.id === e.ref); if (r) r.it.forEach(x => add(x, e.q / Math.max(1, +r.srv || 1))); else if (e.ref !== 'q') add(e); });
+  for (let i = 0; i <= 7; i++) fdDay(fdShift(t0, i)).forEach(e => { const r = e.ref && e.ref.startsWith('c:') && fdRecs().find(x => 'c:' + x.id === e.ref); if (r) r.it.forEach(x => add(x, e.cw && r.w > 0 ? e.q * e.ug / r.w : e.q / Math.max(1, +r.srv || 1))); else if (e.ref !== 'q') add(e); });
   /* les lignes générées avant (pas encore cochées) sont refaites ; une ligne à toi du même nom reçoit la quantité en plus */
   const keep = fdShop().filter(x => !x.g || x.done); let n = 0, merged = 0;
   const gen = [...agg.values()].map(a => ({id: 's' + uid(), n: a.n, q: a.ug === 1 ? `${Math.round(a.q)} ${a.ul}` : `${DN(r1(a.q))} × ${a.ul}`, g: 1})).filter(x => {
