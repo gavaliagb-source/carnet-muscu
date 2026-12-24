@@ -28,6 +28,8 @@ class RLWearPlugin : Plugin() {
         fun queue(ctx: Context, j: String) {
             val p = ctx.getSharedPreferences("rl_wear", Context.MODE_PRIVATE)
             val a = try { JSONArray(p.getString(Q, "[]")) } catch (e: Exception) { JSONArray() }
+            /* Ordres numérotés de la montre : chaque envoi contient tous ceux en attente, le dernier remplace donc les précédents. */
+            if (j.contains("\"a\":\"q\"")) for (i in a.length() - 1 downTo 0) if (a.optString(i).contains("\"a\":\"q\"")) a.remove(i)
             if (a.length() < 4000) a.put(j)
             p.edit().putString(Q, a.toString()).apply()
         }

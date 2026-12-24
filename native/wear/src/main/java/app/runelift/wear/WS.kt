@@ -16,7 +16,8 @@ import org.json.JSONObject
    - local : une séance faite sur la montre seule (téléphone loin ou appli fermée), gardée sur la montre
      puis envoyée au téléphone à la fin. */
 object WS {
-    private var phone: JSONObject? = null
+    private var base: JSONObject? = null    // dernier état du téléphone, tel quel
+    private var phone: JSONObject? = null   // ce qui est affiché : base + ordres pas encore confirmés (Cmds)
     private var local: JSONObject? = null
     val st: JSONObject? get() = local ?: phone
     val pending = HashMap<String, Long>()
@@ -79,7 +80,8 @@ object WS {
         val p = prefs()
         try { p.getString("local", null)?.let { local = JSONObject(it) } } catch (e: Exception) {}
         try { p.getString("hrl", null)?.let { hrl = JSONArray(it) } } catch (e: Exception) {}
-        try { if (phone == null) p.getString("phone", null)?.let { phone = JSONObject(it) } } catch (e: Exception) {}
+        try { Cmds.load(p.getString("cmds", null)) } catch (e: Exception) {}
+        try { if (base == null) p.getString("phone", null)?.let { base = JSONObject(it); phone = Cmds.view(base) } } catch (e: Exception) {}
     }
     private fun prefs() = app!!.getSharedPreferences("rl_ws", Context.MODE_PRIVATE)
     private fun saveLocal() {
@@ -101,7 +103,7 @@ object WS {
         if (now - lastTile > 5000) { lastTile = now; RLTile.refresh(c) }
     }
     fun on() = if (local != null) true else phoneOn()
-    fun phoneOn() = phone?.optInt("on", 0) == 1 && (endedId == null || phone?.optString("id") != endedId)
+    fun phoneOn() = phone?.optInt("on", 0) == 1 && phone?.optInt("ended", 0) != 1 && (endedId == null || phone?.optString("id") != endedId)
     fun en() = st?.optString("lang") == "en"
     fun t(fr: String, en: String) = if (en()) en else fr
     fun routines(): JSONArray? = phone?.optJSONArray("rts")
@@ -133,6 +135,7 @@ object WS {
     }
 
     fun swap(ctx: Context, e: Int, n: String, l: String?, img: String = "") {
+        if (queued()) { val m = JSONObject().put("nn", n); if (!l.isNullOrEmpty()) m.put("l", l); order(ctx, "swap", e, -1, m); changed(); return }
         if (local == null) { val m = JSONObject().put("a", "swap").put("e", e).put("n", n); if (!l.isNullOrEmpty()) m.put("l", l); send(ctx, m); return }
         val x = ex(e) ?: return
         x.put("n", n).put("i", img).put("alt", JSONArray())
@@ -206,7 +209,7 @@ object WS {
         val l = try { JSONObject(j) } catch (e: Exception) { return }
         if (older(l, liveO)) return
         liveO = l
-        val p = phone ?: return
+        val p = base ?: return
         if (older(l, p) || !sameWo(p, l)) return
         update(over(JSONObject(p.toString()), l).toString())
     }
@@ -218,7 +221,10 @@ object WS {
         liveO?.let { if (older(o, it) && sameWo(o, it)) over(o, it) }
         if (fresh) Clock.sample(o.optLong("pn", 0L), System.currentTimeMillis())
         val old = phone
-        phone = o
+        val exK = if (exSel >= 0) ex(exSel)?.optString("k") ?: "" else ""
+        Cmds.ack(o); base = o; phone = Cmds.view(o); keepCmds()
+        /* Un exercice déplacé au téléphone : celui choisi sur la montre reste choisi. */
+        if (local == null && exK.isNotEmpty() && ex(exSel)?.optString("k") != exK) { val was = exSel; exSel = (0 until nEx()).firstOrNull { ex(it)?.optString("k") == exK } ?: -1; if (selE == was) selE = -1 }
         rbChanged(old, o)
         ver++
         app?.let { try { it.getSharedPreferences("rl_ws", Context.MODE_PRIVATE).edit().putString("phone", o.toString()).apply() } catch (e: Exception) {} }
@@ -228,6 +234,7 @@ object WS {
         if (pt > 0 && pt != prSeen) { prSeen = pt; if (now - pt in 0L..20000L) prFlash = true }
         if (phone?.optInt("on", 0) != 1) endedId = null
         if (phoneOn()) startWait = null
+        if (Cmds.size() > 0) app?.let { if (now - pumpT > 1500) pump(it) } else main.removeCallbacks(pumpRun)
         if (now - lastFlush > 20000) app?.let { lastFlush = now; flush(it) }
         if (local != null) { changed(); return }   // séance sur la montre seule : on garde la nôtre
         if (old == null || old.optString("id") != o.optString("id")) { exSel = -1; pending.clear(); halfP.clear(); edits.clear() }
@@ -241,7 +248,7 @@ object WS {
         }
         val re = ptime(o.optLong("re", 0))
         if (re > now) { restEnd = re; restPhone = true; restTot = o.optInt("rt", restTot) }
-        else if (pending.isEmpty() && halfP.isEmpty() && restEnd > now) restEnd = 0
+        else if (pending.isEmpty() && halfP.isEmpty() && Cmds.size() == 0 && restEnd > now) restEnd = 0
         if (!on()) { restEnd = 0; pending.clear(); halfP.clear(); exSel = -1; edits.clear() }
         changed()
     }
@@ -254,7 +261,7 @@ object WS {
             buf.release()
             if (j != null) update(j, false)
         }
-        flush(ctx); sync(ctx, true)
+        flush(ctx); if (Cmds.size() > 0) pump(ctx.applicationContext); sync(ctx, true)
     }
 
     fun send(ctx: Context, body: JSONObject) {
@@ -265,16 +272,35 @@ object WS {
         }
     }
 
+    /* ---------- Ordres numérotés (Cmds) : renvoyés jusqu'à la réponse du téléphone ---------- */
+    private fun queued() = local == null && Cmds.can(base)
+    private fun keepCmds() { try { app?.getSharedPreferences("rl_ws", Context.MODE_PRIVATE)?.edit()?.putString("cmds", Cmds.save())?.apply() } catch (e: Exception) {} }
+    private var pumpT = 0L; private var pumpN = 0
+    private val pumpRun = Runnable { app?.let { pump(it) } }
+    private fun pump(ctx: Context) {
+        val m = Cmds.message() ?: return
+        pumpT = System.currentTimeMillis(); send(ctx, m)
+        /* 3 s, 6 s, 12 s, puis toutes les 20 s ; et tout de suite dès qu'un état du téléphone arrive ou que l'écran se rouvre. */
+        main.removeCallbacks(pumpRun); main.postDelayed(pumpRun, minOf(20_000L, 3_000L shl minOf(pumpN, 3))); pumpN++
+    }
+    private fun order(ctx: Context, a: String, e: Int = -1, s: Int = -1, more: JSONObject? = null) {
+        val b = base ?: return
+        Cmds.add(b, a, e, s, System.currentTimeMillis(), phoneNow(), more)
+        phone = Cmds.view(b); keepCmds(); ver++; pumpN = 0; pump(ctx.applicationContext)
+    }
+    /* Les réglages faits sur la montre suivent la série (son identifiant), pas sa position. */
+    private fun key(e: Int, s: Int): String = set(e, s)?.optString("k")?.takeIf { it.isNotEmpty() } ?: "$e:$s"
+
     /* Charge et répétitions affichées : celles modifiées sur la montre, sinon celles de la séance. */
-    fun w(e: Int, s: Int): Double = edits["$e:$s"]?.weight ?: set(e, s)?.optDouble("w", 0.0) ?: 0.0
-    fun r(e: Int, s: Int): Double = edits["$e:$s"]?.reps?.toDouble() ?: set(e, s)?.optDouble("r", 0.0) ?: 0.0
-    fun hasW(e: Int, s: Int) = edits["$e:$s"]?.weight != null || (set(e, s)?.optString("w") ?: "").isNotEmpty()
+    fun w(e: Int, s: Int): Double = edits[key(e, s)]?.weight ?: set(e, s)?.optDouble("w", 0.0) ?: 0.0
+    fun r(e: Int, s: Int): Double = edits[key(e, s)]?.reps?.toDouble() ?: set(e, s)?.optDouble("r", 0.0) ?: 0.0
+    fun hasW(e: Int, s: Int) = edits[key(e, s)]?.weight != null || (set(e, s)?.optString("w") ?: "").isNotEmpty()
     fun step() = 0.5
     fun adjust(e: Int, s: Int, field: Int, d: Double, quiet: Boolean = false) {
         if (isDone(e, s) || set(e, s) == null) return
-        val key = "$e:$s"
-        val edit = edits[key] ?: SetEdit()
-        edits[key] = if (field == 0) edit.copy(weight = maxOf(0.0, Math.round((w(e, s) + d * step()) * 100) / 100.0))
+        val k = key(e, s)
+        val edit = edits[k] ?: SetEdit()
+        edits[k] = if (field == 0) edit.copy(weight = maxOf(0.0, Math.round((w(e, s) + d * step()) * 100) / 100.0))
             else edit.copy(reps = maxOf(1, (r(e, s) + d).toInt()))
         if (!quiet) changed()
     }
@@ -300,7 +326,7 @@ object WS {
     fun rb(): JSONObject? = if (local == null && !phoneOn()) phone?.optJSONObject("rb") else null
     fun rbCmd(ctx: Context, c: String) { val k = rb()?.optString("k") ?: return; send(ctx, JSONObject().put("a", "rb").put("k", k).put("c", c).put("t", phoneNow())) }
     fun clPause(ctx: Context) { send(ctx, JSONObject().put("a", "clpause")) }
-    fun clFinish(ctx: Context) { send(ctx, JSONObject().put("a", "clfinish")) }
+    fun clFinish(ctx: Context) { if (queued()) order(ctx, "clfinish") else send(ctx, JSONObject().put("a", "clfinish")) }
     fun elapsedMs(): Long = System.currentTimeMillis() - startMs()
     fun kcal(): Int = (5.0 * (st?.optInt("kg", 75) ?: 75) * elapsedMs() / 3600000.0).toInt()
 
@@ -313,6 +339,7 @@ object WS {
             .addOnSuccessListener { nodes ->
                 if (nodes.isEmpty()) { goLocal(a, rid); return@addOnSuccessListener }
                 startWait = rid
+                if (Cmds.size() > 0) pump(a)   // « terminer » de la séance d'avant passe en premier
                 val t0 = System.currentTimeMillis()
                 startTag = t0
                 send(a, JSONObject().put("a", "start").put("rid", rid).put("t", t0))
@@ -369,8 +396,9 @@ object WS {
         val now = System.currentTimeMillis()
         if (uni(e) && !half(e, s) && !isDone(e, s)) {
             /* Premier côté : court repos, la série reste ouverte pour le deuxième côté. */
-            if (local != null) { val x = set(e, s) ?: return; edits["$e:$s"]?.applyTo(x); x.put("h", 1); saveLocal() }
-            else { halfP["$e:$s"] = now; val m = JSONObject().put("a", "done").put("e", e).put("s", s); edits["$e:$s"]?.applyTo(m); send(ctx, m); ver++ }
+            if (local != null) { val x = set(e, s) ?: return; edits[key(e, s)]?.applyTo(x); x.put("h", 1); saveLocal() }
+            else if (queued()) { val m = JSONObject().put("hf", 1); edits[key(e, s)]?.applyTo(m); order(ctx, "done", e, s, m) }
+            else { halfP["$e:$s"] = now; val m = JSONObject().put("a", "done").put("e", e).put("s", s); edits[key(e, s)]?.applyTo(m); send(ctx, m); ver++ }
             val ur = ex(e)?.optInt("ur", 30) ?: 30
             if (ur > 0) { restTot = ur; restEnd = now + ur * 1000L; restPhone = false } else restEnd = 0
             exSel = e; selE = e; selS = s
@@ -380,13 +408,16 @@ object WS {
         halfP.remove("$e:$s")
         if (local != null) {
             val x = set(e, s) ?: return
-            edits["$e:$s"]?.applyTo(x)
-            x.put("d", 1); x.remove("h"); edits.remove("$e:$s"); saveLocal()
+            edits[key(e, s)]?.applyTo(x)
+            x.put("d", 1); x.remove("h"); edits.remove(key(e, s)); saveLocal()
+        } else if (queued()) {
+            val m = JSONObject(); val k = key(e, s); edits[k]?.applyTo(m); edits.remove(k)
+            order(ctx, "done", e, s, m)
         } else {
             pending["$e:$s"] = now
             val m = JSONObject().put("a", "done").put("e", e).put("s", s)
-            edits["$e:$s"]?.applyTo(m)
-            edits.remove("$e:$s")
+            edits[key(e, s)]?.applyTo(m)
+            edits.remove(key(e, s))
             send(ctx, m); ver++
         }
         val x = ex(e)
@@ -413,6 +444,11 @@ object WS {
 
     fun cmd(ctx: Context, a: String, e: Int = -1, s: Int = -1, t: String? = null) {
         val l = local
+        if (l == null && queued()) {
+            order(ctx, a, e, s, if (t != null) JSONObject().put("v", t) else null)
+            if (a == "cancel") { restEnd = 0; exSel = -1; edits.clear() }
+            changed(); return
+        }
         if (l == null) {
             val m = JSONObject().put("a", a); if (e >= 0) m.put("e", e); if (s >= 0) m.put("s", s); if (t != null) m.put("t", t)
             send(ctx, m)
@@ -432,6 +468,7 @@ object WS {
 
     fun finish(ctx: Context) {
         val l = local
+        if (l == null && queued()) { order(ctx, "finish"); restEnd = 0; exSel = -1; edits.clear(); changed(); return }
         if (l == null) { send(ctx, JSONObject().put("a", "finish")); endedId = phone?.optString("id"); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); halfP.clear(); changed(); return }
         val ex = JSONArray()
         val src = l.optJSONArray("ex") ?: JSONArray()
@@ -494,8 +531,8 @@ object WS {
         val m = Regex("^\\s*(?:([0-9]+(?:[.,][0-9]+)?)\\s*\\S+\\s*)?×\\s*([0-9]+)").find(p) ?: return false
         val w = m.groupValues[1].replace(',', '.').toDoubleOrNull()
         val r = m.groupValues[2].toIntOrNull() ?: return false
-        val old = edits["$e:$s"] ?: SetEdit()
-        edits["$e:$s"] = SetEdit(w ?: old.weight, maxOf(1, r))
+        val old = edits[key(e, s)] ?: SetEdit()
+        edits[key(e, s)] = SetEdit(w ?: old.weight, maxOf(1, r))
         changed()
         return true
     }

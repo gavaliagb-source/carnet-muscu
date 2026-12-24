@@ -25,6 +25,8 @@ jobs:
           java-version: 21
       - name: Horloge de la montre (calcul seul)
         run: bash native/clocktest.sh
+      - name: Ordres de la montre (calcul seul)
+        run: bash native/cmdstest.sh
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
