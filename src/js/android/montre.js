@@ -135,10 +135,11 @@ function wearState() {
       return {n: e.name, i: wearImg(e.name), alt: wearAlt(e.name, 6), s: sl.length || +e.sets || 0, rest: +e.rest === -1 ? 0 : (+e.rest > 0 ? +e.rest : (+S.settings.rest || 150)), c: isCardio(e) || isTimed(e) ? 1 : 0, ...wearExtra(e), sl}; };
     return {on: 0, lang, acc, u: U(), kg: Math.round(bodyKg()), ssm: S.settings.ssSmart !== 'off' ? 1 : 0, rss: +S.settings.restSS > 0 ? +S.settings.restSS : 0, rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), rts: L.map(r => ({id: r.id, n: r.name, td: r.id === td ? 1 : 0, ex: (r.exercises || []).map(exOf)}))};
   }
+  wearIds(A);
   const clS = A.cl ? (() => { const km = clKm(), min = Math.max(1, Math.round(clMs() / 60000)), cc = cardioCalc(CARDIO_KIND(A.exercises[0].name), min, A.cl.gps || (clStepsOn(A.cl) && A.cl.steps > 30) ? Math.round(km * 100) / 100 : '', '', bodyKg()); return {t0: A.cl.t0, pms: A.cl.pms || 0, pat: A.cl.pat || 0, g: A.cl.gps || clStepsOn(A.cl) ? 1 : 0, k: A.cl.k, st: clStepsOn(A.cl) ? 1 : 0, sp: A.cl.k === 'bike' || clStepsOn(A.cl) ? 1 : 0, km: Math.round(km * 100) / 100, kc: cc ? cc.kcal : 0, mx: clMaxHr()}; })() : null;
-  return {...(clS ? {cl: clS} : {}), on: 1, id: A.start, st: A.start, n: A.routineName || '', u: U(), lang, acc, ssm: S.settings.ssSmart !== 'off' ? 1 : 0, rss: +S.settings.restSS > 0 ? +S.settings.restSS : 0, kg: Math.round(bodyKg()), rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), re: timerEnd > Date.now() ? timerEnd : 0, rt: timerTot || 0, ...(wearPr && Date.now() - wearPr < 20000 ? {pr: wearPr} : {}),
-    ex: A.exercises.map(e => ({n: e.name, i: wearImg(e.name), alt: wearAlt(e.name), rest: +e.rest === -1 ? 0 : (+e.rest > 0 ? +e.rest : (+S.settings.rest || 150)), c: isCardio(e) || isTimed(e) ? 1 : 0, ...wearExtra(e),
-      s: e.sets.map((x, si) => ({w: x.w === '' || x.w == null ? '' : +wShow(e.name, x.w), r: x.r !== '' && x.r != null ? +x.r : (+x.ph || 0), d: x.done ? 1 : 0, ...(x.h && !x.done ? {h: 1} : {}), t: x.t || '', p: wearPrev(e, x, si)}))}))};
+  return {...(clS ? {cl: clS} : {}), on: 1, id: A.start, wq: +A.wq || 0, st: A.start, n: A.routineName || '', u: U(), lang, acc, ssm: S.settings.ssSmart !== 'off' ? 1 : 0, rss: +S.settings.restSS > 0 ? +S.settings.restSS : 0, kg: Math.round(bodyKg()), rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), re: timerEnd > Date.now() ? timerEnd : 0, rt: timerTot || 0, ...(wearPr && Date.now() - wearPr < 20000 ? {pr: wearPr} : {}),
+    ex: A.exercises.map(e => ({k: e.wk, n: e.name, i: wearImg(e.name), alt: wearAlt(e.name), rest: +e.rest === -1 ? 0 : (+e.rest > 0 ? +e.rest : (+S.settings.rest || 150)), c: isCardio(e) || isTimed(e) ? 1 : 0, ...wearExtra(e),
+      s: e.sets.map((x, si) => ({k: x.wk, w: x.w === '' || x.w == null ? '' : +wShow(e.name, x.w), r: x.r !== '' && x.r != null ? +x.r : (+x.ph || 0), d: x.done ? 1 : 0, ...(x.h && !x.done ? {h: 1} : {}), t: x.t || '', p: wearPrev(e, x, si)}))}))};
 }
 /* Montre : l'état n'est recalculé que si une montre est jumelée, quand l'appli ne fait rien, et seulement s'il a pu changer
    (avant : après chaque affichage, ce qui bloquait le téléphone juste après un changement d'onglet). */
@@ -156,14 +157,15 @@ function wearLive() {
     W.live({json: JSON.stringify({...o, pn: Date.now()})}).catch(() => {});
   } catch (e) {}
 }
+let wearForce = false; /* un envoi demandé par la montre n'est jamais annulé par un simple affichage qui suit */
 function wearPush(force, fast) {
-  if (!WR()) return; clearTimeout(wearT); wearNodesChk();
+  if (!WR()) return; clearTimeout(wearT); wearNodesChk(); force = wearForce = force || wearForce;
   wearLive();
   if (!force && wearNodes === 0) return; // aucune montre : rien à préparer
   const A = S.active, key = A ? '' : [S.routines.length, strHash(JSON.stringify(S.routines)), (S.stretches || []).length, (S.timers || []).length, S.history.length, S.settings.lang, U(), getComputedStyle(document.documentElement).getPropertyValue('--accent'), dkey(new Date())].join('|');
   if (!force && !A && key === wearKey) return; // rien n'a changé depuis le dernier envoi
   wearT = setTimeout(() => ric(() => {
-    const W = WR(); if (!W) return;
+    const W = WR(); if (!W) return; wearForce = false;
     wearKey = key; let o;
     if (!S.active && wearIdle && wearIdle.k === key) o = wearIdle.o; else { o = wearState(); if (!S.active) o = {...o, ...wearLists()}; wearIdle = S.active ? null : {k: key, o}; }
     const rb = S.active ? null : wearRb(); if (rb) o = {...o, rb};
@@ -195,6 +197,7 @@ function wearTickKeep(A, e, s) {
 function wearCmd(d) {
   wearSeen = Date.now(); const A = S.active;
   if (d.a === 'ping') return; /* mesure d'horloge : l'extension Android y répond elle-même */
+  if (d.a === 'q') { wearQueue(d); return; }
   if (d.a === 'import') { wearImport(d.s); return; }
   if (d.a === 'imgs') { wearImgs.clear(); wearPush(true); return; }
   if (d.a === 'start' && +d.t && Date.now() - +d.t > 90000) return;
@@ -216,17 +219,9 @@ function wearCmd(d) {
   if (d.a === 'del-set') { const e = A.exercises[+d.e]; if (e && e.sets[+d.s] && e.sets.length > 1) { e.sets.splice(+d.s, 1); save(); render(); } wearPush(true); return; }
   if (d.a === 'type') { const x = A.exercises[+d.e] && A.exercises[+d.e].sets[+d.s]; if (x) { if (['W', 'D', 'F'].includes(d.t)) x.t = d.t; else delete x.t; save(); render(); } wearPush(true); return; }
   if (d.a === 'finish') { sayYes(() => fakeAct('finish', {})); wearPush(true); return; }
-  if (d.a === 'done') {
-    const e = A.exercises[+d.e], x = e && e.sets[+d.s];
-    if (x && !x.done) {
-      if (d.w != null && d.w !== '' && !isNaN(+d.w)) setLiveWeight(x, wSave(e.name, String(+d.w)), sideOf(e.name) ? 'side' : 'total');
-      if (d.r != null && +d.r > 0) x.r = String(Math.round(+d.r));
-      fakeAct('done', {e: +d.e, s: +d.s});
-      if (x.done) wearTicked(A, +d.e, +d.s);
-      if (document.hidden) saveLocalNow(); /* téléphone en veille : Android peut fermer l'appli avant l'écriture différée */
-      /* Record : la montre le montre (éclair et double vibration) */
-      try { if (x.done && livePR(+d.e, +d.s)) wearPr = Date.now(); } catch (er) {}
-    }
+  if (d.a === 'done') { /* appli montre d'avant les ordres numérotés */
+    wearDone(A, +d.e, +d.s, d, 0);
+    if (document.hidden) saveLocalNow(); /* téléphone en veille : Android peut fermer l'appli avant l'écriture différée */
   } else if (d.a === 'bigtimer') {
     if (timerEnd > Date.now()) bigTimerOpen();
   } else if (d.a === 'rest') {

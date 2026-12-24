@@ -157,6 +157,7 @@ js/cardio/bilan-partage.js
 js/social/amis-code.js
 js/android/health-connect.js
 js/android/montre.js
+js/android/montre-file.js
 js/android/telephone.js
 js/infra/bugs.js
 js/infra/signaler-bug.js

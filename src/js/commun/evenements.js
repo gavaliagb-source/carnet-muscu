@@ -913,7 +913,7 @@ break; }
       /* l'état des sauvegardes reste celui de maintenant : sinon, si la sauvegarde est partie entre les deux, la séance rendue par « Annuler » était effacée de nouveau à la synchro (12.289.0) */
       const keep = {}; ['cloud', 'appMessages', 'cb', 'gd'].forEach(k => { if (S[k] !== undefined) keep[k] = S[k]; });
       S = migrate({...JSON.parse(undoSnap), ...keep});
-      undoSnap = null; save(); closeAll(); render();
+      undoSnap = null; save(); try { wearRedo(); } catch (e) {} closeAll(); render();
       clearTimeout(toastT); toastOn = false; $('#toast').classList.remove('show');
       toast(T('↩ Annulé', '↩ Undone'));
     } break;
@@ -929,7 +929,7 @@ break; }
     case 'done': {
       const s = A.exercises[ei].sets[si], e = A.exercises[ei];
       if (s.done && wearTickKeep(A, ei, si)) break; /* vient d'être cochée par la montre */
-      if (isTimed(e) && !s.done && (s.r === '' || s.r == null)) {
+      if (isTimed(e) && !s.done && !wearDirect && (s.r === '' || s.r == null)) {
         if (sw && sw.ei === ei && sw.si === si) { s.r = String(Math.max(1, Math.round((Date.now() - sw.t0) / 1000))); sw = null; delete A.setStopwatch; }
         else { sw = A.setStopwatch = {ei, si, t0: Date.now()}; save(); ensureAudio(); render(); break; }
       }
@@ -1302,7 +1302,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.in === 'w' && S.active) { try { const ex = S.active.exercises[+t.dataset.e], v = parseFloat(String(t.value).replace(',', '.')), bw = bwAt(new Date().toISOString()) || (U() === 'kg' ? 70 : 155); // poids du corps noté par erreur comme charge
-    if (ex && isBWEx(ex.name) && v >= Math.max(bw * .6, U() === 'kg' ? 40 : 90)) { window.bwWarn = window.bwWarn || {}; if (!window.bwWarn[ex.name]) { window.bwWarn[ex.name] = 1; modal(`<h2 style="margin-top:0">${T('Exercice au poids du corps', 'Bodyweight exercise')}</h2><p>${T(`Tu as écrit <b>${esc(String(v))} ${U()}</b> sur <b>${esc(ex.name)}</b>. Ici, écris seulement le <b>poids ajouté</b> (gilet, ceinture lestée, haltère). Ton poids du corps est déjà compté automatiquement.`, `You entered <b>${esc(String(v))} ${U()}</b> on <b>${esc(ex.name)}</b>. Here, only enter the <b>added weight</b> (vest, dip belt, dumbbell). Your body weight is already counted.`)}</p><p class="small muted">${T('Si tu ne portes rien de plus, laisse la case vide.', 'If you carry nothing extra, leave the box empty.')}</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="close">${T('C\'est bien un poids ajouté', 'It is added weight')}</button><button class="btn primary" style="flex:1" data-act="bw-clear" data-e="${t.dataset.e}" data-s="${t.dataset.s}">${T('Mettre au poids du corps', 'Set to bodyweight')}</button></div>`); } } } catch (er) {} }
+    if (ex && isBWEx(ex.name) && v >= Math.max(bw * .6, U() === 'kg' ? 40 : 90)) { window.bwWarn = window.bwWarn || {}; if (!window.bwWarn[ex.name]) { window.bwWarn[ex.name] = 1; /* après le toucher en cours : ouverte tout de suite, elle avalait le toucher sur « coché » */ setTimeout(() => { if (S.active) modal(`<h2 style="margin-top:0">${T('Exercice au poids du corps', 'Bodyweight exercise')}</h2><p>${T(`Tu as écrit <b>${esc(String(v))} ${U()}</b> sur <b>${esc(ex.name)}</b>. Ici, écris seulement le <b>poids ajouté</b> (gilet, ceinture lestée, haltère). Ton poids du corps est déjà compté automatiquement.`, `You entered <b>${esc(String(v))} ${U()}</b> on <b>${esc(ex.name)}</b>. Here, only enter the <b>added weight</b> (vest, dip belt, dumbbell). Your body weight is already counted.`)}</p><p class="small muted">${T('Si tu ne portes rien de plus, laisse la case vide.', 'If you carry nothing extra, leave the box empty.')}</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="close">${T('C\'est bien un poids ajouté', 'It is added weight')}</button><button class="btn primary" style="flex:1" data-act="bw-clear" data-e="${t.dataset.e}" data-s="${t.dataset.s}">${T('Mettre au poids du corps', 'Set to bodyweight')}</button></div>`); }, 350); } } } catch (er) {} }
   if (t.tagName === 'SELECT' && t.closest('.srow.ss')) { const v = t.closest('.srow.ss').querySelector('.sval'); if (v && t.selectedIndex >= 0) v.textContent = t.options[t.selectedIndex].text; }
   if (t.id === 'exmyt' && t.dataset.n) { const v = t.value.trim(); if (v && ytOk(v) && v !== exYt(t.dataset.n)) { exYtSet(t.dataset.n, v); save(); toast(T('Lien vidéo enregistré', 'Video link saved')); } } /* gardé même si on ferme la fiche sans toucher OK */
   if (t.id === 'exSel') { progEx = t.value; render(); }

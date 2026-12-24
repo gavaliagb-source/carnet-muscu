@@ -55,5 +55,14 @@ const {APP_VERSION} = require('../runelift-config');
   assert.equal(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); wearSend({a: 'done', e: 0, s: 1, w: 100, r: 5}); delete document.hidden; return JSON.parse(localStorage.getItem('carnet-muscu-v1')).active.exercises[0].sets[1].done; }), true);
   /* la synchro avec une vieille copie du compte ne décoche rien, avec ou sans repère */
   assert.deepEqual(await page.evaluate(() => { const mine = accountSnapshot(), old = clone(mine); old.syncWorkout.exercises[0].sets[1].done = false; old.settings.name = 'Autre'; const base = clone(old); base.settings.name = 'Test'; return [reconcileAccount(base, mine, old), reconcileAccount(null, mine, old)].map(x => x.syncWorkout.exercises[0].sets[1].done); }), [true, true]);
+  /* ordres numérotés (12.326) : le repos d'une série reçue en retard part de l'heure du geste ; trop vieux, il ne part pas ; un ordre d'une autre séance ou déjà reçu ne fait rien ;
+     une série chronométrée est validée sans lancer le chronomètre du téléphone ; terminée loin du téléphone, la séance finit à l'heure du geste */
+  assert.deepEqual(await page.evaluate(() => { closeAll(); S.active = null; stopTimer(); startWorkout('r1'); const A = S.active, o = []; A.start = new Date(Date.now() - 36e5).toISOString(); A.exercises[0].rest = 120; A.exercises.push({name: 'Planche', target: {}, sets: [{w: '', r: '', ph: '30', done: false}]});
+    const st = wearState(), c = (n, e, s, t, x) => ({a: 'done', id: st.id, n, t, ek: st.ex[e].k, nm: st.ex[e].n, sk: st.ex[e].s[s].k, ...x}), now = Date.now();
+    wearSend({a: 'q', q: [c(5, 0, 0, now - 60000, {w: 80, r: 5})]}); o.push(Math.round((timerEnd - now) / 5000) * 5); stopTimer();
+    wearSend({a: 'q', q: [c(5, 0, 1, now), {...c(6, 0, 1, now), id: 'autre'}]}); o.push(A.exercises[0].sets[1].done, A.wq);
+    wearSend({a: 'q', q: [c(7, 0, 1, now - 600000, {w: 80, r: 5})]}); o.push(A.exercises[0].sets[1].done, timerEnd);
+    wearSend({a: 'q', q: [c(8, 1, 0, now)]}); o.push(A.exercises[1].sets[0].done, A.exercises[1].sets[0].r, sw === null);
+    const n = S.history.length; wearSend({a: 'q', q: [{a: 'finish', id: st.id, n: 9, t: now - 1200000}]}); o.push(S.history.length - n, S.history.at(-1).duration, JSON.stringify(S.history.at(-1)).includes('"wk"')); return o; }), [60, false, 5, true, 0, true, '30', true, 1, 40, false]);
   assert.deepEqual(errors, []); await browser.close(); console.log('Montre : séance sans téléphone gardée, terminer et abandonner sans question ; Health Connect : pas de doublon');
 })().catch(e => { console.error(e); process.exit(1); });
