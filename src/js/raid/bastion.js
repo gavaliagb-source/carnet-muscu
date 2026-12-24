@@ -190,6 +190,7 @@ function bsnDraw(dt = 0) {
   g.strokeStyle = '#2a2730'; g.lineWidth = lane; path(); g.stroke();
   g.strokeStyle = '#353140'; g.lineWidth = lane - 8; path(); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; g.setLineDash([lane * 0.35, lane * 0.25]); g.lineDashOffset = -now * 18; path(); g.stroke(); g.setLineDash([]);
+  bsnDecor(g, now, false);
   /* portail d'entrée et porte de sortie */
   const pulse = 0.5 + 0.5 * Math.sin(now * 3);
   g.save(); g.shadowColor = '#a78bfa'; g.shadowBlur = 14 + 8 * pulse; g.fillStyle = `rgba(167,139,250,${0.35 + 0.25 * pulse})`; g.beginPath(); g.ellipse(m, H - 6, lane * 0.45, lane * 0.22, 0, 0, Math.PI * 2); g.fill(); g.restore();
@@ -199,6 +200,7 @@ function bsnDraw(dt = 0) {
     const s = st.sides[si], gx = BSN.L.gx, gy = BSN.L.gy[si], gw = cell * Bastion.COLS, gh = cell * Bastion.ROWS;
     g.save(); bsnRound(g, gx - 6, gy - 6, gw + 12, gh + 12, 14); g.fillStyle = si === 0 ? 'rgba(20,18,28,.82)' : 'rgba(20,18,28,.6)'; g.fill();
     g.strokeStyle = si === 0 ? 'rgba(167,139,250,.55)' : 'rgba(255,255,255,.12)'; g.lineWidth = si === 0 ? 1.5 : 1; g.stroke(); g.restore();
+    [[gx - 6, gy - 6], [gx + gw + 6, gy - 6], [gx - 6, gy + gh + 6], [gx + gw + 6, gy + gh + 6]].forEach(([x, y]) => { const sg = g.createRadialGradient(x - 1, y - 1, 0, x, y, 5); sg.addColorStop(0, '#d6d0e0'); sg.addColorStop(1, '#4a4452'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); });
     for (let i = 0; i < Bastion.SLOTS; i++) {
       const [x, y] = bsnCell(si, i), u = s.grid[i], pad = 3;
       const sel = si === 0 && BSN.sel === i, tgt = si === 0 && BSN.sel >= 0 && BSN.sel !== i && Bastion.canMerge(s, BSN.sel, i);
@@ -243,6 +245,7 @@ function bsnDraw(dt = 0) {
     g.fillStyle = 'rgba(0,0,0,.7)'; bsnRound(g, x - bw / 2 - 1, by - 1, bw + 2, f.boss ? 7 : 5, 3); g.fill();
     g.fillStyle = f.boss ? '#ef4444' : f.elite ? '#fbbf24' : f.poison ? '#a3e635' : '#f1f5f9'; if (pr > 0) { bsnRound(g, x - bw / 2, by, bw * pr, f.boss ? 5 : 3, 2); g.fill(); }
   });
+  bsnDecor(g, now, true);
   /* éclats, anneaux de fusion, chiffres */
   V.parts.forEach(o => { g.globalAlpha = Math.min(1, o.t * 2); g.fillStyle = o.c; g.fillRect(o.x - 1.5, o.y - 1.5, 3, 3); }); g.globalAlpha = 1;
   V.rings.forEach(o => { const k = 1 - o.t / 0.5; g.strokeStyle = o.c; g.globalAlpha = 1 - k; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, cell * (0.3 + 0.7 * k), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; });
@@ -265,6 +268,42 @@ function bsnDraw(dt = 0) {
     g.fillStyle = '#fff'; g.font = `800 ${V.banner.boss ? 24 : 20}px system-ui,sans-serif`; g.fillText(V.banner.txt.toUpperCase(), 0, 8); g.restore();
   }
   if (V.flash > 0) { g.fillStyle = `rgba(239,68,68,${V.flash * 0.35})`; g.fillRect(0, 0, W, H); }
+}
+/* Décors dessinés par l'appli : brume, runes du chemin, torches, braises (remplacés plus tard par les images du propriétaire si elles arrivent) */
+function bsnDecor(g, now, front) {
+  const {W, H, lane, m} = BSN.L, V = bsnVfx();
+  if (!V.embers) V.embers = Array.from({length: 26}, () => ({x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 1.6, v: 8 + Math.random() * 18, ph: Math.random() * 6}));
+  if (!front) {
+    /* brume lente */
+    g.save(); g.globalAlpha = 0.18;
+    for (let k = 0; k < 4; k++) { const x = ((now * (6 + k * 3) + k * W * 0.4) % (W * 1.6)) - W * 0.3, y = H * (0.2 + k * 0.2); const fg = g.createRadialGradient(x, y, 0, x, y, W * 0.45); fg.addColorStop(0, 'rgba(180,170,210,.55)'); fg.addColorStop(1, 'rgba(180,170,210,0)'); g.fillStyle = fg; g.fillRect(x - W * 0.45, y - W * 0.45, W * 0.9, W * 0.9); }
+    g.restore();
+    /* runes gravées sur le chemin */
+    const tot = 2 * (H - 4 - m) + (W - 2 * m), step = 64, n = Math.floor(tot / step);
+    g.save(); g.strokeStyle = '#a78bfa'; g.lineWidth = 1.4;
+    for (let k = 1; k < n; k++) { const p = (k * step) / tot, [x, y] = bsnPath(p), a = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(now * 1.6 - k * 0.7)); g.globalAlpha = a; const r = lane * 0.16;
+      g.beginPath(); switch (k % 4) { case 0: g.moveTo(x, y - r); g.lineTo(x, y + r); g.moveTo(x, y - r * 0.3); g.lineTo(x + r * 0.7, y - r); break; case 1: g.moveTo(x - r * 0.6, y + r); g.lineTo(x, y - r); g.lineTo(x + r * 0.6, y + r); break; case 2: g.moveTo(x - r * 0.6, y - r); g.lineTo(x + r * 0.6, y + r); g.moveTo(x + r * 0.6, y - r); g.lineTo(x - r * 0.6, y + r); break; default: g.moveTo(x, y - r); g.lineTo(x + r * 0.7, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.7, y); g.closePath(); }
+      g.stroke(); }
+    g.restore();
+    return;
+  }
+  /* torches aux coins et le long du chemin */
+  const T0 = [[m, m], [W - m, m], [m, H * 0.55], [W - m, H * 0.55], [W / 2, m]];
+  T0.forEach(([x0, y0], k) => {
+    const ox = x0 < W / 2 - 1 ? -lane * 0.62 : x0 > W / 2 + 1 ? lane * 0.62 : 0, oy = k === 4 || y0 === m ? -lane * 0.55 : 0, x = Math.max(6, Math.min(W - 6, x0 + ox)), y = Math.max(10, y0 + oy);
+    const fl = 0.75 + 0.25 * Math.sin(now * 13 + k * 3) * Math.sin(now * 7.3 + k);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const lg = g.createRadialGradient(x, y, 0, x, y, lane * 1.6 * fl); lg.addColorStop(0, 'rgba(255,170,80,.35)'); lg.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = lg; g.fillRect(x - lane * 2, y - lane * 2, lane * 4, lane * 4);
+    g.restore();
+    g.fillStyle = '#3f3a44'; g.fillRect(x - 1.5, y + 2, 3, 9); g.fillStyle = '#57505e'; g.fillRect(x - 4, y, 8, 3);
+    const fg = g.createRadialGradient(x, y - 3, 0, x, y - 3, 7 * fl); fg.addColorStop(0, '#fff7d6'); fg.addColorStop(0.4, '#ffb347'); fg.addColorStop(1, 'rgba(255,80,20,0)');
+    g.fillStyle = fg; g.beginPath(); g.ellipse(x, y - 4, 4 * fl, 7 * fl, 0, 0, Math.PI * 2); g.fill();
+  });
+  /* braises qui montent */
+  g.save(); g.globalCompositeOperation = 'lighter';
+  V.embers.forEach(e => { e.y -= e.v * (BSN.paused ? 0 : 1 / 60); e.x += Math.sin(now * 1.3 + e.ph) * 0.3; if (e.y < -6) { e.y = H + 6; e.x = Math.random() * W; }
+    g.globalAlpha = 0.35 + 0.35 * Math.sin(now * 3 + e.ph); g.fillStyle = '#ffb066'; g.beginPath(); g.arc(e.x, e.y, e.s, 0, Math.PI * 2); g.fill(); });
+  g.restore(); g.globalAlpha = 1;
 }
 function bsnUnit(g, u, cx, cy, r, dim) {
   const col = BSN_COL[u.k], im = bsnImg(bsnArt(u.k));
