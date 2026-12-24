@@ -54,7 +54,8 @@ function onClickAct0(e) {
   if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
   if (act && act.startsWith('gem-') && gemAct(act, b)) return;
-  if (act && act.startsWith('pt-') && ptAct(act, b)) return; /* 12.304.0 : entraîneur et clients */
+  if (act && act.startsWith('pt-') && ptAct(act, b)) return;
+  if (act && act.startsWith('bsn-') && typeof bsnAct === 'function' && bsnAct(act, b)) return; /* Bastion des Runes (mode test) */ /* 12.304.0 : entraîneur et clients */
   if (act && (act === 'coach' || act.startsWith('coach-')) && coachAct(act, b)) return;
   switch (act) {
     case 'start': { const rr = S.routines.find(x => x.id === rid), td = !b.dataset.force && !S.active && rr ? rtTired(rr, .7) : [];
@@ -569,6 +570,7 @@ break; }
     case 'upd-check': checkUpdate(true); break;
     case 'ver-tap': { window._vt = (window._vt || 0) + 1; clearTimeout(window._vtT); window._vtT = setTimeout(() => window._vt = 0, 2500); if (window._vt >= 7) { window._vt = 0; S.settings.lab = true; save(); render(); labOpen(); } else if (window._vt >= 4) toast(T(`Encore ${7 - window._vt}…`, `${7 - window._vt} more…`)); break; }
     case 'lab': labOpen(); break;
+    case 'lab-bastion': if (S.settings.lab) { closeAll(); bastionOpen(); } break;
     case 'lab-ghost': if (S.settings.lab && GHOST_ART) labGhost(); break;
     case 'lab-ghost-cancel': labGhostRun = null; ghostPaint(cur()); break;
     case 'lab-cls': labCls(); break;
