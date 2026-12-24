@@ -98,7 +98,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
+      url: ${{ steps.dep.outputs.page_url || steps.dep2.outputs.page_url }}
     steps:
       - name: Réglage de GitHub Pages
         id: src
@@ -121,13 +121,25 @@ jobs:
         if: steps.src.outputs.type == 'workflow'
         with:
           path: /tmp/site
+      # 24 déc. 2026 : GitHub cherchait parfois le paquet du site avant de le voir (« No artifacts named github-pages », 0,2 s après l'envoi) : courte attente, puis un 2e essai.
+      - name: Laisser GitHub enregistrer le site
+        if: steps.src.outputs.type == 'workflow'
+        run: sleep 15
       - name: Publier
         id: dep
         if: steps.src.outputs.type == 'workflow'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Attendre avant le 2e essai
+        if: steps.dep.outcome == 'failure'
+        run: sleep 60
+      - name: Publier (2e essai)
+        id: dep2
+        if: steps.dep.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # Marque « v12.287.0 » : preuve que cette version a passé tous les tests et a été publiée ; sert au retour en arrière (retour.yml).
       - name: Marquer la version publiée
-        if: steps.dep.outcome == 'success'
+        if: steps.dep.outcome == 'success' || steps.dep2.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
