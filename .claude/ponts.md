@@ -70,4 +70,3 @@ Trop long pour être lu en entier : cherche ton domaine, ta fonction ou ton cham
 - Coach ↔ confidentialité : la consigne de crise du coach (`coachSys`) et `crise.js` vont ensemble ; le plan en cas de fuite est `.claude/plan-incident.md`, annoncé dans `privacy.html` section 8.
 - Région (`commun/region.js`, `rgEU`, `rgNA`, `rgCA`) : utilisée par coach (IA coupée en Europe, `ia-age.js`) et crise (`crise.js`). Fuseau horaire seulement, rien d'envoyé.
 - Synchro ↔ santé : `consentement-sante.js` bloque `cbSyncBackup`/`cpSync` sans `hcons` ; page `sante.html` liée dans Réglages > Confidentialité et compte.
-- Raid ↔ héros : le Bastion (`bastion.js`) utilise les portraits `hero/b/` via `pclArt`, `pclName`, `pclIc` (heros/niveau-classes.js) ; ↔ commun : `lab-bastion` dans `labOpen` (compagnon/marionnette.js) et exception de la garde des touchers (navigation.js).

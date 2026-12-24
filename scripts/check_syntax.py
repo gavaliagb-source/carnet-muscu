@@ -6,7 +6,7 @@ open('/tmp/main.js', 'w', encoding='utf-8').write(big.group(1))
 r = subprocess.run(['node', '--check', '/tmp/main.js'], capture_output=True, text=True)
 if r.returncode:
     print(r.stderr[:3000]); sys.exit(1)
-for f in ['sw.js', 'bastion-core.js', 'exos.js', 'exos-plus.js', 'runelift-v2.js', 'village.js', 'gear.js', 'interiors.js', 'grimoire.js', 'guild.js', 'i18n-en.js', 'food-import.js', 'restos.js', 'cardio-track.js', 'food.js', 'pose.js', 'gage-cam.js', 'coach.js', 'exos-share.js', 'moderation.js', 'stats.js', 'raid-dice.js', 'rogue-sfx.js', 'rogue-music.js', 'fam-voice.js', 'rogue-ui.js', 'rf-engine.js', 'rf-icons.js', 'rf-fx.js', 'rf-ui.js']:
+for f in ['sw.js', 'exos.js', 'exos-plus.js', 'runelift-v2.js', 'village.js', 'gear.js', 'interiors.js', 'grimoire.js', 'guild.js', 'i18n-en.js', 'food-import.js', 'restos.js', 'cardio-track.js', 'food.js', 'pose.js', 'gage-cam.js', 'coach.js', 'exos-share.js', 'moderation.js', 'stats.js', 'raid-dice.js', 'rogue-sfx.js', 'rogue-music.js', 'fam-voice.js', 'rogue-ui.js', 'rf-engine.js', 'rf-icons.js', 'rf-fx.js', 'rf-ui.js']:
     r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
     if r.returncode: print(f, r.stderr[:2000]); sys.exit(1)
 print('Syntaxe OK')

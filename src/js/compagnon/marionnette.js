@@ -282,7 +282,6 @@ function labOpen() {
   const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai compagnon est dans Guilde, onglet Aujourd\'hui.', 'Nothing here changes your progress: it\'s just a preview. Your real companion is in Guild, Today tab.')}</p>
     ${GHOST_ART ? `<button class="btn primary block" data-act="lab-ghost" style="margin:4px 0 10px">${T('Tester la rencontre de la méduse', 'Test the jellyfish encounter')}</button>` : ''}
     ${secrets.length ? `<h3 class="small">${T('Créatures secrètes', 'Secret creatures')}</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${secrets.map(speciesChip).join('')}</div>` : ''}
-    <button class="btn primary block" data-act="lab-bastion" style="margin:4px 0 10px">${T('Tester le Bastion des Runes (nouveau raid)', 'Test the Rune Bastion (new raid)')}</button>
     <button class="btn block" data-act="lab-choose" style="margin:4px 0 10px">${T('Voir l\'écran de choix', 'See the choice screen')}</button>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${Object.keys(COMP).filter(sp => !COMP[sp].egg).map(speciesChip).join('')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${chip('bl', -1, T('Œuf', 'Egg'), labSel.bl === -1)}${BOND.map((b, i) => chip('bl', i, esc(T(b[1][0], b[1][1])), labSel.bl === i)).join('')}</div>

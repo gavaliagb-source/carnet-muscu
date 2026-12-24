@@ -33,7 +33,7 @@ function tapCtx() {
   return stack.length + '|' + (stack.length ? cur().v : '') + '|' + modals.length + '|' + sig + '|' + o + '|' + a;
 }
 document.addEventListener('click', e => {
-  if (!e.isTrusted || !e.target || (navigator.webdriver && !window.rlTapOn) || (e.target.closest && e.target.closest('#rf, .rf, #bastion'))) return;
+  if (!e.isTrusted || !e.target || (navigator.webdriver && !window.rlTapOn) || (e.target.closest && e.target.closest('#rf, .rf'))) return;
   const now = e.timeStamp || performance.now(), /* l'heure du toucher lui-même : sur un téléphone lent, le 2e toucher attend la fin du 1er avant d'être traité */ k = tapKey(e.target), c = tapCtx(), near = Math.hypot(e.clientX - tapG.x, e.clientY - tapG.y) < 28;
   /* écran changé : tout toucher au même endroit est ignoré, même hors d'un bouton (le dé d'un coffre qui vient de s'ouvrir se lançait tout seul) */
   if (near && now - tapG.t < 350 && (c !== tapG.c || (k && k !== tapG.k)) && !(k && k === tapG.k && /\|(back|close)\|/.test(k))) { tapG.t = now; e.stopImmediatePropagation(); e.preventDefault(); return; }

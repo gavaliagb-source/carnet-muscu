@@ -4,7 +4,6 @@ Le raid de guilde, joué dans le Puits avec un boss partagé.
 Comment c'est fait : `.claude/domaines/raid.md`.
 
 ## Fragile (à lire avant de toucher)
-- Bastion (mode test) : l'écran est une couche `#bastion` au-dessus de tout (z-index 300) : ne pas y ouvrir `modal()` (dessous) ; la garde des doubles touchers l'ignore (`navigation.js`, comme `#rf`). Le duo est joué par l'appli (aucun temps réel Firebase : plan Spark).
 - Le document du raid est partagé : l'envoi se fait dans une transaction (`r11Submit`), jamais autrement.
 - Les règles de `raid-dice.js` et de `firestore.rules` doivent dire la même chose, sinon l'envoi est refusé.
 

@@ -98,7 +98,6 @@
   "nom": "Raid de guilde",
   "racine": [
    "raid-dice.js",
-   "bastion-core.js",
    "raid-familiars.js",
    "raid-talents.js"
   ]
