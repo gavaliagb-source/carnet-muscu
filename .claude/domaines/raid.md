@@ -4,6 +4,7 @@ Code : `src/js/raid/`, `src/css/raid/` et les fichiers JS listés dans `src/doma
 
 ## État : Bêta, joué dans le Puits
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 24 déc. : **expédition expliquée** : écran de départ refait (`src/js/raid/expedition.js` : `r11DeckOpen`, `r11DeckAct`, `r11Steps`, `src/css/raid/expedition.css`) avec étapes, 4 emplacements, cartes image + effet, onglets Conseillées et Toutes, « Choisir pour moi » (`XP_TOP`, mesuré par `scripts/raid-runes.js`) ; bandeau des étapes dans le Puits (`raidSteps`, `RKIND` de `rf-ui.js`) ; fin avec le % de la vie du boss (`run.raid.mx`). Réparé : la 2e boutique et l'écran avant le boss annonçaient la faiblesse de l'étage, pas celle du boss.
 - 24 déc. : le Bastion des Runes (essai de défense à fusion, 12.314 à 12.318) a été retiré à la demande du propriétaire ; son code reste dans l'historique git (tag v12.318.0).
 - 23 déc. : boutique du raid réparée (aperçu d'un boss sans modificateur), le raid n'écrit plus rien dans `S.rf` (record, niveaux, album, victoires, défis), `guard` redessine l'écran après toute erreur. Test `tests/raid-tour-browser.js`
 - 12.254.0 : expédition dans le Puits (`RFUI.raidOpen`, `RF.raidDmg`, boss cible), règles réparées (`r11-rules`)

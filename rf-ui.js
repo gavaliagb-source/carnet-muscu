@@ -128,14 +128,15 @@ const RFUI = (() => {
     if (!o) return; if (el) close(); open(true); raidCb = typeof o.onDone === 'function' ? o.onDone : null;
     const k = stored(); if (k && k.raid && k.raid.wk === o.wk && k.raid.n === o.n) { resume(); return; }
     run = RF.newRun({seed: o.seed, cls: cls(), deck: 'braise', stake: 0, free: true, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick(), load: loadPick()}); run.free = true; armSel = null;
-    run.raid = {wk: o.wk, n: o.n, name: String(o.name || ''), art: String(o.art || ''), el: o.el, broken: !!o.broken, relays: Array.isArray(o.relays) ? o.relays.slice(0, 4) : []};
+    run.raid = {wk: o.wk, n: o.n, name: String(o.name || ''), art: String(o.art || ''), el: o.el, broken: !!o.broken, relays: Array.isArray(o.relays) ? o.relays.slice(0, 4) : [], mx: Math.max(0, +o.mx || 0)};
     run.boss = {ante: 1, mod: null, foe: 'raid'};
     (o.deck || []).forEach(id => { if (RF.RUNES[id] && !run.runes.includes(id) && run.runes.length < RF.TUNE.slots) { run.runes.push(id); run.seen.push(id); } });
     run.lk = lockedIds(); pop = {t: 'raid'}; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect();
   }
+  const pctOf = (a, b) => { const x = 100 * a / b; return x >= 10 ? Math.round(x) : t(x.toFixed(1).replace('.', ','), x.toFixed(1)); };
   function raidHtml() {
     const R = run.raid, o = R.res || RF.raidOut(run);
-    return `<div class="rf-card2 rf-paid"><h3>${t('Pour ta guilde', 'For your guild')}</h3>${o.reached ? `<p>${ico('swords', 13)} <b>${fmt(R.dmg || 0)}</b> ${t('dégâts au boss de raid', 'damage to the raid boss')}${o.kill ? ' · ' + t('barre vidée : le maximum', 'bar emptied: the maximum') : ''}</p>${o.left.length ? `<p>${ico('flame', 13)} ${t('Relais laissés à la guilde', 'Relays left for the guild')}${CL()}${o.left.map(k => k === 'mar' ? t('une Frappe de plus', 'one more Strike') : t('le boss brûle déjà', 'the boss already burns')).join(', ')}</p>` : ''}` : `<p>${t('Tu es tombé avant le boss : aucun dégât cette fois.', 'You fell before the boss: no damage this time.')}</p>`}</div>`;
+    return `<div class="rf-card2 rf-paid"><h3>${t('Pour ta guilde', 'For your guild')}</h3>${o.reached ? `<p>${ico('swords', 13)} <b>${fmt(R.dmg || 0)}</b> ${t('dégâts envoyés à ta guilde', 'damage sent to your guild')}${R.mx && R.dmg ? ` (${t(`${pctOf(R.dmg, R.mx)} % de la vie du boss`, `${pctOf(R.dmg, R.mx)}% of the boss’s health`)})` : ''}${o.kill ? ' · ' + t('barre vidée : le maximum', 'bar emptied: the maximum') : ''}</p>${o.left.length ? `<p>${ico('flame', 13)} ${t('Relais laissés à la guilde', 'Relays left for the guild')}${CL()}${o.left.map(k => k === 'mar' ? t('une Frappe de plus', 'one more Strike') : t('le boss brûle déjà', 'the boss already burns')).join(', ')}</p>` : ''}` : `<p>${t('Tu es tombé avant le boss : aucun dégât cette fois.', 'You fell before the boss: no damage this time.')}</p>`}</div>`;
   }
   const stakeMax = d => { const s = meta().st[d]; return Math.min(RF.STAKES.length - 1, s == null ? 0 : s + 1); };
   const unlockedNow = () => Object.keys(RF.DECKS).filter(d => RF.unlocked(d, metaFor()));
@@ -155,7 +156,15 @@ const RFUI = (() => {
   const heroArt = k => { try { const a = typeof pclArt === 'function' ? pclArt(k || cls()) : ''; return a ? 'hero/' + a + '.webp' : ''; } catch (e) { return ''; } };
   const KIND = k => [t('Petit ennemi', 'Small foe'), t('Gros ennemi', 'Big foe'), t('Boss', 'Boss')][k];
   const depth = () => run.raid ? t('Raid', 'Raid') : `${t('Prof.', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`;
-  const where = () => `${depth()} · ${KIND(run.kind)}`;
+  /* 24 déc. : en raid, les combats se nomment par leur place dans l'expédition */
+  const RKIND = k => run && run.raid ? [t('Combat 1 sur 2', 'Fight 1 of 2'), t('Combat 2 sur 2', 'Fight 2 of 2'), t('Boss de la guilde', 'Guild boss')][k] : KIND(k);
+  /* Bandeau des étapes de l'expédition (combat, boutique, combat, boutique, boss) : l'étape en cours se lit dans run.kind (déjà avancé en boutique) et run.shop */
+  const raidAt = () => run.over ? (run.raid.res && run.raid.res.reached ? 5 : run.kind * 2) : screen === 'shop' ? run.kind * 2 - 1 : run.kind * 2;
+  function raidSteps() {
+    if (!run || !run.raid) return ''; const at = raidAt(), dn = !run.over && screen === 'win' ? at + 1 : at;
+    return `<div class="rf-rst" data-col="a">${[['swords', t('Combat 1', 'Fight 1')], ['store', t('Boutique', 'Shop')], ['swords', t('Combat 2', 'Fight 2')], ['store', t('Boutique', 'Shop')], ['skull', t('Boss', 'Boss')]].map(([i, n], k) => `<span class="${k < dn ? 'dn' : k === at && !run.over ? 'on' : ''}"${k === at && !run.over ? ' aria-current="step"' : ''}><i>${ico(k < dn ? 'check' : i, 14)}</i><small>${n}</small></span>`).join('')}</div>`;
+  }
+  const where = () => `${depth()} · ${RKIND(run.kind)}`;
   const q = s => el && el.querySelector(s);
   /* Journal de test (12.229.0) : les 60 derniers événements des fenêtres (ouverte, fermée et par quoi, toucher ignoré, écran qui change de taille), gardés sur l'appareil seulement
      (localStorage « runelift-rf-log »), lisibles dans Réglages > Journal de test. Sert à comprendre, sur le téléphone du propriétaire, une fenêtre qui se refermerait toute seule. */
@@ -357,6 +366,8 @@ const RFUI = (() => {
 .rf-card2{background:rgba(16,14,22,.86);border:2px solid #000;border-radius:14px;padding:11px;box-shadow:0 4px 0 rgba(0,0,0,.6),inset 0 0 0 1px rgba(214,170,98,.14)}
 .rf-card2 h3{margin:0 0 8px;font:700 15px RfPix,var(--bf);color:#fde68a;letter-spacing:.4px;text-transform:uppercase}.rf-card2 p{margin:0;color:#d6cfc1;line-height:1.45;font-size:13.5px}
 .rf-title{text-align:center;padding:6px 0}.rf-title b{display:block;font:700 34px/1.05 RfPix,var(--bf);text-shadow:0 0 20px rgba(225,29,72,.6),0 3px 0 #000;animation:rfTitle 3s ease-in-out infinite}@keyframes rfTitle{50%{transform:scale(1.03) rotate(-.6deg)}}.rf-title small{color:#d6cfc1;text-shadow:0 1px 2px #000}
+.rf-rst{display:flex;align-items:flex-start;padding:2px 0}.rf-rst span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;color:#8f8798}.rf-rst span+span::before{content:'';position:absolute;top:12px;right:calc(50% + 16px);left:calc(-50% + 16px);height:2px;background:#4a4354}.rf-rst i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#17141f;border:2px solid #4a4354}.rf-rst small{font-size:11px;line-height:1.1;white-space:nowrap;text-shadow:0 1px 2px #000}.rf-rst .on{color:#fde68a}.rf-rst .on i{border-color:#fbbf24;background:#4a2f0a;box-shadow:0 0 12px rgba(251,191,36,.6)}.rf-rst .on small{font-weight:800}.rf-rst .dn{color:#86efac}.rf-rst .dn i{border-color:#22c55e;background:#0f2e1b}.rf-rst .dn::before,.rf-rst .on::before{background:#22c55e!important}
+.rf-colA .rf-rst span:not(.on) small{display:none}
 .rf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rf-stats div{background:rgba(16,14,22,.86);border:2px solid #000;border-radius:13px;padding:9px 4px;text-align:center;box-shadow:0 3px 0 #000}.rf-stats b{display:block;font:700 22px RfPix,var(--bf)}.rf-stats small{color:#c9c2b4;font-size:11px}
 .rf-shop{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:7px}
 .rf-it{background:#1a1621;border:2px solid var(--rc,#3a3442);border-radius:13px;padding:9px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;color:#f4f1ea;box-shadow:0 4px 0 #000;transition:transform .08s;min-width:0}
@@ -585,7 +596,7 @@ const RFUI = (() => {
 
   function fightHtml() {
     const f = run.fight, foe = f.foe, F = fam(), H0 = heroArt(run.cls);
-    return `${top(where(), '', [depth(), KIND(run.kind)])}
+    return `${top(where(), '', [depth(), RKIND(run.kind)])}
       ${runesRow()}
       <div class="rf-foe rf-panel" id="rf-foe" data-col="a"><div class="rf-fart" id="rf-fart"><img src="${foeArt(foe.id)}" alt="" onerror="this.style.visibility='hidden'"></div>
         <div class="rf-fi" data-rf="intent"><div class="rf-fn"><b>${esc(foeName(foe.id))}</b><i style="color:${EC[foe.el]}" aria-label="${esc(elName(foe.el))}">${ico(EI[foe.el], 15)}</i></div>
@@ -653,17 +664,17 @@ const RFUI = (() => {
     const L = RF.blinds(run), C = ['#60a5fa', '#f59e0b', '#ef4444'], B = RF.biome(run.ante);
     const card3 = b => {
       const art = b.kind === 2 ? foeArt(b.foe) : '', tg = b.tag ? RF.TAGS[b.tag] : null;
-      return `<div class="rf-bl${b.now ? ' rf-now' : ''}${b.done ? ' rf-done' : ''}" style="--bc:${C[b.kind]}"><b style="color:${C[b.kind]}">${b.kind === 2 ? esc(foeName(b.foe)) : KIND(b.kind)}</b>
+      return `<div class="rf-bl${b.now ? ' rf-now' : ''}${b.done ? ' rf-done' : ''}" style="--bc:${C[b.kind]}"><b style="color:${C[b.kind]}">${b.kind === 2 ? esc(foeName(b.foe)) : RKIND(b.kind)}</b>
         ${art ? `<img src="${art}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="rf-pk" style="--pa:${C[b.kind]};--pb:#111">${ico(b.kind ? 'swords' : 'sword', 26)}</span>`}
-        ${blindStats(b)}<small>${b.pay ? t(`Gain : ${b.pay} Or`, `Reward: ${b.pay} Gold`) : t('Pas d’Or', 'No Gold')}</small>
+        ${blindStats(b)}<small>${b.pay ? t(`Gain : ${b.pay} Or`, `Reward: ${b.pay} Gold`) : run.raid && b.kind === 2 ? t('Chaque dégât compte', 'All damage counts') : t('Pas d’Or', 'No Gold')}</small>
         ${b.mod ? `<small style="color:#fecaca"><b>${esc(nm(RF.MODS[b.mod].n))}</b><br>${esc(nm(RF.MODS[b.mod].d))}</small>` : ''}
         ${b.now ? `<button class="rf-btn rf-red" data-rf="fight">${t('Combattre', 'Fight')}</button>${tg ? `<button class="rf-tagc" data-rf="skip">${pic('tags', b.tag, 'rf-tgi') || ico(TAGI[b.tag] || 'tag', 18)}<small><b>${t('Sauter', 'Skip')}</b>${CL()}${esc(nm(tg.n))}</small></button>` : ''}` : tg && !b.done ? `<span class="rf-tagc" style="opacity:.85">${pic('tags', b.tag, 'rf-tgi rf-tg2') || ico(TAGI[b.tag] || 'tag', 16)}<small>${esc(nm(tg.n))}</small></span>` : ''}
       </div>`;
     };
     const cur = L[run.kind], tg = cur.tag ? RF.TAGS[cur.tag] : null;
     return `${run.raid ? top(t('Expédition de raid', 'Raid expedition'), esc(run.raid.name)) : top(`${t('Profondeur', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`, esc(nm(B.n)))}
-      ${runesRow()}
-      <div class="rf-biome" data-col="a">${elChip(B.el, t('Ennemis :', 'Enemies:'))}${elChip(RF.weakOf(B.el), t('Faiblesse :', 'Weakness:'), 'rf-wk')}</div>
+      ${raidSteps()}${runesRow()}
+      <div class="rf-biome" data-col="a">${elChip(cur.el, t('Ennemis :', 'Enemies:'))}${elChip(cur.weak, t('Faiblesse :', 'Weakness:'), 'rf-wk')}</div>
       <div class="rf-blinds">${L.map(card3).join('')}</div>
       ${tg ? `<div class="rf-card2 rf-tagd" data-col="a" style="padding:8px 11px"><p class="rf-pl" style="font-size:13px">${pic('tags', cur.tag, 'rf-tgi rf-tg3') || ico('tag', 13)}<span><b>${esc(nm(tg.n))}</b> · ${esc(nm(tg.d))}</span></p></div>` : ''}
       <div class="rf-info" data-col="a"><button data-rf="deck">${ico('layers', 13)} ${t('Paquet', 'Deck')} ${run.deck.length}</button><button data-rf="hands">${ico('list', 13)} ${t('Mains', 'Hands')}</button>${run.dbl ? `<span>${pic('tags', 'double', 'rf-tgi rf-tg1') || ico('tag', 13)} ×${run.dbl + 1}</span>` : ''}</div>`;
@@ -673,6 +684,7 @@ const RFUI = (() => {
   function winHtml() {
     const p = run.last || {}, tot = payTotal(p), ready = !tallyOn, row = (a, b, hl) => b ? `<div class="rf-tr${hl ? ' rf-hl' : ''}${ready ? ' rf-in' : ''}" data-v="${b}"${hl ? ' data-hl="1"' : ''}><span>${a}</span><b>+${b}${hl ? ' ' + t('PV', 'HP') : ''}</b></div>` : '';
     return `${top(t('Ennemi vaincu', 'Enemy slain'), depth())}
+      ${raidSteps()}
       ${runesRow()}
       <div class="rf-title" data-col="a"><b>${run.kind === 2 ? t('Boss abattu', 'Boss down') : t('Victoire', 'Victory')}</b><small>${t('Plus gros coup', 'Biggest hit')}${CL()}${fmtB(run.best)}</small></div>
       <div class="rf-card2"><h3>${t('Butin', 'Spoils')}</h3><div class="rf-tally" id="rf-tally">${row(KIND(run.kind), p.base)}${row(p.green ? t('Frappes et Défausses gardées', 'Strikes and Discards kept') : t(`Frappes gardées (${p.left})`, `Strikes kept (${p.left})`), p.left)}${row(t('Intérêts', 'Interest'), p.interest)}${row(t('Runes, cartes et classe', 'Runes, cards and class'), p.extra)}${row(t('Tu reprends ton souffle', 'You catch your breath'), p.heal, 1)}${tot || p.heal ? '' : `<p>${t('Pas d’Or pour ce combat.', 'No Gold for this fight.')}</p>`}</div>
@@ -683,6 +695,7 @@ const RFUI = (() => {
   function failHtml() {
     const foe = run.fight.foe;
     return `${top(t('À bout de souffle', 'Out of breath'), depth())}
+      ${raidSteps()}
       ${runesRow()}
       <div class="rf-title" data-col="a"><b>${t('Tu dois fuir', 'You must flee')}</b><small>${esc(foeName(foe.id))} ${t(`garde ${fmtS(foe.hp)} de vie.`, `keeps ${fmtS(foe.hp)} health.`)}</small></div>
       <div class="rf-card2"><p>${t(`Plus de Frappes : il t’a frappé dans le dos. Il te reste ${run.hp} PV sur ${run.hpMax}, et pas d’Or pour ce combat.`, `No Strikes left: it hit you in the back. You have ${run.hp} of ${run.hpMax} HP left, and no Gold for this fight.`)} ${run.retry ? t('Le dernier Boss doit tomber : tu le recommences après la boutique.', 'The final Boss must fall: you fight it again after the shop.') : t('Soigne-toi au Feu de camp, monte tes mains avec des Grimoires et cherche des Runes qui multiplient.', 'Heal at the Campfire, level up your hands with Grimoires and look for Runes that multiply.')}</p></div>
@@ -707,9 +720,10 @@ const RFUI = (() => {
     const vouch = (run.vOffer || []).map((k, j) => `<button class="rf-it" style="--rc:#f472b6" data-rf="svo" data-k="${j}">${vouchTile(k)}<b>${esc(nm(RF.VOUCH[k].n))}</b>${priceTxt(RF.price(run, RF.TUNE.vouch))}</button>`).join('');
     const r = s.rest, full = run.hp >= run.hpMax;
     const rest = r ? `<div class="rf-card2" id="rf-rest"><div class="rf-line">${pkTile('feu', '', FEUC)}<div><b>${t('Feu de camp', 'Campfire')}</b><p style="font-size:12.5px">${r.used ? t('Tu t’es reposé.', 'You have rested.') : full ? t('Ta vie est pleine.', 'Your health is full.') : t(`Repose-toi : +${RF.TUNE.rest} PV.`, `Rest: +${RF.TUNE.rest} HP.`)}</p></div><button class="rf-btn rf-sm rf-grn" data-rf="rest" ${r.used || full || run.gold < r.p ? 'disabled' : ''}>${ico('coins', 14)} ${r.p}</button></div></div>` : '';
-    const nextTxt = nk === 2 ? `${t('Ensuite', 'Next')}${CL()}${esc(foeName(B.foe))} · ${t('Boss', 'Boss')}` : `${t('Ensuite', 'Next')}${CL()}${KIND(nk).toLowerCase()}`;
-    const next = cl => cl === 'rf-nextc' ? `<div class="rf-card2 rf-nextc"><h3>${nextTxt}</h3><div class="rf-bst">${blindStats(nb)}${elChip(RF.weakOf(bio.el), t('Faible :', 'Weak:'), 'rf-wk')}</div></div>` : `<div class="rf-card2 ${cl}" data-col="a"><h3>${nextTxt}</h3><div class="rf-bst" style="justify-content:flex-start;margin-bottom:6px;flex-wrap:wrap">${blindStats(nb)}${elChip(RF.weakOf(bio.el), t('Faible :', 'Weak:'), 'rf-wk')}</div>${nk === 2 ? modBox(B.mod) : `<p style="font-size:12.5px;color:#c9c2b4">${t('Boss de cette Profondeur', 'This Depth’s Boss')}${CL()}${esc(foeName(B.foe))}${RF.MODS[B.mod] ? `, ${esc(nm(RF.MODS[B.mod].n))} (${esc(nm(RF.MODS[B.mod].d))})` : ''}</p>`}</div>`;
+    const nextTxt = nk === 2 ? `${t('Ensuite', 'Next')}${CL()}${esc(foeName(B.foe))} · ${t('Boss', 'Boss')}` : `${t('Ensuite', 'Next')}${CL()}${run.raid ? RKIND(nk) : KIND(nk).toLowerCase()}`;
+    const next = cl => cl === 'rf-nextc' ? `<div class="rf-card2 rf-nextc"><h3>${nextTxt}</h3><div class="rf-bst">${blindStats(nb)}${elChip(nb.weak, t('Faible :', 'Weak:'), 'rf-wk')}</div></div>` : `<div class="rf-card2 ${cl}" data-col="a"><h3>${nextTxt}</h3><div class="rf-bst" style="justify-content:flex-start;margin-bottom:6px;flex-wrap:wrap">${blindStats(nb)}${elChip(nb.weak, t('Faible :', 'Weak:'), 'rf-wk')}</div>${nk === 2 ? modBox(B.mod) : `<p style="font-size:12.5px;color:#c9c2b4">${t('Boss de cette Profondeur', 'This Depth’s Boss')}${CL()}${esc(foeName(B.foe))}${RF.MODS[B.mod] ? `, ${esc(nm(RF.MODS[B.mod].n))} (${esc(nm(RF.MODS[B.mod].d))})` : ''}</p>`}</div>`;
     return `${top(t('Boutique', 'Shop'), depth())}
+      ${raidSteps()}
       ${next('rf-la')}
       ${runesRow()}
       <div class="rf-scroll"><div class="rf-sgrid${vouch ? '' : ' rf-novo'}">
@@ -790,9 +804,9 @@ const RFUI = (() => {
   function endHtml() {
     if (run.raid) { const o = run.raid.res || RF.raidOut(run);
       return `${top(t('Expédition terminée', 'Expedition complete'), esc(run.raid.name))}
-      ${run.runes.length ? runesRow() : ''}
+      ${raidSteps()}${run.runes.length ? runesRow() : ''}
       <div class="rf-title" data-col="a"><b>${o.kill ? t('Le boss vacille', 'The boss staggers') : o.reached ? t('Tu as frappé le boss', 'You hit the boss') : t('Tu es tombé', 'You fell')}</b><small>${esc(run.raid.name)}</small></div>
-      <div class="rf-stats"><div><b>${fmtS(run.best)}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${fmtS(o.raw)}</b><small>${t('dégâts dans le Puits', 'damage in the Well')}</small></div><div><b>${fmt(run.raid.dmg || 0)}</b><small>${t('dégâts de raid', 'raid damage')}</small></div></div>
+      <div class="rf-stats"><div><b>${fmtS(run.best)}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${fmtS(o.raw)}</b><small>${t('dégâts dans le Puits', 'damage in the Well')}</small></div><div><b>${fmt(run.raid.dmg || 0)}</b><small>${t('pour ta guilde', 'for your guild')}</small></div></div>
       ${raidHtml()}
       <div class="rf-grow"></div>
       <div class="rf-btns"><button class="rf-btn rf-red" data-rf="raidx">${t('Terminer', 'Finish')}</button></div>`; }
@@ -900,7 +914,11 @@ const RFUI = (() => {
         ${heroLine(run.hero)}
         <p>${ico('shield', 13)} <b>${t('Parade', 'Parry')}</b> · ${F ? t(`${esc(F.name)} bloque en entier la prochaine attaque. Une fois par Profondeur (ses 3 combats).`, `${esc(F.name)} fully blocks the next attack. Once per Depth (its 3 fights).`) : t('Bloque en entier la prochaine attaque. Une fois par Profondeur (ses 3 combats).', 'Fully blocks the next attack. Once per Depth (its 3 fights).')} ${f && f.pUsed && !f.parade ? t('Déjà utilisée dans cette Profondeur.', 'Already used this Depth.') : ''}</p>
         <p class="rf-dimt">${t('À 0 PV, la run est finie. Tu te soignes au Feu de camp de la boutique, en battant un Boss, et avec la Résonance d’Ombre.', 'At 0 HP the run is over. You heal at the shop’s Campfire, by beating a Boss, and with Shadow Resonance.')}</p>`); }
-    if (pop.t === 'raid') return sheet(`<h2>${t('Expédition de raid', 'Raid expedition')}</h2><p><b>${esc(run.raid.name)}</b> · ${t('faible à', 'weak to')} <b>${esc(elName(RF.weakOf(run.raid.el)))}</b></p><p>${t('Deux combats pour préparer ton paquet et tes Runes, avec une boutique après chacun. Puis le boss de la guilde.', 'Two fights to build your deck and Runes, with a shop after each. Then the guild boss.')}</p><p>${t('Sa barre de vie est une cible : chaque Frappe compte pour ta guilde, et la vider donne le maximum. À bout de Frappes, l’expédition s’arrête et tes dégâts partent à la guilde.', 'Its health bar is a target: every Strike counts for your guild, and emptying it gives the maximum. Out of Strikes, the expedition ends and your damage goes to the guild.')}</p>${run.raid.broken ? `<p style="color:#fde68a">${t('Posture brisée : tes dégâts comptent 1,5 fois.', 'Posture broken: your damage counts 1.5 times.')}</p>` : ''}`);
+    if (pop.t === 'raid') return sheet(`<h2>${t('L’expédition commence', 'The expedition begins')}</h2>${raidSteps()}
+      <p>${t('Les deux premiers combats servent à te renforcer : gagne de l’Or, puis achète des Runes et des cartes à la boutique.', 'The first two fights make you stronger: earn Gold, then buy Runes and cards at the shop.')}</p>
+      <p>${t('Ensuite, frappe le boss le plus fort possible. Tous tes dégâts sur lui partent à la guilde, même s’il ne tombe pas.', 'Then hit the boss as hard as you can. All your damage to it goes to the guild, even if it does not fall.')}</p>
+      <p><b>${esc(run.raid.name)}</b> · ${t('faible à', 'weak to')} ${elChip(RF.weakOf(run.raid.el), '')}</p>
+      ${run.raid.broken ? `<p style="color:#fde68a">${t('Posture brisée : tes dégâts comptent 1,5 fois.', 'Posture broken: your damage counts 1.5 times.')}</p>` : ''}${run.raid.relays.includes('mar') ? `<p style="color:#fde68a">${t('Relais de ta guilde : une Frappe de plus contre le boss.', 'Relay from your guild: one more Strike against the boss.')}</p>` : ''}${run.raid.relays.includes('poi') ? `<p style="color:#fde68a">${t('Relais de ta guilde : le boss brûle déjà.', 'Relay from your guild: the boss already burns.')}</p>` : ''}`, `<button class="rf-btn rf-red" data-rf="popx">${t('C’est parti', 'Let’s go')}</button>`, 1);
     if (pop.t === 'drop') return sheet(`<h2>${t('Abandonner la run en cours ?', 'Give up the current run?')}</h2><p>${t('Une nouvelle run coûte 1 Clé. Celle en cours s’arrête ici et te paie ce qu’elle a gagné.', 'A new run costs 1 Key. The current one ends here and pays what it earned.')}</p>`, `<button class="rf-btn rf-red" data-rf="dropok">${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button>`);
     if (pop.t === 'tut') { const li = (k, c, fr, e2) => `<div class="rf-row"><span class="rf-pk" style="--pa:${c};--pb:#111;width:44px;height:44px">${ico(k, 22)}</span><div><p>${t(fr, e2)}</p></div></div>`;
       return `<div class="rf-pop" data-rf="popx"><div class="rf-sheet" data-rf="stay"><div class="rf-shb"><h2>${t('Le duel en 4 lignes', 'The duel in 4 lines')}</h2>

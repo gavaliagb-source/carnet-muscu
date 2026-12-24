@@ -112,7 +112,7 @@ const RF = (() => {
   /* ---------- Runes (les jokers) ---------- */
   const cnt = (run, id) => (run.rv && run.rv[id]) | 0;
   const add = (run, id, n, min = -1e9) => { run.rv = run.rv || {}; run.rv[id] = Math.max(min, cnt(run, id) + n); };
-  const SUITRUNE = (s, n) => ({need: s, r: 'c', p: 5, n, d: () => [`+3 multi pour chaque carte de ${SUITS[s].n[0]} qui compte.`, `+3 mult for each ${SUITS[s].n[1]} card scored.`], card: (x, c) => x.suit(c, s) ? {mu: 3} : null});
+  const SUITRUNE = (s, n) => ({need: s, r: 'c', p: 5, n, d: () => [`+3 multi pour chaque carte ${s === 'o' ? 'd’' : 'de '}${SUITS[s].n[0]} qui compte.`, `+3 mult for each ${SUITS[s].n[1]} card scored.`], card: (x, c) => x.suit(c, s) ? {mu: 3} : null});
   const HASR = (k, o) => x => x.has[k] ? o : null;
   const HN = k => HANDS[k].n;
   const RUNES = {

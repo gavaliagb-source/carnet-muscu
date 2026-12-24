@@ -49,6 +49,18 @@ async function main() {
     /* Expédition : deck de Runes, puis 4 combats et le boss */
     await page.click('#app [data-act="r11-go"]');
     await page.waitForSelector('.modal .r11dk');
+    /* 24 déc. : écran de départ clair : 5 étapes, 4 emplacements, chaque Rune avec son image et son effet */
+    assert.equal(await page.locator('.modal .xpst li').count(), 5, '5 étapes');
+    assert.equal(await page.locator('.modal .xpsl').count(), 4, '4 emplacements');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.modal .xpc')].map(c => [!!c.querySelector('img'), c.querySelector('small').textContent.length > 3])), [[true, true], [true, true]], 'image et effet');
+    await page.click('.modal [data-act="r11-auto"]');
+    assert.equal(await page.evaluate(() => S.r11.deck.length), 2, '« Choisir pour moi » prend ce que l’album contient');
+    await page.evaluate(() => { S.rf.al.push('mais', 'poing', 'fruitor', 'cime'); r11DeckOpen(); }); await page.click('.modal [data-act="r11-auto"]');
+    assert.equal(await page.evaluate(() => S.r11.deck.length), 4);
+    await page.locator('.modal .xpc.off').first().click();
+    assert.equal(await page.evaluate(() => S.r11.deck.length), 4, 'jamais plus de 4');
+    assert.deepEqual(await page.evaluate(() => [XP_TOP.filter(k => !RF.RUNES[k] || RF.RUNES[k].r === 'l'), new Set(XP_TOP).size === XP_TOP.length]), [[], true], 'Runes conseillées : elles existent, pas de légendaire');
+    await page.evaluate(() => { S.rf.al = ['fureur', 'braise']; S.r11.deck = []; r11DeckOpen(); });
     await page.locator('.modal [data-act="r11-rune"]').first().click();
     assert.equal(await page.evaluate(() => S.r11.deck.length), 1, '1 Rune dans le deck');
     await page.click('.modal [data-act="r11-start"]');
@@ -75,15 +87,21 @@ async function main() {
 
     /* A. Expédition complète : combat 1, boutique, combat 2, boutique, boss de raid */
     await page.waitForFunction(() => ['select', 'pack'].includes(RFUI._state().screen)); await popx();
-    await fight(); await winFight(); await cashOut(); await leaveShop();
-    await fight(); await winFight(); await cashOut(); await leaveShop();
+    const step = () => page.evaluate(() => { const L = [...document.querySelectorAll('#rf .rf-rst span')]; return [L.filter(x => x.className === 'dn').length, L.findIndex(x => x.className === 'on')]; });
+    assert.deepEqual(await step(), [0, 0], 'bandeau : combat 1');
+    await fight(); await winFight(); await cashOut(); assert.deepEqual(await step(), [1, 1], 'bandeau : 1re boutique'); await leaveShop();
+    assert.deepEqual(await step(), [2, 2], 'bandeau : combat 2');
+    await fight(); await winFight(); await cashOut(); assert.deepEqual(await step(), [3, 3], 'bandeau : 2e boutique');
+    assert.match(await page.locator('#rf').textContent(), new RegExp(await page.evaluate(() => RF.SUITS[RF.weakOf(RFUI._state().run.raid.el)].n[0])), 'la boutique annonce la vraie faiblesse du boss');
+    await leaveShop(); assert.deepEqual(await step(), [4, 4], 'bandeau : boss');
     assert.equal((await st()).kind, 2, 'le 3e combat est le boss de raid');
     await fight(); await page.waitForFunction(() => RFUI._state().screen === 'fight' && !RFUI._state().busy); await popx();
     assert.equal(await page.evaluate(() => RFUI._state().run.fight.foe.id), 'raid');
     /* frappe le boss pour de vrai, puis plus de Frappes : l'expédition se termine et les dégâts partent à la guilde */
     await page.evaluate(() => { const f = RFUI._state().run.fight; f.foe.hp = f.foe.max - 4000; RF.retreat(RFUI._state().run, f); RFUI._settle(); });
     await page.waitForFunction(() => RFUI._state().screen === 'end', null, {timeout: 6000});
-    assert.match(await page.locator('#rf').textContent(), /Pour ta guilde/);
+    assert.match(await page.locator('#rf').textContent(), /Pour ta guilde/); assert.deepEqual(await step(), [5, -1], 'bandeau : fini');
+    assert.match(await page.locator('#rf').textContent(), /% de la vie du boss/);
     await page.locator('#rf [data-rf="raidx"]').click();
     await page.waitForFunction(() => !document.querySelector('#rf .rf-top'));
     const g = await page.evaluate(() => window.raidStore['guilds/G1/raid11/' + wkKey(new Date())]);

@@ -7,6 +7,9 @@ Comment c'est fait : `.claude/domaines/raid.md`.
 - Le document du raid est partagé : l'envoi se fait dans une transaction (`r11Submit`), jamais autrement.
 - Les règles de `raid-dice.js` et de `firestore.rules` doivent dire la même chose, sinon l'envoi est refusé.
 
+- Équilibre à trancher par le propriétaire : la Rune Épines retire 8 % de la vie **maximale** à chaque attaque ; sur la cible de 300 000 PV du boss, elle donne à elle seule environ 2 600 dégâts de raid (1 060 sans Rune).
+- Runes changées ou ajoutées : refaire `XP_TOP` avec `node scripts/raid-runes.js` (environ 15 minutes).
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|

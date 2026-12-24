@@ -23,6 +23,7 @@ css/profil/visite.css
 css/coach/assistant.css
 css/profil/couleurs-bannieres.css
 css/raid/combat.css
+css/raid/expedition.css
 css/profil/accueil.css
 css/social/cartes-recompenses.css
 css/social/anneaux.css
@@ -177,6 +178,7 @@ js/heros/talents.js
 js/heros/forge-equipement.js
 js/heros/histoire-pouvoirs.js
 js/raid/oeuf-parasite.js
+js/raid/expedition.js
 js/social/defis.js
 js/social/course.js
 js/social/gages.js
