@@ -98,15 +98,15 @@
     const n = C.multi ? Math.min(order.length, C.multi) : 1;
     for (let j = 0; j < n; j++) {
       const f = order[j];
-      let d = C.d * lvM * rkM;
-      if (C.crit && st.R() < C.crit + 0.05 * (u.rk - 1)) d *= 2.5;
+      let d = C.d * lvM * rkM, cr = false;
+      if (C.crit && st.R() < C.crit + 0.05 * (u.rk - 1)) { d *= 2.5; cr = true; }
       if (C.boss && (f.boss || f.elite)) d *= C.boss;
       hit(st, si, f, d);
       if (C.splash) st.foes.forEach(g => { if (g !== f && Math.abs(g.p - f.p) < 0.04) hit(st, si, g, d * C.splash); });
       if (C.stun && st.R() < C.stun + 0.03 * (u.rk - 1)) f.stunT = f.boss ? 0.2 : 0.6;
       if (C.slow) { f.slow = Math.max(f.slow, Math.min(0.6, C.slow + 0.05 * (u.rk - 1))); f.slowT = 2; }
       if (C.poison) f.poison = Math.max(f.poison, C.poison * lvM * u.rk);
-      st.fx.push({si, i, id: f.id, t: 0.12});
+      st.fx.push({si, i, id: f.id, t: 0.12, d: Math.round(d), cr, k: u.k}); /* pour l'écran : tir, chiffre de dégâts */
     }
     return C.i / (1 + 0.15 * (u.rk - 1));
   }

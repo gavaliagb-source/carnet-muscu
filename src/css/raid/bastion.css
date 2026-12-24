@@ -4,25 +4,29 @@ body.bsn-on { overflow: hidden; }
 .bsn-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; min-height: 44px; }
 .bsn-top > b { font-size: 17px; }
 .bsn-x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(255,255,255,.06); color: inherit; display: inline-flex; align-items: center; justify-content: center; }
-.bsn-hud { display: flex; gap: 14px; align-items: center; font-size: 14px; }
+.bsn-hud { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.bsn-hud > span { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.06); }
 .bsn-hud .bsn-lv { color: #f87171; }
-.bsn-cv { flex: 1; min-height: 0; position: relative; }
+.bsn-cv { flex: 1; min-height: 0; position: relative; margin: 0 6px; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 .bsn-cv canvas { display: block; touch-action: none; }
 .bsn-bar { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
 .bsn-up { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.bsn-u { border: 1px solid color-mix(in srgb, var(--bc) 55%, transparent); background: rgba(255,255,255,.04); color: inherit; border-radius: 12px; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
-.bsn-u[disabled] { opacity: .5; }
+.bsn-u { border: 1px solid color-mix(in srgb, var(--bc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 16%, transparent), rgba(255,255,255,.02)); color: inherit; border-radius: 12px; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
+.bsn-u[disabled] { opacity: .45; }
+.bsn-u:not([disabled]) { box-shadow: 0 0 10px color-mix(in srgb, var(--bc) 35%, transparent); }
 .bsn-u .bsn-pt { width: 34px; height: 34px; }
 .bsn-uc { font-weight: 700; display: inline-flex; align-items: center; gap: 1px; }
-.bsn-sum { border: 0; border-radius: 16px; min-height: 56px; background: var(--accent, #7c3aed); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 17px; }
-.bsn-sum[disabled] { opacity: .55; }
+.bsn-sum { border: 1px solid rgba(255,255,255,.18); border-radius: 16px; min-height: 58px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #7c3aed) 92%, #fff), color-mix(in srgb, var(--accent, #7c3aed) 80%, #000)); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent, #7c3aed) 40%, transparent), inset 0 1px 0 rgba(255,255,255,.25); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 17px; }
+.bsn-sum[disabled] { opacity: .55; box-shadow: none; }
+.bsn-sum:active:not([disabled]) { transform: translateY(1px) scale(.99); }
 .bsn-en { display: inline-flex; align-items: center; gap: 4px; }
 .bsn-pt { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 2px solid var(--bc); background: #1c1c24; flex: none; }
 .bsn-pt img { width: 100%; height: 100%; object-fit: cover; }
 .bsn-pick { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 12px; }
 .bsn-cls { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .bsn-c { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); color: inherit; }
-.bsn-c.on { border-color: var(--bc); background: color-mix(in srgb, var(--bc) 14%, transparent); }
+.bsn-c.on { border-color: var(--bc); background: color-mix(in srgb, var(--bc) 14%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--bc) 30%, transparent); }
+.bsn-c .bsn-pt { width: 60px; height: 60px; }
 .bsn-foot { padding: 8px 12px 12px; }
 .bsn-end { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .bsn-endc { width: 100%; max-width: 380px; background: var(--card, #17171f); border-radius: 18px; padding: 18px; text-align: center; }
