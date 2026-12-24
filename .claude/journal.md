@@ -552,3 +552,4 @@
 | 2026-12-24 | 12.325.0 | Claude | exos-fr.json, exos-en.json, EXOS_PLUS : corrections par règles (calques de l'anglais, accords, « le bras droit » ambigu), voir .claude/textes.md. Test : tests/textes.test.js. Noms d'exercices inchangés (clés de données). |
 | 2026-12-24 | 12.325.1 | Claude | foldSync() (ecran-deplie.js) compare la largeur réelle à l'affichage (resize, pageshow, retour au premier plan, matchMedia, chaque seconde) ; filet CSS sous 700 px. Test : seance-browser. |
 | 2026-12-24 | 12.325.2 | Claude | piste-du-mois.js trkB20 (b2.s = début de la séance en cours, bossCur live) ; boss-du-mois.js bossCur(b, from, live). Test tests/boss2-seance-browser.js. |
+| 2026-12-24 | 12.325.3 | Claude | Montre : le premier toucher sur le téléphone, dans les 2 minutes, garde une série cochée par la montre (`wearTickKeep`) ; en veille, la série est écrite tout de suite. Test : `tests/montre-browser.js`. |
