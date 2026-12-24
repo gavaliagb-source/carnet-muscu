@@ -544,3 +544,4 @@
 | 2026-12-24 | 12.318.0 | Claude | Bastion : 12 runes (Bastion.RUNES, pickRune, st.offer), choix bsnOffer, icônes dans le haut et à la fin. |
 | 2026-12-24 | 12.318.1 | Claude | Bastion des Runes retiré (bastion-core.js, raid/bastion.js, css, tests, branchements) ; code gardé dans le tag v12.318.0. |
 | 2026-12-24 | 12.319.0 | Claude | src/js/nutrition/recettes.js (sorti de food.js) : fdRecFromSel, fdRecSwap, poids r.w (entrées cw), reste de la batch recalculé du journal (r.b, r.bo). « Garder » redevient « Repas » dans la barre de sélection. Test recette-batch-browser.js. |
+| 2026-12-24 | 12.320.0 | Claude | Raid : écran de départ refait (src/js/raid/expedition.js), bandeau d'étapes (raidSteps), Runes conseillées mesurées (scripts/raid-runes.js), faiblesse du boss réparée dans shopHtml et selectHtml. |
