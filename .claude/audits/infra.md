@@ -12,7 +12,7 @@ Comment c'est fait : `.claude/domaines/infra.md`.
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
-| « No artifacts named github-pages » à la mise en ligne | GitHub ne voit pas encore le paquet juste envoyé (`verif.yml`) | attente de 15 s et 2e essai automatiques depuis le 24 déc. ; si ça échoue encore, pousser un commit vide sur `main` |
+| « No artifacts named github-pages » à la mise en ligne | GitHub ne voit pas encore le paquet juste envoyé (workflow de vérification) | attente de 15 s et 2e essai automatiques depuis le 24 déc. ; si ça échoue encore, pousser un commit vide sur `main` |
 | La mise à jour n'arrive pas | `checkUpdate`, `rlInstall`, GitHub Actions | `node scripts/en-ligne.js` |
 | Vérification rouge | Le nom du test et son message sont dans `en-ligne.js` | Rien n'est publié tant que c'est rouge |
 | Un joueur ne peut pas envoyer son bug | `brSend`, règle `tickets` (5 par jour, 300 ko par capture) | `tests/signaler-bug-browser.js`, `tests/rules-emulator.mjs` |
