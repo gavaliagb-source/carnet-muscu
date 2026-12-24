@@ -45,5 +45,15 @@ const {APP_VERSION} = require('../runelift-config');
   assert.equal(st, true);
   /* la mesure d'horloge (ping) ne fait rien repartir dans l'appli */
   assert.equal(await page.evaluate(() => { const n = LIVE.length + WEAR.length; wearSend({a: 'ping', t: 1, g: 1}); return LIVE.length + WEAR.length - n; }), 0);
+  /* série cochée sur la montre : ouvrir le téléphone ne la décoche pas, un toucher tout de suite après non plus ; un deuxième toucher la décoche ; une série cochée au téléphone se décoche du premier coup */
+  await page.evaluate(() => { closeAll(); S.active = null; startWorkout('r1'); setRoot('train'); openWorkout(); render(); wearSend({a: 'done', e: 0, s: 0, w: 100, r: 5}); });
+  const chk = page.locator('.check[data-act="done"][data-e="0"][data-s="0"]'), isD = () => page.evaluate(() => [S.active.exercises[0].sets[0].done, wearState().ex[0].s[0].d]);
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('pageshow')); }); await page.waitForTimeout(1200); assert.deepEqual(await isD(), [true, 1]); await page.evaluate(() => { closeAll(); render(); });
+  await chk.click(); assert.deepEqual(await isD(), [true, 1], 'le premier toucher garde la série cochée par la montre');
+  await chk.click(); assert.deepEqual(await isD(), [false, 0]); await chk.click(); await chk.click(); assert.deepEqual(await isD(), [false, 0]);
+  /* appli en veille : la série est écrite tout de suite */
+  assert.equal(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); wearSend({a: 'done', e: 0, s: 1, w: 100, r: 5}); delete document.hidden; return JSON.parse(localStorage.getItem('carnet-muscu-v1')).active.exercises[0].sets[1].done; }), true);
+  /* la synchro avec une vieille copie du compte ne décoche rien, avec ou sans repère */
+  assert.deepEqual(await page.evaluate(() => { const mine = accountSnapshot(), old = clone(mine); old.syncWorkout.exercises[0].sets[1].done = false; old.settings.name = 'Autre'; const base = clone(old); base.settings.name = 'Test'; return [reconcileAccount(base, mine, old), reconcileAccount(null, mine, old)].map(x => x.syncWorkout.exercises[0].sets[1].done); }), [true, true]);
   assert.deepEqual(errors, []); await browser.close(); console.log('Montre : séance sans téléphone gardée, terminer et abandonner sans question ; Health Connect : pas de doublon');
 })().catch(e => { console.error(e); process.exit(1); });

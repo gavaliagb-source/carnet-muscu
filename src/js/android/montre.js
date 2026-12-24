@@ -181,6 +181,17 @@ function wearPush(force, fast) {
 function fakeAct(act, ds) { const x = document.createElement('button'); x.dataset.act = act; Object.entries(ds || {}).forEach(([k, v]) => x.dataset[k] = String(v)); x.style.display = 'none'; document.body.appendChild(x); try { x.click(); } finally { x.remove(); } }
 function hrLiveTxt() { return wearBpm && Date.now() - wearBpmT < 20000 ? `<span style="color:#ef5a6f;font-weight:700">${IC('heart', '♥', 13)} ${wearBpm}</span>` : ''; }
 function hrLive() { const el = document.getElementById('hrlive'); if (el) el.innerHTML = hrLiveTxt(); }
+/* Série cochée par la montre : sur le téléphone, le même bouton la DÉCOCHERAIT. Le message peut arriver au moment où on ouvre le téléphone,
+   ou on touche par habitude : pendant 2 minutes, le premier toucher ne décoche rien et le dit, le deuxième décoche. */
+let wearTick = {k: '', m: new Map()};
+const wearTickKey = (e, s) => e + '-' + s;
+function wearTicked(A, e, s) { if (wearTick.k !== A.start) wearTick = {k: A.start, m: new Map()}; wearTick.m.set(wearTickKey(e, s), Date.now()); }
+function wearTickKeep(A, e, s) {
+  if (wearTick.k !== A.start) return false;
+  const k = wearTickKey(e, s), t = wearTick.m.get(k); wearTick.m.delete(k);
+  if (!t || Date.now() - t > 120000) return false;
+  toast(T('Déjà cochée avec ta montre. Touche encore pour la décocher.', 'Already checked from your watch. Tap again to uncheck it.')); return true;
+}
 function wearCmd(d) {
   wearSeen = Date.now(); const A = S.active;
   if (d.a === 'ping') return; /* mesure d'horloge : l'extension Android y répond elle-même */
@@ -211,6 +222,8 @@ function wearCmd(d) {
       if (d.w != null && d.w !== '' && !isNaN(+d.w)) setLiveWeight(x, wSave(e.name, String(+d.w)), sideOf(e.name) ? 'side' : 'total');
       if (d.r != null && +d.r > 0) x.r = String(Math.round(+d.r));
       fakeAct('done', {e: +d.e, s: +d.s});
+      if (x.done) wearTicked(A, +d.e, +d.s);
+      if (document.hidden) saveLocalNow(); /* téléphone en veille : Android peut fermer l'appli avant l'écriture différée */
       /* Record : la montre le montre (éclair et double vibration) */
       try { if (x.done && livePR(+d.e, +d.s)) wearPr = Date.now(); } catch (er) {}
     }

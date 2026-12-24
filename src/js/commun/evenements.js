@@ -928,6 +928,7 @@ break; }
     /* séance */
     case 'done': {
       const s = A.exercises[ei].sets[si], e = A.exercises[ei];
+      if (s.done && wearTickKeep(A, ei, si)) break; /* vient d'être cochée par la montre */
       if (isTimed(e) && !s.done && (s.r === '' || s.r == null)) {
         if (sw && sw.ei === ei && sw.si === si) { s.r = String(Math.max(1, Math.round((Date.now() - sw.t0) / 1000))); sw = null; delete A.setStopwatch; }
         else { sw = A.setStopwatch = {ei, si, t0: Date.now()}; save(); ensureAudio(); render(); break; }
