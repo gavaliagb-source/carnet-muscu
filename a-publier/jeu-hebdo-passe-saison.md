@@ -1,6 +1,0 @@
-type: nouveau
-fr: Passe de saison : le Tableau des quêtes devient une seule piste de 10 niveaux par mois. Tout ce que tu fais donne de l’XP (jour d’entraînement, quête du jour, défi de la semaine, boss 1 et 2), chaque niveau donne une récompense tout seul (Or, Clés, matériaux, coffres), et au niveau 10 tu bats le boss du mois.
-en: Season pass: the Quest board is now a single 10-level track each month. Everything you do gives XP (training day, daily quest, weekly challenge, bosses 1 and 2), each level gives a reward automatically (Gold, Keys, materials, chests), and at level 10 you defeat the boss of the month.
-fr: Textes plus clairs pour le défi de la semaine et la quête ratée.
-en: Clearer wording for the weekly challenge and a missed quest.
-journal: Passe de saison (choix du propriétaire, 24 déc. 2026) : `src/js/jeu-hebdo/passe-saison.js` (`psView`, `psLv`, `psSync`, `psPay`, `PS_R`), CSS `src/css/jeu-hebdo/passe-saison.css` ; `vGQuests` (guild.js) = `psView()`, plus d'onglets ; XP = `trk().pts` ; niveaux 1 à 9 payés une fois (clé d'Or `sp<mois>-<n>` + `S.bossX[mois].sp`), niveau 10 = boss final (`trkRew`). Lien de notification ajouté (`notifications-liens.js`). Tests : `tests/passe-saison-browser.js`, mis à jour : boss-mois, defi-semaine, audit.
