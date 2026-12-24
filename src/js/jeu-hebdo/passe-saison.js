@@ -60,7 +60,7 @@ function psView() {
     <div class="splv"><b>${lv}</b><span>/ ${PS_N}</span><small>${T('niveau', 'level')}</small></div>
     ${t.done ? `<p class="small" style="margin:0;text-align:center;color:var(--ok)">${ic('check', 14)} ${T('Saison terminée : tu as battu', 'Season complete: you defeated')} ${nm}.</p>`
       : `<div class="goal spbar"><div style="width:${pc}%"></div></div><div class="row between small muted"><span><b>${f(into)}</b> / ${f(step)} XP</span><span>${T('vers le niveau', 'to level')} ${lv + 1}</span></div>`}
-    <p class="small" style="margin:10px 0 0">${T('Tout ce que tu fais donne de l’XP. Chaque niveau te donne une récompense, tout seul.', 'Everything you do gives XP. Each level gives you a reward, automatically.')} ${t.done ? '' : T(`Au niveau ${PS_N}, tu bats <b>${nm}</b>, le boss du mois.`, `At level ${PS_N}, you defeat <b>${nm}</b>, the boss of the month.`)}</p></div>`;
+    <p class="small" style="margin:10px 0 0">${T('Tout ce que tu fais donne de l’XP. Chaque niveau te donne automatiquement une récompense.', 'Everything you do gives XP. Each level gives you a reward automatically.')} ${t.done ? '' : T(`Au niveau ${PS_N}, tu bats <b>${nm}</b>, le boss du mois.`, `At level ${PS_N}, you defeat <b>${nm}</b>, the boss of the month.`)}</p></div>`;
   /* 2. La piste */
   const node = n => {
     const got = n <= lv, cur = n === lv + 1 && !t.done, fin = n === PS_N, R = PS_R[n];

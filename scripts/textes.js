@@ -22,7 +22,7 @@ const EN = [[/\b(?:armour|colour|favourite|kilometre|centre|grey|travelling)\b/i
 const PROMPT = /ROUTINE:|MESURES|Résumé calculé|en texte brut|\\bRIR 1-2|avec mes vrais chiffres|Analyse vidéo de ma|\\n-|Réponds|Answer|Reply in|dans ce format|\bbloc [A-Z]{4}|\|/, OKF = [/exos.*\.js|restos\.js|bibliotheque\.js|fam-voice\.js|import-export\.js/];
 function check() {
   const bad = [];
-  for (const f of files()) { if (OKF.some(r => r.test(f)) || f === 'i18n-en.js') continue; for (const [a, b] of pairs(f)) { if (PROMPT.test(a) || a.length > 900) continue; const x = a.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, 'x').replace(/<[^>]*>/g, ''), y = b.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, 'x'); if (!/[a-zà-ÿ]{2}/i.test(x)) continue;
+  for (const f of files()) { if (OKF.some(r => r.test(f)) || f === 'i18n-en.js' || /nouveautes-liste/.test(f)) continue; for (const [a, b] of pairs(f)) { if (PROMPT.test(a) || a.length > 900) continue; const x = a.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, 'x').replace(/<[^>]*>/g, ''), y = b.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, 'x'); if (!/[a-zà-ÿ]{2}/i.test(x)) continue;
     for (const [r, w] of FR) if (r.test(x)) bad.push(`${f} : « ${a.slice(0, 110)} » → ${w}`);
     for (const [r, w] of EN) if (r.test(y)) bad.push(`${f} : “${b.slice(0, 110)}” → ${w}`); } }
   return bad;

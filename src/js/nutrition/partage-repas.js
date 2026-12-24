@@ -16,7 +16,7 @@ function fdRecPhotoBox(r) {
 function fdRecStepsBox(r) {
   const has = fdStepsOf(r.st).length, ed = fdStEd === r.id;
   return `<div class="row between fjpreph"><div class="fjsec">${T('Préparation', 'Instructions')}</div>${has || ed ? `<button class="btn sm ghost" data-act="fd-rec-st" data-id="${r.id}">${ed ? T('Terminé', 'Done') : T('Modifier', 'Edit')}</button>` : ''}</div>
-    ${ed ? `<textarea id="fdrst" data-fdrst="${r.id}" rows="6" maxlength="${FD_ST_MAX}" aria-label="${T('Préparation', 'Instructions')}" placeholder="${T('Une étape par ligne', 'One step per line')}">${esc(r.st || '')}</textarea><p class="small muted" style="margin:6px 0 0">${T('Une étape par ligne : les numéros s’ajoutent tout seuls.', 'One step per line: the numbers are added for you.')}</p>`
+    ${ed ? `<textarea id="fdrst" data-fdrst="${r.id}" rows="6" maxlength="${FD_ST_MAX}" aria-label="${T('Préparation', 'Instructions')}" placeholder="${T('Une étape par ligne', 'One step per line')}">${esc(r.st || '')}</textarea><p class="small muted" style="margin:6px 0 0">${T('Une étape par ligne : les numéros s’ajoutent automatiquement.', 'One step per line: the numbers are added automatically.')}</p>`
       : has ? fdStepsHtml(r.st) : `<button class="btn block" data-act="fd-rec-st" data-id="${r.id}">${ic('pencil', 15)} ${T('Écrire les étapes', 'Write the steps')}</button>`}`;
 }
 function fdRecSt(id) { const on = fdStEd !== id; fdStEd = on ? id : null; fdRecDraw(id); if (on) { const t = $('#fdrst'); if (t) t.focus(); } }
@@ -60,7 +60,7 @@ function fdRxDraw() {
     <div class="fjsec">${R.rec ? T(`Ingrédients (${DN(x.srv)} ${x.srv >= 2 ? 'portions' : 'portion'})`, `Ingredients (${DN(x.srv)} ${x.srv === 1 ? 'serving' : 'servings'})`) : T('Aliments', 'Foods')}</div>
     ${x.it.map(e => `<div class="fjrow" style="cursor:default">${fdIco(e.n, e.per)}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></div>`).join('')}
     ${fdStepsOf(x.st).length ? `<div class="fjsec">${T('Préparation', 'Instructions')}</div>${fdStepsHtml(x.st)}` : ''}`;
-  f.innerHTML = `<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="fd-rx-keep" ${R.kept ? 'disabled' : ''}>${R.kept ? ic('check', 16) + ' ' + (R.rec ? T('Recette gardée', 'Saved') : T('Repas gardé', 'Saved')) : R.rec ? T('Garder la recette', 'Save recipe') : T('Garder le repas', 'Save meal')}</button><button class="btn primary" style="flex:1" data-act="fd-rx-log">${T('Noter aujourd’hui', 'Log today')}</button></div>`;
+  f.innerHTML = `<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="fd-rx-keep" ${R.kept ? 'disabled' : ''}>${R.kept ? ic('check', 16) + ' ' + (R.rec ? T('Recette enregistrée', 'Saved') : T('Repas enregistré', 'Saved')) : R.rec ? T('Enregistrer la recette', 'Save recipe') : T('Enregistrer le repas', 'Save meal')}</button><button class="btn primary" style="flex:1" data-act="fd-rx-log">${T('Noter aujourd’hui', 'Log today')}</button></div>`;
   try { iconize(b); iconize(f); } catch (e) {}
   const q = $('#fdrxq'); if (q) q.addEventListener('input', () => { const v = fdRxNum(q.value); if (!v) return; R.p = v; const t = fdRxPer(); /* sans redessiner : le bouton touché ensuite reste en place */
     b.querySelectorAll('[data-rx]').forEach(x => { x.textContent = x.dataset.rx === 'k' ? Math.round(t.k) : DN(r1(t[x.dataset.rx])); }); b.querySelectorAll('[data-act="fd-rx-p"]').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); });
@@ -73,7 +73,7 @@ function fdRxKeep() {
   if (L.length >= 100) { toast(R.rec ? T('Tu as déjà 100 recettes : supprimes-en une d’abord', 'You already have 100 recipes: delete one first') : T('Tu as déjà 100 repas enregistrés : supprimes-en un d’abord', 'You already have 100 saved meals: delete one first')); return; }
   const o = {id: (R.rec ? 'c' : 'r') + uid(), n: x.n, it: fdRxIt(x.it), last: Date.now(), ...(R.sid ? {sid: R.sid} : {})};
   if (R.rec) { o.srv = x.srv; o.keep = 1; ['w', 'wu', 'st'].forEach(k => { if (x[k]) o[k] = x[k]; }); }
-  L.unshift(o); R.kept = o.id; save(); fdRxDraw(); toast(R.rec ? T(`Recette gardée : ${x.n}`, `Recipe saved: ${x.n}`) : T(`Repas gardé : ${x.n}`, `Meal saved: ${x.n}`));
+  L.unshift(o); R.kept = o.id; save(); fdRxDraw(); toast(R.rec ? T(`Recette enregistrée : ${x.n}`, `Recipe saved: ${x.n}`) : T(`Repas enregistré : ${x.n}`, `Meal saved: ${x.n}`));
   if (R.rec && x.ph) fdRxImg().then(v => v && fdRecPhSet(o.id, v)).catch(() => {});
 }
 function fdRxLog() {

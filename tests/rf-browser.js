@@ -280,7 +280,7 @@ async function main() {
     assert.equal(await st(() => document.documentElement.classList.contains('dnj-on')), false);
     /* images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp (12.228.0) : chacune se charge là où elle est montrée, à la place de l'icône */
     {
-      const pics = sel => st(q0 => [...document.querySelectorAll('#rf ' + q0)].map(i => (i.complete && i.naturalWidth > 0 ? '' : 'pas chargée : ') + i.getAttribute('src').replace('assets/rf/', '').replace(/\.webp.*/, '')), sel);
+      const pics = sel => st(q0 => [...document.querySelectorAll('#rf ' + q0)].map(i => (i.complete && i.naturalWidth > 0 ? '' : 'non chargée : ') + i.getAttribute('src').replace('assets/rf/', '').replace(/\.webp.*/, '')), sel);
       const loaded = () => page.waitForFunction(() => [...document.querySelectorAll('#rf img')].every(i => i.complete && i.naturalWidth > 0));
       await st(() => { RFUI.open(); const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; r.cons = ['p_verre', 'g_paire']; r.tags = ['econ', 'bossr']; r.dbl = 1; r.vo = ['frappe']; r.qt = ['rare']; RFUI._set(r, 'select'); });
       await page.waitForSelector('#rf .rf-tagc img'); await loaded();
