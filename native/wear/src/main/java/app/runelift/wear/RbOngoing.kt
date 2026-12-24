@@ -8,13 +8,15 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 
 /* Icône « en cours » sur le cadran pendant une séance suivie depuis le téléphone (étirements, minuteur, méditation, chrono),
-   comme pour la musculation (HrService). Un toucher ramène dans Runelift si la montre est revenue au cadran. */
+   et pendant la musculation quand HrService ne tourne pas. Elle empêche aussi Wear OS 5+ de revenir au cadran
+   après l'écran tamisé, et un toucher ramène dans Runelift si on est quand même revenu au cadran. */
 object RbOngoing {
     private const val ID = 8
     private var shown = ""
     fun sync(ctx: Context) {
         try {
-            val rb = if (WS.on()) null else WS.rb()
+            /* musculation sans le service du pouls (capteurs refusés) : rien ne gardait l'appli devant, on pose l'icône ici */
+            val rb = if (WS.on()) (if (HrService.running) null else org.json.JSONObject().put("k", "mu").put("n", WS.t("Séance en cours", "Workout in progress"))) else WS.rb()
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (rb == null) { if (shown.isNotEmpty()) { nm.cancel(ID); shown = "" }; return }
             val key = rb.optString("k") + "|" + rb.optString("n")

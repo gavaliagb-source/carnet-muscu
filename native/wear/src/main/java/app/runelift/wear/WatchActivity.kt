@@ -68,7 +68,7 @@ class WatchActivity : androidx.activity.ComponentActivity() {
        (rien de coloré, texte gris) au lieu de laisser la place au cadran. Mis à jour une fois par minute par le système. */
     private var amb = false
     private val ambCb = object : androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback {
-        override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) { android.util.Log.i("RLAMB", "enter"); amb = true; h.removeCallbacks(loop); halo.visibility = View.GONE; ambDraw() }
+        override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) { amb = true; h.removeCallbacks(loop); halo.visibility = View.GONE; ambDraw() }
         override fun onUpdateAmbient() { ambDraw() }
         override fun onExitAmbient() { amb = false; halo.visibility = View.VISIBLE; scroll.setBackgroundColor(BG); sig = ""; paint(); h.removeCallbacks(loop); h.post(loop) }
     }
@@ -176,7 +176,7 @@ class WatchActivity : androidx.activity.ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WS.init(this)
-        try { lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, ambCb)); android.util.Log.i("RLAMB", "observer") } catch (e: Exception) { android.util.Log.e("RLAMB", "observer " + e) }
+        try { lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, ambCb)) } catch (e: Exception) {}
         if (intent?.getBooleanExtra("rl_demo", false) == true) { demoMode = true; WS.demo(this) }
         intent?.getStringExtra("rl_rb")?.let { demoMode = true; WS.demoRb(this, it) }
         if (intent?.getBooleanExtra("rl_cardio", false) == true) { demoMode = true; WS.demoCardio(this, intent?.getStringExtra("rl_k") ?: "walk") }

@@ -29,7 +29,7 @@ import androidx.health.services.client.data.ExerciseUpdate
 
 /* Pendant la séance : mesure le cardio, l'envoie au téléphone et fait vibrer à la fin du repos, écran éteint compris. */
 class HrService : Service(), SensorEventListener {
-    companion object { @JvmStatic var idle = false } // arrêté après 30 min sans série ni pas : la prochaine série le relance
+    companion object { @JvmStatic var idle = false; @JvmStatic var running = false } // arrêté après 30 min sans série ni pas : la prochaine série le relance
     private var lastAct = System.currentTimeMillis()
     private var lastRe = 0L
     private var hrOn = false
@@ -88,6 +88,7 @@ class HrService : Service(), SensorEventListener {
 
     override fun onCreate() {
         super.onCreate()
+        running = true; try { RbOngoing.sync(this) } catch (e: Exception) {}
         WS.init(this)
         try {
             val nm = getSystemService(NotificationManager::class.java)
@@ -238,6 +239,7 @@ class HrService : Service(), SensorEventListener {
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
 
     override fun onDestroy() {
+        running = false; try { RbOngoing.sync(this) } catch (e: Exception) {}
         h.removeCallbacks(tick)
         hsEnd()
         try { sm?.unregisterListener(this) } catch (e: Exception) {}
