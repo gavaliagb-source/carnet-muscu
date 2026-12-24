@@ -63,7 +63,7 @@ function fbInboxMsg(m, me) {
   if (!isFr && !['req', 'add', 'acc'].includes(m.type)) return; // encouragements et défis : seulement entre amis
   if (m.type === 'gi') { if (m.gid.length !== 6 || (S.guild && S.guild.id === m.gid)) return; if (notifAdd({type: 'gi', key: 'gi:' + from + ':' + m.gid, uid: from, name: m.name, gid: m.gid, gn: m.gn})) { toast(T(`🛡️ ${m.name} t'invite dans la guilde « ${m.gn} »`, `🛡️ ${m.name} invites you to the guild "${m.gn}"`), true, false); const n = NOTIFS().find(x => x.key === 'gi:' + from + ':' + m.gid); if (n) giShow(n); } return; }
   if (m.type === 'sh') { /* 12.227.0 : un ami me partage une routine, un programme, un minuteur ou des étirements (contenu dans shares/<id>) */
-    const n = sStr(m.n, 60); if (!/^[A-Za-z0-9]{8}$/.test(m.id) || !['r', 'f', 't', 's'].includes(m.k)) return;
+    const n = sStr(m.n, 60); if (!/^[A-Za-z0-9]{8}$/.test(m.id) || !['r', 'f', 't', 's', 'c', 'm'].includes(m.k)) return;
     if (notifAdd({type: 'sh', key: 'sh:' + from + ':' + m.id, uid: from, name: m.name, k: m.k, sid: m.id, txt: n})) { if (S.active) toast(T(`${m.name} te partage ${SH_KIND(m.k)}`, `${m.name} shared ${SH_KIND(m.k)}`), true, false); else shInShow({name: m.name, k: m.k, n, id: m.id}); }
     return; }
   if (m.type === 'cheer') { const nid = uid(); notifAdd({id: nid, type: 'cheer', name: m.name, e: m.e || '🔥', uid: from}); cheerShow(Object.assign({}, m, {from, nid})); return; }

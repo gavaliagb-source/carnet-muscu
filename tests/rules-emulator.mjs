@@ -99,6 +99,7 @@ await t('lien : lire sans compte', ok(getDoc(SD(Z, 'K7f2Qx9a')))); await t('lien
 await t('refus lien : liste', no(getDocs(query(collection(D, 'shares'), limit(5))))); await t('refus lien : sans compte', no(setDoc(SD(Z, 'Abcdefgh'), SH('x'))));
 await t('refus lien : au nom d’un autre', no(setDoc(SD(D, 'Abcdefg2'), SH('bob')))); await t('refus lien : écraser', no(setDoc(SD(D, 'K7f2Qx9a'), SH('dave'))));
 await t('refus lien : modifier le sien', no(setDoc(SD(B, 'K7f2Qx9a'), SH('bob', {from: 'Autre'})))); await t('refus lien : mauvais identifiant', no(setDoc(SD(D, 'trop-long-id'), SH('dave'))));
+await t('lien : recette', ok(setDoc(SD(B, 'Recette2'), SH('bob', {k: 'c'})))); await t('lien : repas', ok(setDoc(SD(B, 'Repas234'), SH('bob', {k: 'm'}))));
 await t('refus lien : mauvais type', no(setDoc(SD(D, 'Abcdefg3'), SH('dave', {k: 'x'})))); await t('refus lien : trop gros', no(setDoc(SD(D, 'Abcdefg4'), SH('dave', {z: 'z' + 'A'.repeat(200001)}))));
 await t('refus lien : champ en trop', no(setDoc(SD(D, 'Abcdefg5'), SH('dave', {x: 1})))); await t('refus lien : effacer celui d’un autre', no(deleteDoc(SD(D, 'K7f2Qx9a'))));
 await t('lien : l’auteur l’efface', ok(deleteDoc(SD(B, 'K7f2Qx9a'))));

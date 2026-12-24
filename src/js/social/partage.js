@@ -49,6 +49,9 @@ async function shImgHash(d) { const b = new Uint8Array(await crypto.subtle.diges
 async function shImgPut(h, d, by) { const ref = fbDb().collection('shimg').doc(h); if ((await ref.get()).exists) return; await ref.set({d, by, ts: firebase.firestore.FieldValue.serverTimestamp()}); }
 async function shImgGet(h) { await fbLoad(); const d = await fbDb().collection('shimg').doc(h).get(); return d.exists ? String(d.data().d || '') : ''; }
 async function shPhotos(kind, items, by) {
+  if (kind === 'c') { /* photo d'une recette : le numéro local devient l'empreinte ; sans photo lisible, la recette part quand même */
+    for (const r of items) { const id = r.ph; delete r.ph; if (!id) continue; try { const src = await phSrc(id), d = src ? await shSmall(src) : ''; if (d && d.length <= 390000) { const h = await shImgHash(d); await shImgPut(h, d, by); r.ph = h; } } catch (e) {} }
+    return; }
   if (kind !== 'r' && kind !== 'f' && kind !== 's') return;
   let M = {}; try { M = JSON.parse(localStorage.getItem('rl-shimg') || '{}') || {}; } catch (e) {}
   const done = {}, one = async name => { const src = await shOwnPh(name); if (!src) return ''; if (done[src]) return done[src];
@@ -88,7 +91,7 @@ async function shareItem(kind, items, label, folder) {
   if (!u) { shPending = [kind, items, label, folder]; modal(`${shHead(T('Partager', 'Share'))}<div class="sbd"><p style="margin:0 0 14px">${T('Pour envoyer à un ami dans Runelift, connecte-toi une fois avec Google.', 'To send to a friend in Runelift, sign in once with Google.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="sh-login">${T('Se connecter avec Google', 'Sign in with Google')}</button><button class="btn block ghost" data-act="close">${T('Pas maintenant', 'Not now')}</button></div>`, {id: 'shlog'}); return; }
   const who = (S.settings.name || '').trim();
-  const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine')})[kind];
+  const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine'), c: T('sa recette', 'their recipe'), m: T('son repas', 'their meal')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine'), c: T('ma recette', 'my recipe'), m: T('mon repas', 'my meal')})[kind];
   const head = T(`${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » sur Runelift :`, `${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” on Runelift:`);
   toast(T('Préparation du partage…', 'Preparing the share…')); let id = null;
   try { id = await sharePack(kind, items, folder, u); } catch (e) { toast(T('⚠️ Partage impossible : vérifie ta connexion Internet', '⚠️ Couldn’t share: check your Internet connection')); return; }
@@ -99,7 +102,7 @@ async function shareItem(kind, items, label, folder) {
 let shOut = null;
 function shDeliver(o) {
   shOut = o; const L = FRS().list.filter(f => String(f.c).startsWith('fb:') && !isBlk(f.c));
-  const what = {r: T('Routine', 'Routine'), f: T('Programme', 'Program'), t: T('Minuteur', 'Timer'), s: T('Étirements', 'Stretching')}[o.kind];
+  const what = {r: T('Routine', 'Routine'), f: T('Programme', 'Program'), t: T('Minuteur', 'Timer'), s: T('Étirements', 'Stretching'), c: T('Recette', 'Recipe'), m: T('Repas', 'Meal')}[o.kind];
   if (!L.length) { modal(`${shHead(T('Partager', 'Share'), esc(what + ' « ' + o.label + ' »'))}<div class="sbd"><p style="margin:0 0 14px">${T('Le partage se fait entre amis, directement dans Runelift. Ajoute d’abord ton ami : il recevra ensuite tout ce que tu lui envoies dans son appli.', 'Sharing happens between friends, right inside Runelift. Add your friend first: they’ll then get everything you send in their app.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="sh-add">${T('Ajouter un ami', 'Add a friend')}</button><button class="btn block" data-act="fr-share">${T('Inviter quelqu’un sur Runelift', 'Invite someone to Runelift')}</button></div>`, {id: 'shto'}); return; }
   modal(`${shHead(T('Envoyer à un ami', 'Send to a friend'), esc(what + ' « ' + o.label + ' »'))}<div class="sbd"><div class="menu">${L.map(f => { const d = (frData[f.c] && frData[f.c].d) || {}, n = d.name || f.n || '…';
@@ -112,7 +115,7 @@ async function shSendTo(b) {
   try { await inboxAdd(c.slice(3), inboxPayload(o.uid, myNm(), {type: 'sh', id: o.id, k: o.kind, n: String(o.label || '').slice(0, 60)})); if (st) { st.innerHTML = ic('check', 16) + ' ' + T('Envoyé', 'Sent'); st.classList.remove('muted'); } }
   catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry'); toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Trop d’envois à cet ami aujourd’hui : réessaie demain', '⚠️ Too many sends to this friend today: try again tomorrow') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
 }
-const SH_KIND = k => ({r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')})[k] || T('une routine', 'a routine');
+const SH_KIND = k => ({r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine'), c: T('sa recette', 'their recipe'), m: T('son repas', 'their meal')})[k] || T('une routine', 'a routine');
 function shInShow(m) {
   if (document.getElementById('shpop') || !S.settings.onboarded) return;
   const o = document.createElement('div'); o.id = 'shpop'; o.className = 'reqpop';
@@ -125,11 +128,12 @@ async function shOpen(id) {
   if (window._impPt && window._impPt.sid !== id) window._impPt = null; toast(T('Ouverture du partage…', 'Opening the share…'));
   let d = null; try { d = await shareGet(id); } catch (e) { toast(T('⚠️ Connexion Internet requise pour ouvrir ce partage', '⚠️ Internet connection required to open this share')); return; }
   if (!d || typeof d.z !== 'string') { toast(T('⚠️ Partage introuvable (lien effacé ou mal copié)', '⚠️ Share not found (link deleted or miscopied)')); return; }
-  try { showImport(await unpackShare(d.z)); } catch (e) { toast(T('⚠️ Partage abîmé', '⚠️ Damaged share')); }
+  try { showImport(await unpackShare(d.z), id); } catch (e) { toast(T('⚠️ Partage abîmé', '⚠️ Damaged share')); }
 }
 const SH_RE = /(?:runelift\.web\.app\/p\/|#p=)([A-Za-z0-9]{8})(?![A-Za-z0-9])/;
-function showImport(d) {
+function showImport(d, sid) {
   d = cleanShare(d); if (!d) { toast(T('⚠️ Lien de partage invalide ou incomplet', '⚠️ Invalid or incomplete share link')); return; }
+  if (d.k === 'c' || d.k === 'm') { fdRxOpen(d, sid); return; } /* recette ou repas : src/js/nutrition/partage-repas.js */
   window._imp = d;
   const from = d.from ? esc(d.from) : T('Un ami', 'A friend');
   let list = '';

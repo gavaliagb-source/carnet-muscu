@@ -1,5 +1,5 @@
 /* ===================== Recettes et batchs cuisinées d'avance =====================
-   S.food.rec = [{id, n, srv, it, keep, last, w: poids cuit en g, wu: 'lb' si écrit en livres, b: jour de la batch, bo: fraction déjà notée ce jour-là avant, lq: dernière quantité}].
+   S.food.rec = [{id, n, srv, it, keep, last, st: préparation, ph: photo, sid: partage reçu (partage-repas.js), w: poids cuit en g, wu: 'lb' si écrit en livres, b: jour de la batch, bo: fraction déjà notée ce jour-là avant, lq: dernière quantité}].
    Le reste de la batch n'est pas gardé : il est recalculé à partir du journal, donc corriger ou effacer une portion le corrige aussi. */
 /* Recette faite à partir d'aliments cochés : {id de la recette, d, m, ids, rm: les enlever de la journée} */
 let fdRecSrc = null;
@@ -16,13 +16,13 @@ function fdRecSwap(s, list) {
   const old = fdDay(s.d).slice(), rm = s.rm ? s.ids : []; FD().log[s.d] = [...old.filter(e => !rm.includes(e.id)), ...list]; fdRecSrc = null; fdSync(s.d); if (rm.length) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndo = {d: s.d, old, t: T(`${fdNb(rm.length, 'ingrédient', 'ingredient')} retiré${rm.length > 1 ? 's' : ''} de ta journée`, `${fdNb(rm.length, 'ingrédient', 'ingredient')} removed from your day`)}; }
 }
 function fdRecOpen(id) {
-  const r = fdRecs().find(x => x.id === id); if (!r) { render(); return; } const src = fdRecSrcOf(id);
+  const r = fdRecs().find(x => x.id === id); if (!r) { render(); return; } fdStEd = null; const src = fdRecSrcOf(id);
   modal(`${shHead(T('Recette', 'Recipe'))}<div class="sbd" id="fdrecb"></div><div class="sft">${src ? `<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="fd-rec-later" data-id="${id}">${T('Juste la garder', 'Just save it')}</button><button class="btn primary" style="flex:1.3" data-act="fd-rec-use" data-id="${id}">${T('Ajouter ma portion', 'Add my portion')}</button></div>` : `<button class="btn primary block" data-act="fd-rec-use" data-id="${id}">${T('Ajouter à ma journée', 'Add to my day')}</button>`}</div>`, {fs: true, id: 'fdrec', onclose: () => { const x = fdRecs().find(y => y.id === id); if (x && !x.keep && (!x.it.length || (fdRecSrc && fdRecSrc.id === id))) { FD().rec = fdRecs().filter(y => y !== x); fdRecSrc = null; save(); } setTimeout(render, 0); }});
   fdRecDraw(id);
 }
 function fdRecDraw(id) {
   const b = $('#fdrecb'), r = fdRecs().find(x => x.id === id); if (!b || !r) return; const s = fdSum(r.it), k = Math.max(1, +r.srv || 1), src = fdRecSrcOf(id), lb = r.wu === 'lb', per = fdRecFood(r, 1).per;
-  b.innerHTML = `<label for="fdrn">${T('Nom', 'Name')}</label><input id="fdrn" data-fdrn="${id}" maxlength="50" value="${r.n === fdRecDef() ? '' : esc(r.n)}" placeholder="${T('ex. Sauce à spaghetti', 'e.g. Spaghetti sauce')}">
+  b.innerHTML = `${src ? '' : fdRecPhotoBox(r)}<label for="fdrn">${T('Nom', 'Name')}</label><input id="fdrn" data-fdrn="${id}" maxlength="50" value="${r.n === fdRecDef() ? '' : esc(r.n)}" placeholder="${T('ex. Sauce à spaghetti', 'e.g. Spaghetti sauce')}">
     <div class="fjrg"><div><label for="fdrs">${T('Portions', 'Servings')}</label><input id="fdrs" data-fdrs="${id}" inputmode="decimal" value="${DN(k)}"></div>
       <div><label for="fdrw">${T('Poids total cuit', 'Total cooked weight')}</label><div class="fjrwt"><input id="fdrw" data-fdrw="${id}" inputmode="decimal" value="${r.w ? String(lb ? Math.round(r.w / 453.592 * 100) / 100 : r.w).replace('.', isEN() ? '.' : ',') : ''}" placeholder="${T('facultatif', 'optional')}"><select data-fdrwu="${id}" aria-label="${T('Unité', 'Unit')}"><option value="g">g</option><option value="lb" ${lb ? 'selected' : ''}>lb</option></select></div></div></div>
     <p class="small muted" style="margin:6px 0 0">${T('Pèse toute la batch, sans le chaudron : tu pourras ensuite noter tes assiettes en grammes.', 'Weigh the whole batch, without the pot: you can then log your plates in grams.')}</p>
@@ -31,11 +31,12 @@ function fdRecDraw(id) {
     <div class="fjsec">${T('Ingrédients', 'Ingredients')}</div>
     ${r.it.length ? r.it.map((e, i) => `<div class="fjrw"><div class="fjrow" style="cursor:default"><span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></div><button class="btn sm ghost" data-act="fd-rec-rm" data-id="${id}" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('x', 14)}</button></div>`).join('') : `<p class="small muted">${T('Ajoute les ingrédients de toute la recette, puis dis en combien de portions elle se sépare.', 'Add the ingredients of the whole recipe, then say how many servings it makes.')}</p>`}
     <button class="btn block" data-act="fd-rec-add" data-id="${id}" style="margin-top:8px">${ic('plus', 15)} ${T('Ajouter un ingrédient', 'Add an ingredient')}</button>
+    ${src ? '' : fdRecStepsBox(r)}
     <div class="fjsec">${k > 1 ? T('Une portion', 'One serving') : T('Recette entière', 'Whole recipe')}</div>
     <div class="fjmac"><div><b>${Math.round(per.k)}</b><span>kcal</span></div><div><b>${DN(per.p)}</b><span>${T('Prot. (g)', 'Prot. (g)')}</span></div><div><b>${DN(per.c)}</b><span>${T('Gluc. (g)', 'Carbs (g)')}</span></div><div><b>${DN(per.f)}</b><span>${T('Lip. (g)', 'Fat (g)')}</span></div></div>
     <p class="small muted" style="margin-top:6px">${k > 1 ? T(`Recette entière : ${fdKc(s.k)} kcal.`, `Whole recipe: ${fdKc(s.k)} kcal.`) : ''}${r.w ? ' ' + T(`Pour 100 g : ${Math.round(s.k / r.w * 100)} kcal.`, `Per 100 g: ${Math.round(s.k / r.w * 100)} kcal.`) : ''}</p>
-    ${src ? '' : `<button class="btn block ghost" data-act="fd-rec-del" data-id="${id}" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Supprimer la recette', 'Delete the recipe')}</button>`}`;
-  try { iconize(b); } catch (e) {}
+    ${src ? '' : `${r.it.length ? fdShBtn('fd-rec-sh', id) : ''}<button class="btn block ghost" data-act="fd-rec-del" data-id="${id}" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Supprimer la recette', 'Delete the recipe')}</button>`}`;
+  try { iconize(b); } catch (e) {} phFill();
 }
 /* Poids cuit : le premier poids écrit commence le suivi de la batch */
 function fdRecW(t) {

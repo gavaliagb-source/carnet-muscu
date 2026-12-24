@@ -418,7 +418,7 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 <<<ROUTINE : routines de musculation (nouvelles ou modifiées, toujours complètes), dans le format ROUTINE décrit plus bas.
 <<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, sans lien de vidéo ni d'image (l'appli les cherche ensuite).
 <<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou ${coachMealList(true)}) ; si c'était un autre jour qu'aujourd'hui (hier, lundi…), ajoute la date : « REPAS: souper | AAAA-MM-JJ ». Puis une ligne par aliment : ${FD_AI_FMT()} | P ou E
-<<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
+<<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS, puis une ligne courte par étape de préparation : « ETAPE: … ».
 ${fdPlOn() ? `<<<PREVU : un repas qu'il compte manger (plan de repas, s'il en demande un) : même format que REPAS, première ligne « PREVU: souper | AAAA-MM-JJ » (aujourd'hui ou un jour à venir, 14 jours au plus). Un bloc par repas. Il le cochera quand il l'aura mangé.\n` : ''}<<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
 <<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.
@@ -469,7 +469,7 @@ You can create or change things in the app. To do so, write a block that starts 
 <<<ROUTINE: lifting routines (new or changed, always complete), in the ROUTINE format described below.
 <<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with no video or picture link (the app finds them afterwards).
 <<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or ${coachMealList(false)}); if it was another day than today (yesterday, Monday…), add the date: “REPAS: dinner | YYYY-MM-DD”. Then one line per food: ${FD_AI_FMT()} | P or E
-<<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
+<<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS, then one short line per cooking step: “STEP: …”.
 ${fdPlOn() ? `<<<PREVU: a meal they plan to eat (meal plan, if they ask for one): same format as REPAS, first line “PREVU: dinner | YYYY-MM-DD” (today or an upcoming day, 14 days at most). One block per meal. They will check it off once eaten.\n` : ''}<<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
 <<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.
@@ -1574,9 +1574,19 @@ function fdAct(a, b) {
     case 'fd-rec-nob': { const r = fdRecs().find(x => x.id === D.id); if (r) { delete r.b; delete r.bo; save(); fdRecDraw(r.id); } break; }
     case 'fd-rec-new': closeAll(); fdRecNew([], ''); break;
     case 'fd-rec-open': fdRecOpen(D.id); break;
+    case 'fd-rec-st': fdRecSt(D.id); break;
+    case 'fd-rec-phdel': fdRecPhDel(D.id); break;
+    case 'fd-rec-sh': fdShRec(D.id); break;
+    case 'fd-meal-sh': { const r = fdMeals().find(x => x.id === D.id); if (r) fdShMeal(r.n, r.it); break; }
+    case 'fd-msh': fdShMeal(fdMN(+D.m), fdDay(D.d).filter(e => e.m === +D.m)); break;
+    case 'fd-rx-p': fdRxP(+D.v); break;
+    case 'fd-rx-st': if (fdRx) fdRxP(fdRx.p + .5 * +D.v > 0 ? fdRx.p + .5 * +D.v : fdRx.p); break;
+    case 'fd-rx-m': if (fdRx) { fdRx.m = +D.i; fdRxDraw(); } break;
+    case 'fd-rx-keep': fdRxKeep(); break;
+    case 'fd-rx-log': fdRxLog(); break;
     case 'fd-rec-add': { const id = D.id, r = fdRecs().find(x => x.id === id); if (r && r.it.length) r.keep = 1; fdAdd(fdToday(), fdMealNow(), id); break; }
     case 'fd-rec-rm': { const r = fdRecs().find(x => x.id === D.id); if (r) { r.it.splice(+D.i, 1); r.keep = 1; save(); fdRecDraw(r.id); } break; }
-    case 'fd-rec-del': (async () => { const r = fdRecs().find(x => x.id === D.id); if (r && await askConfirm(T(`Supprimer la recette « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the recipe “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().rec = fdRecs().filter(x => x !== r); save(); closeAll(); render(); } })(); break;
+    case 'fd-rec-del': (async () => { const r = fdRecs().find(x => x.id === D.id); if (r && await askConfirm(T(`Supprimer la recette « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the recipe “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().rec = fdRecs().filter(x => x !== r); fdPhGone(r.ph); save(); closeAll(); render(); } })(); break;
     case 'fd-rec-use': { const r = fdRecs().find(x => x.id === D.id); if (!r || !r.it.length) { toast(T('Ajoute d’abord des ingrédients', 'Add ingredients first')); break; } r.keep = 1; r.last = Date.now(); const c = cur(), src = fdRecSrcOf(r.id); fdCtx = src ? {d: src.d, m: src.m, src} : {d: ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; save(); closeAll(); fdPortion(fdRecFood(r)); break; }
     case 'fd-mine-t': { const c = cur(); c.t = D.t; render(); break; }
     case 'fd-mt-add': fdAsk(T('Nouveau type de repas', 'New meal type'), '', n => { const M = FD().mt = FD().mt || []; if (M.length < 6) M.push(n); }); break;

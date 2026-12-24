@@ -49,7 +49,7 @@ function restoreAll(d) {
 const PH_SESS = 3; // photos par séance au plus
 const hPhs = h => h ? [h.ph, ...(Array.isArray(h.phx) ? h.phx : [])].filter(Boolean) : []; // h.ph = la première (cartes d'amis, anciennes versions), h.phx = les suivantes
 function hPhDrop(h, id) { if (!h) return; const L = hPhs(h).filter(x => x !== id); if (L[0]) h.ph = L[0]; else delete h.ph; if (L.length > 1) h.phx = L.slice(1); else delete h.phx; }
-const phIds = () => [...(S.photos || []).map(p => p.id), ...S.history.flatMap(hPhs), ...Object.values(S.exerciseMedia || {}).filter(Boolean), ...Object.values((S.food && S.food.ph) || {}).flatMap(o => Object.values(o || {}).flat())];
+const phIds = () => [...(S.photos || []).map(p => p.id), ...S.history.flatMap(hPhs), ...Object.values(S.exerciseMedia || {}).filter(Boolean), ...Object.values((S.food && S.food.ph) || {}).flatMap(o => Object.values(o || {}).flat()), ...((S.food && S.food.rec) || []).map(r => r && r.ph).filter(Boolean)];
 async function phBackupData() { const out = {}; for (const id of phIds()) { try { const d = await phGet(id); if (d) out[id] = d; } catch (e) {} } return out; }
 async function phRestore(map) { let n = 0; for (const [id, d] of Object.entries(map || {})) { if (typeof d === 'string' && d.startsWith('data:image')) { try { await phPut(id, d); phCache[id] = d; n++; } catch (e) {} } } return n; }
 function cloudRestoreData(d) {

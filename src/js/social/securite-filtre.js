@@ -117,10 +117,25 @@ function cleanStretch(rt) {
   if (!items.length) return null;
   const o = {n: two(rt.n), items}; if (!o.n[0]) o.n[0] = T('Étirements', 'Stretching'); if (rt.d != null) o.d = two(rt.d); return o;
 }
+/* Aliment d'une recette ou d'un repas reçu : valeurs numériques bornées, seulement les champs du journal (fdEntry) */
+function cleanFood(e) {
+  const n = sStr(e.n, 70).trim(), P = e.per && typeof e.per === 'object' ? e.per : {}, q = sNum(e.q), ug = sNum(e.ug); if (!n || !(q > 0 && q <= 1e5) || !(ug > 0 && ug <= 1e5)) return null;
+  const num = v => Math.max(0, Math.min(20000, sNum(v))), per = {k: num(P.k), p: num(P.p), c: num(P.c), f: num(P.f)}; FD_XK.forEach(x => { if (P[x] != null) per[x] = Math.max(0, Math.min(1e6, sNum(P[x]))); });
+  const o = {n, per, q, ul: sStr(e.ul, 60).trim() || 'g', ug}, b = sStr(e.b, 40).trim(), ref = sStr(e.ref, 100); if (b) o.b = b;
+  if (ref === 'q') { o.ref = 'q'; o.qa = 1; } else if (/^[gkor]:[A-Za-z0-9_-]{1,95}$/.test(ref)) o.ref = ref;
+  if (/^[a-e]$/.test(e.ns || '')) o.ns = e.ns; const nv = sInt(e.nv, 0, 0, 4); if (nv) o.nv = nv; return o;
+}
+function cleanDish(x, rec) {
+  const it = sArr(x.it, 100).map(cleanFood).filter(Boolean); if (!it.length) return null;
+  const o = {n: sStr(x.n, 50).trim() || (rec ? T('Recette', 'Recipe') : T('Repas', 'Meal')), it}; if (!rec) return o;
+  o.srv = Math.max(1, Math.min(100, Math.round(sNum(x.srv, 1) * 10) / 10)); const w = sNum(x.w); if (w >= 1 && w <= 1e5) { o.w = w; if (x.wu === 'lb') o.wu = 'lb'; }
+  const st = sStr(x.st, 4000).trim(); if (st) o.st = st; if (SH_PH.test(x.ph || '')) o.ph = x.ph; return o;
+}
 function cleanShare(d) {
-  d = safeIn(d); if (!d || typeof d !== 'object' || !['r', 'f', 't', 's'].includes(d.k)) return null;
+  d = safeIn(d); if (!d || typeof d !== 'object' || !['r', 'f', 't', 's', 'c', 'm'].includes(d.k)) return null;
   const out = {v: 1, k: d.k, from: sStr(d.from, 40).trim(), f: sStr(d.f, 60).trim()};
   if (d.k === 'r' || d.k === 'f') out.items = sArr(d.items, 40).map(r => ({name: sStr(r.name, 80).trim() || 'Routine', exercises: sArr(r.exercises, 80).map(cleanEx).filter(Boolean)})).filter(r => r.exercises.length);
+  else if (d.k === 'c' || d.k === 'm') out.items = sArr(d.items, 1).map(x => cleanDish(x, d.k === 'c')).filter(Boolean);
   else out.items = sArr(d.items, 20).map(d.k === 't' ? cleanTimer : cleanStretch).filter(Boolean);
   return out.items.length ? out : null;
 }
