@@ -183,9 +183,10 @@ for k, txt in (('st', 'Suivant'), ('pz', 'Reprendre'), ('tm', 'Fait'), ('ch', 'T
     time.sleep(5); wait_app(20); shot('suivi_' + k); expect_text(txt)
     if k == 'st': tap_text('Arrêter', 2); shot('suivi_arreter'); expect_text('Terminer et enregistrer'); tap_text('Continuer', 2)
 # Écran éteint pendant une séance suivie : écran tamisé, puis Runelift toujours là au réveil (icône en cours = pas de retour au cadran)
-sh('svc power stayon false'); sh('input keyevent KEYCODE_SLEEP'); time.sleep(4); shot('suivi_ecran_tamise'); time.sleep(40)
-sh('input keyevent KEYCODE_WAKEUP'); sh('svc power stayon true'); time.sleep(3)
-log('séance suivie, après 45 s écran éteint, Runelift devant :', 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus"')); shot('suivi_apres_reveil')
+sh('settings put system screen_off_timeout 10000'); sh('svc power stayon false'); time.sleep(20)
+log('écran (délai naturel) :', sh('dumpsys power | grep -m1 -E "mWakefulness="').strip()); shot('suivi_ecran_tamise'); time.sleep(40)
+sh('input keyevent KEYCODE_WAKEUP'); sh('svc power stayon true'); sh('settings put system screen_off_timeout 60000'); time.sleep(3)
+log('séance suivie, après 60 s écran éteint tout seul, Runelift devant :', 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus"')); shot('suivi_apres_reveil')
 log('icône en cours :', 'app.runelift' in sh('dumpsys notification | grep -E "pkg=app.runelift.*id=8"'))
 # Petit message « live » : la montre change d'étape sans attendre l'état complet
 sh(f"""am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_live '{{"on":0,"pn":5,"rb":{{"k":"st","n":"Direct","s":"1/2","p":1,"nx":1,"l":77}}}}'""")
