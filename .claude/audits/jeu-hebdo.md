@@ -20,7 +20,8 @@ Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 | Quête non comptée | `gqTick` | `tests/audit-browser.js` |
 | Carte de boss immobile ou vide | `bcPlay` | `tests/cartes-boss-browser.js` |
 | Défi : jour non compté, mauvais but, palier non payé | `wcDays`, `wcMin`, `weekDungeon0`, `wcPay` | `tests/defi-semaine-browser.js` |
-| Boss 1 ou 2 non battu malgré le record | `monthBoss`, `trkB2`, `bossCur`, `bossKill` | `tests/boss-mois-browser.js` |
+| Boss 1 ou 2 non battu malgré le record | `monthBoss`, `trkB2`, `bossCur`, `bossKill` ; nom d'exercice différent mais lié : tout doit comparer `exerciseKey` (carte `bossLine`, détection dans `case 'done'`, `bossCur`, `bossPick`) | `tests/boss-mois-browser.js`, `tests/boss2-seance-browser.js` |
+| Boss battu d'avance ou trop facile | `bossPick` et `bossVal` doivent garder la même fenêtre de reps (`BOSS_RMAX`) | `tests/boss2-seance-browser.js` (types de personnes) |
 | Barre du boss final qui n'avance pas | `trk0`, `trkDays` (`wcDays` dès janvier 2027) | `tests/boss-mois-browser.js` |
 | Récompense pas proposée ou payée deux fois | `trkPend`, `trkTake` | `tests/boss-mois-browser.js` |
 | Niveau du passe pas payé, ou payé deux fois | `psLv`, `psSync`, `psPay` (clé `sp<mois>-<n>`, `S.bossX[mois].sp`) | `tests/passe-saison-browser.js` |

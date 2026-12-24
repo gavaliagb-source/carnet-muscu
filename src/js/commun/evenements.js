@@ -942,10 +942,10 @@ break; }
       if (s.done) autoNext(ei);
       if (s.done) { try { flAdjust(e, si); } catch (er) {} } /* 12.291 : charge en réglage */
       if (!s.pr) delete s.pr;
-      if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = curBoss(); if (b && !b.done && b.ty !== 'c' && b.ty !== 's' && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && +s.r > 0) { const v = bossVal(b, s), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
+      if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = curBoss(); if (b && !b.done && b.ty !== 'c' && b.ty !== 's' && exerciseKey(b.ex) === exerciseKey(e.name) && (b.ty === 'r' || +s.w > 0) && +s.r > 0) { const v = bossVal(b, s), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
       save(); render();
       if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr, e.name, s.t === 'W'); } catch (er) {} }
-      if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = curBoss(); if (b && !b.done && b.ty !== 'c' && b.ty !== 's' && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
+      if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = curBoss(); if (b && !b.done && b.ty !== 'c' && b.ty !== 's' && exerciseKey(b.ex) === exerciseKey(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
       if (s.pr) { confetti(); if (GAME()) { notice(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); } catch (er) {} } else notice(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];

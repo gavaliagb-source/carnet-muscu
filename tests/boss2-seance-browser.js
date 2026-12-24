@@ -32,8 +32,30 @@ async function main() {
       S.history.push({...S.history[0], id: 'y', date: new Date(Date.now() - 4 * 864e5).toISOString()}, {...S.history[0], id: 'z', date: new Date(Date.now() - 2 * 864e5).toISOString()});
       S.active = {start: new Date(Date.now() - 1800e3).toISOString(), exercises: []}; delete S.bossX[k].b2; RC = {}; const b = trkB2(); const out = b && b.s === S.active.start; S.active = null; return out; });
     assert.equal(s2, true, 'le boss 2 né en pleine séance part du début de la séance');
+    /* Types de personnes (24 déc.) */
+    const t = await page.evaluate(() => {
+      const ago = d => new Date(Date.now() - d * 864e5).toISOString(), k = trkK();
+      const ses = (d, name, sets) => ({id: 'p' + d + name, routineName: 'Libre', date: ago(d), duration: 45, exercises: [{name, sets: sets.map(([w, r]) => ({w, r, done: true}))}]});
+      const out = {};
+      /* s'entraîne entre 12 et 15 reps : l'objectif dépasse ses vraies séries (avant : seules celles de 12 reps ou moins comptaient) */
+      S.history = [40, 30, 20].map(d => ses(d, 'Lat Pulldown (Cable)', [[100, 14], [100, 13]])); S.schedule = null;
+      const p = bossPick(new Date(), new Date()); out.hiRep = [p && p.target, p && p.target > e1rm(100, 14)];
+      /* une série très légère de 30 reps compte comme 15 */
+      out.light = [bossVal({}, {w: 60, r: 30}) === e1rm(60, 15), bossVal({}, {w: 60, r: 30}) < 120];
+      /* ne planifie rien, s'entraîne au hasard 2 fois par semaine : boss final à sa mesure */
+      S.history = [3, 6, 10, 13, 17, 20, 24, 27].map(d => ses(d, 'Bench Press (Barbell)', [[100, 8], [100, 8], [100, 8]]));
+      delete S.bossX; delete S.boss; RC = {}; const tr = trk(); out.free = [tr && tr.n, tr && tr.hp];
+      /* boss d'un mois : jamais déjà battu à sa naissance */
+      RC = {}; const mb = monthBoss(); out.fresh = [mb && mb.done, mb && mb.target > e1rm(100, 8)];
+      return out;
+    });
+    assert.deepEqual(t.hiRep[1], true, '12-15 reps : objectif au-dessus de 100 × 14 (' + t.hiRep[0] + ')');
+    assert.deepEqual(t.light, [true, true], 'série très légère plafonnée à 15 reps');
+    assert.ok(t.free[0] >= 1.5 && t.free[0] <= 3, 'sans horaire : rythme tiré de ce qu il fait vraiment (' + t.free[0] + ' jours/sem.)');
+    assert.ok(t.free[1] >= 300, 'vie du boss final raisonnable');
+    assert.deepEqual(t.fresh, [false, true], 'le boss 1 n est pas battu d avance');
     assert.deepEqual(errors, []);
-    console.log('OK boss 2 : la séance où il est né compte');
+    console.log('OK boss 2 et types de personnes (12-15 reps, série légère, sans horaire, jamais battu d avance)');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

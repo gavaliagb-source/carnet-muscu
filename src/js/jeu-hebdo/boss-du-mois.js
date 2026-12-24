@@ -14,7 +14,10 @@ const BOSSES = [
   ["Vorgath, le dragon d'obsidienne", "Vorgath, the Obsidian Dragon"]
 ];
 const bLog = () => (S.bossLog = S.bossLog || {});
-const bossVal = (b, s) => b && b.ty === 'r' ? (+s.r || 0) : e1rm(s.w, s.r); // boss de répétitions (poids du corps) ou de force (1RM estimé)
+/* boss de répétitions (poids du corps) ou de force (1RM estimé). 24 déc. : au-delà de 15 reps, une série compte comme 15 (même fenêtre que l'objectif
+   de bossPick et que les choix de bossSets : une série très légère de 30 reps ne bat plus le boss) */
+const BOSS_RMAX = 15;
+const bossVal = (b, s) => b && b.ty === 'r' ? (+s.r || 0) : e1rm(s.w, Math.min(+s.r || 0, BOSS_RMAX));
 function monthBoss() { return RC.mb || (RC.mb = monthBoss0()); }
 function monthBoss0() {
   const k = trkK(), now = new Date(), ms = new Date(now.getFullYear(), now.getMonth(), 1), won = trkWon1(k);
@@ -39,12 +42,14 @@ function bossCur(b, from, live) { /* live : aussi une séance commencée avant f
 /* Choisit l'épreuve d'un boss selon ce que tu fais (avant ms). skip : exercice du boss 1, à éviter pour le deuxième */
 function bossPick(ms, now, skip) {
     const off = e => skip && exerciseKey(e.name) === exerciseKey(skip);
+    /* 24 déc. : regroupé par identité d'exercice (deux noms liés = un seul exercice, son vrai record) ; nmOf garde un nom lisible pour les règles */
+    const nmOf = new Map(), nmo = k => nmOf.get(k) || k;
     const win = a => S.history.filter(x => +new Date(x.date) > +ms - a * 864e5 && +new Date(x.date) < +ms);
     let past = win(45); if (past.length < 3) past = win(90); if (past.length < 3) past = S.history.filter(x => +new Date(x.date) > +ms - 90 * 864e5); const cnt = new Map(), best = new Map(); // ce que tu as fait récemment (45 jours) compte avant ce que tu faisais il y a longtemps
-    past.forEach(x => x.exercises.forEach(e => { if (isCardio(e) || isBWEx(e.name) || off(e)) return; const ws = work(e.sets).filter(s => s.u !== 's' && +s.w > 0 && +s.r > 0 && +s.r <= 12); if (!ws.length) return; const nn = norm(e.name); cnt.set(nn, (cnt.get(nn) || 0) + 1); const v = Math.max(...ws.map(s => e1rm(s.w, s.r))); const o = best.get(nn); if (!o || v > o.v) best.set(nn, {v, name: e.name}); }));
+    past.forEach(x => x.exercises.forEach(e => { if (isCardio(e) || isBWEx(e.name) || off(e)) return; const ws = work(e.sets).filter(s => s.u !== 's' && +s.w > 0 && +s.r > 0); if (!ws.length) return; /* toutes les séries, plus de 15 reps comptées comme 15 (bossVal) */ const nn = exerciseKey(e.name); if (!nmOf.has(nn)) nmOf.set(nn, norm(e.name)); cnt.set(nn, (cnt.get(nn) || 0) + 1); const v = Math.max(...ws.map(s => bossVal(null, s))); const o = best.get(nn); if (!o || v > o.v) best.set(nn, {v, name: e.name}); }));
     const isBig = nn => MR_STD.some(r => r[0](nn) && !r[3]) || /presse|leg press|hip thrust|rowing|row\b|developpe|press/.test(nn) && !/lateral|elevation|curl|extension|oiseau|fly|ecarte|mollet|calf/.test(nn);
     let cands = [...cnt.entries()].filter(([nn, n]) => n >= 3); if (!cands.length) cands = [...cnt.entries()].filter(([nn, n]) => n >= 2); if (!cands.length) cands = [...cnt.entries()];
-    let top = cands.filter(([nn]) => MR_STD.some(r => r[0](nn) && !r[3])).sort((a, b) => b[1] - a[1])[0] || cands.filter(([nn]) => isBig(nn)).sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0] || cands.sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0];
+    let top = cands.filter(([nn]) => MR_STD.some(r => r[0](nmo(nn)) && !r[3])).sort((a, b) => b[1] - a[1])[0] || cands.filter(([nn]) => isBig(nmo(nn))).sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0] || cands.sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0];
     if (top) { // surtout du poids du corps, avec une ou deux séances avec charge : le boss suit ce que tu fais le plus
       const hasW = x => x.exercises.some(e => !isCardio(e) && !isBWEx(e.name) && work(e.sets).some(s => s.u !== 's' && +s.w > 0 && +s.r > 0)), hasB = x => x.exercises.some(e => !isCardio(e) && isBWEx(e.name) && work(e.sets).some(s => s.u !== 's' && !(+s.w > 0) && +s.r > 0));
       const wc = past.filter(hasW).length, bc = past.filter(x => !hasW(x) && hasB(x)).length; // séances avec charge / séances seulement au poids du corps
