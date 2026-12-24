@@ -554,3 +554,4 @@
 | 2026-12-24 | 12.325.2 | Claude | piste-du-mois.js trkB20 (b2.s = début de la séance en cours, bossCur live) ; boss-du-mois.js bossCur(b, from, live). Test tests/boss2-seance-browser.js. |
 | 2026-12-24 | 12.325.3 | Claude | Montre : le premier toucher sur le téléphone, dans les 2 minutes, garde une série cochée par la montre (`wearTickKeep`) ; en veille, la série est écrite tout de suite. Test : `tests/montre-browser.js`. |
 | 2026-12-24 | 12.325.4 | Claude | boss-du-mois.js : BOSS_RMAX, bossVal plafonné, bossPick par exerciseKey et toutes les séries ; evenements.js : détection du boss par exerciseKey. Simulation de 540 personnes. Test tests/boss2-seance-browser.js. |
+| 2026-12-24 | 12.325.5 | Claude | quetes-titres.js, stagnation-records.js (spGet, spCheck), coach.js (coachWoAdj, coachAdapt, coachSessEx) : exerciseKey au lieu du nom. Test tests/boss2-seance-browser.js. |
