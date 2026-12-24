@@ -542,3 +542,4 @@
 | 2026-12-24 | 12.316.0 | Claude | bastion.js : bsnDecor (brume, runes gravées du chemin, torches, braises), rivets des plateaux. Décors dessinés en attendant les images du propriétaire. |
 | 2026-12-24 | 12.317.0 | Claude | Bastion : fond fixe dessiné une fois (bsnBg), tirs par classe, flash des ennemis (fhit), aura rang 3+, bannière en tissu. |
 | 2026-12-24 | 12.318.0 | Claude | Bastion : 12 runes (Bastion.RUNES, pickRune, st.offer), choix bsnOffer, icônes dans le haut et à la fin. |
+| 2026-12-24 | 12.318.1 | Claude | Bastion des Runes retiré (bastion-core.js, raid/bastion.js, css, tests, branchements) ; code gardé dans le tag v12.318.0. |
