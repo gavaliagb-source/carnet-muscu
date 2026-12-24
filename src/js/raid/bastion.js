@@ -113,10 +113,39 @@ function bsnUp(e) {
 function bsnSfx(k) { try { if (typeof sfx === 'function') sfx(k === 'merge' ? 'ok' : 'tap'); } catch (e) {} }
 function bsnSum() { if (!BSN || !BSN.st || BSN.st.over || BSN.paused) return; const at = Bastion.spawn(BSN.st, 0); if (at >= 0) { bsnRing(at); bsnSfx('sum'); } bsnHud(true); }
 function bsnUpg(k) { if (!BSN || !BSN.st || BSN.paused) return; if (Bastion.upgrade(BSN.st, 0, k)) bsnSfx('up'); bsnHud(true); }
+/* Runes (assets/arena/rune_<clé>.webp, les mêmes que l'Arène) : nom et effet */
+const BSN_RUNE = {
+  tranchant: () => [T('Rune Tranchante', 'Keen Rune'), T('+25 % de dégâts pour toutes les unités.', '+25% damage for every unit.')],
+  tempete: () => [T('Rune de Tempête', 'Storm Rune'), T('Toutes les unités frappent 20 % plus vite.', 'Every unit attacks 20% faster.')],
+  perce: () => [T('Rune Perçante', 'Piercing Rune'), T('+12 % de chances de coup critique pour toutes les unités.', '+12% critical chance for every unit.')],
+  colere: () => [T('Rune de Colère', 'Wrath Rune'), T('+60 % de dégâts contre les élites et les boss.', '+60% damage against elites and bosses.')],
+  toxine: () => [T('Rune Toxique', 'Toxin Rune'), T('Chaque coup empoisonne l\'ennemi.', 'Every hit poisons the enemy.')],
+  sablier: () => [T('Rune du Sablier', 'Hourglass Rune'), T('Les ennemis avancent 12 % moins vite.', 'Enemies move 12% slower.')],
+  echo: () => [T('Rune d\'Écho', 'Echo Rune'), T('15 % des coups frappent deux fois.', '15% of hits strike twice.')],
+  moisson: () => [T('Rune de Moisson', 'Harvest Rune'), T('+60 % d\'énergie pour chaque ennemi vaincu.', '+60% energy for every enemy defeated.')],
+  fertile: () => [T('Rune Fertile', 'Fertile Rune'), T('Invoquer coûte 25 % de moins.', 'Summoning costs 25% less.')],
+  maitre: () => [T('Rune du Maître', 'Master Rune'), T('Les renforcements coûtent 30 % de moins.', 'Upgrades cost 30% less.')],
+  phenix: () => [T('Rune du Phénix', 'Phoenix Rune'), T('Rend une vie (5 au plus).', 'Restores one life (5 at most).')],
+  egide: () => [T('Rune d\'Égide', 'Aegis Rune'), T('Bloque les 2 prochains ennemis qui passent (pas les boss).', 'Blocks the next 2 enemies that get through (not bosses).')]
+};
+const bsnRuneSrc = k => `assets/arena/rune_${k}.webp`;
+function bsnOffer() {
+  const st = BSN && BSN.st; if (!st || !st.offer || $('#bsnr')) return;
+  BSN.paused = true; BSN.sel = -1; BSN.drag = null; bsnSfx('up');
+  const box = document.createElement('div'); box.className = 'bsn-end bsn-rn'; box.id = 'bsnr';
+  box.innerHTML = `<div class="bsn-rnc"><h2>${T('Choisis une rune', 'Choose a rune')}</h2><p class="small muted">${T('Elle vaut pour toi et ton allié jusqu\'à la fin de la partie.', 'It works for you and your ally until the end of the game.')}</p>
+    <div class="bsn-rns">${st.offer.map((k, i) => { const [n, d] = BSN_RUNE[k](); return `<button class="bsn-r" data-act="bsn-rune" data-k="${k}" style="animation-delay:${i * 0.12}s"><img src="${bsnRuneSrc(k)}" alt=""><b>${esc(n)}</b><span>${esc(d)}</span>${st.runes[k] ? `<em>${T('Déjà', 'Owned')} ×${st.runes[k]}</em>` : ''}</button>`; }).join('')}</div></div>`;
+  $('#bastion').appendChild(box);
+}
+function bsnRune(k) {
+  const st = BSN && BSN.st; if (!st || !Bastion.pickRune(st, k)) return;
+  const p = $('#bsnr'); if (p) p.remove(); BSN.paused = false; BSN.last = performance.now();
+  const V = bsnVfx(); V.banner = {txt: BSN_RUNE[k]()[0], boss: false, rune: k, t: 1.6}; bsnHud(true);
+}
 function bsnHud(full) {
   const st = BSN && BSN.st; if (!st) return;
   const s = st.sides[0], hud = $('#bsn-hud'), sum = $('#bsn-sum'), up = $('#bsn-up');
-  if (hud) hud.innerHTML = `<span>${T('Vague', 'Wave')} <b>${st.wave}</b></span><span class="bsn-lv">${ic('heart', 14)} <b>${st.lives}</b></span><span>${ic('sword', 14)} <b>${fmtBig(st.dmg)}</b></span>`;
+  if (hud) hud.innerHTML = `<span>${T('Vague', 'Wave')} <b>${st.wave}</b></span><span class="bsn-lv">${ic('heart', 14)} <b>${st.lives}</b></span><span>${ic('sword', 14)} <b>${fmtBig(st.dmg)}</b></span>${st.shield ? `<span>${ic('shield', 14)} <b>${st.shield}</b></span>` : ''}${Object.keys(st.runes || {}).length ? `<span class="bsn-hr">${Object.keys(st.runes).map(k => `<img src="${bsnRuneSrc(k)}" alt="${esc(BSN_RUNE[k]()[0])}">`).join('')}</span>` : ''}`;
   const c = Bastion.cost(s), full16 = !s.grid.some(u => !u);
   if (sum) { sum.innerHTML = `<span class="bsn-en">${ic('zap', 16)} <b>${Math.floor(s.energy)}</b></span><b>${full16 ? T('Plateau plein', 'Board full') : T('Invoquer', 'Summon')}</b><span class="small">${ic('zap', 12)} ${c}</span>`; sum.disabled = full16 || s.energy < c; }
   if (up && (full || BSN.upKey !== s.energy >> 0)) {
@@ -131,7 +160,8 @@ function bsnLoop(now) {
   if (!BSN.paused && !document.hidden) {
     let left = dt; while (left > 0) { const h = Math.min(1 / 30, left); Bastion.step(BSN.st, h); left -= h; }
   }
-  bsnDraw(BSN.paused ? 0 : dt); bsnHud(false);
+  bsnDraw(BSN.paused ? 0 : dt); bsnHud(BSN.st.offer && !$('#bsnr'));
+  if (BSN.st.offer) bsnOffer();
   if (BSN.st.over) { bsnEnd(); return; }
   BSN.raf = requestAnimationFrame(bsnLoop);
 }
@@ -320,6 +350,7 @@ function bsnDraw(dt = 0) {
     g.strokeStyle = 'rgba(212,168,69,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-bw, -18); g.lineTo(bw, -18); g.moveTo(-bw, 18); g.lineTo(bw, 18); g.stroke();
     [-1, 1].forEach(sd => { g.save(); g.translate(sd * (bw - 14), 0); g.rotate(Math.PI / 4); g.fillStyle = '#d4a845'; g.fillRect(-4, -4, 8, 8); g.restore(); });
     const sweep = ((1.6 - k) / 1.6) * (bw * 2 + 80) - bw - 40; g.save(); flag(); g.clip(); const sg = g.createLinearGradient(sweep - 30, 0, sweep + 30, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.22)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(-bw - 30, -30, bw * 2 + 60, 60); g.restore();
+    if (V.banner.rune) { const ri = bsnImg(bsnRuneSrc(V.banner.rune)); if (ri && ri.complete && ri.naturalWidth) { g.save(); g.shadowColor = '#d4a845'; g.shadowBlur = 16; g.drawImage(ri, -26, -86, 52, 52); g.restore(); } }
     g.font = `900 ${bo ? 26 : 21}px Georgia,'Times New Roman',serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(V.banner.txt.toUpperCase(), 0, 9);
     const tg = g.createLinearGradient(0, -12, 0, 12); tg.addColorStop(0, '#fff'); tg.addColorStop(1, gold); g.fillStyle = tg; g.fillText(V.banner.txt.toUpperCase(), 0, 9); g.restore();
   }
@@ -399,6 +430,7 @@ function bsnEnd() {
   box.innerHTML = `<div class="bsn-endc"><h2 style="margin:0 0 6px">${rec ? T('Nouveau record', 'New record') : T('Le bastion est tombé', 'The bastion has fallen')}</h2>
     <p style="margin:0">${T('Vague', 'Wave')} <b>${st.wave}</b> · ${st.kills} ${T('ennemis vaincus', 'enemies defeated')}</p>
     <p style="margin:6px 0 2px">${T('Dégâts envoyés au boss de guilde', 'Damage sent to the guild boss')} : <b>${fmtBig(st.dmg)}</b></p>
+    ${Object.keys(st.runes || {}).length ? `<div class="bsn-er">${Object.keys(st.runes).map(k => `<img src="${bsnRuneSrc(k)}" alt="${esc(BSN_RUNE[k]()[0])}" title="${esc(BSN_RUNE[k]()[0])}">`).join('')}</div>` : ''}
     <p class="small muted" style="margin:0 0 14px">${T('Mode test : rien n\'est envoyé à ta guilde.', 'Test mode: nothing is sent to your guild.')}</p>
     <button class="btn primary block" data-act="bsn-again">${T('Rejouer', 'Play again')}</button>
     <button class="btn block" data-act="bsn-deck" style="margin-top:8px">${T('Changer de deck', 'Change deck')}</button>
@@ -420,6 +452,7 @@ function bsnAct(a, b) {
     case 'bsn-upg': bsnUpg(b.dataset.k); return true;
     case 'bsn-pause': bsnPause(); return true;
     case 'bsn-resume': bsnResume(); return true;
+    case 'bsn-rune': bsnRune(b.dataset.k); return true;
     case 'bsn-again': { const p = BSN && BSN.pick; if (BSN) cancelAnimationFrame(BSN.raf); const e = $('.bsn-end'); if (e) e.remove(); if (BSN) { BSN.pick = p; bsnGo(); } return true; }
     case 'bsn-deck': { if (BSN) { cancelAnimationFrame(BSN.raf); BSN.st = null; window.removeEventListener('resize', bsnFit); } bsnPickDraw(); return true; }
     case 'bsn-quit': bastionClose(); return true;

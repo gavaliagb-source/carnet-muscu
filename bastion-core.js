@@ -25,19 +25,39 @@
     ms: {d: 7, i: 1.0, mana: 5}         /* Sage : donne de l'énergie */
   };
   const KEYS = Object.keys(CLS);
+  /* Runes : après chaque vague 5, 10, 15… nettoyée, la guilde choisit 1 rune parmi 3, valable pour toute la partie et les deux plateaux.
+     Image : assets/arena/rune_<clé>.webp ; textes dans src/js/raid/bastion.js (BSN_RUNE). */
+  const RUNES = ['tranchant', 'tempete', 'perce', 'colere', 'toxine', 'sablier', 'echo', 'moisson', 'fertile', 'maitre', 'phenix', 'egide'];
+  const LIVES_MAX = 5;
   const DECK_DEF = ['g', 'r', 'm', 'gr', 'ms'];
 
   function rng(seed) { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const okDeck = d => Array.isArray(d) && d.length === 5 && new Set(d).size === 5 && d.every(k => CLS[k]);
 
-  function side(deck, ai) { return {deck: okDeck(deck) ? deck.slice() : DECK_DEF.slice(), ai: !!ai, energy: 100, spawns: 0, lv: {}, grid: Array(SLOTS).fill(null), aiT: 0, manaT: 0}; }
+  function side(deck, ai) { return {deck: okDeck(deck) ? deck.slice() : DECK_DEF.slice(), ai: !!ai, energy: 100, spawns: 0, lv: {}, grid: Array(SLOTS).fill(null), aiT: 0, manaT: 0, cm: 1, um: 1}; }
   function start(o = {}) {
     return {seed: o.seed || 1, R: rng(o.seed || 1), t: 0, wave: 0, lives: 3, over: false, dmg: 0, kills: 0, nid: 1,
-      sides: [side(o.deck, false), side(o.ally, true)], foes: [], fx: [], spawnLeft: 0, spawnT: 0, nextWave: 2};
+      sides: [side(o.deck, false), side(o.ally, true)], foes: [], fx: [], spawnLeft: 0, spawnT: 0, nextWave: 2, runes: {}, offer: null, offerAt: 0, shield: 0};
   }
-  const cost = s => 10 + 10 * s.spawns;
+  const cost = s => Math.round((10 + 10 * s.spawns) * (s.cm || 1));
+  const has = (st, k) => !!(st.runes && st.runes[k]);
+  function offerRunes(st) {
+    const pool = RUNES.filter(k => k === 'phenix' ? st.lives < LIVES_MAX : k === 'egide' || !has(st, k));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(st.R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, 3);
+  }
+  function pickRune(st, k) {
+    if (!st.offer || !st.offer.includes(k)) return false;
+    st.runes[k] = (st.runes[k] || 0) + 1; st.offer = null;
+    if (k === 'phenix') st.lives = Math.min(LIVES_MAX, st.lives + 1);
+    if (k === 'egide') st.shield += 2;
+    if (k === 'fertile') st.sides.forEach(s => { s.cm = 0.75; });
+    if (k === 'maitre') st.sides.forEach(s => { s.um = 0.7; });
+    return true;
+  }
+  const killE = (st, f) => Math.round((f.boss ? 80 : f.elite ? 20 : 4) * (has(st, 'moisson') ? 1.6 : 1));
   const lvOf = (s, k) => s.lv[k] || 1;
-  const lvCost = (s, k) => lvOf(s, k) >= LV_MAX ? null : LV_COST[lvOf(s, k) - 1];
+  const lvCost = (s, k) => lvOf(s, k) >= LV_MAX ? null : Math.round(LV_COST[lvOf(s, k) - 1] * (s.um || 1));
   const free = s => s.grid.map((u, i) => u ? -1 : i).filter(i => i >= 0);
 
   function spawn(st, si) {
@@ -81,7 +101,7 @@
     if (f.hp <= 0) return;
     const d = Math.min(f.hp, dmg);
     f.hp -= dmg; st.dmg += d;
-    if (f.hp <= 0) { st.kills++; st.sides[si].energy += f.boss ? 80 : f.elite ? 20 : 4; }
+    if (f.hp <= 0) { st.kills++; st.sides[si].energy += killE(st, f); }
   }
   function speedMul(s, i) {
     let m = 1;
@@ -98,17 +118,21 @@
     const n = C.multi ? Math.min(order.length, C.multi) : 1;
     for (let j = 0; j < n; j++) {
       const f = order[j];
-      let d = C.d * lvM * rkM, cr = false;
-      if (C.crit && st.R() < C.crit + 0.05 * (u.rk - 1)) { d *= 2.5; cr = true; }
+      let d = C.d * lvM * rkM * (has(st, 'tranchant') ? 1.25 : 1), cr = false;
+      const cc = (C.crit ? C.crit + 0.05 * (u.rk - 1) : 0) + (has(st, 'perce') ? 0.12 : 0);
+      if (cc && st.R() < cc) { d *= 2.5; cr = true; }
       if (C.boss && (f.boss || f.elite)) d *= C.boss;
+      if (has(st, 'colere') && (f.boss || f.elite)) d *= 1.6;
       hit(st, si, f, d);
+      if (has(st, 'echo') && st.R() < 0.15) hit(st, si, f, d);
+      if (has(st, 'toxine')) f.poison = Math.max(f.poison, 2 * u.rk * lvM);
       if (C.splash) st.foes.forEach(g => { if (g !== f && Math.abs(g.p - f.p) < 0.04) hit(st, si, g, d * C.splash); });
       if (C.stun && st.R() < C.stun + 0.03 * (u.rk - 1)) f.stunT = f.boss ? 0.2 : 0.6;
       if (C.slow) { f.slow = Math.max(f.slow, Math.min(0.6, C.slow + 0.05 * (u.rk - 1))); f.slowT = 2; }
       if (C.poison) f.poison = Math.max(f.poison, C.poison * lvM * u.rk);
       st.fx.push({si, i, id: f.id, t: 0.12, d: Math.round(d), cr, k: u.k}); /* pour l'écran : tir, chiffre de dégâts */
     }
-    return C.i / (1 + 0.15 * (u.rk - 1));
+    return C.i / (1 + 0.15 * (u.rk - 1)) / (has(st, 'tempete') ? 1.2 : 1);
   }
 
   /* Petite intelligence de l'allié : fusionner d'abord, puis invoquer, puis renforcer */
@@ -124,17 +148,23 @@
   }
 
   function step(st, dt) {
-    if (st.over) return st;
+    if (st.over || st.offer) return st;
+    if (st.wave && st.wave % 5 === 0 && st.offerAt !== st.wave && st.spawnLeft <= 0 && !st.foes.length) {
+      st.offerAt = st.wave; st.offer = offerRunes(st);
+      if (!st.offer.length) st.offer = null;
+      else if (st.sides.every(s => s.ai)) pickRune(st, st.offer[0]); /* simulation sans joueur */
+      if (st.offer) return st;
+    }
     st.t += dt;
     st.nextWave -= dt;
     if (st.nextWave <= 0 && st.spawnLeft <= 0) newWave(st);
     if (st.spawnLeft > 0) { st.spawnT -= dt; if (st.spawnT <= 0) { spawnFoe(st); st.spawnLeft--; st.spawnT = 0.9; } }
     st.foes.forEach(f => {
-      if (f.poison) { const d = Math.min(f.hp, f.poison * dt); f.hp -= f.poison * dt; st.dmg += d; if (f.hp <= 0) { st.kills++; st.sides[0].energy += f.boss ? 80 : 4; } }
+      if (f.poison) { const d = Math.min(f.hp, f.poison * dt); f.hp -= f.poison * dt; st.dmg += d; if (f.hp <= 0) { st.kills++; st.sides[0].energy += killE(st, f); } }
       if (f.stunT > 0) { f.stunT -= dt; return; }
       if (f.slowT > 0) f.slowT -= dt; else f.slow = 0;
-      f.p += f.spd * (1 - f.slow) * dt;
-      if (f.p >= 1 && f.hp > 0) { st.lives -= f.boss ? 99 : f.elite ? 2 : 1; f.hp = 0; f.leak = true; }
+      f.p += f.spd * (1 - f.slow) * (has(st, 'sablier') ? 0.88 : 1) * dt;
+      if (f.p >= 1 && f.hp > 0) { if (!f.boss && st.shield > 0) { st.shield--; f.blocked = true; } else st.lives -= f.boss ? 99 : f.elite ? 2 : 1; f.hp = 0; f.leak = true; }
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     if (st.lives <= 0) { st.lives = 0; st.over = true; return st; }
@@ -156,5 +186,5 @@
   /* Dégâts envoyés au boss de guilde : le total de la partie (mode test : rien n'est envoyé) */
   const score = st => Math.round(st.dmg);
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, CLS, KEYS, DECK_DEF, start, step, spawn, merge, canMerge, upgrade, cost, lvOf, lvCost, aiAct, hpOf, score, okDeck};
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, CLS, KEYS, RUNES, LIVES_MAX, pickRune, DECK_DEF, start, step, spawn, merge, canMerge, upgrade, cost, lvOf, lvCost, aiAct, hpOf, score, okDeck};
 });

@@ -41,6 +41,15 @@ async function main() {
     const t0 = await page.evaluate(() => BSN.st.t); await page.waitForTimeout(400);
     assert.equal(await page.evaluate(() => BSN.st.t), t0, 'le temps s’arrête en pause');
     await page.click('[data-act="bsn-resume"]');
+    /* runes : choix après la vague 5 nettoyée, jeu figé, effet appliqué */
+    await page.evaluate(() => { BSN.st.wave = 5; BSN.st.spawnLeft = 0; BSN.st.foes = []; });
+    await page.locator('#bsnr .bsn-r').first().waitFor();
+    assert.equal(await page.locator('#bsnr .bsn-r').count(), 3);
+    assert.ok(await page.evaluate(() => BSN.paused), 'figé pendant le choix');
+    await page.locator('#bsnr .bsn-r').first().click();
+    assert.equal(await page.locator('#bsnr').count(), 0);
+    assert.equal(await page.evaluate(() => Object.keys(BSN.st.runes).length), 1);
+    assert.equal(await page.locator('.bsn-hr img').count(), 1, 'rune affichée en haut');
     /* fin de partie : écran de résultat et record gardé */
     await page.evaluate(() => { BSN.st.lives = 0; BSN.st.foes.push({id: 1, hp: 1, max: 1, p: 1, spd: 0, boss: true, slowT: 0, slow: 0, stunT: 0, poison: 0, img: 0}); });
     await page.locator('.bsn-end').waitFor();
