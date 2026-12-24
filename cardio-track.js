@@ -8,7 +8,7 @@
   /* vitesse la plus haute acceptée (m/s) : au-delà, c'est un saut du GPS ; vitesse sous laquelle on est arrêté */
   const VMAX = {walk: 4.5, run: 9, bike: 25}, VMIN = {walk: .35, run: .6, bike: 1.2};
   const STEP = 4; /* mètres entre deux points gardés */
-  function make(k) { return {v: 1, k: k || 'run', p: [], b: [], h: [], m: 0}; }
+  function make(k) { return {v: 1, k: k || 'run', p: [], b: [], h: [], s: [], m: 0}; }
   /* Ajoute une position. t = secondes depuis le départ. brk = premier point après une pause (ni distance ni temps depuis le point d'avant). Rend les mètres ajoutés. */
   function add(tr, lat, lon, t, acc, alt, brk) {
     if (!tr || !isFinite(lat) || !isFinite(lon) || !isFinite(t) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return 0;
@@ -49,10 +49,27 @@
     const be = {}; [[1000, 'a'], [5000, 'b'], [10000, 'c']].forEach(([d, k]) => { if (m >= d) { const b = best(L, d); if (b) be[k] = b; } }); if (Object.keys(be).length) out.be = be;
     const H = tr.h || []; if (H.length > 2) { let sum = 0, mx = 0; const z = [0, 0, 0, 0, 0], mh = o.maxHr || 190;
       for (let i = 0; i < H.length; i++) { const b = H[i][1], dt = i ? Math.min(30, H[i][0] - H[i - 1][0]) : 5; sum += b; if (b > mx) mx = b; let zi = 0; ZF.forEach((f, k) => { if (b / mh >= f) zi = k; }); z[zi] += dt; }
-      out.hr = [Math.round(sum / H.length), mx]; out.z = z.map(Math.round); out.hc = thin(H.map(x => x[1]), 48); }
+      out.hr = [Math.round(sum / H.length), mx]; out.z = z.map(Math.round); out.hc = thin(H.map(x => x[1]), 72); }
+    if (H.length > 2) { const ef = effort(H, o.maxHr || 190, o.rest || 60); if (ef > 0) out.ef = ef; out.mh = o.maxHr || 190; }
+    /* Pas, cadence et vitesse dans le temps (tapis et marche : tr.s = [[t, pas, vitesse de la montre m/s | null], …]) */
+    const Q = tr.s || []; if (Q.length > 2) { const cd = [], vs = []; let nv = 0;
+      for (let i = 1; i < Q.length; i++) { const dt = Q[i][0] - Q[i - 1][0]; if (dt <= 0) continue; const c = Math.max(0, (Q[i][1] - Q[i - 1][1]) / (dt / 60)); if (c > 260) continue;
+        cd.push(Math.round(c)); const w = Q[i][2]; if (w != null && w >= 0) { nv++; vs.push(Math.round(w * 36)); } else vs.push(Math.round(c * (o.stride || .9) * 60 / 1000 * 10)); }
+      out.st = Math.round(Q[Q.length - 1][1]); if (cd.length > 2) { out.cd = thin(cd, 72); out.vs = thin(vs, 72); if (nv < vs.length / 2) out.ve = 1; } }
+    if (o.dm > 0 && !(out.m > 20)) out.dm = Math.round(o.dm);
+    { const du = Math.max(H.length ? H[H.length - 1][0] : 0, Q.length ? Q[Q.length - 1][0] : 0); if (du > 0) out.du = Math.round(du); }
     if (tr.p.length > 2 && m > 50) out.rt = pack(simplify(tr, 90));
     return out;
   }
+  /* Effort de 0 à 21 (comme un score d'intensité) : charge de Banister sur la fréquence de réserve, courbe qui monte de moins en moins vite.
+     1 h en endurance ≈ 12, 30 min à 80 % du max ≈ 11, 30 min de marche ≈ 3 à 5, au-delà de 18 il faut une très grosse séance. */
+  function effort(H, mh, rest) {
+    if (!H || H.length < 3 || !(mh > rest)) return 0; let tr = 0;
+    for (let i = 1; i < H.length; i++) { const dt = Math.min(30, H[i][0] - H[i - 1][0]) / 60; if (dt <= 0) continue; const r = Math.max(0, Math.min(1, ((H[i][1] + H[i - 1][1]) / 2 - rest) / (mh - rest))); tr += dt * r * .64 * Math.exp(1.92 * r); }
+    return Math.round(21 * (1 - Math.exp(-tr / 60)) * 10) / 10;
+  }
+  /* un échantillon de pas toutes les 10 s au plus (v = vitesse de la montre en m/s, ou null) */
+  function steps(tr, t, n, v) { if (!tr || !(n >= 0) || !isFinite(t)) return; tr.s = tr.s || []; const L = tr.s[tr.s.length - 1]; if (L && (t - L[0] < 10 || n < L[1])) return; tr.s.push([Math.round(t), Math.round(n), v != null && v >= 0 && v < 15 ? Math.round(v * 100) / 100 : null]); if (tr.s.length > 1500) tr.s = tr.s.filter((x, i) => i % 2 === 0 || i === tr.s.length - 1); }
   function thin(a, n) { if (a.length <= n) return a.slice(); const out = []; for (let i = 0; i < n; i++) { const s = Math.floor(i * a.length / n), e = Math.max(s + 1, Math.floor((i + 1) * a.length / n)); let t = 0; for (let j = s; j < e; j++) t += a[j]; out.push(Math.round(t / (e - s))); } return out; }
   /* n points au plus, répartis sur la distance ; rend [[lat, lon], …] avec null entre deux morceaux */
   function simplify(tr, n) {
@@ -82,6 +99,6 @@
     let d = '', pen = 0; pts.forEach(p => { if (!p) { pen = 0; return; } const q = xy(p); d += (pen ? 'L' : 'M') + q[0] + ' ' + q[1]; pen = 1; });
     return {d, a: xy(P[0]), z: xy(P[P.length - 1])};
   }
-  const api = {make, add, cut, hr, legs, best, summary, simplify, pack, unpack, draw, hav, STEP};
+  const api = {make, add, cut, hr, steps, effort, legs, best, summary, simplify, pack, unpack, draw, hav, STEP};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CardioTrack = api;
 })(typeof self !== 'undefined' ? self : this);

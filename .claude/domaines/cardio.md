@@ -4,6 +4,7 @@ Code : `src/js/cardio/`, `src/css/cardio/` et les fichiers JS listés dans `src/
 
 ## État : Stable (Health Connect et GPS : Android seulement)
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- (cette version) : tapis et marche avec la montre : cadence et vitesse du moment en direct (`clCad`, `clWv`, message montre `sp` dans `montre.js`) ; échantillons de pas `tr.s` (`CardioTrack.steps`) ; bilan façon montre de sport (`bilan-partage.js` : effort 0-21 `CardioTrack.effort`, courbes pouls coloré par zone, vitesse, cadence, `cdChartsHtml`) ; image 1080 × 1350 à partager (`cdShareCanvas`, `cdShare`, action `cd-share`) ; pas réels gardés à la fin (`seance-generee.js` copie `steps`, `ka`, `k`), affichés dans l'historique, le calendrier (`fmtSet`) et bouton Bilan dans `histCard`
 - 12.249.0 : tracé de la séance (`cardio-track.js`), bilan de fin (parcours, temps par km, pouls, zones), records, GPS écran éteint sur Android (`RLGps`, branche `android`)
 - 12.93.0 : minuterie d'intervalles dans les plans cardio (`iv`, `ivPhase`, `#cl-iv`)
 - 12.92.0 : Mes plans cardio (`S.cplans`, `openCpEdit`, `cpGo`, objectif affiché en direct) et planning (`S.plan.cd`)

@@ -52,6 +52,33 @@ const base = process.argv[2] || 'http://localhost:8770/';
   /* vieil APK sans le service : retour au GPS du navigateur */
   const w = await page.evaluate(async () => { window.GPSN = () => ({start: async () => { throw new Error('"RLGps" plugin is not implemented on android'); }, stop: async () => {}, pull: async () => ({})}); clNoNat = false; clStart('run', true); await new Promise(r => setTimeout(r, 80)); const k = window.__w.length; S.active = null; clStop(); clTrDrop(); save(); return k; });
   assert.equal(w, 1, 'repli sur le navigateur');
+  await page.evaluate(() => { S.active = null; clStop(); clTrDrop(); save(); closeAll(); });
+
+  /* 4. Tapis en fractionné avec la montre : pas, cadence et vitesse en direct ; bilan (effort, courbes) ; pas gardés dans l'historique et le calendrier ; image à partager */
+  await page.evaluate(() => { clStart('run', false); const c = S.active.cl; c.t0 = Date.now() - 1200000; go('clive'); });
+  await page.waitForSelector('#cl-cad');
+  const live = await page.evaluate(() => { const c = S.active.cl; const t00 = Date.now();
+    wearCmd({a: 'st', n: 100, t0: c.t0}); c.cq = [[t00 - 20000, 40]]; wearCmd({a: 'sp', v: 4.2, d: 300, t0: c.t0}); clTick();
+    return [document.getElementById('cl-st').textContent, document.getElementById('cl-cad').textContent, document.getElementById('cl-p').textContent, document.getElementById('cl-pu').textContent, Math.round(clKm() * 1000)]; });
+  assert.equal(live[0], '100'); assert.equal(live[1], '180', 'cadence sur 20 s'); assert.equal(live[2].replace(',', '.'), '15.1', 'vitesse de la montre'); assert.match(live[3], /montre/); assert.equal(live[4], 300, 'distance de la montre');
+  await page.evaluate(() => { const c = S.active.cl, tr = clTrGet(); let n = 0;
+    for (let t = 0; t <= 1200; t += 5) CardioTrack.hr(tr, t, t % 120 < 60 ? 168 : 135);
+    for (let t = 0; t <= 1200; t += 10) { n += t % 120 < 60 ? 30 : 24; CardioTrack.steps(tr, t, n, t % 120 < 60 ? 4.2 : 2.4); }
+    c.steps = n; c.stRaw = n; c.wd = 3600; c.m = 3600; clFinish(true); });
+  await page.waitForSelector('.modal .cdk-ring');
+  const fin2 = await page.textContent('.modal .cdk');
+  assert.match(fin2, /Effort[\s\S]*Durée/); assert.match(fin2, /Distance[\s\S]*km · montre[\s\S]*Pas[\s\S]*Cadence moy\.[\s\S]*Vitesse max/); assert.match(fin2, /Pouls pendant la séance[\s\S]*Vitesse[\s\S]*Cadence/);
+  assert.equal(await page.locator('.modal .cdk-ch').count(), 3); assert.equal(await page.locator('.modal [data-act="cd-share"]').count(), 1);
+  await page.waitForTimeout(1500); await page.locator('.modal .cdk').screenshot({path: '/tmp/cd-tapis.png'});
+  const saved = await page.evaluate(() => { const s = S.history[S.history.length - 1].exercises[0].sets[0]; return {steps: s.steps, st: s.st, ka: s.ka, u: s.u, ef: s.tk && s.tk.ef, dm: s.tk && s.tk.dm, len: JSON.stringify(s.tk).length}; });
+  assert.ok(saved.steps > 3000 && saved.st === saved.steps && saved.ka === 1 && saved.u === 'c', 'pas gardés : ' + JSON.stringify(saved)); assert.ok(saved.ef > 5 && saved.dm === 3600 && saved.len < 2500, JSON.stringify(saved));
+  const img = await page.evaluate(async () => { const x = AH_SRC.cardio().slice(-1)[0], cv = cdShareCanvas(x); window.__sh = null; window.shareOut = async f => { window.__sh = [f.name, f.type, f.size]; return 'shared'; }; await cdShare(x.id); return [cv.width, cv.height, window.__sh]; });
+  assert.equal(img[0], 1080); assert.equal(img[1], 1350); assert.ok(img[2] && /\.png$/.test(img[2][0]) && img[2][2] > 20000, 'image partagée ' + JSON.stringify(img[2]));
+  await page.evaluate(() => { const cv = cdShareCanvas(AH_SRC.cardio().slice(-1)[0]); window.__png = cv.toDataURL('image/png'); });
+  require('fs').writeFileSync('/tmp/cd-partage.png', Buffer.from((await page.evaluate(() => window.__png)).split(',')[1], 'base64'));
+  await page.evaluate(() => { closeAll(); go('ahist', {k: 'cardio'}); });
+  await page.waitForSelector('.ah-row'); assert.match((await page.locator('.ah-row').allTextContents()).join('|'), /km · [\d\s\u202f]+ pas · \d+ kcal · effort/);
+  const cal = await page.evaluate(() => histCard(S.history[S.history.length - 1], true)); assert.match(cal, /\d pas/); assert.match(cal, /data-act="cd-sum"/);
   assert.deepEqual(errs, []);
   await b.close(); console.log('Cardio avec tracé : OK');
 })().catch(e => { console.error(e); process.exit(1); });

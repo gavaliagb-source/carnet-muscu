@@ -6,6 +6,14 @@ const clStepsOn = c => !!c && !c.gps && ['walk', 'run'].includes(c.k);
 let clTi = null, clW = null, clLast = null, clGpsOn = true, clK = 'run';
 const clMaxHr = () => { const a = ME().age; return a ? 220 - a : 190; };
 const clMs = () => { const a = S.active, c = a && a.cl; return c ? Math.max(0, (c.pat || Date.now()) - c.t0 - (c.pms || 0)) : 0; };
+/* Vitesse mesurée par la montre (m/s), si elle a parlé depuis moins de 8 s ; sinon null */
+const clWv = c => c && c.wvT && Date.now() - c.wvT < 8000 && c.wv >= 0 ? c.wv : null;
+/* Cadence (pas par minute) sur les 20 à 25 dernières secondes, d'après les pas de la montre */
+function clCad(c) {
+  if (!c || !(c.steps > 0)) return 0; const now = Date.now(), Q = c.cq = (c.cq || []).filter(x => now - x[0] < 30000);
+  if (!Q.length || Q[Q.length - 1][1] !== c.steps) Q.push([now, c.steps]); const a = Q.find(x => now - x[0] <= 25000) || Q[0], dt = (now - a[0]) / 60000;
+  return dt > .12 ? Math.round((c.steps - a[1]) / dt) : 0;
+}
 const clKm = () => { const c = S.active && S.active.cl; return c ? (c.m || 0) / 1000 / (kmU() === 'mi' ? 1.609 : 1) : 0; };
 function clZone(b) { const f = b / clMaxHr(); let z = CL_ZONES[0]; CL_ZONES.forEach(x => { if (f >= x[2]) z = x; }); return z; }
 function clHav(a, b) { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -47,6 +55,7 @@ function clPull() {
 function clRec() {
   const a = S.active, c = a && a.cl; if (!c) { clearInterval(clRecTi); clRecTi = null; return; }
   const tr = clTrGet(); if (!c.pat && wearBpm && Date.now() - wearBpmT < 20000) CardioTrack.hr(tr, (Date.now() - c.t0) / 1000, wearBpm);
+  if (!c.pat && clStepsOn(c) && c.steps > 0) CardioTrack.steps(tr, (Date.now() - c.t0) / 1000, c.steps, clWv(c)); /* pas et vitesse de la montre : courbes du bilan */
   if (c.gps && !c.gpsErr && !clNat && clW == null) clGps(); clPull(); if (!(++clKeepN % 10)) clTrKeep();
 }
 function clFlush() { return Promise.race([clPull() || Promise.resolve(), new Promise(ok => setTimeout(ok, 1500))]); }

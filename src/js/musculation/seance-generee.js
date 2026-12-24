@@ -131,7 +131,7 @@ function finishWorkout0() {
     const o = {name: e.name, sets: e.sets.filter(s => s.done || (s.r !== '' && +s.r > 0)).map(s => {
       const x = {w: s.w === '' ? '' : +s.w, r: +s.r || +s.ph || 0};
       if (s.t) x.t = s.t; if (s.n) x.n = s.n; if (s.bs) x.bs = 1; if (s.rir != null && s.rir !== '') x.rir = +s.rir; if (+s.rpe) x.rpe = +s.rpe; if (tm) x.u = 's';
-      if (isCardio(e)) { x.u = 'c'; x.w = ''; if (s.km !== '' && s.km != null) x.km = +s.km; if (s.inc !== '' && s.inc != null) x.inc = +s.inc; const c = cardioCalc(CARDIO_KIND(e.name), x.r, x.km, x.inc, bodyKg()); if (c) { x.kc = c.kcal; x.st = c.steps; } if (s.tk && typeof s.tk === 'object') x.tk = s.tk; /* 12.249.0 : bilan du tracé (parcours, temps par km, pouls) */ }
+      if (isCardio(e)) { x.u = 'c'; x.w = ''; if (s.km !== '' && s.km != null) x.km = +s.km; if (s.inc !== '' && s.inc != null) x.inc = +s.inc; const c = cardioCalc(CARDIO_KIND(e.name), x.r, x.km, x.inc, bodyKg()); if (c) { x.kc = c.kcal; x.st = c.steps; } if (+s.steps > 0) { x.steps = Math.round(+s.steps); x.st = x.steps; } if (s.ka) { x.ka = 1; if (s.k) x.k = s.k; } /* pas comptés par la montre : gardés (avant, seuls les pas estimés restaient) */ if (s.tk && typeof s.tk === 'object') x.tk = s.tk; /* 12.249.0 : bilan du tracé (parcours, temps par km, pouls) */ }
       return x;
     })};
     if (e.note) o.note = e.note; if (e.ss) o.ss = e.ss; if (!tm && !isCardio(e)) { const rg = rgOf(e.target); if (rg) o.rg = rg; } return o;

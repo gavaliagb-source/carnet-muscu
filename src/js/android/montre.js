@@ -223,7 +223,13 @@ function wearCmd(d) {
   } else if (d.a === 'st') {
     const c = A.cl; if (!clStepsOn(c) || (+d.t0 && +d.t0 !== c.t0)) return; const n = Math.max(0, Math.round(+d.n || 0)), dl = n - (c.stRaw || 0);
     if (dl < 0) { c.stOff = n - (c.steps || 0); c.stRaw = n; return; } if (c.pat) c.stOff = (c.stOff || 0) + dl; c.stRaw = n; c.steps = Math.max(0, n - (c.stOff || 0));
-    c.m = c.steps * (c.k === 'run' ? strideR() : strideW()); return;
+    if (!(c.wd > 0)) c.m = c.steps * (c.k === 'run' ? strideR() : strideW()); return;
+  } else if (d.a === 'sp') {
+    /* Vitesse et distance mesurées par la montre (Health Services, tapis) : plus justes que pas × longueur de pas */
+    const c = A.cl; if (!clStepsOn(c) || (+d.t0 && +d.t0 !== c.t0)) return; const v = +d.v, m = +d.d;
+    if (v >= 0 && v < 15) { c.wv = c.pat ? 0 : v; c.wvT = Date.now(); }
+    if (m >= 0 && m < 2e5) { const dl = m - (c.wdRaw || 0); if (dl < 0) { c.wdOff = m - (c.wd || 0); } else if (c.pat) c.wdOff = (c.wdOff || 0) + dl; c.wdRaw = m; c.wd = Math.max(0, m - (c.wdOff || 0)); if (c.wd > 0) c.m = c.wd; }
+    return;
   } else if (d.a === 'hr') {
     const b = Math.round(+d.bpm); if (!(b > 25 && b < 250)) return;
     const t = Math.round(((+d.t || Date.now()) - new Date(A.start).getTime()) / 1000);

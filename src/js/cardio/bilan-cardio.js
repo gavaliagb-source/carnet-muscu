@@ -1,24 +1,25 @@
 /* ----- Bilan d'une séance cardio (12.249.0) : parcours dessiné, temps par kilomètre, pouls et zones, meilleurs temps. tk = résumé fait par CardioTrack.summary ----- */
 const cdClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
-function cdTkHtml(tk, k) {
-  if (!tk) return ''; k = k || tk.k || 'run';
+function cdTkHtml(tk, k, o) {
+  if (!tk) return ''; k = k || tk.k || 'run'; o = o || {};
   const mi = tk.u === 'mi', U = mi ? 1609.344 : 1000, un = mi ? 'mi' : 'km', dist = (tk.m || 0) / U, bike = k === 'bike', mv = tk.mv || 0;
   const st = (lab, v, u) => `<div class="clst"><span class="muted small">${lab}</span><b>${v}</b><i>${u || ''}</i></div>`;
-  let h = '';
+  let h = cdHeadHtml(tk, o);
   if (tk.rt) { const d = CardioTrack.draw(CardioTrack.unpack(tk.rt), 320, 170, 14); if (d) h += `<div class="cdk-map"><svg viewBox="0 0 320 170" role="img" aria-label="${T('Parcours', 'Route')}"><path d="${d.d}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${d.a[0]}" cy="${d.a[1]}" r="5.5" fill="#4ade80" stroke="var(--card)" stroke-width="2"/><circle cx="${d.z[0]}" cy="${d.z[1]}" r="5.5" fill="#f87171" stroke="var(--card)" stroke-width="2"/></svg><div class="cdk-leg small muted"><span><i style="background:#4ade80"></i>${T('Départ', 'Start')}</span><span><i style="background:#f87171"></i>${T('Arrivée', 'Finish')}</span></div></div>`; }
   const cells = [];
   if (tk.m > 20) { cells.push(st(T('Distance', 'Distance'), DN(Math.round(dist * 100) / 100), un)); cells.push(st(T('En mouvement', 'Moving time'), cdClock(mv), ''));
     if (dist > .05 && mv > 0) cells.push(bike ? st(T('Vitesse moyenne', 'Average speed'), DN(Math.round(dist / (mv / 3600) * 10) / 10), un + '/h') : st(T('Allure moyenne', 'Average pace'), cdClock(mv / dist), '/' + un)); }
   if (tk.up) cells.push(st(T('Dénivelé', 'Elevation gain'), '+' + tk.up, 'm'));
+  cells.push(...cdStepCells(tk, st));
   if (tk.hr) { cells.push(st(T('Pouls moyen', 'Average heart rate'), tk.hr[0], 'bpm')); cells.push(st(T('Pouls max', 'Max heart rate'), tk.hr[1], 'bpm')); }
   if (cells.length) h += `<div class="clgrid cdk-grid">${cells.join('')}</div>`;
   const sp = tk.sp || [];
   if (sp.length) { const fast = Math.min(...sp), slow = Math.max(...sp), row = (lab, sec, w, best) => `<div class="cdk-sp${best ? ' best' : ''}"><span class="cdk-n">${lab}</span><span class="cdk-bar"><i style="width:${Math.round(w)}%"></i></span><b>${bike ? DN(Math.round(3600 / sec * 10) / 10) : cdClock(sec)}</b></div>`;
     h += `<div class="cdk-h">${bike ? T(`Vitesse par ${mi ? 'mille' : 'kilomètre'}`, `Speed per ${mi ? 'mile' : 'kilometre'}`) : T(`Temps par ${mi ? 'mille' : 'kilomètre'}`, `Time per ${mi ? 'mile' : 'kilometre'}`)}</div><div class="cdk-sps">${sp.map((x, i) => row(i + 1, x, 35 + 65 * fast / x, sp.length > 1 && x === fast)).join('')}${tk.lp && tk.lp[0] > 50 && tk.lp[1] > 0 ? row(DN(Math.round(tk.lp[0] / U * 100) / 100), tk.lp[1] / (tk.lp[0] / U), 35 + 65 * Math.min(1, fast / (tk.lp[1] / (tk.lp[0] / U))), false) : ''}</div>`; }
-  if (tk.hc && tk.hc.length > 3) { const lo = Math.min(...tk.hc) - 4, hi = Math.max(...tk.hc) + 4, n = tk.hc.length; h += `<div class="cdk-h">${T('Pouls pendant la séance', 'Heart rate during the session')}</div><svg class="cdk-hr" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#f87171" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${tk.hc.map((b, i) => (i / (n - 1) * 300).toFixed(1) + ',' + (66 - (b - lo) / Math.max(1, hi - lo) * 62).toFixed(1)).join(' ')}"/></svg>`; }
+  h += cdChartsHtml(tk);
   if (tk.z && tk.z.some(x => x > 0)) { const tot = tk.z.reduce((a, x) => a + x, 0) || 1; h += `<div class="cdk-h">${T('Temps par zone', 'Time in each zone')}</div><div class="cdk-zb">${tk.z.map((x, i) => x > 0 ? `<i style="flex:${x};background:${CL_ZONES[i][0]}"></i>` : '').join('')}</div><div class="cdk-zl small">${tk.z.map((x, i) => x >= 30 ? `<span><b style="color:${CL_ZONES[i][0]}">${CL_ZONES[i][1]}</b> ${Math.round(x / 60)} min</span>` : '').join('')}</div>`; }
   if (tk.be) { const B = [['a', '1 km'], ['b', '5 km'], ['c', '10 km']].filter(x => tk.be[x[0]]); if (B.length) { const R = cdRecords(); h += `<div class="cdk-h">${T('Meilleurs temps de la séance', 'Best times this session')}</div><div class="cdk-be">${B.map(x => `<span${R[x[0]] && R[x[0]].s === tk.be[x[0]] ? ' class="rec"' : ''}>${x[1]} <b>${cdClock(tk.be[x[0]])}</b>${R[x[0]] && R[x[0]].s === tk.be[x[0]] ? ' ' + ic('trophy', 14) : ''}</span>`).join('')}</div>`; } }
-  return h ? `<div class="cdk">${h}</div>` : '';
+  return h ? `<div class="cdk">${h}${cdShareBtn(o.id)}</div>` : '';
 }
 /* Records de tout l'historique : meilleur 1, 5 et 10 km (course et marche), plus longue sortie */
 function cdRecords() {
@@ -36,10 +37,10 @@ function cdRecCard() {
 }
 function cdSumOpen(id) {
   const x = AH_SRC.cardio().find(y => y.id === id); if (!x || !x.tk) return;
-  modal(`<h2 style="margin:0 0 2px">${esc(x.name)}</h2><p class="muted small" style="margin:0 0 10px">${new Date(x.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} · ${Math.round(x.min)} min${x.kc ? ` · ${Math.round(x.kc).toLocaleString(LOC())} kcal` : ''}</p>${cdTkHtml(x.tk, x.k)}<button class="btn block" data-act="close" style="margin-top:14px">${T('Fermer', 'Close')}</button>`, {id: 'cdsum'});
+  modal(`<h2 style="margin:0 0 2px">${esc(x.name)}</h2><p class="muted small" style="margin:0 0 10px">${new Date(x.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} · ${Math.round(x.min)} min${x.kc ? ` · ${Math.round(x.kc).toLocaleString(LOC())} kcal` : ''}</p>${cdTkHtml(x.tk, x.k, {id, min: x.min})}<button class="btn block" data-act="close" style="margin-top:14px">${T('Fermer', 'Close')}</button>`, {id: 'cdsum'});
 }
 /* bilan de la séance qu'on vient de finir, dans la fenêtre « Séance enregistrée » */
-function cdTkLast() { try { const nh = S.history[S.history.length - 1]; for (const e of nh.exercises) for (const x of e.sets) if (x.tk) return cdTkHtml(x.tk, CARDIO_KIND(e.name)); } catch (e) {} return ''; }
+function cdTkLast() { try { const nh = S.history[S.history.length - 1]; for (const e of nh.exercises) for (const x of e.sets) if (x.tk) return cdTkHtml(x.tk, CARDIO_KIND(e.name), {id: cdLastId(), kc: x.kc, min: +x.r || 0}); } catch (e) {} return ''; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.active && S.active.cl) { clPull(); try { if (cur().v === 'clive') clTick(); } catch (e) {} } });
 function clStop() { if (clW != null) { try { navigator.geolocation.clearWatch(clW); } catch (e) {} clW = null; } clLast = null; clearInterval(clTi); clTi = null; clearInterval(clRecTi); clRecTi = null; clTrKeep();
   if (clNat) { clNat = 0; try { const N = GPSN(); if (N) N.stop().catch(() => {}); } catch (e) {} } }
@@ -61,7 +62,10 @@ function clTick() {
   set('cl-z', live ? `<b style="color:${z[0]}">${z[1]}</b> · ${T(z[3], z[4])}` : T('Pouls de la montre : en attente', 'Watch heart rate: waiting'));
   const zb = document.getElementById('cl-zb'); if (zb) zb.style.setProperty('--zp', live ? Math.min(100, Math.round(wearBpm / clMaxHr() * 100)) + '%' : '0%');
   if (c.gps) { set('cl-km', km.toFixed(2)); set('cl-p', km > .05 ? (a.cl.k === 'bike' ? (km / (min / 60)).toFixed(1) : (() => { const pm = min / km; return Math.floor(pm) + ':' + String(Math.round((pm % 1) * 60) % 60).padStart(2, '0'); })()) : '–'); }
-  if (clStepsOn(c)) { set('cl-st', c.steps ? c.steps.toLocaleString(LOC()) : '–'); set('cl-km', c.steps ? DN(Math.round(km * 100) / 100) : '–'); set('cl-p', km > .05 && min > .5 ? DN(Math.round(km / (min / 60) * 10) / 10) : '–'); }
+  if (clStepsOn(c)) { /* vitesse du moment : celle de la montre, sinon cadence × longueur de pas (≈) ; plus la moyenne depuis le début, qui ne voulait rien dire en fractionné */
+    const cad = clCad(c), wv = clWv(c), U = kmU() === 'mi' ? 1.609 : 1, v = wv != null ? wv * 3.6 / U : cad ? cad * (c.k === 'run' ? strideR() : strideW()) * 60 / 1000 / U : 0;
+    set('cl-st', c.steps ? c.steps.toLocaleString(LOC()) : '–'); set('cl-cad', cad ? String(cad) : '–'); set('cl-km', c.steps ? DN(Math.round(km * 100) / 100) : '–');
+    set('cl-p', v > .3 ? (wv != null ? '' : '≈') + DN(Math.round(v * 10) / 10) : '–'); set('cl-pu', kmU() + '/h' + (wv != null ? ' · ' + T('montre', 'watch') : '')); }
   const cc = cardioCalc(CARDIO_KIND(a.exercises[0].name), Math.max(1, Math.round(min)), c.gps || (clStepsOn(c) && c.steps > 30) ? Math.round(km * 100) / 100 : '', '', bodyKg()); set('cl-c', cc ? cc.kcal + '' : '–');
   if (c.ws) { const r = cdpTick(c, ms, km), e = document.getElementById('cl-iv'); if (e) { e.className = 'cliv' + (r && r.st ? ' ph-' + r.st.t : ''); set('cl-iv', cdpHtml(r)); } }
   const pb = document.getElementById('cl-pause'); if (pb) { const t = c.pat ? T('Reprendre', 'Resume') : T('Pause', 'Pause'); if (pb.textContent !== t) pb.textContent = t; }
@@ -71,13 +75,13 @@ function clTick() {
 function vCLive() {
   const a = S.active, c = a && a.cl; if (!c) { setTimeout(() => { if (stack.length > 1) back(); else render(); }, 0); return ''; }
   clGps(); clearInterval(clTi); clTi = setInterval(clTick, 1000); setTimeout(clTick, 30);
-  const st = (id, lab, unit) => `<div class="clst"><span class="muted small">${lab}</span><b id="${id}">–</b><i>${unit}</i></div>`;
+  const st = (id, lab, unit, uid) => `<div class="clst"><span class="muted small">${lab}</span><b id="${id}">–</b><i${uid ? ` id="${uid}"` : ''}>${unit}</i></div>`;
   return `<div class="card clcard"><div class="muted small" style="text-align:center">${c.pn ? esc(c.pn) + ' · ' : ''}${esc(a.exercises[0].name)}${c.goal ? ' · ' + T(`objectif ${c.goal} min`, `goal ${c.goal} min`) : ''}</div>${c.ws ? `<div id="cl-iv" class="cliv">${cdpHtml(cdpTick(c, clMs(), clKm()))}</div><button class="btn sm block" data-act="cl-next" style="margin-top:6px">${ic('skipf', 14)} ${T('Étape suivante', 'Next step')}</button>` : ''}${c.note ? `<div class="small" style="text-align:center;margin-top:2px">${esc(c.note)}</div>` : ''}
     <div id="cl-t" class="clbig">0:00</div>
     <div class="clhr"><span class="clheart">${IC('heart', '♥', 30)}</span><b id="cl-b" class="clbpm">–</b><span class="muted">bpm</span></div>
     <div id="cl-z" class="small" style="text-align:center;margin:2px 0 8px"></div><div class="clzb" id="cl-zb"><i></i></div>
     <div class="clzl">${CL_ZONES.map(z => `<span style="color:${z[0]}">${z[1]}</span>`).join('')}</div>
-    <div class="clgrid">${clStepsOn(c) ? st('cl-st', T('Pas', 'Steps'), T('montre', 'watch')) + st('cl-km', T('Distance', 'Distance'), kmU()) + st('cl-p', T('Vitesse', 'Speed'), kmU() + '/h') : ''}${c.gps ? st('cl-km', T('Distance', 'Distance'), kmU()) + (c.k === 'bike' ? st('cl-p', T('Vitesse', 'Speed'), kmU() + '/h') : st('cl-p', T('Allure', 'Pace'), '/' + kmU())) : ''}${st('cl-c', 'Calories', 'kcal')}</div>
+    <div class="clgrid">${clStepsOn(c) ? st('cl-st', T('Pas', 'Steps'), T('montre', 'watch')) + st('cl-cad', T('Cadence', 'Cadence'), T('pas/min', 'steps/min')) + st('cl-km', T('Distance', 'Distance'), kmU()) + st('cl-p', T('Vitesse', 'Speed'), kmU() + '/h', 'cl-pu') : ''}${c.gps ? st('cl-km', T('Distance', 'Distance'), kmU()) + (c.k === 'bike' ? st('cl-p', T('Vitesse', 'Speed'), kmU() + '/h') : st('cl-p', T('Allure', 'Pace'), '/' + kmU())) : ''}${st('cl-c', 'Calories', 'kcal')}</div>
     ${c.gps && c.gpsErr ? `<p class="small" style="color:var(--warm);text-align:center">${T('GPS indisponible : autorise la localisation pour Runelift.', 'GPS unavailable: allow location for Runelift.')}</p>` : ''}
     <p class="muted small" id="cl-dbg" style="text-align:center;margin:8px 0 0">${c.dbg ? T('Montre', 'Watch') + ' : ' + esc(c.dbg) : ''}</p>
     <p class="muted small" style="text-align:center;margin:8px 0 0">${T('Pouls et zone viennent de ta montre (zones selon une fréquence max estimée à', 'Heart rate and zone come from your watch (zones from an estimated max rate of')} ${clMaxHr()}${T(' bpm).', ' bpm).')}</p>
@@ -86,8 +90,9 @@ function vCLive() {
 }
 function clSave(min, km, inc) {
   const a = S.active; if (!a || !a.cl) return;
-  let tk = null; try { const tr = clTr && clTr.id === a.start ? clTr : null; if (tr && (tr.p.length > 2 || tr.h.length > 2)) { tk = CardioTrack.summary(tr, {unit: kmU() === 'mi' ? 1609.344 : 1000, maxHr: clMaxHr()}); tk.u = kmU(); tk.k = a.cl.k; if (!tk.m && !tk.hr) tk = null; } } catch (e) { tk = null; }
+  let tk = null; try { const tr = clTr && clTr.id === a.start ? clTr : null; if (tr && (tr.p.length > 2 || tr.h.length > 2 || (tr.s || []).length > 2)) { const cc = a.cl; tk = CardioTrack.summary(tr, {unit: kmU() === 'mi' ? 1609.344 : 1000, maxHr: clMaxHr(), stride: cc.k === 'run' ? strideR() : strideW(), dm: clStepsOn(cc) ? cc.m : 0}); tk.u = kmU(); tk.k = cc.k; if (cc.wd > 0) tk.wd = 1; if (!tk.m && !tk.hr && !tk.st) tk = null; } } catch (e) { tk = null; }
   const c = a.cl, auto = clStepsOn(c) && (!(km > 0) || Math.abs(km - Math.round(clKm() * 100) / 100) < .011); // distance tirée des pas de la montre, ou vide
+  if (tk && km > 0 && !auto) { tk.dm = Math.round(km * (kmU() === 'mi' ? 1609.344 : 1000)); delete tk.wd; tk.dk = 1; } /* distance du tapis entrée à la main */
   a.exercises[0].sets = [{w: '', r: min, done: true, ...(km > 0 ? {km} : {}), ...(inc > 0 ? {inc} : {}), ...(auto ? {ka: 1, k: c.k, steps: Math.round(c.steps || 0)} : {}), ...(tk ? {tk} : {})}]; delete a.cl; clStop(); clTrDrop(); save();
   fakeAct('finish', {});
 }

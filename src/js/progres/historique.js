@@ -9,6 +9,7 @@ function histCard(h, open) {
     ${hrBlock(h)}${hPhs(h).length ? `<div class="sphg n${hPhs(h).length}" style="margin:4px 0 10px">${hPhs(h).map(id => `<span class="sph"><img data-ph="${id}" alt="" data-act="hist-phbig" data-hid="${h.id}" data-id="${id}"></span>`).join('')}</div>` : ''}
     <div class="row hacts"><button class="btn sm" data-act="hist-edit" data-hid="${h.id}">✏️ Modifier</button>
     ${hPhs(h).length < PH_SESS ? `<button class="btn sm" data-act="hist-ph" data-hid="${h.id}">📷 ${T('Photo', 'Photo')}${hPhs(h).length ? ` (${hPhs(h).length} / ${PH_SESS})` : ''}</button>` : ''}${h.ph ? `<button class="btn sm" data-act="hist-phrm" data-hid="${h.id}">✕ ${T(hPhs(h).length > 1 ? 'Photos' : 'Photo', hPhs(h).length > 1 ? 'Photos' : 'Photo')}</button>` : ''}
+    ${(() => { const L = h.exercises.filter(e => e.sets.some(s => s.u === 'c')), i = L.findIndex(e => e.sets.some(s => s.tk)); return i < 0 ? '' : `<button class="btn sm" data-act="cd-sum" data-id="${esc(h.id + ':' + i)}">${ic('chart', 14)} ${T('Bilan', 'Summary')}</button>`; })()}
     <button class="btn sm" data-act="hist-sharemenu" data-hid="${h.id}">📤 ${T('Partager', 'Share')}</button>
     <button class="btn sm" data-act="h2r" data-hid="${h.id}">📁 ${T('En routine', 'As routine')}</button>
     <button class="btn danger sm" data-act="del-hist" data-hid="${h.id}">Supprimer</button></div>

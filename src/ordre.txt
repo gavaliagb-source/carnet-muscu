@@ -148,6 +148,7 @@ js/etirements/meditation-seance.js
 js/progres/historique-activite.js
 js/cardio/cardio-direct.js
 js/cardio/bilan-cardio.js
+js/cardio/bilan-partage.js
 js/social/amis-code.js
 js/android/health-connect.js
 js/android/montre.js

@@ -42,7 +42,7 @@ function lastFull(name) {
 }
 const isTimed = e => e.timed === false || (e.target && e.target.timed === false) ? false : !!(e.timed || (e.target && e.target.timed) || TIMED_RE.test(e.name) || ((lastFull(e.name) || []).some(s => s.u === 's')));
 function fmtSet(s, short, n) { /* 12.103.0 : n = nom de l'exercice ; charge par côté : on écrit la charge d'un côté (« 35×12 /côté »), le total reste aux stats */
-  if (s.u === 'c') return [s.r ? s.r + ' min' : '', s.km ? dec1(s.km) + ' ' + kmU() : '', s.inc ? s.inc + (short ? '' : ' %') : '', !short && s.kc ? '≈' + s.kc + ' kcal' : ''].filter(Boolean).join(' · ');
+  if (s.u === 'c') return [s.r ? s.r + ' min' : '', s.km ? dec1(s.km) + ' ' + kmU() : '', s.inc ? s.inc + (short ? '' : ' %') : '', +s.steps > 0 ? Math.round(+s.steps).toLocaleString(LOC()) + ' ' + T('pas', 'steps') : '', !short && s.kc ? '≈' + s.kc + ' kcal' : ''].filter(Boolean).join(' · ');
   const bw = s.w === '' || s.w == null || +s.w === 0;
   const sd = n && !bw ? sideOf(n) : null, wv = sd ? DN(+wShow(n, s.w)) : DN(s.w);
   let x = s.u === 's' ? (bw ? fmtSec(s.r) : `${wv}×${fmtSec(s.r)}`) : `${bw ? BWL() : wv}×${s.r}`;

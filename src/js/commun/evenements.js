@@ -504,6 +504,7 @@ break; }
     case 'cl-pause': { const c = S.active && S.active.cl; if (!c) break; if (c.pat) { (c.pz = c.pz || []).push([c.pat, Date.now()]); c.pms = (c.pms || 0) + Date.now() - c.pat; c.pat = 0; clLast = null; } else { c.pat = Date.now(); try { clPull(); CardioTrack.cut(clTrGet()); } catch (e) {} } save(); clTick(); break; }
     case 'cl-finish': if (ask(T('Terminer la séance cardio?', 'Finish the cardio session?'))) clFlush().then(() => clFinish()); break;
     case 'cd-sum': cdSumOpen(b.dataset.id); break;
+    case 'cd-share': cdShare(b.dataset.id); break;
     case 'cl-cancel': if (ask(T('Abandonner cette séance cardio? Rien ne sera enregistré.', 'Discard this cardio session? Nothing will be saved.'))) { S.active = null; clStop(); clTrDrop(); save(); stopTimer(); setRoot('cardio'); render(); } break;
     case 'gcust': secEdit = 'g'; { const y = scrollY; render(); window.scrollTo(0, y); } break;
     case 'pfcust': secEdit = 'pf'; { const y = scrollY; render(); window.scrollTo(0, y); } break;

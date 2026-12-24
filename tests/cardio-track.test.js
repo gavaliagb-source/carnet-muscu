@@ -32,7 +32,7 @@ test('pouls : moyenne, maximum, temps par zone ; dénivelé ; milles', () => {
   for (let t = 0; t <= 1200; t += 5) CT.hr(tr, t, t < 600 ? 120 : 171); CT.hr(tr, 1201, 400);
   const s = CT.summary(tr, {unit: 1609.344, maxHr: 190});
   assert.equal(s.hr[1], 171); assert.ok(s.hr[0] > 140 && s.hr[0] < 150); assert.ok(s.z[1] > 550 && s.z[4] > 550 && s.z[0] === 0, JSON.stringify(s.z));
-  assert.ok(s.up > 50 && s.up < 65, 'dénivelé ' + s.up); assert.equal(s.sp.length, 2, 'deux milles'); assert.ok(s.hc.length <= 48);
+  assert.ok(s.up > 50 && s.up < 65, 'dénivelé ' + s.up); assert.equal(s.sp.length, 2, 'deux milles'); assert.ok(s.hc.length <= 72);
 });
 test('tracé court : aller-retour du texte, dessin dans le cadre, résumé petit', () => {
   const tr = CT.make('bike'); let lat = 45.5; for (let i = 0; i < 3000; i++) CT.add(tr, lat + i * 6e-5, -73.7 + Math.sin(i / 200) * 0.01, i, 5, 30);
@@ -41,4 +41,21 @@ test('tracé court : aller-retour du texte, dessin dans le cadre, résumé petit
   const d = CT.draw(pts, 300, 160, 10); assert.match(d.d, /^M[\d.]+ [\d.]+L/); d.d.match(/[\d.]+ [\d.]+/g).forEach(q => { const [x, y] = q.split(' ').map(Number); assert.ok(x >= 9 && x <= 291 && y >= 9 && y <= 151); });
   assert.ok(JSON.stringify(s).length < 2600, 'résumé de ' + JSON.stringify(s).length + ' caractères');
   assert.equal(CT.draw([[45, -73]], 300, 160), null);
+});
+
+test('tapis : pas, cadence, vitesse de la montre, effort', () => {
+  const tr = CT.make('run');
+  for (let t = 0; t <= 1800; t += 4) CT.hr(tr, t, t < 300 ? 110 : 150);
+  let n = 0; for (let t = 0; t <= 1800; t += 10) { n += t % 120 < 60 ? 30 : 25; CT.steps(tr, t, n, t % 120 < 60 ? 4.1 : 2.5); }
+  CT.steps(tr, 1805, n + 5, 4); /* moins de 10 s après le dernier : ignoré */
+  const s = CT.summary(tr, {maxHr: 190, stride: 1.1, dm: 4200});
+  assert.equal(s.st, n); assert.ok(s.cd.length > 10 && s.cd.length <= 72); assert.ok(Math.max(...s.cd) >= 175 && Math.min(...s.cd) <= 155);
+  assert.ok(!s.ve, 'vitesse de la montre'); assert.ok(Math.max(...s.vs) >= 140 && Math.min(...s.vs) <= 95, 'sprints et récupérations visibles');
+  assert.equal(s.dm, 4200); assert.ok(s.ef > 8 && s.ef < 15, 'effort ' + s.ef); assert.equal(s.mh, 190);
+  assert.equal(CT.effort([[0, 60], [10, 60], [20, 60]], 190, 60), 0);
+  const big = []; for (let t = 0; t <= 7200; t += 5) big.push([t, 180]); assert.ok(CT.effort(big, 190, 60) > 19 && CT.effort(big, 190, 60) <= 21);
+});
+test('tapis sans vitesse de la montre : vitesse estimée et marquée', () => {
+  const tr = CT.make('walk'); let n = 0; for (let t = 0; t <= 600; t += 10) { n += 20; CT.steps(tr, t, n, null); }
+  const s = CT.summary(tr, {stride: .75}); assert.equal(s.ve, 1); assert.equal(s.vs[3], Math.round(120 * .75 * 60 / 1000 * 10));
 });

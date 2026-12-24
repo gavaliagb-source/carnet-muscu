@@ -24,3 +24,10 @@
 .cd-eq{margin:6px 0 0;font-size:13px;color:var(--muted)}.cd-eq b{color:var(--accent)}
 .cd-save{margin-top:14px;height:48px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none}
 @media (max-width:370px){.cd-stats{gap:12px}.cd-bars{gap:3px}.cd-k span{width:54px;height:50px}.cd-grid{gap:8px}.cd-f label{font-size:12px}}
+/* Bilan cardio : anneau d'effort, courbes, partage */
+.cdk-top{display:flex;align-items:center;gap:16px;margin:2px 0 8px}.cdk-ring{position:relative;width:104px;height:104px;flex:none}.cdk-ring svg{width:100%;height:100%;display:block}
+.cdk-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;padding-bottom:18px}.cdk-ring span{position:absolute;left:0;right:0;bottom:26px;text-align:center}
+.cdk-tx{min-width:0}.cdk-big{font-size:24px;font-weight:800;line-height:1.1}.cdk-du{font-variant-numeric:tabular-nums}
+.cdk-ch{position:relative;background:var(--card2);border-radius:12px;padding:16px 8px 18px}.cdk-ch svg{display:block;width:100%;height:90px}
+.cdk-ax{position:absolute;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.cdk-ax.t{top:3px;left:10px}.cdk-ax.b{bottom:2px;left:10px}.cdk-ax.r{bottom:2px;right:10px}
+.cdk-share{margin-top:16px}

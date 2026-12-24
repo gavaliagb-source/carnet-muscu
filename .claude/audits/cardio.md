@@ -11,6 +11,8 @@ Comment c'est fait : `.claude/domaines/cardio.md`.
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
+| Pas de la montre absents de l'historique | `seance-generee.js` (fin de séance : chaque champ de la série est recopié à la main) | Tout nouveau champ de série cardio doit y être recopié, sinon il disparaît ; `tests/cardio-track-browser.js` partie 4 |
+| Vitesse ou distance du tapis fausses | message montre `sp` (`montre.js`), `HrService.spHs` (branche `android`) ; sans lui, pas × longueur de pas (`strideR`) | Vieille montre : vitesse marquée « ≈ » ; voir la ligne « Montre : suivi actif … » en direct |
 | Distance folle ou à zéro | `CardioTrack.add` (points écartés), `clPoint` | `tests/cardio-track.test.js` avec les vraies positions |
 | Tracé perdu après rechargement | `localStorage` `rl-cltr`, `clTr` | `tests/cardio-track-browser.js` |
 | Score du matin absent | `recScore`, `formeData`, accès Health Connect | Vérifier les permissions sur le téléphone |
