@@ -4,6 +4,7 @@ Code : `src/js/profil/`, `src/css/profil/` et les fichiers JS listés dans `src/
 
 ## État : Stable, FR et EN vérifiés en CI
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- Décision du propriétaire du 25 déc. 2026 (audit) : dernier écran de l'accueil, case « Aider à améliorer Runelift » (`ob_diag`), jamais cochée d'avance, gardée par `obCollect`, lue par `obFinish` (`diagAnswer`). Réglages, section Confidentialité : les deux interrupteurs montrent `bugAuto()` et `useAgreed()` ; y toucher avant d'avoir répondu vaut réponse (le code est dans `src/js/infra/accord-diagnostic.js`, fiche `infra`).
 - 12.293.0 : thèmes Papier, Encre rouge, Bleu de presse (`THEME_SETS`, `themePick` : les choisir enlève couleur et fond perso) ; `--bad` enfin défini ; textes vifs foncés sur fond clair, jeu sombre même avec un thème clair (`base.css`, `peau-du-jeu.css`)
 - 12.288.0 : suppression du compte : reconnexion Google demandée avant d'effacer, plus rien ne reste sur le téléphone
 - 12.286.0 : finitions (accord automatique des « (s) » par `T`, virgule dans les champs de charge, titre aligné sans flèche, bande « Ajouter un aliment », calories « 1 251 »)

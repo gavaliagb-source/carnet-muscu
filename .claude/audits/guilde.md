@@ -4,6 +4,7 @@ Guildes, rôles, chat, Monument de guilde.
 Comment c'est fait : `.claude/domaines/guilde.md`.
 
 ## Fragile (à lire avant de toucher)
+- Guilde « sur demande » par défaut (25 déc. 2026) : toute nouvelle façon d'inviter quelqu'un doit passer par `gldPreAccept`, sinon l'invité dépose une demande et attend. Les fenêtres posées toutes seules (`gldOpAsk`) attendent la fin d'une séance, l'avis santé et la question sur les rapports d'erreur : jamais deux à la fois.
 - Le code d'invitation (= identifiant de la fiche `guilds/<code>`) ne doit jamais sortir de la guilde. Le classement publie `pid` (`gldPid`, `glbFields`), créé par le Chef. Ne jamais remettre `g.id` dans `lb`.
 - La fiche de membre n'est réécrite que si elle change ou toutes les 6 heures (`gldSync`, `sigSent`) : la passation du Chef (`heirEdit`, firestore.rules) se fie à sa date.
 - Les règles Firestore décident des droits : l'écran seul ne protège rien.

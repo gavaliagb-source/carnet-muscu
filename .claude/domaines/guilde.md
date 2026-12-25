@@ -4,6 +4,7 @@ Code : `src/js/guilde/`, `src/css/guilde/` et les fichiers JS listés dans `src/
 
 ## État : Bêta, Guilde v2
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- Décisions du propriétaire du 25 déc. 2026 (audit) : une nouvelle guilde est créée « sur demande » (`gldCreate` écrit `op: false`) ; un ami invité par le Chef ou un Officier est accepté d'avance (`gldPreAccept`, appelé par le bouton `gld-invf`) ; le Chef d'une guilde ouverte d'avant reçoit une fois la question « Passer sur demande » (`gldOpAsk`, `gldOpAnswer`, réglage `gOpAsk`). Le code d'invitation n'est plus public depuis la 12.328.1 (`pid`).
 - 12.127.0 : fiches de membre (et chat) lisibles par les membres seulement, entrée dans une guilde vérifiée après coup ; Classements (Ligue, Saison, Guildes) à la Table de guerre (vue `ranks`)
 - 12.51.0 : chat en « Chronique » (`gcchron`, `gchat` dans `GM_SKIN`), records retirés du fil (`gcMsgs`) et plus publiés
 - 12.41.0 : dans le Monument du Village (`gldBody(part)`)

@@ -81,7 +81,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 ## Globelin (secret de Noël, 25 déc. 2026)
 - `COMP.globelin` (`egg: 1`, `ok: 0`, images `fam/globelin-*.webp`, voix `scripts/voix/globelin.txt`). Règle dans `src/js/compagnon/familier-noel.js` : toute activité datée d'un 25 décembre (dès 2026, `NOEL_AN`) dans `S.history`, `S.stretchLog` ou `S.medLog`, en mode Aventure. Vérifié à l'ouverture et après `actGrant`. Aucun champ gardé à part `S.comp.own.globelin`. Secret : jamais dans les Nouveautés.
 - Ses yeux fermés sont l'image éveillée avec seulement les paupières collées (pas de tremblement au clignement). L'œuf vient de sa boule à neige.
-- Test : `tests/noel-browser.js`. Un test qui simule une activité « maintenant » voit apparaître l’œuf le 25 décembre : y mettre `noelVu = 1`.
+- Test : `tests/noel-browser.js`. L’œuf ne s’ouvre pas tout seul dans un navigateur de test (`noelAuto`) : le test appelle `noelVoir()`.
 
 ## Niveau partagé, amitié et Refuge en scènes (25 déc. 2026) : remplace les anciennes règles de cœurs et de niveau plus haut
 - **Niveau et éveil partagés** par tous les familiers possédés : `famSync` (runelift-v2.js) donne à chacun la meilleure XP et le meilleur éveil. Un nouveau arrive au même niveau. Le rituel éveille tout le monde. En attendant le rituel, le niveau s'arrête mais l'XP s'accumule (`famOf().bank`).

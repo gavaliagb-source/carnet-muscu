@@ -4,6 +4,7 @@ Amis, fil, commentaires, défis, gages, ligues, classements, partage, récompens
 Comment c'est fait : `.claude/domaines/social.md`.
 
 ## Fragile (à lire avant de toucher)
+- Ligues (25 déc. 2026) : le compteur `lg` et la fiche témoin `j` partent dans LA MÊME opération (`lgJoin`). Les règles finiront par refuser un compteur qui monte sans elle (branche de règles en attente) : ne jamais remettre une écriture du compteur seule. Code d'ami : même principe, `codes` et le champ `code` de la fiche partent ensemble (`fbEnsureCode`), et le code ne change plus une fois posé.
 - Loi 25 art. 9.1 : aucun partage avec d'autres joueurs ne doit être actif sans geste du joueur (pas de valeur par défaut « oui »). Ne jamais appeler `save()` au chargement d'un fichier : `S` n'est peut-être pas encore chargé et la sauvegarde serait écrasée (passer par `migrate`).
 - Mode invisible : tout nouvel endroit qui montre aux amis la séance EN COURS doit tester `invisNow()` (aujourd'hui `frGo`, `liveState`, `frSocial` `o.lw`). `tests/invisible-browser.js` le vérifie.
 - Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence. Depuis le 25 déc. 2026, un nouveau TYPE de message qui doit pouvoir venir d'un inconnu doit aussi être ajouté à la liste de la règle et à `INBOX_OPEN` : tous les autres exigent d'être dans la liste d'amis du destinataire (champ `fr` de sa fiche), et une personne bloquée (`blk/{uid}`, `blkSync`) ne peut plus rien envoyer.

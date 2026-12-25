@@ -31,7 +31,7 @@ function frShowCode(old) {
     <div class="frcode" style="margin-top:10px${fr.fb ? ';font-size:28px;letter-spacing:3px;text-align:center' : ''}">${esc(frMyCode())}</div>${fr.fb ? `<p class="small muted" style="margin:8px 0 0">${T('Ce code ne change jamais.', 'This code never changes.')}</p>` : ''}
     <div class="row" style="margin-top:10px"><button class="btn primary" style="flex:1" data-act="fr-share">📤 ${T('Inviter un ami', 'Invite a friend')}</button><button class="btn" style="flex:1" data-act="fr-copy">📋 ${T('Copier', 'Copy')}</button></div>${fr.fb ? refLine() : ''}`);
 }
-const frCodeOf = t => { t = String(t || ''); const s0 = t.trim().match(/^([A-Za-z]{2,4}-\d{4})$/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z]{2,4}-\d{4})(?![\w-])/i) || t.match(/ami=([A-Za-z]{2,4}-\d{4})(?![\w-])/); if (s0) return s0[1].toUpperCase(); const m = t.match(/ami=([A-Za-z0-9_-]{20,})/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z0-9_-]{20,})/i) || t.trim().match(/^([A-Za-z0-9_-]{20,})$/); return m ? m[1] : ''; };
+const frCodeOf = t => { t = String(t || ''); const s0 = t.trim().match(/^([A-Za-z]{2,4}-\d{4,5})$/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z]{2,4}-\d{4,5})(?![\w-])/i) || t.match(/ami=([A-Za-z]{2,4}-\d{4,5})(?![\w-])/); if (s0) return s0[1].toUpperCase(); const m = t.match(/ami=([A-Za-z0-9_-]{20,})/) || t.match(/(?:Code ami|Friend code)\s*:\s*([A-Za-z0-9_-]{20,})/i) || t.trim().match(/^([A-Za-z0-9_-]{20,})$/); return m ? m[1] : ''; };
 async function frFetch(code) {
   if (fbIs(code)) return fbFetch(code);
   if (!GKEY) throw new Error(T('La fonction Amis n’est pas encore configurée', 'The Friends feature isn’t set up yet'));
@@ -42,10 +42,10 @@ async function frFetch(code) {
 }
 async function frAdd(code) {
   const fr = FRS(), raw = String(code || ''), hm = raw.match(/@([A-Za-z0-9._]{3,20})/);
-  if (fr.fb && (hm || (FBCODE.test(raw) && frCodeOf(raw) && frCodeOf(raw).length <= 9))) return frAddReq(raw, hm && hNorm(hm[1]));
+  if (fr.fb && (hm || (FBCODE.test(raw) && frCodeOf(raw) && frCodeOf(raw).length <= 10))) return frAddReq(raw, hm && hNorm(hm[1]));
   code = frCodeOf(code);
   if (!code) { toast(T('⚠️ Code ami invalide', '⚠️ Invalid friend code')); return; }
-  if (FBCODE.test(code) && code.length <= 9) { // nouveau code court (ex. GAB-4821)
+  if (FBCODE.test(code) && code.length <= 10) { // nouveau code court (ex. GAB-4821)
     try { toast(T('⏳ Recherche de ton ami…', '⏳ Looking for your friend…')); const u = await fbSignIn(true, frAdd.popup); if (!u) return; code = await fbResolve(code); }
     catch (e) { if (e.message === 'needpopup') { closeAll(); modal(`<h2>👥 ${T('Connexion', 'Sign in')}</h2><p>${T('Connecte-toi avec Google une seule fois pour voir tes amis.', 'Sign in with Google once to see your friends.')}</p><button class="btn primary block" data-act="fb-popup-add" data-c="${esc(code)}">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); return; } toast(e.message === 'gone' ? T('⚠️ Code introuvable : vérifie-le', '⚠️ Code not found: check it') : '⚠️ ' + e.message); return; }
   }

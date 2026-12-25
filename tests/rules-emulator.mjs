@@ -213,4 +213,21 @@ await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('da
   await t('refus : liste des partages d’un autre', no(getDocs(query(collection(N, 'shares'), where('by', '==', 'hugo'), limit(100))))); await t('refus : liste de tous les partages', no(getDocs(query(collection(N, 'shares'), limit(5)))));
   await t('mes photos de partage : j’en fais la liste', ok(getDocs(query(collection(H, 'shimg'), where('by', '==', 'hugo'), limit(100)))));
 }
+/* audit du 2026-12-25 (S5), étape 1 : la fiche témoin d'une ligue est permise, écrite avec le compteur dans la même opération */
+{ const Le = env.authenticatedContext('lea').firestore(), Ma = env.authenticatedContext('max').firestore(), Xe = env.authenticatedContext('xena').firestore(), lid = '2026-12-21_2';
+  const L = db => doc(db, 'lg', lid), J = (db, u) => doc(db, 'lg', lid, 'j', u);
+  const entre = (db, u, v, premier, temoin) => { const b = writeBatch(db); if (premier) b.set(L(db), {n: v}); else b.update(L(db), {n: v}); b.set(J(db, u), temoin || {t: serverTimestamp(), n: v}); return b.commit(); };
+  await t('ligue : compteur et fiche témoin ensemble', ok(entre(Le, 'lea', 1, true))); await t('ligue : deuxième joueur', ok(entre(Ma, 'max', 2)));
+  await t('ligue : je relis ma fiche témoin', ok(getDoc(J(Le, 'lea')))); await t('refus ligue : lire la fiche témoin d’un autre', no(getDoc(J(Ma, 'lea'))));
+  await t('refus ligue : fiche témoin au nom d’un autre', no(entre(Xe, 'max2', 3)));
+  await t('refus ligue : rang inventé', no(entre(Xe, 'xena', 3, false, {t: serverTimestamp(), n: 7}))); await t('refus ligue : champ en trop', no(entre(Xe, 'xena', 3, false, {t: serverTimestamp(), n: 3, z: 1})));
+  await t('refus ligue : heure choisie par l’appareil', no(entre(Xe, 'xena', 3, false, {t: new Date(Date.now() - 20 * 864e5), n: 3})));
+  await t('refus ligue : fiche témoin sans le compteur', no(setDoc(J(Xe, 'xena'), {t: serverTimestamp(), n: 5})));
+  await t('refus ligue : modifier ou effacer sa fiche témoin pendant la semaine', Promise.all([no(updateDoc(J(Le, 'lea'), {n: 9})), no(deleteDoc(J(Le, 'lea')))]));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lg', '2026-11-02_2', 'j', 'lea'), {t: new Date(Date.now() - 20 * 864e5), n: 4}));
+  await t('ligue : fiche témoin de plus de 14 jours, je peux l’effacer', ok(deleteDoc(doc(Le, 'lg', '2026-11-02_2', 'j', 'lea'))));
+  await t('ligue, étape 1 : une version d’avant monte encore le compteur seule', ok(updateDoc(L(Xe), {n: 3})));
+  /* décision du propriétaire : une nouvelle guilde est créée « sur demande » */
+  await t('guilde créée sur demande', ok(setDoc(doc(Le, 'guilds', 'SURDEM'), {name: 'Les Prudents', emb: 'swords', bn: 'system', owner: 'lea', on: 'Lea', c: new Date().toISOString(), ban: [], pid: 'abcdefgh2', op: false})));
+}
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();

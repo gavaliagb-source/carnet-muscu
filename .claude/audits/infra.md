@@ -4,6 +4,8 @@ Fabrication, tests, mise en ligne, mises à jour sur les téléphones, rapports 
 Comment c'est fait : `.claude/domaines/infra.md`.
 
 ## Fragile (à lire avant de toucher)
+- Le journal d'un flux GitHub est public (dépôt public), ses fichiers joints aussi pour tout compte GitHub. `scripts/effacer-compte.js` n'y écrit que des nombres : ne jamais y ajouter un identifiant, un courriel ou un nom, même pour déboguer. Toute nouvelle collection qui porte l'identifiant d'un joueur doit être ajoutée à cet outil ET à `delAccount`, avec une ligne dans `tests/effacer-compte-emulator.mjs`.
+- Rapports d'erreur automatiques : ils ne partent que si `bugAuto()` (accord du joueur). Ne pas compter dessus pour savoir si une version casse chez tout le monde ; un test qui en a besoin appelle `diagAnswer(true)`.
 - Règles Firestore : `rules.yml` joue `tests/rules-emulator.mjs` sur toute branche et ne publie (depuis `main`) que si tout passe. Une règle plus stricte n'arrive sur `main` qu'APRÈS la version de l'appli qui écrit ce qu'elle exige.
 - `sw.js` : tout nouveau fichier JS doit être dans `FILES`, sinon l'appli casse hors ligne (vérifié par `tests/structure.test.js`).
 - Une mise à jour ne s'installe que si le numéro monte : un retour en arrière a donc toujours un nouveau numéro.

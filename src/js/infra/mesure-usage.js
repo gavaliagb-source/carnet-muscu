@@ -2,7 +2,7 @@
    Quelles fonctionnalités sont vraiment ouvertes (boutique, dé, raid, défis, défi de la semaine) : une fois par fonctionnalité et par ouverture
    de l'appli, cumulé dans la journée, puis envoyé le lendemain en UN seul document anonyme (identifiant tiré au hasard, pas ton compte). */
 const USE_K = ['shop', 'dice', 'raid', 'ch', 'dg'], useSeen = new Set();
-const useOn = () => S.settings.useStats !== false && GAME();
+const useOn = () => useAgreed() && GAME(); /* seulement avec l'accord du joueur (accord-diagnostic.js) */
 function useMark(k) {
   try { if (!useOn() || !USE_K.includes(k) || useSeen.has(k)) return; useSeen.add(k); const d = dkey(new Date());
     if (!S.use || S.use.d !== d) { if (S.use && S.use.d) (S.useQ = S.useQ || []).push(S.use); S.use = {d, c: {}}; }
