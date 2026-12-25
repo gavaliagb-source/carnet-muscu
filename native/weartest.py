@@ -210,6 +210,30 @@ open(os.path.join(OUT, 'pas.txt'), 'w').write(rl or '(rien)')
 off = [l for l in rl.splitlines() if 'ecran=off' in l]
 log('PAS : envois', rl.count('send '), '· écran éteint', len(off), '· messages', [l.split('RLSTEP')[-1][:90] for l in rl.splitlines() if 'dbg' in l][:4])
 sh('am broadcast -a whs.synthetic.user.STOP_EXERCISE com.google.android.wearable.healthservices')
+# ---- Fin du repos, écran éteint, SANS réveil exact : le cas de Wear OS 5 et plus tant que le joueur n'a pas permis « Alarmes et rappels » ----
+# (audit du 2026-12-25, B8 : la permission USE_EXACT_ALARM est retirée ; l'appli compte elle-même, la montre gardée éveillée par le service de la séance)
+def rest_lines(): return [l for l in adb('logcat', '-d', '-s', 'RLREST:I').decode('utf-8', 'ignore').splitlines() if 'fin du repos' in l]
+sh(f'am force-stop {PKG}'); log('réveil exact refusé pour l\'essai :', sh(f'cmd appops set {PKG} SCHEDULE_EXACT_ALARM deny').strip() or 'ok')
+sh('input keyevent KEYCODE_WAKEUP'); sh('svc power stayon true')
+launch(); time.sleep(8); sh('input keyevent KEYCODE_WAKEUP'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(3); wait_app(20)
+swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5)
+avant = len(rest_lines())
+tap_text('Épaule bras'); tap_text('Commencer', 4); tap_text('Valider', 2); shot('repos_sans_reveil_exact')
+arme = [l for l in adb('logcat', '-d', '-s', 'RLREST:I').decode('utf-8', 'ignore').splitlines() if 'repos armé' in l]
+log('repos :', arme[-1].split('RLREST')[-1].strip() if arme else 'aucun repos armé')
+sh('svc power stayon false'); sh('input keyevent KEYCODE_SLEEP'); time.sleep(3)
+log('écran pendant le repos :', sh('dumpsys power | grep -m1 -E "mWakefulness="').strip())
+fin = []
+for _ in range(40):
+    time.sleep(5); fin = rest_lines()[avant:]
+    if fin: break
+time.sleep(6); fin = rest_lines()[avant:]
+sh('input keyevent KEYCODE_WAKEUP'); sh('svc power stayon true'); time.sleep(2); shot('apres_repos_ecran_eteint')
+sh(f'cmd appops set {PKG} SCHEDULE_EXACT_ALARM default')
+log('FIN DU REPOS écran éteint, sans réveil exact :', [l.split('RLREST')[-1].strip() for l in fin] or 'AUCUNE VIBRATION')
+if len(fin) != 1: raise AssertionError(f'Fin du repos écran éteint : {len(fin)} vibration(s) au lieu d\'une seule')
+ecart = int(re.search(r'écart (-?\d+) ms', fin[0])[1])
+if abs(ecart) > 2000: raise AssertionError(f'Fin du repos écran éteint : vibration à {ecart} ms de l\'heure')
 crash = adb('logcat', '-d', '-b', 'crash').decode('utf-8', 'ignore')
 open(os.path.join(OUT, 'plantages.txt'), 'w').write(crash or '(aucun)')
 log('PLANTAGES :', 'aucun' if not crash.strip() else crash[:3000])

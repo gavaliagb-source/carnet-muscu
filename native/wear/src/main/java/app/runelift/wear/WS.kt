@@ -607,6 +607,7 @@ object WS {
         restArmed = e
         main.removeCallbacks(restRun)
         if (e > 0L) main.postDelayed(restRun, maxOf(0L, e - now - 200L))
+        if (e > 0L) android.util.Log.i("RLREST", "repos armé : fin dans ${e - now} ms")
         restWake.hold(ctx, if (e > 0L) e - now else 0L)
         alarm(ctx, 10, RestAlarm::class.java, e)
     }
@@ -616,6 +617,8 @@ object WS {
     fun checkRest(ctx: Context) {
         val now = System.currentTimeMillis()
         if (restEnd > 0 && now >= restEnd - 300 && !buzzed()) {
+            /* lu par l'essai sur émulateur (native/weartest.py) : la vibration tombe-t-elle à l'heure, écran éteint, sans réveil exact ? */
+            android.util.Log.i("RLREST", "fin du repos : écart ${now - restEnd} ms, réveil exact ${exactOk(ctx)}")
             restBuzzed = restEnd
             buzz(ctx, longArrayOf(0, 350, 180, 350, 180, 700), true)
             changed()
