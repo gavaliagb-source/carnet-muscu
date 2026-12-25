@@ -311,9 +311,10 @@ function fdOffHtml(q) {
 const fdShQC = {};
 async function fdShSearch(text) {
   if (!fdO('share') || typeof fbDb !== 'function') return; const w = restoWords(text).filter(x => x.length > 3).sort((a, b) => b.length - a.length)[0]; if (!w || w in fdShQC) return;
+  const kept = shqGet('rl-fdq', w); if (kept) { fdShQC[w] = kept; return; }
   fdShQC[w] = [];
   try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) return; const r = await fdShWait(fbDb().collection('foods').where('q', 'array-contains', w).limit(10).get(), 3000);
-    if (r) r.forEach(d => { const f = fdShMap(d.id, d.data()); if (f) fdShQC[w].push(f); }); } catch (e) { fbErr(e, 'fdShSearch'); }
+    if (r) { r.forEach(d => { const f = fdShMap(d.id, d.data()); if (f) fdShQC[w].push(f); }); shqSet('rl-fdq', w, fdShQC[w]); } } catch (e) { fbErr(e, 'fdShSearch'); }
 }
 function fdResto() { const q = fdQ.trim(); if (norm(q).length < 3) return; fdShSearch(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); }
 async function fdOnline() {
@@ -443,7 +444,7 @@ function fdFixApply(id, nf, lab, shr) {
   if (wasSh && old.code) fdShFlag(old.code); else if (shr && !wasOff && old.code && !old.man) fdShPut(old, lab);
   return n;
 }
-async function fdShFlag(code) { try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; } catch (e) {} }
+async function fdShFlag(code) { try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; shqClear('rl-fdq'); } catch (e) {} }
 function fdManual(make, code, pre, ed) {
   fdMk = !!make && !ed; code = String(code || '').replace(/\D/g, '').slice(0, 14); fdMan = {code, x: {}, ed: ed || null}; const edF = ed && fdMine(ed), edSh = edF && (edF.sh || /^s:/.test(ed)), edOff = edF && /^o:/.test(ed);
   modal(`${shHead(ed ? T('Corriger les valeurs', 'Fix the values') : make ? T('Créer un aliment', 'Create a food') : T('Aliment à la main', 'Manual food'))}<div class="sbd">
@@ -501,8 +502,18 @@ function fdManOk() {
 /* ---------- Base commune d'aliments (12.117.0) : « foods/{code-barres} », valeurs pour 100 g. Lue seulement quand Open Food Facts ne connaît pas le code. ---------- */
 const FD_SHK = ['k', 'p', 'c', 'f', 'fi', 'su', 'na', 'sat', 'chol', 'pot', 'calc', 'iron'], fdShC = {};
 const fdShWait = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]);
+/* Audit du 2026-12-25 (S7) : une fiche partagée (aliment ou resto) est cachée pour tous quand 2 joueurs différents l'ont signalée ; celui qui la signale
+   ne la voit plus tout de suite. Avant, un seul signalement la cachait pour tous : un seul compte pouvait cacher toute la base. */
+const SH_RP_HIDE = 2;
+function shHidden(x) { const rp = Array.isArray(x && x.rp) ? x.rp : []; let me = null; try { me = typeof fbMe === 'function' ? fbMe() : null; } catch (e) {} /* pas encore connecté : personne n'a pu signaler à mon nom */
+  return rp.length >= SH_RP_HIDE || !!(me && rp.includes(me.uid)); }
+/* Audit du 2026-12-25 (P7) : résultats des recherches dans les bases partagées gardés 24 h sur l'appareil (60 mots au plus par base) : le même mot retapé ne relit rien */
+const SHQ_TTL = 864e5, SHQ_MAX = 60;
+function shqGet(k, w) { try { const e = (JSON.parse(localStorage.getItem(k) || '{}') || {})[w]; return e && Date.now() - e.t < SHQ_TTL && Date.now() >= e.t && Array.isArray(e.r) ? e.r : null; } catch (e) { return null; } }
+function shqSet(k, w, r) { try { const o = JSON.parse(localStorage.getItem(k) || '{}') || {}; o[w] = {t: Date.now(), r}; Object.keys(o).sort((a, b) => o[b].t - o[a].t).slice(SHQ_MAX).forEach(x => delete o[x]); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+function shqClear(k) { try { localStorage.removeItem(k); } catch (e) {} if (k === 'rl-fdq') Object.keys(fdShQC).forEach(w => delete fdShQC[w]); else Object.keys(restoShC).forEach(w => delete restoShC[w]); }
 function fdShMap(code, x) {
-  if (!x || !x.per || !(x.per.k >= 0) || !(x.g > 0) || !x.n || (x.rp || []).length >= 1) return null; /* 12.127.0 : signalée = cachée jusqu'à correction */ const per = {}; FD_SHK.forEach(k => { if (typeof x.per[k] === 'number' && x.per[k] >= 0) per[k] = x.per[k]; }); ['p', 'c', 'f'].forEach(k => { if (per[k] == null) per[k] = 0; });
+  if (!x || !x.per || !(x.per.k >= 0) || !(x.g > 0) || !x.n || shHidden(x)) return null; const per = {}; FD_SHK.forEach(k => { if (typeof x.per[k] === 'number' && x.per[k] >= 0) per[k] = x.per[k]; }); ['p', 'c', 'f'].forEach(k => { if (per[k] == null) per[k] = 0; });
   const u = x.u === 'ml' ? 'ml' : 'g'; return {id: 's:' + code, sh: 1, code, n: String(x.n).slice(0, 60), b: String(x.b || '').slice(0, 30), per, srv: [{l: `${String(x.l || T('1 portion', '1 serving')).slice(0, 30)} (${DN(x.g)} ${u})`, g: x.g}], ...(u === 'ml' ? {u} : {})};
 }
 async function fdShGet(code) {
@@ -514,26 +525,28 @@ async function fdShPut(f, lab) {
      d'un autre joueur a déjà les mêmes valeurs (à 3 % près), on la confirme et elle remplace la fiche. */
   try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; const per = {}; FD_SHK.forEach(k => { if (typeof f.per[k] === 'number' && f.per[k] >= 0) per[k] = r1(f.per[k]); }); if (per.k > 950) return;
     const ref = fbDb().collection('foods').doc(f.code), ts = firebase.firestore.FieldValue.serverTimestamp();
-    const mine = {n: String(f.n || '').slice(0, 60), b: String(f.b || '').slice(0, 30), l: String(lab || '').slice(0, 30), g: f.srv[0].g, u: f.u || 'g', per}, q = restoWords((f.n || '') + ' ' + (f.b || '')).slice(0, 10);
+    const mine = {n: String(f.n || '').slice(0, 60), b: String(f.b || '').slice(0, 30), l: String(lab || '').slice(0, 30), g: f.srv[0].g, u: f.u || 'g', per}, q = restoWords((f.n || '') + ' ' + (f.b || '')).slice(0, 10).map(w => w.slice(0, 40));
     let old = null; try { const d = await fdShWait(ref.get(), 6000); old = d && d.exists ? d.data() : null; } catch (e) {}
     const near = (a, b) => ['k', 'p', 'c', 'f'].every(k => Math.abs((+(a || {})[k] || 0) - (+(b || {})[k] || 0)) <= Math.max(1, 0.03 * Math.max(+(a || {})[k] || 0, +(b || {})[k] || 0)));
     let msg = T('Produit partagé avec les autres joueurs', 'Product shared with other players');
-    if (!old || old.by === u.uid) await ref.set({...mine, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts});
+    /* audit du 2026-12-25 (S7) : réenregistrer sa propre fiche sans en changer les valeurs n'efface plus les signalements */
+    const keep = !!old && old.by === u.uid && (old.rp || []).length > 0 && near(old.per, per) && old.g === mine.g;
+    if (!old || old.by === u.uid) { await ref.set({...mine, ...(q.length ? {q} : {}), by: u.uid, rp: keep ? old.rp : [], ts}); if (keep) msg = T('Fiche mise à jour. Elle reste signalée tant que ses valeurs ne changent pas.', 'Entry updated. It stays reported until its values change.'); }
     else if (old.alt && old.alt.by !== u.uid && near(old.alt.per, per)) { const a = old.alt; await ref.set({n: a.n, b: a.b || '', l: a.l || '', g: a.g, u: a.u, per: a.per, ...(q.length ? {q} : {}), by: u.uid, rp: [], ts}); msg = T('Correction confirmée : la fiche partagée est à jour', 'Correction confirmed: the shared entry is updated'); }
     else if (!near(old.per, per) || (old.rp || []).length) { await ref.update({alt: {...mine, by: u.uid, ts}}); msg = T('Correction proposée : elle remplacera la fiche quand un autre joueur entrera les mêmes valeurs', 'Correction proposed: it replaces the entry once another player enters the same values'); }
     else return;
-    delete fdShC[f.code]; toast(msg); } catch (e) {}
+    delete fdShC[f.code]; shqClear('rl-fdq'); toast(msg); } catch (e) {}
 }
 function restoShReport(id) {
-  askConfirm(T('Signaler une erreur sur cette fiche de restaurant? Elle ne sera plus proposée aux autres joueurs.', 'Report an error in this restaurant entry? It will no longer be offered to other players.'), async () => {
+  askConfirm(T('Signaler une erreur sur cette fiche de restaurant? Tu ne la verras plus, et elle sera retirée pour tout le monde si un autre joueur la signale aussi.', 'Report an error in this restaurant entry? You will no longer see it, and it is removed for everyone if another player reports it too.'), async () => {
     try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
-      await fbDb().collection('resto').doc(id).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); Object.keys(restoShC).forEach(w => delete restoShC[w]); toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
+      await fbDb().collection('resto').doc(id).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); shqClear('rl-rsq'); toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
     catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); } });
 }
 function fdShReport(code) {
-  askConfirm(T('Signaler une erreur sur cette fiche? Elle ne sera plus proposée aux autres jusqu’à ce qu’elle soit corrigée. Pour la corriger, crée l’aliment avec les bonnes valeurs : dès qu’un autre joueur entre les mêmes, la fiche est remplacée.', 'Report an error in this entry? It will no longer be offered to others until it is fixed. To fix it, create the food with the right values: as soon as another player enters the same ones, the entry is replaced.'), T('Signaler', 'Report')).then(async yes => { if (!yes) return;
+  askConfirm(T('Signaler une erreur sur cette fiche? Tu ne la verras plus, et elle sera retirée pour tout le monde si un autre joueur la signale aussi. Pour la corriger, crée l’aliment avec les bonnes valeurs : dès qu’un autre joueur entre les mêmes, la fiche est remplacée.', 'Report an error in this entry? You will no longer see it, and it is removed for everyone if another player reports it too. To fix it, create the food with the right values: as soon as another player enters the same ones, the entry is replaced.'), T('Signaler', 'Report')).then(async yes => { if (!yes) return;
     try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
-      await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
+      await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; shqClear('rl-fdq'); toast(T('Merci, fiche signalée', 'Thanks, entry reported')); }
     catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); } });
 }
 /* Modifier un aliment de « Mes aliments » (les journées déjà notées ne changent pas) */
@@ -1690,12 +1703,16 @@ const restoKey = (ch, n) => (ch + '-' + restoNorm(n).replace(/\s+/g, '-')).repla
 const restoShC = {};
 const RESTO_AL = ch => { const c = RESTO_CH[ch]; return c ? c.n + ' ' + ({mcd: 'mcdo mcdonalds mc do', tim: 'tim hortons timmies', aw: 'a&w aw', sub: 'subway'}[ch] || '') : String(ch || ''); };
 const restoFood = it => ({id: 'r:' + (it[8] || restoKey(it[0], it[1])), man: 1, n: T(it[1], it[2]), b: RESTO_CH[it[0]] ? RESTO_CH[it[0]].n : String(it[0] || ''), per: {k: it[3], p: it[4], c: it[5], f: it[6]}, srv: [{l: T('1 portion', '1 serving'), g: 100}], site: it[7] || (RESTO_CH[it[0]] ? RESTO_CH[it[0]].s : '')});
+/* source d'une fiche de resto écrite par un autre joueur : montrée seulement si c'est un nom de site et rien d'autre (sinon, le site officiel de la chaîne) */
+const shSite = s => { const t = String(s || '').trim().toLowerCase().replace(/^www\./, ''); return t.length <= 40 && /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(t) ? t : ''; };
 async function restoShFor(text) {
   if (!fdO('share') || typeof fbDb !== 'function') return []; const ws = restoWords(text).filter(w => w.length > 3).sort((a, b) => b.length - a.length).slice(0, 2); if (!ws.length) return [];
   const out = [];
-  for (const w of ws) { if (!(w in restoShC)) { restoShC[w] = [];
+  for (const w of ws) { if (!(w in restoShC)) { const kept = shqGet('rl-rsq', w); if (kept) restoShC[w] = kept; else { restoShC[w] = [];
       try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) break; const q = await fdShWait(fbDb().collection('resto').where('q', 'array-contains', w).limit(12).get(), 3000);
-        if (q) q.forEach(d => { const x = d.data(); if (!x || (x.rp || []).length || !x.per || !(x.per.k >= 0)) return; restoShC[w].push([x.ch, x.n, x.n, x.per.k, x.per.p || 0, x.per.c || 0, x.per.f || 0, x.s, d.id]); }); } catch (e) { fbErr(e, 'restoShFor'); } }
+        /* audit du 2026-12-25 (S7) : la source affichée (« selon … ») n'est gardée que si c'est un nom de site ; chiffres et textes d'un autre joueur ramenés à leur type */
+        if (q) { q.forEach(d => { const x = d.data(); if (!x || shHidden(x) || !x.per || !(x.per.k >= 0)) return; const nb = v => typeof v === 'number' && v >= 0 ? v : 0;
+            restoShC[w].push([String(x.ch || '').slice(0, 12), String(x.n || '').slice(0, 70), String(x.n || '').slice(0, 70), nb(x.per.k), nb(x.per.p), nb(x.per.c), nb(x.per.f), shSite(x.s), d.id]); }); shqSet('rl-rsq', w, restoShC[w]); } } catch (e) { fbErr(e, 'restoShFor'); } } }
     out.push(...restoShC[w]); }
   return out;
 }
@@ -1704,8 +1721,10 @@ async function restoShPut(f, ch, site) {
     const id = restoKey(ch, f.n); if (id.length < 5) return; const per = {k: Math.round(f.per.k), p: r1(f.per.p || 0), c: r1(f.per.c || 0), f: r1(f.per.f || 0)}; if (!(per.k > 0) || per.k > 5000) return;
     const ref = fbDb().collection('resto').doc(id); let old = null; try { const d = await fdShWait(ref.get(), 5000); old = d && d.exists ? d.data() : null; } catch (e) {}
     if (old && old.by !== u.uid) return; /* la fiche d'un autre ne s'écrase pas */
-    await ref.set({n: String(f.n).slice(0, 70), ch: String(ch).slice(0, 12), s: String(site).slice(0, 40), per, q: restoWords(f.n).slice(0, 10), by: u.uid, ts: firebase.firestore.FieldValue.serverTimestamp(), rp: []});
-    Object.keys(restoShC).forEach(w => delete restoShC[w]); } catch (e) {}
+    /* audit du 2026-12-25 (S7) : réenregistrer sa fiche sans en changer les valeurs n'efface plus les signalements */
+    const keep = !!old && (old.rp || []).length > 0 && ['k', 'p', 'c', 'f'].every(k => (+(old.per || {})[k] || 0) === per[k]);
+    await ref.set({n: String(f.n).slice(0, 70), ch: String(ch).slice(0, 12), s: String(site).slice(0, 40), per, q: restoWords(f.n).slice(0, 10).map(w => w.slice(0, 40)), by: u.uid, ts: firebase.firestore.FieldValue.serverTimestamp(), rp: keep ? old.rp : []});
+    shqClear('rl-rsq'); } catch (e) {}
 }
 const fdSite = s => { const m = String(s || '').toLowerCase().match(/([a-z0-9-]+\.)+[a-z]{2,}/); return m ? m[0].replace(/^www\./, '') : ''; };
 /* 12.155.0 : capture de la fiche officielle (site ou appli du resto) : le coach lit les chiffres affichés, rien n'est deviné */

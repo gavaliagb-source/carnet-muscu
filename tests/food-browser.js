@@ -708,13 +708,17 @@ async function main() {
       assert.match(await page.locator('#fdpu option').first().textContent(), /6 craquelins \(20 g\)/);
       await tap(page, '[data-act="fd-ok"]');
       assert.equal(await page.evaluate(() => { const e = fdDay(fdToday()).slice(-1)[0]; return Math.round(fdTot(e).k); }), 90, 'une portion = les calories de l’étiquette');
-      /* un autre joueur scanne le même code : la fiche commune arrive, il peut la signaler ; 3 signalements = plus proposée */
+      /* un autre joueur scanne le même code : la fiche commune arrive, il peut la signaler ; 2 signalements = plus proposée */
       await page.evaluate(() => { closeAll(); FD().mine = FD().mine.filter(x => x.code !== '0055577000113'); Object.keys(fdShC).forEach(k => delete fdShC[k]); fbSignIn = async () => ({uid: 'u2'}); fdByCode('0055577000113'); });
       await page.waitForSelector('#fdport [data-act="fd-sh-rep"]');
       assert.match(await page.locator('#fdport').textContent(), /Craquelins au blé/);
       await tap(page, '[data-act="fd-sh-rep"]'); await tap(page, '[data-askc="1"]');
       await page.waitForFunction(() => __fs.docs['0055577000113'].rp.length === 1);
-      await page.evaluate(() => { closeAll(); __fs.docs['0055577000113'].rp = ['a', 'b', 'c']; Object.keys(fdShC).forEach(k => delete fdShC[k]); fdByCode('0055577000113'); });
+      /* audit du 2026-12-25 (S7) : un seul signalement ne cache plus la fiche aux autres (un compte seul pouvait cacher toute la base), mais celui qui a signalé ne la voit plus ;
+         à 2 signalements de joueurs différents, elle n'est plus proposée à personne */
+      assert.deepEqual(await page.evaluate(() => { const x = __fs.docs['0055577000113'], me0 = window.fbMe; const vu = u => { window.fbMe = () => u && {uid: u}; const r = !!fdShMap('0055577000113', x); return r; };
+        const r = [vu('u3'), vu('u2'), vu(null), !!fdShMap('0055577000113', {...x, rp: ['u2', 'u9']})]; window.fbMe = me0; return r; }), [true, false, true, false]);
+      await page.evaluate(() => { closeAll(); __fs.docs['0055577000113'].rp = ['a', 'b']; Object.keys(fdShC).forEach(k => delete fdShC[k]); fdByCode('0055577000113'); });
       await page.waitForSelector('#fdman'); await page.evaluate(() => closeAll());
       /* partage coupé dans les options : ni lecture ni envoi */
       await page.evaluate(() => { S.settings.fdOpt = {...(S.settings.fdOpt || {}), share: false}; __fs.gets = 0; __fs.docs = {}; fdByCode('0055577000999'); });
