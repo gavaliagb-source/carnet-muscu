@@ -45,6 +45,9 @@ service cloud.firestore {
       allow create, update: if isMe(uid) && free() && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500))
         && (resource == null ? d().keys().hasOnly(userKeys()) : d().diff(old()).affectedKeys().hasOnly(userKeys()))
         && (!('name' in d()) || str(d().name, 100)) && (!('h' in d()) || str(d().h, 20))
+        // audit du 2026-12-25 (S8) : le code d'ami ne change plus une fois posé (une fiche d'avant peut avoir un code vide : il se remplace)
+        && (!('code' in d()) || str(d().code, 12))
+        && (resource == null || old().get('code', '') == '' || d().get('code', '') == old().code)
         && (!('rh' in d()) || (d().rh is map && d().rh.keys().hasOnly(['wk', 't']) && d().rh.wk is string && d().rh.wk.size() == 10 && d().rh.t is number));
       allow delete: if isMe(uid) || admin();
       match /ph/{pid} {           // photos partagées avec les amis : 8 de séance (s0-s7) et 8 de progrès (p0-p7) au plus (12.127.0)
@@ -116,7 +119,15 @@ service cloud.firestore {
     // ---------- Codes ami et pseudos ----------
     match /codes/{code} {
       allow get: if signedIn();
-      allow create: if free() && code.matches('^[A-Z]{3}-[0-9]{4,5}$') && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid; // audit du 2026-12-25 : format imposé
+      // Audit du 2026-12-25 (S8) : format imposé, et un seul code par joueur. Le code est écrit dans ma fiche (users.code) dans la même opération,
+      // et je n'en avais pas d'autre (ou c'était déjà celui-là : réparation d'une fiche d'avant). L'appli le fait depuis la 12.331.2 (fbEnsureCode).
+      function myCodeBefore() {
+        let p = /databases/$(database)/documents/users/$(request.auth.uid);
+        return !exists(p) ? '' : get(p).data.get('code', '');
+      }
+      allow create: if free() && code.matches('^[A-Z]{3}-[0-9]{4,5}$') && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.code == code
+        && (myCodeBefore() == '' || myCodeBefore() == code);
       allow update: if false;
       allow delete: if signedIn() && old().uid == request.auth.uid; // suppression du compte (Google Play)
     }
@@ -152,11 +163,16 @@ service cloud.firestore {
     }
     match /lg/{id} {           // compteur pour répartir les joueurs en groupes de ligue
       allow get: if signedIn();
-      allow create: if free() && d().keys().hasOnly(['n']) && d().n == 1;
-      allow update: if free() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
-      // Audit du 2026-12-25 (S5) : fiche témoin, écrite avec le compteur dans la même opération. Elle dit qu'un joueur a déjà été compté cette semaine
-      // dans cette ligue, et garde son rang d'arrivée. Étape 1 (ici) : elle est permise. Étape 2, quand tous les joueurs ont une version qui l'écrit :
-      // le compteur ne montera plus sans elle (un joueur ne comptera qu'une fois). Elle s'efface une fois la semaine bien finie (14 jours).
+      // Audit du 2026-12-25 (S5) : un joueur ne compte qu'une fois par semaine et par ligue. Le compteur ne monte qu'avec la fiche témoin du joueur
+      // (lg/{semaine_ligue}/j/{moi}), créée dans la même opération : elle garde son rang d'arrivée, et sa présence interdit de compter une 2e fois.
+      // L'appli l'écrit depuis la 12.331.2 (lgJoin) ; une version d'avant ne peut plus monter le compteur (elle range le joueur dans le groupe 0).
+      // La fiche témoin s'efface une fois la semaine bien finie (14 jours) ; le ménage du mois (scripts/effacer-compte.js) enlève les restes.
+      function lgFirst(l) {
+        let j = /databases/$(database)/documents/lg/$(l)/j/$(request.auth.uid);
+        return !exists(j) && existsAfter(j);
+      }
+      allow create: if free() && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-6]$') && d().keys().hasOnly(['n']) && d().n == 1 && lgFirst(id);
+      allow update: if free() && d().keys().hasOnly(['n']) && d().n == old().n + 1 && lgFirst(id);
       match /j/{uid} {
         allow get: if isMe(uid);
         allow create: if isMe(uid) && d().keys().hasOnly(['t', 'n']) && d().t == request.time

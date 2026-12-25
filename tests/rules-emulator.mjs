@@ -7,6 +7,8 @@ const A = env.authenticatedContext('alice').firestore(), B = env.authenticatedCo
 const X = (by, o = {}) => ({k: 'm', n: 'Développé test', e: 'Test Press', p: ['delts'], s: ['triceps'], eq: 'barbell', df: 'Cale la barre.', de: 'Set the bar.', l: '', w: '', wa: '', im: true, t: 'data:image/jpeg;base64,AAAA', q: ['m:tes', 'm:press'], by, ts: serverTimestamp(), rp: [], ...o});
 const img = (by, d = 'data:image/jpeg;base64,' + 'A'.repeat(109000)) => ({d, by, ts: serverTimestamp()}), E = (db, id) => doc(db, 'exos', id), I = (db, id) => doc(db, 'exoimg', id);
 const both = (db, id, x, i) => { const b = writeBatch(db); b.set(E(db, id), x); if (i) b.set(I(db, id), i); return b.commit(); };
+/* audit du 2026-12-25 (S8) : le code d'ami et la fiche du joueur partent dans la même opération (fbEnsureCode) */
+const codeAmi = (db, uid, c, fiche) => { const b = writeBatch(db); b.set(doc(db, 'codes', c), {uid}); b.set(doc(db, 'users', uid), fiche || {code: c}, {merge: true}); return b.commit(); };
 let n = 0; const t = async (name, p) => { try { await p; n++; console.log('ok   ' + name); } catch (e) { console.error('ECHEC ' + name, e.message || e); process.exitCode = 1; } };
 await t('créer fiche + photo', ok(both(A, 'm_test-press', X('alice'), img('alice'))));
 await t('créer avec image wger', ok(both(A, 'm_wger-one', X('alice', {im: false, t: '', w: 'https://wger.de/media/x.png', wa: 'Moi'}))));
@@ -203,7 +205,7 @@ await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('da
   await t('refus sauvegarde : celle d’un autre', no(setDoc(doc(N, 'private', 'hugo', 'b', '0'), {d: 'x'}))); await t('refus sauvegarde : lire celle d’un autre', no(getDoc(doc(N, 'private', 'hugo', 'b', '0'))));
   await t('sauvegarde : relire puis effacer', ok((async () => { await getDoc(P('b', '0')); await getDoc(P()); await getDocs(collection(H, 'private', 'hugo', 'b')); await deleteDoc(P('b', '0')); await deleteDoc(P('b', 'ph-phabc123')); })()));
   await t('refus : code ami au mauvais format', no(setDoc(doc(H, 'codes', 'n-importe-quoi-de-tres-long'), {uid: 'hugo'}))); await t('refus : code ami en minuscules', no(setDoc(doc(H, 'codes', 'hug-4321'), {uid: 'hugo'})));
-  await t('code ami créé par l’appli', ok(setDoc(doc(H, 'codes', 'HUG-4321'), {uid: 'hugo'}))); await t('code ami à 5 chiffres', ok(setDoc(doc(N, 'codes', 'INE-54321'), {uid: 'ines'})));
+  await t('code ami créé par l’appli, avec la fiche', ok(codeAmi(H, 'hugo', 'HUG-4321'))); await t('code ami à 5 chiffres', ok(codeAmi(N, 'ines', 'INE-54321')));
   await t('carte : écrite par l’appli (non-régression)', ok(setDoc(doc(H, 'users', 'hugo'), {card: '{}', name: 'Hugo', code: 'HUG-4321', up: iso, fr: ['ines'], live: {r: 'Push', st: iso, s: 3, e: 1, n: 5, up: iso}, last: {id: 'a1', n: 'Push', d: iso}}, {merge: true})));
   await t('carte : arrêt du partage', ok(setDoc(doc(H, 'users', 'hugo'), {card: '', live: null, last: null}, {merge: true})));
   const sh = id => ({k: 's', from: 'Hugo', z: 'z' + 'A'.repeat(1800), by: 'hugo', ts: serverTimestamp()});
@@ -226,7 +228,20 @@ await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('da
   await t('refus ligue : modifier ou effacer sa fiche témoin pendant la semaine', Promise.all([no(updateDoc(J(Le, 'lea'), {n: 9})), no(deleteDoc(J(Le, 'lea')))]));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lg', '2026-11-02_2', 'j', 'lea'), {t: new Date(Date.now() - 20 * 864e5), n: 4}));
   await t('ligue : fiche témoin de plus de 14 jours, je peux l’effacer', ok(deleteDoc(doc(Le, 'lg', '2026-11-02_2', 'j', 'lea'))));
-  await t('ligue, étape 1 : une version d’avant monte encore le compteur seule', ok(updateDoc(L(Xe), {n: 3})));
+  /* étape 2 : le compteur ne monte plus sans la fiche témoin, et un joueur ne compte qu'une fois */
+  await t('refus ligue : une version d’avant monte le compteur seule', no(updateDoc(L(Xe), {n: 3}))); await t('refus ligue : créer un compteur seul', no(setDoc(doc(Xe, 'lg', '2026-12-21_3'), {n: 1})));
+  await t('refus ligue : compter une deuxième fois', no(entre(Le, 'lea', 3))); await t('ligue : troisième joueur, avec sa fiche témoin', ok(entre(Xe, 'xena', 3)));
+  await t('refus ligue : identifiant de ligue inventé', no((() => { const b = writeBatch(Xe); b.set(doc(Xe, 'lg', 'nimportequoi'), {n: 1}); b.set(doc(Xe, 'lg', 'nimportequoi', 'j', 'xena'), {t: serverTimestamp(), n: 1}); return b.commit(); })()));
+  /* codes d'ami : un seul par joueur, écrit avec la fiche, et il ne change plus */
+  await t('refus code ami : créé seul, sans la fiche', no(setDoc(doc(Xe, 'codes', 'XEN-1111'), {uid: 'xena'}))); await t('refus code ami : la fiche en porte un autre', no(codeAmi(Xe, 'xena', 'XEN-1111', {code: 'XEN-2222'})));
+  await t('code ami : le premier', ok(codeAmi(Xe, 'xena', 'XEN-1111', {code: 'XEN-1111', name: 'Xena'}))); await t('refus code ami : un deuxième', no(codeAmi(Xe, 'xena', 'XEN-3333')));
+  await t('refus code ami : le changer dans ma fiche', no(setDoc(doc(Xe, 'users', 'xena'), {code: 'XEN-3333'}, {merge: true}))); await t('refus code ami : le vider (version d’avant sans code en mémoire)', no(setDoc(doc(Xe, 'users', 'xena'), {card: '{}', code: ''}, {merge: true})));
+  await t('refus code ami : l’effacer en réécrivant la fiche', no(setDoc(doc(Xe, 'users', 'xena'), {card: '{}', name: 'Xena'}))); await t('fiche réécrite avec le même code', ok(setDoc(doc(Xe, 'users', 'xena'), {card: '{}', name: 'Xena', code: 'XEN-1111'}, {merge: true})));
+  await t('fiche mise à jour sans parler du code', ok(setDoc(doc(Xe, 'users', 'xena'), {card: '{"a":1}', up: 'x'}, {merge: true}))); await t('refus code ami : trop long dans la fiche', no(setDoc(doc(Ma, 'users', 'max'), {code: 'X'.repeat(13)}, {merge: true})));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', 'lea'), {name: 'Lea', code: ''}));
+  await t('code ami : une fiche d’avant au code vide en reçoit un', ok(codeAmi(Le, 'lea', 'LEA-12345')));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', 'max'), {name: 'Max', code: 'MAX-7777'}));
+  await t('code ami : fiche d’avant qui a le code sans sa réservation, réparée', ok(setDoc(doc(Ma, 'codes', 'MAX-7777'), {uid: 'max'})));
   /* décision du propriétaire : une nouvelle guilde est créée « sur demande » */
   await t('guilde créée sur demande', ok(setDoc(doc(Le, 'guilds', 'SURDEM'), {name: 'Les Prudents', emb: 'swords', bn: 'system', owner: 'lea', on: 'Lea', c: new Date().toISOString(), ban: [], pid: 'abcdefgh2', op: false})));
 }
