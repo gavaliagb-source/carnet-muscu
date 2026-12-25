@@ -17,6 +17,14 @@ service cloud.firestore {
     function old() { return resource.data; }
     function num(x) { return x is int || x is float; }
     function str(x, n) { return x is string && x.size() <= n; }
+    // Audit du 2026-12-25 (S7) : liste de mots de recherche (10 au plus, 40 caractères chacun). Les règles n'ont pas de boucle : un contrôle par place.
+    function word(q, i) { return q.size() <= i || (q[i] is string && q[i].size() <= 40); }
+    function words10(q) {
+      return q is list && q.size() <= 10 && word(q, 0) && word(q, 1) && word(q, 2) && word(q, 3) && word(q, 4)
+        && word(q, 5) && word(q, 6) && word(q, 7) && word(q, 8) && word(q, 9);
+    }
+    // valeur nutritive facultative : un nombre entre 0 et 100 000
+    function nutr(p, k) { return !(k in p) || (num(p[k]) && p[k] >= 0 && p[k] <= 100000); }
     // 12.252.0 : champ facultatif, mais jamais plus long que n (plus aucun champ libre dans ce que tout joueur peut écrire chez les autres)
     function optStr(f, n) { return !(f in d()) || str(d()[f], n); }
     // Horodatage serveur : le client écrit ts = serverTimestamp(), et on exige un écart minimum avec l'écriture précédente
@@ -352,18 +360,22 @@ service cloud.firestore {
           && id.matches('^[a-z0-9][a-z0-9-]{3,89}$')
           && str(d().n, 70) && d().n.size() > 1 && str(d().ch, 12) && d().ch.size() > 1 && str(d().s, 40) && d().s.size() > 2
           && d().per is map && d().per.keys().hasOnly(['k','p','c','f']) && num(d().per.k) && d().per.k > 0 && d().per.k <= 5000
-          && num(d().per.p) && num(d().per.c) && num(d().per.f)
-          && d().q is list && d().q.size() > 0 && d().q.size() <= 10
-          && d().by == request.auth.uid && d().ts == request.time && d().rp is list && d().rp.size() == 0;
+          && nutr(d().per, 'p') && nutr(d().per, 'c') && nutr(d().per, 'f') && ('p' in d().per) && ('c' in d().per) && ('f' in d().per)
+          && words10(d().q) && d().q.size() > 0
+          && d().by == request.auth.uid && d().ts == request.time && d().rp is list;
       }
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit <= 12;
-      allow delete: if false;
-      allow create: if free() && restoOk();
-      allow update: if free() && (
-        (old().by == request.auth.uid && restoOk())
-        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1
-            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
+      // Audit du 2026-12-25 (S7) : la modération peut retirer une fiche ou la remettre en service (signalements à zéro) ; valeurs et mots bornés ;
+      // 20 signalements au plus par fiche. Étape 1 (ici) : l'auteur qui réenregistre sa fiche peut garder les signalements (ce que fait l'appli à jour)
+      // ou les vider (versions d'avant). Étape 2 : ils ne se videront que si les valeurs changent.
+      allow delete: if admin();
+      allow create: if free() && restoOk() && d().rp.size() == 0;
+      allow update: if (free() && (
+          (old().by == request.auth.uid && restoOk() && (d().rp.size() == 0 || d().rp == old().rp))
+          || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && d().rp.size() <= 20
+              && request.auth.uid in d().rp && !(request.auth.uid in old().rp))))
+        || (admin() && d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == 0);
     }
 
     // 12.223.0 : partage par petit lien (routines, programmes, minuteurs, étirements ; c = recette, m = repas). Le lien runelift.web.app/p/<id> ouvre l'appli
@@ -399,12 +411,20 @@ service cloud.firestore {
       function foodData(x) {
         return str(x.n, 60) && x.n.size() > 0 && str(x.b, 30) && str(x.l, 30)
           && num(x.g) && x.g > 0 && x.g <= 2000 && x.u in ['g','ml']
-          && x.per is map && x.per.keys().size() <= 12 && num(x.per.k) && x.per.k >= 0 && x.per.k <= 950;
+          && perOk(x.per);
       }
+      // Audit du 2026-12-25 (S7) : chaque valeur pour 100 g est un nombre borné, dans la liste des valeurs que l'appli connaît (FD_SHK)
+      function perOk(p) {
+        return p is map && p.keys().hasOnly(['k','p','c','f','fi','su','na','sat','chol','pot','calc','iron'])
+          && num(p.k) && p.k >= 0 && p.k <= 950
+          && nutr(p, 'p') && nutr(p, 'c') && nutr(p, 'f') && nutr(p, 'fi') && nutr(p, 'su') && nutr(p, 'na')
+          && nutr(p, 'sat') && nutr(p, 'chol') && nutr(p, 'pot') && nutr(p, 'calc') && nutr(p, 'iron');
+      }
+      // les signalements (rp) sont contrôlés à part, selon le cas : création, auteur, correction confirmée
       function foodOk() {
         return d().keys().hasOnly(['n','b','l','g','u','per','by','ts','rp','q'])
-          && (!('q' in d()) || (d().q is list && d().q.size() <= 10))
-          && foodData(d()) && d().by == request.auth.uid && d().ts == request.time && d().rp is list && d().rp.size() == 0;
+          && (!('q' in d()) || words10(d().q))
+          && foodData(d()) && d().by == request.auth.uid && d().ts == request.time && d().rp is list;
       }
       function altOk() {
         let a = d().alt;
@@ -420,13 +440,17 @@ service cloud.firestore {
       allow get: if signedIn();
       // 12.274.0 : recherche par nom (champ q = mots), 10 fiches au plus par demande ; produits sans code-barres : identifiant nb…
       allow list: if signedIn() && request.query.limit <= 10;
-      allow delete: if false;
-      allow create: if free() && (code.matches('^[0-9]{6,14}$') || code.matches('^nb[a-z0-9]{8,24}$')) && foodOk();
-      allow update: if free() && (
-        (old().by == request.auth.uid && foodOk())
-        || altOk() || agreeOk()
-        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1
-            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
+      // Audit du 2026-12-25 (S7) : la modération peut retirer une fiche ou la remettre en service (signalements à zéro) ; 20 signalements au plus par fiche.
+      // Étape 1 (ici) : l'auteur qui réenregistre sa fiche peut garder les signalements (ce que fait l'appli à jour) ou les vider (versions d'avant).
+      // Étape 2 : ils ne se videront que si les valeurs changent. Une correction confirmée par un autre joueur (agreeOk) repart sans signalement.
+      allow delete: if admin();
+      allow create: if free() && (code.matches('^[0-9]{6,14}$') || code.matches('^nb[a-z0-9]{8,24}$')) && foodOk() && d().rp.size() == 0;
+      allow update: if (free() && (
+          (old().by == request.auth.uid && foodOk() && (d().rp.size() == 0 || d().rp == old().rp))
+          || altOk() || (agreeOk() && d().rp.size() == 0)
+          || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && d().rp.size() <= 20
+              && request.auth.uid in d().rp && !(request.auth.uid in old().rp))))
+        || (admin() && d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == 0);
     }
 
     // ---------- Exercices et étirements créés par les joueurs (12.150.0) : fiche (exos) + photo à part (exoimg) ----------
