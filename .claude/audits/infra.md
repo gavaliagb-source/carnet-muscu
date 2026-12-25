@@ -4,6 +4,7 @@ Fabrication, tests, mise en ligne, mises à jour sur les téléphones, rapports 
 Comment c'est fait : `.claude/domaines/infra.md`.
 
 ## Fragile (à lire avant de toucher)
+- Tests avec l'horloge simulée de Playwright (heure fixée par le test) : `setTimeout` y rend parfois 0. L'écriture différée du carnet (`saveLocal`, 400 ms) n'est alors pas rattrapée quand la page se recharge, et le test perd tout ce qu'il a fait (jamais dans un vrai navigateur, où le numéro est toujours plus grand que 0). Un test qui recharge la page appelle d'abord `saveLocalNow()`.
 - Le journal d'un flux GitHub est public (dépôt public), ses fichiers joints aussi pour tout compte GitHub. `scripts/effacer-compte.js` n'y écrit que des nombres : ne jamais y ajouter un identifiant, un courriel ou un nom, même pour déboguer. Toute nouvelle collection qui porte l'identifiant d'un joueur doit être ajoutée à cet outil ET à `delAccount`, avec une ligne dans `tests/effacer-compte-emulator.mjs`.
 - Rapports d'erreur automatiques : ils ne partent que si `bugAuto()` (accord du joueur). Ne pas compter dessus pour savoir si une version casse chez tout le monde ; un test qui en a besoin appelle `diagAnswer(true)`.
 - Règles Firestore : `rules.yml` joue `tests/rules-emulator.mjs` sur toute branche et ne publie (depuis `main`) que si tout passe. Une règle plus stricte n'arrive sur `main` qu'APRÈS la version de l'appli qui écrit ce qu'elle exige.

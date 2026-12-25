@@ -33,6 +33,7 @@ const LIFT = i => i % 2 ? [ex('Squat (Barre)', 225, 5), ex('Presse à Cuisses', 
 
   /* 2. Jamais payé deux fois : rechargement, écran rouvert, clé d'Or effacée (vieille clé retirée par le ménage de S.gk) */
   const before = await p.evaluate(() => ({g: S.gold, k: RogueUI._state().keys, c: S.chests.length, gk: {...S.gk}}));
+  await p.evaluate(() => saveLocalNow()); /* sous l'horloge simulée, setTimeout rend parfois 0 : l'écriture différée ne serait pas rattrapée au départ de la page (jamais dans un vrai navigateur) */
   await p.reload(); await p.waitForFunction(() => typeof psView === 'function' && window.rlBoot); await p.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); });
   await p.evaluate(() => { setRoot('guild'); go('gquests'); }); await p.waitForSelector('.sptrack .spn');
   await p.evaluate(() => { Object.keys(S.gk).filter(k => /^sp/.test(k)).forEach(k => delete S.gk[k]); RC = {}; psSync(); render(); });
@@ -49,6 +50,16 @@ const LIFT = i => i % 2 ? [ex('Squat (Barre)', 225, 5), ex('Presse à Cuisses', 
   await p.evaluate(() => { RC = {}; render(); });
   const v = await p.evaluate(() => ({n: document.querySelectorAll('.sptrack .spn').length, cur: document.querySelectorAll('.spn.cur').length, ways: document.querySelectorAll('.spw').length, lv: document.querySelector('.splv b').textContent, title: document.querySelector('header h1, .ttl, #title')?.textContent || document.title, over: document.documentElement.scrollWidth > innerWidth + 1}));
   assert.equal(v.n, 10); assert.equal(v.cur, 1, 'un seul niveau en cours'); assert.equal(v.ways, 4); assert.equal(v.over, false, 'rien ne dépasse sur le côté');
+  /* 25 déc. 2026 (demande du propriétaire) : même habillage que les postes du Village. La scène du Monument est là avec le boss du mois dedans,
+     chaque dessin de la piste est chargé (pièce, clé, coffres, boss), et la piste se lit sur un petit téléphone sans rien faire dépasser */
+  await p.waitForFunction(() => [...document.querySelectorAll('.sppass img')].every(m => m.complete));
+  const deco = await p.evaluate(() => { const sc = document.querySelector('.sphero .spsc'), bg = sc && sc.querySelector('.pobg'), boss = sc && sc.querySelector('.poboss');
+    return {scene: !!sc && sc.getBoundingClientRect().height > 150, fond: !!bg && /monument\.webp/.test(bg.style.backgroundImage), cadre: !!sc && /--z:\d+%/.test(sc.getAttribute('style') || ''), boss: !!boss && boss.naturalWidth > 0, nom: (sc.querySelector('.ponm') || {}).textContent || '',
+      casses: [...document.querySelectorAll('.sppass img')].filter(m => !m.naturalWidth).map(m => m.getAttribute('src')), med: document.querySelectorAll('.sptrack .spmed').length, clef: !!document.querySelector('.spmed img[src="shop/cle.webp"]'), coffre: !!document.querySelector('.spmed .chimg'), verrous: document.querySelectorAll('.spn.lk .spck.lk').length + document.querySelectorAll('.spn.got .spck').length}; });
+  assert.equal(deco.scene && deco.fond && deco.cadre && deco.boss, true, JSON.stringify(deco)); assert.ok(deco.nom.length > 3, 'nom du boss dans la scène'); assert.deepEqual(deco.casses, []); assert.equal(deco.med, 10); assert.equal(deco.clef && deco.coffre, true); assert.equal(deco.verrous, 9 - 0 - (v.cur ? 1 : 0), 'chaque niveau fait ou verrouillé a sa pastille');
+  await p.setViewportSize({width: 320, height: 700}); await p.evaluate(() => render()); await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll('.sphero, .sphero *')].some(e => e.getBoundingClientRect().right > innerWidth + 1)), false, 'petit téléphone : rien ne dépasse');
+  await p.setViewportSize({width: 390, height: 844}); await p.evaluate(() => render()); await p.waitForTimeout(200);
   await p.screenshot({path: '/tmp/passe-390.png', fullPage: true});
   await p.setViewportSize({width: 884, height: 1000}); await p.evaluate(() => render()); await p.waitForTimeout(200);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'écran déplié');
@@ -63,7 +74,7 @@ const LIFT = i => i % 2 ? [ex('Squat (Barre)', 225, 5), ex('Presse à Cuisses', 
   /* 6. Anglais */
   await p.evaluate(() => { S.settings.lang = 'en'; applyLang && applyLang(); RC = {}; render(); });
   const en = await p.evaluate(() => document.querySelector('#app').innerText);
-  assert.match(en, /Season pass/i); assert.match(en, /Earn XP/i); assert.doesNotMatch(en, /Passe de saison|Gagner de/i);
+  assert.match(en, /Rewards/i); assert.match(en, /Earn XP/i); assert.match(en, /Level 5/i); assert.doesNotMatch(en, /Passe de saison|Gagner de|Récompenses|Niveau/i); /* 25 déc. 2026 : le titre « Season pass » est dans la barre du haut, plus dans la carte */
 
   assert.deepEqual(errors, []); await browser.close(); console.log('Passe de saison : OK');
 })().catch(e => { console.error(e); process.exit(1); });

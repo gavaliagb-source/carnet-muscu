@@ -4,6 +4,7 @@ Quêtes, boss du mois, bestiaire, titres, histoire.
 Comment c'est fait : `.claude/domaines/jeu-hebdo.md`.
 
 ## Fragile (à lire avant de toucher)
+- L'écran du Passe de saison emprunte l'habillage des postes du Village : classes `ensc`, `poste`, `pobg`, `pohero`, `poboss`, `ponm`, `pod` (`src/css/village/decor.css`, `src/css/compagnon/enclos.css`) et la fonction `posteCadre`. Un changement de ces classes change aussi cet écran : `tests/passe-saison-browser.js` vérifie que la scène, le boss et chaque dessin de la piste sont bien là.
 - Passe de saison : changer `TRK` ou la vie du boss change aussi la taille des niveaux du passe (`hp / 10`). Changer `PS_R` = toucher à l'économie (environ 130 Or, 4 Clés, 39 matériaux, un coffre rare et un épique de plus par mois pour qui finit la piste) : à revoir à l'audit de l'économie.
 - Tout dépend de la date : `wkKey` (lundi) et `dkey`. Tester un dimanche soir et un lundi matin.
 - Les quêtes du jour doivent rester identiques si on rouvre l'appli.
