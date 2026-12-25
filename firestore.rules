@@ -154,6 +154,16 @@ service cloud.firestore {
       allow get: if signedIn();
       allow create: if free() && d().keys().hasOnly(['n']) && d().n == 1;
       allow update: if free() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
+      // Audit du 2026-12-25 (S5) : fiche témoin, écrite avec le compteur dans la même opération. Elle dit qu'un joueur a déjà été compté cette semaine
+      // dans cette ligue, et garde son rang d'arrivée. Étape 1 (ici) : elle est permise. Étape 2, quand tous les joueurs ont une version qui l'écrit :
+      // le compteur ne montera plus sans elle (un joueur ne comptera qu'une fois). Elle s'efface une fois la semaine bien finie (14 jours).
+      match /j/{uid} {
+        allow get: if isMe(uid);
+        allow create: if isMe(uid) && d().keys().hasOnly(['t', 'n']) && d().t == request.time
+          && d().n == getAfter(/databases/$(database)/documents/lg/$(id)).data.n;
+        allow delete: if isMe(uid) && resource.data.t < request.time - duration.value(14, 'd');
+        allow update: if false;
+      }
     }
 
     // ---------- Guildes ----------
