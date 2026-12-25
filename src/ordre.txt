@@ -169,6 +169,7 @@ js/social/fiche-sociale.js
 js/synchro/firebase.js
 js/synchro/onglets.js
 js/synchro/photos.js
+js/synchro/direct.js
 js/synchro/consentement-sante.js
 js/social/en-direct.js
 js/social/invisible.js

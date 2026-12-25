@@ -43,6 +43,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 
 ## Pièges
 - Jetons GitHub et Google : jamais dans une sauvegarde ni dans le dépôt.
+- En direct entre appareils (12.328) : direct.js écoute `private/<uid>` quand `S.cb.multi` est récent ; champs `lv_<appareil>` = présence ; `cbQueue` envoie en 1,2 s si `cbFast()`.
 - Plan Spark : lecture avant écriture, écritures groupées, pas de boucle de lecture.
 - Tout nouveau champ de `S` doit rester petit et survivre à `migrate()` et à la fusion.
 - Modèle v2 (12.19) : `migrate()` appelle `migrateToV2()` (sans effet la deuxième fois ; ce qu'un appareil pas à jour renvoie, `attr.stones`, `forge.lv`, `eq`, est repris puis retiré). Fusion : `mats.*` et `familiars.list.*.xp` s'additionnent (`CB_BALANCES`), `village.*` et `inv.weapons.*.lv` gardent le plus haut (`CB_HIGHEST`), `act` et `v2` sont dans `CB_AUTO`.

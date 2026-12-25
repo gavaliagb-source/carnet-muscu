@@ -207,8 +207,9 @@ async function cbReadData(base, meta) {
   if (parts.some(d => !d.exists) || (meta.h && strHash(body) !== meta.h)) throw new Error('backup-changed');
   return JSON.parse(body);
 }
-function cbQueue(delay = 8000) {
+function cbQueue(delay) {
   if (!cbOn()) return;
+  if (delay == null) delay = cbFast() ? 1200 : 8000; /* un autre de tes appareils est ouvert : envoi tout de suite (direct.js) */
   clearTimeout(cbT);
   cbT = setTimeout(() => cbPush(false), delay);
 }
@@ -286,21 +287,21 @@ async function cbSyncBackup(force, pullOnly) {
       const changed = !sameData(mine, JSON.parse(JSON.stringify(next)));
       applyAccount(next);
       await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
-      c.rh = revision; c.br = revision;
+      c.rh = revision; c.br = revision; c.multi = Date.now(); /* ce compte sert sur un autre appareil : synchro en direct (direct.js) */
       c.last = meta.t || new Date().toISOString();
       c.err = '';
       if (sameData(accountSnapshot(), theirs)) c.hash = strHash(accountBody());
       merged = true;
       RC = {}; DV++; PC = {}; saveLocal(true); applyTheme(); render();
       if (S.guild) gldSync(true);
-      if (changed) toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
+      if (changed && cbLiveToast()) toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
     }
     if (meta?.phs?.length) cpPull(false, meta.phs);
     if (!cbOn() || CB() !== c) return false;
     const body = accountBody(), hash = strHash(body);
     if ((pullOnly && !merged) || (!force && hash === c.hash)) return merged;
     const parts = cbParts(body);
-    const saved = {n: parts.length, t: new Date().toISOString(), size: body.length, h: hash, sess: S.history.length, rout: S.routines.length};
+    const saved = {n: parts.length, t: new Date().toISOString(), size: body.length, h: hash, sess: S.history.length, rout: S.routines.length, ...(cbMulti() ? cbLiveStamp() : {})};
     await db.runTransaction(async tx => {
       const latest = await tx.get(base);
       if (cbRevision(latest.exists ? latest.data() : null) !== revision) throw new Error('backup-changed');
@@ -321,7 +322,7 @@ async function cbSyncBackup(force, pullOnly) {
     c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e));
     return false;
   } finally {
-    cbBusy = false; saveLocal(true);
+    cbBusy = false; saveLocal(true); try { cbLiveWatch(); } catch (e) {}
     if (onSet()) render();
   }
 }
