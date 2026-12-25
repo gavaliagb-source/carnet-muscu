@@ -53,6 +53,19 @@ await t('effacer sa photo', ok(deleteDoc(I(A, 'm_retour-ok')))); await t('refus 
 /* 12.252.0 : limites de taille sur ce que tout joueur connecté peut écrire (boîte de réception, rapports de bug, signalements, pseudos) */
 { const day2 = Math.floor(Date.now() / 864e5) * 864e5, to = n => doc(D, 'inbox', 'bob', 'm', 'dave_' + day2 + '_' + n), big = 'x'.repeat(5000), iso = new Date().toISOString();
   await t('message : demande d’ami', ok(setDoc(to(0), {from: 'dave', type: 'req', name: 'Dave', t: iso, h: 'dave.d'})));
+  /* audit du 2026-12-25 (S6) : hors demande d'ami et message d'entraîneur, il faut être dans la liste d'amis du destinataire ; une personne bloquée n'écrit plus */
+  await t('refus message : défi d’un inconnu', no(setDoc(to(1), {from: 'dave', type: 'ch', name: 'Dave', t: iso, id: 'mb1x2y3zabcde', k: 'vol'})));
+  await t('refus message : encouragement d’un inconnu', no(setDoc(to(1), {from: 'dave', type: 'cheer', name: 'Dave', t: iso, e: '🔥'})));
+  await t('message d’un inconnu : entraîneur', ok(setDoc(doc(D, 'inbox', 'erin', 'm', 'dave_' + day2 + '_0'), {from: 'dave', type: 'pt', name: 'Dave', t: iso, k: 'm'})));
+  await t('message d’un inconnu : ajouté en ami, demande acceptée', ok(Promise.all([setDoc(doc(D, 'inbox', 'erin', 'm', 'dave_' + day2 + '_1'), {from: 'dave', type: 'add', name: 'Dave', t: iso}), setDoc(doc(D, 'inbox', 'erin', 'm', 'dave_' + day2 + '_2'), {from: 'dave', type: 'acc', name: 'Dave', t: iso, h: 'dave.d'})])));
+  await t('avant : bob a dave dans ses amis', ok(setDoc(doc(B, 'users', 'bob'), {name: 'Bo', code: 'b', up: 'x', fr: ['dave']}, {merge: true})));
+  await t('liste de blocage : la mienne', ok(setDoc(doc(B, 'blk', 'bob'), {u: ['mallory']}))); await t('liste de blocage : je la relis', ok(getDoc(doc(B, 'blk', 'bob'))));
+  await t('refus liste de blocage : celle d’un autre (écrire, lire)', Promise.all([no(setDoc(doc(D, 'blk', 'bob'), {u: []})), no(getDoc(doc(D, 'blk', 'bob')))]));
+  await t('refus liste de blocage : champ en trop, trop longue, pas une liste', Promise.all([no(setDoc(doc(B, 'blk', 'bob'), {u: [], z: 1})), no(setDoc(doc(B, 'blk', 'bob'), {u: Array.from({length: 201}, (_, i) => 'u' + i)})), no(setDoc(doc(B, 'blk', 'bob'), {u: 'dave'}))]));
+  { const M = env.authenticatedContext('mallory').firestore(); await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', 'bob'), {fr: ['dave', 'mallory']}, {merge: true}));
+    await t('refus message : personne bloquée, même amie', no(setDoc(doc(M, 'inbox', 'bob', 'm', 'mallory_' + day2 + '_0'), {from: 'mallory', type: 'cheer', name: 'Mal', t: iso, e: '🔥'})));
+    await t('refus message : personne bloquée, même une demande d’ami', no(setDoc(doc(M, 'inbox', 'bob', 'm', 'mallory_' + day2 + '_0'), {from: 'mallory', type: 'req', name: 'Mal', t: iso})));
+    await t('débloquée : elle écrit de nouveau', (async () => { await ok(setDoc(doc(B, 'blk', 'bob'), {u: []})); await ok(setDoc(doc(M, 'inbox', 'bob', 'm', 'mallory_' + day2 + '_0'), {from: 'mallory', type: 'cheer', name: 'Mal', t: iso, e: '🔥'})); })()); }
   await t('message : défi', ok(setDoc(to(1), {from: 'dave', type: 'ch', name: 'Dave', t: iso, id: 'mb1x2y3zabcde', k: 'vol'})));
   await t('message : invitation de guilde', ok(setDoc(to(2), {from: 'dave', type: 'gi', name: 'Dave', t: iso, gid: 'ABC123', gn: 'Les Loups du Nord'})));
   await t('message : partage', ok(setDoc(to(3), {from: 'dave', type: 'sh', name: 'Dave', t: iso, id: 'Ab12Cd34', k: 'r', n: 'Push du lundi'})));
@@ -124,7 +137,14 @@ await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('da
   await t('classement : 100 au plus', ok(getDocs(query(collection(G, 'lb'), where('lk', '==', 'x'), limit(100))))); await t('refus : classement au complet', no(getDocs(collection(G, 'lb'))));
   await t('guilde : par son code', ok(getDoc(doc(G, 'guilds', 'G1')))); await t('refus : liste des guildes', no(getDocs(collection(G, 'guilds')))); await t('refus : compteurs de ligue', no(getDocs(collection(G, 'lg'))));
   await t('partage : carte et fiche', ok(Promise.all([setDoc(doc(F, 'users', 'fanny'), {card: 'x', name: 'F', code: 'FAN-1234', up: 'x', fr: ['gus'], live: {r: 'Push'}, last: {id: '1'}}), setDoc(doc(F, 'users', 'fanny', 'x', 'soc'), {j: '{}', up: 'x'}), setDoc(doc(F, 'users', 'fanny', 'ph', 's0'), {img: 'data:', d: ''})])));
-  await t('arrêt du partage', ok(Promise.all([setDoc(doc(F, 'users', 'fanny'), {card: '', live: null, last: null}, {merge: true}), deleteDoc(doc(F, 'users', 'fanny', 'x', 'soc')), deleteDoc(doc(F, 'users', 'fanny', 'ph', 's0'))])));
+  /* audit du 2026-12-25 (P2) : la séance en cours a sa petite fiche x/live, lue par les amis seulement */
+  { const live = doc(F, 'users', 'fanny', 'x', 'live'), up = new Date().toISOString(), v = {r: 'Push', st: up, s: 3, e: 1, n: 5};
+    await t('séance en direct : petite fiche', ok(setDoc(live, {v, up}))); await t('séance en direct : étirements (25 étapes au plus)', ok(setDoc(live, {v: {...v, k: 'st', it: Array.from({length: 25}, () => ({n: 'Étape', sec: 30}))}, up})));
+    await t('séance en direct : terminée', ok(setDoc(live, {v: null, up}))); await t('séance en direct : un ami la lit, la collection aussi', ok(Promise.all([getDoc(doc(G, 'users', 'fanny', 'x', 'live')), getDocs(collection(G, 'users', 'fanny', 'x'))])));
+    await t('refus séance en direct : un inconnu la lit', no(getDoc(doc(D, 'users', 'fanny', 'x', 'live')))); await t('refus séance en direct : écrite par un autre', no(setDoc(doc(G, 'users', 'fanny', 'x', 'live'), {v: null, up})));
+    await t('refus séance en direct : champ en trop, trop de champs, trop d’étapes, autre fiche', Promise.all([no(setDoc(live, {v, up, z: 1})), no(setDoc(live, {v: Object.fromEntries(Array.from({length: 11}, (_, i) => ['k' + i, 1])), up})),
+      no(setDoc(live, {v: {...v, it: Array.from({length: 26}, () => 1)}, up})), no(setDoc(doc(F, 'users', 'fanny', 'x', 'autre'), {v: null, up}))])); }
+  await t('arrêt du partage', ok(Promise.all([setDoc(doc(F, 'users', 'fanny'), {card: '', live: null, last: null}, {merge: true}), deleteDoc(doc(F, 'users', 'fanny', 'x', 'soc')), deleteDoc(doc(F, 'users', 'fanny', 'x', 'live')), deleteDoc(doc(F, 'users', 'fanny', 'ph', 's0'))])));
   await t('compte : code ami, pseudo et fiche effacés', ok((async () => { await setDoc(doc(F, 'codes', 'FAN-1234'), {uid: 'fanny'}); for (const p of [['codes', 'FAN-1234'], ['handles', 'fanny.f'], ['users', 'fanny'], ['private', 'fanny']]) await deleteDoc(doc(F, ...p)); })()));
   await t('refus : effacer le pseudo d’un autre', no((async () => { await setDoc(doc(G, 'handles', 'gus.g'), {uid: 'gus', n: 'G', nl: 'g', l: 1}); await deleteDoc(doc(F, 'handles', 'gus.g')); })()));
 }
