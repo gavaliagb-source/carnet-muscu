@@ -27,6 +27,10 @@ const {APP_VERSION} = require('../runelift-config');
       const db = {collection: name => ({doc: id => doc(name + '/' + id)}), runTransaction: async run => { for (let t = 0; t < 3; t++) { const writes = []; let expected;
         await run({get: async ref => { const s = await ref.get(); expected = {path: ref.path, data: JSON.stringify(s.exists ? s.data() : null)}; return s; }, set: (ref, value, o) => writes.push({path: ref.path, value, merge: !!(o && o.merge)})}); if (await __commit(expected, writes)) return; } throw Error('backup-changed'); }};
       window.firebase = {firestore: Object.assign(() => db, {FieldValue: {}}), auth: () => ({currentUser: {uid: 'moi'}}), apps: [1]}; fbSignIn = async () => ({uid: 'moi'}); cpSync = cpPull = async () => {}; gldSync = async () => {}; });
+    /* Le carnet doit être au repos avant le premier envoi : dans les premières secondes, l'appli range encore des choses toute seule (réglages par défaut,
+       reprises). Un changement pendant un envoi n'est pas une panne (l'appli le renvoie à l'envoi suivant), mais il fausse la comparaison de cet essai :
+       échec intermittent sur GitHub le 25 déc. 2026, jamais ici. On attend 1,5 s sans aucun changement. */
+    await page.waitForFunction(() => { const b = accountBody(); if (b === window.__b0) return (window.__bn = (window.__bn || 0) + 1) >= 3; window.__b0 = b; window.__bn = 0; return false; }, null, {polling: 500, timeout: 30000});
     return page;
   };
   const envoi = async (P, f) => { log = []; const ok = await P.evaluate(f || (() => cbPush(true))); return {ok, morceaux: log.filter(p => /\/b\/\d+$/.test(p)).length, tete: log.filter(p => p === 'private/moi').length}; };
