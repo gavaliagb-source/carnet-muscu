@@ -1,5 +1,4 @@
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
 /* Séance faite au téléphone avec de vrais touchers, au hasard mais rejouable (graine), pendant que tout bouge autour : autre onglet, téléphone plié ou tourné, appli mise en veille,
@@ -7,7 +6,7 @@ const {APP_VERSION} = require('../runelift-config');
    toute seule, et l'écran montre exactement ce qui est enregistré.   Usage : node tests/seance-chaos-browser.js http://localhost:8770/ [séances] [graine] */
 const N = +process.argv[3] || 6, SEED = +process.argv[4] || 1, rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 (async () => {
-  const browser = await chromium.launch(), bad = []; let gestes = 0;
+  const browser = await require('playwright')[process.env.NAVIGATEUR || 'chromium'].launch(), bad = []; let gestes = 0;
   for (let g = SEED; g < SEED + N; g++) {
     const page = await browser.newPage({viewport: {width: 390, height: 844}, serviceWorkers: 'block', hasTouch: true}), errors = [], R = rng(g * 104729), pick = a => a[Math.floor(R() * a.length)], trace = [];
     page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept()); await page.route(/^https:\/\//, r => r.abort());
