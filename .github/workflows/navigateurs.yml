@@ -10,7 +10,7 @@ permissions: {contents: read}
 jobs:
   essai:
     name: ${{ matrix.nav }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04 # Safari de Playwright 1.48 ne s.installe pas sur les versions plus récentes
     timeout-minutes: 25
     strategy: {fail-fast: false, matrix: {nav: [firefox, webkit]}}
     steps:
