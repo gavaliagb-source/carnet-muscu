@@ -76,7 +76,7 @@ function raBrief() {
 }
 function raRm() { // les autres combattants du raid (guilde, sinon amis) : [uid, nom]
   const g = S.guild && (S.guild.mem || []).length ? S.guild : null;
-  if (g) return (g.mem || []).filter(m => m.uid !== g.me).slice(0, 30).map(m => [sUid(m.uid), String(m.n || '')]).filter(x => x[0]);
+  if (g) return (g.mem || []).filter(m => m.uid !== g.me).slice(0, 30).map(m => [sUid(m.uid), isBlk(m.uid) ? '' : String(m.n || '')]).filter(x => x[0]); /* bloqué : son attaque compte, son nom ne s'affiche pas */
   return (FRS().list || []).filter(f => fbIs(f.c)).slice(0, 30).map(f => [f.c.slice(3), String(f.n || '')]);
 }
 /* ---------- Phase 5.1 : raid aux 5 dés (règles pures : raid-dice.js) ----------

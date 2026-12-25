@@ -68,5 +68,13 @@ const {APP_VERSION} = require('../runelift-config');
   await page.evaluate(() => { S.settings.dob = (new Date().getFullYear() - 16) + '-01-01'; }); assert.deepEqual(await plan(), {deficit: false, frag: true, choix: [false, true]}, '16 ans');
   await page.evaluate(() => { S.settings.dob = '1990-05-05'; S.body = [{id: 'b1', d: dkey(new Date()), w: 52}]; }); assert.deepEqual(await plan(), {deficit: false, frag: true, choix: [false, true]}, 'poids déjà bas (IMC 17)');
   await page.evaluate(() => { S.settings.obj = 'muscle'; }); assert.equal((await plan()).frag, false, 'prise de masse : pas d’avertissement');
+  /* 6. Appli Android : la liste de blocage part avec les réglages des nouvelles en arrière-plan (la notification d'une personne bloquée n'est jamais montrée),
+     un membre de guilde bloqué n'y a plus de nom, et la déconnexion efface tout de suite le jeton gardé par l'appli */
+  const bg = await page.evaluate(async () => { const sent = []; window.Capacitor = {isNativePlatform: () => true, Plugins: {RLLive: {bg: async o => { sent.push(JSON.parse(JSON.stringify(o))); }}}};
+    FRS().fb = 1; FRS().list = [{c: 'fb:ami', n: 'Ami'}]; S.guild = {id: 'CODE42', name: 'Les Forts', me: 'moi', mem: [{uid: 'moi', n: 'Moi'}, {uid: 'vilain', n: 'Vilain'}, {uid: 'ami', n: 'Ami'}]};
+    await bgSync(); const rm = raRm(), au = firebase.auth; firebase.auth = () => ({currentUser: null}); await bgSync(); firebase.auth = au; delete window.Capacitor;
+    return {bl: sent[0] && sent[0].bl, fr: sent[0] && sent[0].fr, rm, off: sent[1], n: sent.length}; });
+  assert.deepEqual(bg.bl, ['vilain'], 'la liste de blocage part vers l’appli Android'); assert.deepEqual(bg.fr, [['ami', 'Ami']]);
+  assert.deepEqual(bg.rm, [['vilain', ''], ['ami', 'Ami']], 'membre bloqué : pas de nom'); assert.deepEqual(bg.off, {on: false}, 'déconnexion : les nouvelles en arrière-plan sont coupées, le jeton part'); assert.equal(bg.n, 2);
   assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé');
 })().catch(e => { console.error(e); process.exit(1); });

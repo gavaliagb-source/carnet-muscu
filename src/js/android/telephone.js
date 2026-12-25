@@ -52,7 +52,8 @@ async function bgSync() {
     const on = S.settings.bgNotif !== false && (!!FRS().fb || !!ptC() || !!ptP()) && !!u;
     if (!on) { if (bgLast !== 'off') { bgLast = 'off'; L.bg({on: false}).catch(() => {}); } return; }
     const fr = (FRS().list || []).filter(f => fbIs(f.c)).map(f => [f.c.slice(3), String(f.n || '')]);
-    const ra = raBrief(), o = {on: true, rt: u.refreshToken, key: FB_CFG.apiKey, pid: FB_CFG.projectId, uid: u.uid, fr, lang: isEN() ? 'en' : 'fr', ...(ra ? {ra, rm: raRm()} : {}), ...(ptC() && !ptC().stop ? {pt: ptC().u} : {}), ...(ptP() ? {pc: 1} : {})};
+    /* bl : les personnes bloquées. L'appli Android ne montre jamais de notification venant d'elles (audit du 2026-12-25, S6). */
+    const ra = raBrief(), o = {on: true, rt: u.refreshToken, key: FB_CFG.apiKey, pid: FB_CFG.projectId, uid: u.uid, fr, bl: BLK().map(x => x.u).slice(-200), lang: isEN() ? 'en' : 'fr', ...(ra ? {ra, rm: raRm()} : {}), ...(ptC() && !ptC().stop ? {pt: ptC().u} : {}), ...(ptP() ? {pc: 1} : {})};
     const j = JSON.stringify(o); if (j === bgLast) return; bgLast = j; L.bg(o).catch(() => {});
   } catch (e) {}
 }
@@ -74,7 +75,8 @@ function phoneInit() {
   L.addListener('launch', () => L.launch().then(r => launchAct(r && r.start), () => {}));
   const chk = () => { L.pending().then(r => (r && r.items || []).forEach(x => liveAct(x.a)), () => {}); L.launch().then(r => launchAct(r && r.start), () => {}); };
   chk(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { chk(); widgetSync(true); bgSync(); } else bgSync(); });
-  setTimeout(() => { lockSync(); widgetSync(true); bgSync(); }, 2500);
+  /* Déconnexion : le jeton gardé par l'appli Android pour les nouvelles en arrière-plan part tout de suite (audit du 2026-12-25, S12). */
+  setTimeout(() => { lockSync(); widgetSync(true); bgSync(); fbReady().then(() => firebase.auth().onAuthStateChanged(u => { if (!u) bgSync(); })).catch(() => {}); }, 2500);
 }
 function phoneBody() {
   if (!phoneSt && !phoneBody.wait) { phoneBody.wait = 1; LV().status().then(r => { phoneSt = r || {}; render(); }, () => { phoneSt = {}; }); }

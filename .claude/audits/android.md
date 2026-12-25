@@ -9,12 +9,17 @@ Comment c'est fait : `.claude/domaines/android.md`.
 - Pendant une séance, la montre envoie des ordres numérotés (`wearQueue`, `src/js/android/montre-file.js`) et les renvoie jusqu'à `wq` dans `wearState`. Tout nouvel ordre passe par là : jamais une position (e, s), toujours l'identifiant `wk` (`wearIds`), et « reçu » seulement après l'écriture. Le calcul existe en double : Cmds.kt (branche `android`) et `tests/fausse-montre.js`, à changer ensemble.
 - La montre refait certains calculs de son côté (repos, superset).
 - L'essai de la montre n'existe que sur Android 13 (émulateur) : rien n'est vérifié sur une vraie montre récente.
+- Vibrer à l'heure sur la montre : jamais `USE_EXACT_ALARM` (réservée par Google Play aux réveils et agendas) ni `setFullScreenIntent`. À partir de Wear OS 5, le réveil exact est refusé tant que le joueur ne l'a pas permis : la vibration repose alors sur le rappel de l'appli (`restRun`, `rbRun` dans `WS.kt`) et sur la montre gardée éveillée (`HrService`, `Wake`). Toute nouvelle échéance suit ces trois voies et garde une seule vibration (`buzzed`, `rbdone`).
+- Notifications d'arrière-plan : aucun texte choisi par quelqu'un d'autre qu'un ami ne s'affiche (`clean`, `txt` dans `RLBgWorker.kt`). Un nouveau type de message doit dire d'où vient le nom affiché.
+- Les fichiers d'un passage GitHub Actions (Artifacts) d'un dépôt public se téléchargent avec n'importe quel compte GitHub : ce n'est pas un endroit privé. Rien de secret n'y va.
 
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Pas de notification | Permission du téléphone, `remindSync`, `sw.js` | Réglages > Notifications |
 | Montre muette | `wearPush`, `wearCmd`, `wearState` | Réglages > Montre > Vérifier la connexion |
+| Vibration de fin de repos ou d'étape en retard, écran éteint | Wear OS 5 et plus : Options de la montre > « Vibrer à la seconde : autoriser » ; `adb logcat -s RLREST` (écart en ms) ; `HrService` tourne-t-il (capteurs permis) ? | `native/weartest.py` (fin du repos sans réveil exact) |
+| Cardio dehors : parcours perdu après un arrêt de l'appli | `RLGpsService.load`, `files/rl_gps.txt` | Relancer le cardio : `start({keep: true})` relit le fichier |
 | Minuteur de la montre en retard | APK du téléphone ET de la montre à jour ? `Clock.kt`, `wearLive` | `bash native/clocktest.sh` (branche `android`), `tests/montre-browser.js` |
 | Série cochée à la montre qui se décoche ou se perd | `wearTickKeep` (`montre.js`), `wearQueue`, `wearDone` (`montre-file.js`) ; appli montre à jour ? (l'ancienne envoie chaque série une seule fois) | `tests/montre-chaos-browser.js`, `tests/montre-browser.js` |
 | Série, charge ou répétition qui change seule au téléphone | `case 'done'`, `applyAccount` | `tests/seance-chaos-browser.js` |
