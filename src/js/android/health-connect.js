@@ -1,4 +1,7 @@
 /* ===================== Health Connect (appli Android seulement) ===================== */
+/* iPhone (25 déc. 2026) : la coquille iOS donne le même module RLHealth, branché sur Apple Santé ; seul le nom affiché change */
+function isIOSApp() { try { return isNative() && Capacitor.getPlatform() === 'ios'; } catch (e) { return false; } }
+const HCN = () => isIOSApp() ? T('Apple Santé', 'Apple Health') : 'Health Connect';
 function HC() { try { return isNative() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RLHealth || null; } catch (e) { return null; } }
 function hcOn() { return !!(HC() && S.settings.hc); }
 var hcSt = null, hcBusy = false;

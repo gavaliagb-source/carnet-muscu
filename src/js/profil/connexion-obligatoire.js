@@ -12,7 +12,7 @@ async function authGate() {
     g.innerHTML = `<div class="ob-logo" style="margin-top:14vh"><img src="icon-192.png" alt=""></div><h1 class="ob-h1 center">${T('Connexion requise', 'Sign-in required')}</h1>
       <p class="muted center" style="margin:8px 0 0">${T('Tu n\'es pas connecté à ton compte Google. Tant que tu ne l\'es pas, tes séances ne sont pas sauvegardées en ligne et tes amis ne voient pas ton activité.', 'You are not signed in to your Google account. Until you are, your workouts aren’t backed up online and your friends can’t see your activity.')}</p>
       <div class="ob-feats"><div><span>${ic('cloud', 16)}</span>${T('Sauvegarde automatique de tes séances', 'Automatic backup of your workouts')}</div><div><span>${ic('users', 16)}</span>${T('Tes amis et ta Guilde', 'Your friends and your Guild')}</div></div>
-      <div class="ob-bot"><button id="ag_btn" class="ob-gbtn" data-act="ag-login">${G_SVG}${T('Se reconnecter avec Google', 'Sign in with Google')}</button>
+      <div class="ob-bot"><button id="ag_btn" class="ob-gbtn" data-act="ag-login">${signLab(T('Se reconnecter avec Google', 'Sign in with Google'), T('Se reconnecter', 'Sign in'))}</button>
       <p id="ag_err" class="small center" style="color:var(--bad,#ff6b6b);margin:4px 0 0;min-height:1em"></p>
       <button class="ob-ghost" data-act="ag-later">${T('Plus tard', 'Later')}</button></div>`;
     document.body.appendChild(g);

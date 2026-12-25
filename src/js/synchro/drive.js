@@ -18,9 +18,14 @@ function isNative() { try { return !!(window.Capacitor && Capacitor.isNativePlat
 let natInit = null;
 let natIdTok = null;
 const FB_NATIVE_WEB = '504976972486-tg7ulkukdijakbshvno61reu87v1n2j9.apps.googleusercontent.com';
+/* iPhone (25 déc. 2026) : ID client OAuth de type iOS (Google Cloud, identifiant app.runelift). Vide = pas de connexion Google sur iPhone, seulement Apple.
+   Ce n'est pas un secret (il est aussi dans l'appli iOS), mais il n'existe qu'une fois créé par le propriétaire. */
+const FB_IOS_CLIENT = '';
+function natSlCfg() { const ios = (() => { try { return isIOSApp(); } catch (e) { return false; } })();
+  return ios ? {google: FB_IOS_CLIENT ? {webClientId: FB_NATIVE_WEB, iOSClientId: FB_IOS_CLIENT, iOSServerClientId: FB_NATIVE_WEB, mode: 'online'} : undefined, apple: {}} : {google: {webClientId: FB_NATIVE_WEB, mode: 'online'}}; }
 async function gdAuthNative() {
   const SL = Capacitor.Plugins.SocialLogin; if (!SL) throw new Error(T('Connexion Google indisponible dans cette version de l\'appli', 'Google sign-in unavailable in this app version'));
-  if (!natInit) natInit = SL.initialize({google: {webClientId: FB_NATIVE_WEB, mode: 'online'}});
+  if (!natInit) natInit = SL.initialize(natSlCfg());
   await natInit;
   let r;
   try { r = await SL.login({provider: 'google', options: {scopes: GSCOPE.split(' ').filter(x => /drive/.test(x))}}); }

@@ -54,6 +54,7 @@ function onClickAct0(e) {
   if (act && act.startsWith('pg-') && pgAct(act, b)) return; /* programmes du coach */
   if (act && act.startsWith('oj-') && ojAct(act, b)) return; /* suivi d'objectif par le coach (src/js/coach/suivi-*.js) */
   if (act && act.startsWith('jc-') && jcAct(act, b)) return; /* calendrier de Jour */
+  if (act === 'ios-in') { iosPickAct(b); return; } /* iPhone : Apple ou Google */
   if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
   if (act && act.startsWith('gem-') && gemAct(act, b)) return;
@@ -623,10 +624,10 @@ break; }
     case 'wl-cb': closeModal(); cbEnable(); break;
     case 'wl-gd': window._wlGd = Date.now(); closeModal(); gdConnect(); setTimeout(maybeTourMain, 16000); break;
     case 'rec-hide': S.settings.recHide = 1; save(); render(); break;
-    case 'hc-on': (async () => { if (!HC()) return; let r; try { r = await HC().request(); } catch (e) { toast('⚠️ ' + T('Health Connect indisponible', 'Health Connect unavailable')); return; } hcSt = Object.assign(hcSt || {available: true}, {granted: r.granted || []}); if (!(r.granted || []).length) { toast(T('Accès refusé dans Health Connect', 'Access denied in Health Connect')); render(); return; } S.settings.hc = true; save(); render(); const n = await hcSyncAll(), w = await hcWeights(); render(); toast(T(`❤️ Health Connect activé · ${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''}${w ? ` · ${w} poids reçu${w > 1 ? 's' : ''}` : ''}`, `❤️ Health Connect on · ${n} workout${n !== 1 ? 's' : ''} sent${w ? ` · ${w} weight${w > 1 ? 's' : ''} received` : ''}`)); })(); break;
+    case 'hc-on': (async () => { if (!HC()) return; let r; try { r = await HC().request(); } catch (e) { toast('⚠️ ' + T(`${HCN()} indisponible`, `${HCN()} unavailable`)); return; } hcSt = Object.assign(hcSt || {available: true}, {granted: r.granted || []}); if (!(r.granted || []).length) { toast(T(`Accès refusé dans ${HCN()}`, `Access denied in ${HCN()}`)); render(); return; } S.settings.hc = true; save(); render(); const n = await hcSyncAll(), w = await hcWeights(); render(); toast(T(`❤️ ${HCN()} activé · ${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''}${w ? ` · ${w} poids reçu${w > 1 ? 's' : ''}` : ''}`, `❤️ ${HCN()} on · ${n} workout${n !== 1 ? 's' : ''} sent${w ? ` · ${w} weight${w > 1 ? 's' : ''} received` : ''}`)); })(); break;
     case 'wear-refresh': wearSt = null; wearPush(true); render(); break;
-    case 'hc-off': S.settings.hc = false; save(); render(); toast(T('Health Connect désactivé', 'Health Connect turned off')); break;
-    case 'hc-sync': hcSyncAll().then(n => toast(T(`❤️ ${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''} à Health Connect`, `❤️ ${n} workout${n !== 1 ? 's' : ''} sent to Health Connect`))); break;
+    case 'hc-off': S.settings.hc = false; save(); render(); toast(T(`${HCN()} désactivé`, `${HCN()} turned off`)); break;
+    case 'hc-sync': hcSyncAll().then(n => toast(T(`❤️ ${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''} à ${HCN()}`, `❤️ ${n} workout${n !== 1 ? 's' : ''} sent to ${HCN()}`))); break;
     case 'hc-settings': if (HC()) HC().openSettings().catch(() => {}); hcSt = null; break;
     case 'gd-push': gdSync(true).then(() => { render(); toast(S.gd && S.gd.err ? '⚠️ ' + S.gd.err : T('☁️ Sauvegardé dans Google Drive', '☁️ Saved to Google Drive')); }); break;
     case 'gd-restore': gdRestore(); break;
@@ -1130,8 +1131,8 @@ break; }
     case 'hist-img': if ($('#shmenu')) closeModal(); shareImage(b.dataset.hid); break;
     case 'hist-sharemenu': modal(`<h2>📤 ${T('Partager la séance', 'Share the workout')}</h2><div class="menu"><button class="btn block" data-act="hist-img" data-hid="${b.dataset.hid}">🖼️ ${T('En image (Instagram, Messenger…)', 'As an image (Instagram, Messenger…)')}</button><button class="btn block" data-act="hist-share" data-hid="${b.dataset.hid}">📝 ${T('En texte', 'As text')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`, {id: 'shmenu'}); break;
     case 'hcx-add': hcxAdd(b.dataset.id); break;
-    case 'hc-nut': { S.settings.hcNut = !S.settings.hcNut; saveLocal(); if (S.settings.hcNut) { S.hcNsDay = ''; const go = () => { hcNutCatch(); toast(T('Tes repas des 7 derniers jours partent vers Health Connect', 'Your meals from the last 7 days are going to Health Connect')); };
-      if (!(hcSt && (hcSt.granted || []).includes('nut'))) HC().request().then(r => { hcSt = {...(hcSt || {}), granted: r.granted || []}; if ((r.granted || []).includes('nut')) go(); else toast(T('Accès aux repas refusé dans Health Connect', 'Meal access refused in Health Connect')); render(); }, () => render()); else go(); } render(); break; }
+    case 'hc-nut': { S.settings.hcNut = !S.settings.hcNut; saveLocal(); if (S.settings.hcNut) { S.hcNsDay = ''; const go = () => { hcNutCatch(); toast(T(`Tes repas des 7 derniers jours partent vers ${HCN()}`, `Your meals from the last 7 days are going to ${HCN()}`)); };
+      if (!(hcSt && (hcSt.granted || []).includes('nut'))) HC().request().then(r => { hcSt = {...(hcSt || {}), granted: r.granted || []}; if ((r.granted || []).includes('nut')) go(); else toast(T(`Accès aux repas refusé dans ${HCN()}`, `Meal access refused in ${HCN()}`)); render(); }, () => render()); else go(); } render(); break; }
     case 'hcx-no': { const X = S.hcx || {}; X.pend = (X.pend || []).filter(p => p.id !== b.dataset.id); saveLocal(); render(); break; }
     case 'rec-stretch': closeAll(); setRoot('stretch'); render(); startStretch('p_full'); break;
     case 'nutri-info': S.settings.nutriSeen = 1; save(); modal(`<div class="row between"><h2 style="margin:0">${T('Mon plan nutrition', 'My nutrition plan')}</h2><button class="btn sm" data-act="close">✕</button></div>${nutriCard(true)}`); render(); break;

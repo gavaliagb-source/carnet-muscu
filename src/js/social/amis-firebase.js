@@ -19,24 +19,47 @@ function fbReady() { if (fbReadyP) return fbReadyP; fbReadyP = fbLoad().then(() 
 let natSilentT = 0;
 async function natGoogleId() { // Android : connexion Google simple (nom + courriel), sans accès Drive, donc sans écran d'autorisation
   const SL = Capacitor.Plugins.SocialLogin; if (!SL) return null;
-  if (!natInit) natInit = SL.initialize({google: {webClientId: FB_NATIVE_WEB, mode: 'online'}}); await natInit;
+  if (!natInit) natInit = SL.initialize(natSlCfg()); await natInit;
   let r; try { r = await SL.login({provider: 'google', options: {}}); } catch (e) { const m = String(e && (e.message || e) || ''); throw new Error(/cancel/i.test(m) ? T('Connexion annulée', 'Sign-in cancelled') : m); }
   const res = r && r.result || {}, em = res.profile && res.profile.email; if (em) { S.gd = S.gd || {}; if (!S.gd.email) { S.gd.email = em; saveLocal(); } }
   natIdTok = res.idToken || null; return natIdTok;
 }
 async function natSilent(force) { // Android : récupère la connexion Google déjà autorisée, sans rien demander
   if (!isNative() || (natSilentT && !force) || Date.now() - natSilentT < 60e3) return null; natSilentT = Date.now();
+  if (isIOSApp() && !FB_IOS_CLIENT) return null; /* iPhone sans client Google : Firebase garde déjà la connexion Apple */
   try {
     const SL = Capacitor.Plugins.SocialLogin; if (!SL) return null;
-    if (!natInit) natInit = SL.initialize({google: {webClientId: FB_NATIVE_WEB, mode: 'online'}}); await natInit;
+    if (!natInit) natInit = SL.initialize(natSlCfg()); await natInit;
     const r = await SL.login({provider: 'google', options: {style: 'bottom', filterByAuthorizedAccounts: true, autoSelectEnabled: true}});
     const tok = r && r.result && r.result.idToken; if (!tok) return null;
     await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok, null)); return firebase.auth().currentUser;
   } catch (e) { return null; }
 }
+/* iPhone : connexion avec Apple (exigée par Apple dès qu'une appli offre la connexion Google). Nonce : Apple reçoit son empreinte SHA-256, Firebase le texte. */
+let iosPickOk = null;
+/* Texte des boutons de connexion : sur iPhone, Apple d'abord (Google seulement si le client iOS existe, alors on choisit après) */
+function signLab(g, both) { try { if (isIOSApp()) return FB_IOS_CLIENT ? (both || T('Se connecter', 'Sign in')) : T('Continuer avec Apple', 'Continue with Apple'); } catch (e) {} return G_SVG + g; }
+function natIosPick() {
+  if (!FB_IOS_CLIENT) return Promise.resolve('apple');
+  return new Promise(ok => { iosPickOk = ok;
+    modal(`${shHead(T('Se connecter', 'Sign in'), T('Ton carnet est sauvegardé dans ton compte.', 'Your log is saved to your account.'))}<div class="sbd" style="display:flex;flex-direction:column;gap:10px"><button class="btn block iosap" data-act="ios-in" data-p="apple">${T('Continuer avec Apple', 'Continue with Apple')}</button><button class="btn block" data-act="ios-in" data-p="google">${T('Continuer avec Google', 'Continue with Google')}</button></div>`, {id: 'iospick', onclose: () => { if (iosPickOk) { iosPickOk(null); iosPickOk = null; } }}); });
+}
+function iosPickAct(b) { const ok = iosPickOk; iosPickOk = null; closeAll(); if (ok) ok(b.dataset.p); }
+async function natAppleSignIn() {
+  const SL = Capacitor.Plugins.SocialLogin; if (!SL) throw new Error(T('Connexion avec Apple indisponible dans cette version de l\'appli', 'Sign in with Apple unavailable in this app version'));
+  if (!natInit) natInit = SL.initialize(natSlCfg()); await natInit;
+  const raw = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))), x => x.toString(16).padStart(2, '0')).join('');
+  let r; try { r = await SL.login({provider: 'apple', options: {scopes: ['email', 'name'], nonce: hash}}); } catch (e) { const m = String(e && (e.message || e) || ''); throw new Error(/cancel|1001/i.test(m) ? T('Connexion annulée', 'Sign-in cancelled') : m); }
+  const res = r && r.result || {}, tok = res.idToken; if (!tok) throw new Error(T('Apple n\'a pas donné de jeton de connexion', 'Apple did not return a sign-in token'));
+  const em = res.profile && res.profile.email; if (em) { S.gd = S.gd || {}; if (!S.gd.email) { S.gd.email = em; saveLocal(); } }
+  await firebase.auth().signInWithCredential(new firebase.auth.OAuthProvider('apple.com').credential({idToken: tok, rawNonce: raw}));
+  return firebase.auth().currentUser;
+}
 async function fbSignIn(touch, popup) {
   await fbReady(); const a = firebase.auth(); if (a.currentUser) return a.currentUser;
   if (!touch) return natSilent();
+  if (isIOSApp()) { const how = await natIosPick(); if (!how) throw new Error(T('Connexion annulée', 'Sign-in cancelled')); if (how === 'apple') return natAppleSignIn(); }
   if (!popup || isNative()) try { if (isNative()) { let tk = null; try { tk = await natGoogleId(); } catch (e) { if (/annul|cancel/i.test(String(e.message || e))) throw e; fbLastErr = e; } if (!tk) { await gdAuthNative(); tk = natIdTok; } if (tk) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk, null)); else if (gdTok()) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, gdTok())); } else { if (!gdTok()) await gdAuth(false); if (gdTok()) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, gdTok())); } if (a.currentUser) return a.currentUser; } catch (e) { console.warn('fb cred', e); fbLastErr = e; }
   if (isNative()) throw new Error(T('Connexion Google impossible', 'Google sign-in failed') + (fbLastErr ? ' : ' + String(fbLastErr.message || fbLastErr).slice(0, 160) : ''));
   if (!popup) throw new Error('needpopup'); // la fenêtre Firebase doit s'ouvrir directement depuis un toucher

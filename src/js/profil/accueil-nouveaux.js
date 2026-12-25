@@ -60,7 +60,7 @@ function obRender() {
     h = `<div class="ob-top"><span class="ob-brand"><img src="icon-192.png" alt="">Runelift</span><div class="ob-lang">${['fr', 'en'].map(l => `<button class="${(isEN() ? 'en' : 'fr') === l ? 'on' : ''}" data-act="wl-lang" data-v="${l}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ob-car" id="obcar">${sl.map((x, i) => `<div class="ob-sl obk-${x.k}"><img class="obbg" src="${OBI(x.bg)}" alt=""${i ? ' loading="lazy"' : ''}><div class="obx">${x.art}</div><div class="obtx"><h1 class="ob-h1">${x.t}</h1><p>${x.s}</p></div></div>`).join('')}</div>
     <div class="ob-bot"><div class="ob-pg" id="obpg">${sl.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-    <button class="ob-gbtn" data-act="ob-google">${G_SVG}${T('Continuer avec Google', 'Continue with Google')}</button>
+    <button class="ob-gbtn" data-act="ob-google">${signLab(T('Continuer avec Google', 'Continue with Google'))}</button>
     <button class="ob-nobtn" data-act="ob-try">${T('Commencer sans compte', 'Start without an account')}</button>
     <p class="ob-legal">${T('Avec Google, tes données sont sauvegardées et te suivent partout. Sans compte, tout reste sur ce téléphone. En continuant, tu acceptes les', 'With Google, your data is backed up and follows you everywhere. Without an account, everything stays on this phone. By continuing, you accept the')} <a href="conditions.html" target="_blank" rel="noopener">${T('conditions d’utilisation', 'terms of use')}</a> ${T('et la', 'and the')} <a href="privacy.html" target="_blank" rel="noopener">${T('politique de confidentialité', 'privacy policy')}</a>.</p></div>`; }
   else if (step === 'back') h = `<div class="ob-av big" style="margin-top:9vh">${d.avatar ? `<img src="${d.avatar}" alt="">` : esc((obSt.bk.name || d.name || '?')[0].toUpperCase())}</div>
@@ -174,7 +174,7 @@ async function obGoogle() {
 function svCard() {
   if (fbMe() || cloudOn() || S.settings.svNo || S.history.length > 5) return '';
   return `<div class="svcard"><b>${T('Sauvegarde ta séance', 'Back up your workout')}</b><div class="small muted" style="margin:4px 0 10px">${T('Pour l\'instant, tout est seulement sur ce téléphone. Avec Google, tes séances sont sauvegardées et tu retrouves tes amis.', 'For now, everything is only on this phone. With Google, your workouts are backed up and you can find your friends.')}</div>
-    <button class="ob-gbtn" data-act="first-save" style="width:100%">${G_SVG}${T('Sauvegarder avec Google', 'Back up with Google')}</button><button class="btn sm block" data-act="sv-no" style="margin-top:6px;background:none">${T('Plus tard', 'Later')}</button></div>`;
+    <button class="ob-gbtn" data-act="first-save" style="width:100%">${signLab(T('Sauvegarder avec Google', 'Back up with Google'), T('Sauvegarder dans mon compte', 'Back up to my account'))}</button><button class="btn sm block" data-act="sv-no" style="margin-top:6px;background:none">${T('Plus tard', 'Later')}</button></div>`;
 }
 async function firstSave(btn) {
   let u; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; }
