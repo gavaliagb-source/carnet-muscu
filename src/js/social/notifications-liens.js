@@ -21,7 +21,7 @@ const NTF_LINKS = [
   [/^Séance terminée|^Workout complete|^Bon retour|^Welcome back/, {view: 'history'}],
   [/^Rituel|^Ritual/, vilTo('sanctuary')], [/^Encens de la forge|^Forge incense/, vilTo('forge')],
   [/double *!|twin!|Barnabé a retrouvé|Barnaby found/, {view: 'guild'}],
-  [/Meilleur ami|Best friend|cœurs à lui donner|hearts to give|rituel d’éveil|awakening ritual|forme dorée|golden form|^Doublon|^Duplicate|passe au niveau|reaches level|familiers (?:passent|sont prêts|ont atteint)|familiars (?:reach|are ready|have reached)/, vilTo('refuge')],
+  [/Meilleur ami|Best friend|cœurs à lui donner|hearts to give|cœurs d’amitié|friendship hearts|rituel d’éveil|awakening ritual|forme dorée|golden form|^Doublon|^Duplicate|passe au niveau|reaches level|familiers (?:passent|sont prêts|ont atteint)|familiars (?:reach|are ready|have reached)/, vilTo('refuge')],
   [/Coffre plein|Chest full| a trouvé une | found a |Gemme trouvée|Gem found|cases dans ton Coffre|slots in your Chest|potion/i, vilTo('house')],
   [/Ta classe évolue|Your class evolves|Tes attributs|Your attributes/, {view: 'ghero'}], [/titre|title|Histoire|Story|Chapitre|Chapter/i, {view: 'profile'}],
   [/ : niveau \d|: level \d/, {view: 'village'}]];
