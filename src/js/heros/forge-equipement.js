@@ -43,7 +43,7 @@ function migrateToV2(s) {
 /* Récompenses d'activité (Muscu, Cardio, Étirements, Méditation) : règles et plafonds dans runelift-v2.js. Rien sans le mode Aventure. */
 function actGrant(kind, info, delay = 1200) {
   if (!GAME()) return null;
-  try { setTimeout(() => noelVoir(), 4000); } catch (e) {}
+  try { noelAuto(4000); } catch (e) {}
   let matBonus = 0; try { matBonus = ctB('mat'); } catch (e) {}
   const r = RuneliftV2.actReward(S, kind, {day: dkey(new Date()), matBonus, boost: RuneliftV2.actBoost(S), ...info}); if (!r) return null; /* Phase 2 : Refuge et bénédiction du Sanctuaire */
   const id = kind + ':' + info.id;

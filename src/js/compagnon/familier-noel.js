@@ -24,4 +24,6 @@ function noelPrendre() {
   c.own.globelin = {h: 0, at: new Date().toISOString()}; c.act = 'globelin'; save(); closeAll(); render();
   try { compEvolve({...from, st: -1, img: compEgg('globelin'), sp: '', mood: 'egg', name: T('Œuf de neige', 'Snow egg'), ready: true}, compOfSp('globelin')); } catch (e) {}
 }
-setTimeout(() => noelVoir(), 6000);
+/* Vérification automatique ; pas dans un navigateur piloté par les tests, sinon l'œuf s'ouvre par-dessus les autres essais le 25 décembre (ils appellent noelVoir eux-mêmes) */
+const noelAuto = d => { if (!navigator.webdriver) setTimeout(() => noelVoir(), d); };
+noelAuto(6000);
