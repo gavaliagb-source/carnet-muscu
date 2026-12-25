@@ -32,7 +32,9 @@ const {APP_VERSION} = require('../runelift-config');
   const envoi = async (P, f) => { log = []; const ok = await P.evaluate(f || (() => cbPush(true))); return {ok, morceaux: log.filter(p => /\/b\/\d+$/.test(p)).length, tete: log.filter(p => p === 'private/moi').length}; };
   /* La sauvegarde relue en entier : même empreinte que la fiche de tête, mêmes données que l'appareil */
   const exacte = async P => { const m = records.get('private/moi'), body = Array.from({length: m.n}, (_, i) => records.get('private/moi/b/' + i).d).join('');
-    assert.deepEqual(await P.evaluate(([b, h]) => [strHash(b) === h, b === accountBody()], [body, m.h]), [true, true], 'sauvegarde relue'); return m.n; };
+    /* en cas d'écart : on montre l'endroit, pour savoir quel réglage a changé pendant l'envoi */
+    const r = await P.evaluate(([b, h]) => { const a = accountBody(); let i = 0; while (i < a.length && a[i] === b[i]) i++; return [strHash(b) === h, b === a, b === a ? '' : `serveur …${b.slice(Math.max(0, i - 120), i + 80)}… appareil …${a.slice(Math.max(0, i - 120), i + 80)}…`]; }, [body, m.h]);
+    assert.deepEqual(r.slice(0, 2), [true, true], 'sauvegarde relue : ' + r[2]); return m.n; };
   /* 1. Premier envoi : tout part */
   const A = await appareil(), e1 = await envoi(A); const n = await exacte(A); assert.ok(e1.ok && n >= 6 && e1.morceaux === n, `premier envoi complet (${e1.morceaux}/${n})`);
   /* 2. Rien n'a changé : rien ne part. Une série cochée : seulement la fin du texte */
