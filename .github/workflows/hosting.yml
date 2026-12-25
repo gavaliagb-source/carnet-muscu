@@ -14,14 +14,14 @@ jobs:
   publier:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Clé présente ?
         id: cle
         env:
           SA: ${{ secrets.FIREBASE_SA }}
         run: |
           if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::warning::Secret FIREBASE_SA absent : page non publiée."; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: steps.cle.outputs.ok == '1'
         with:
           node-version: '22'
