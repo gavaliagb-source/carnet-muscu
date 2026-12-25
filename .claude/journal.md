@@ -557,3 +557,4 @@
 | 2026-12-24 | 12.325.5 | Claude | quetes-titres.js, stagnation-records.js (spGet, spCheck), coach.js (coachWoAdj, coachAdapt, coachSessEx) : exerciseKey au lieu du nom. Test tests/boss2-seance-browser.js. |
 | 2026-12-24 | 12.326.0 | Claude | src/js/synchro/stockage.js (carSave, carBoot, carLite, carClear) ; themes.js saveLocalNow ; Tout effacer et suppression du compte effacent la copie. Test tests/stockage-browser.js. |
 | 2026-12-24 | 12.327.0 | Claude | Ordres numérotés entre la montre et le téléphone (`src/js/android/montre-file.js`, `wq`, `wk`), « Annuler » rejoue les ordres reçus depuis (`wearRedo`), séries chronométrées validées à la montre. Tests : `tests/montre-chaos-browser.js`, `tests/seance-chaos-browser.js`. |
+| 2026-12-24 | 12.327.1 | Claude | reparation.js carnetRepare : sets en liste → sl + nombre de séries. Test tests/carnet-abime-browser.js. Mesure de la séance (4x plus lent) : cocher 62 ms, ajouter une série 72 ms, démarrer 113 ms. |
