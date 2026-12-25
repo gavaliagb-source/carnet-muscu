@@ -32,6 +32,7 @@ function ptSnap(sh = (ptC() || {}).sh || {}) {
       if (+sh.f === 2 && i < 8) (F.i = F.i || {})[k] = L.slice(0, 40).map(e => { const z = fdTot(e); return [fdMN(e.m), String(e.n || '').slice(0, 60), `${DN(r1(+e.q || 0))} ${e.ul || ''}`.slice(0, 24), Math.round(z.k), Math.round(z.p)]; }); } }
   if (+sh.w) { const lim = ptShift(today, -90), L = bodySeries('w').filter(x => x.d >= lim).slice(-60), t = trendW(); if (L.length) o.w = {s: L.map(x => [x.d, r1(+x.v)]), t: t ? r1(t.cur) : r1(+L[L.length - 1].v)}; }
   if (+sh.h) o.h = Object.entries(hurtMap()).filter(([, v]) => +v > 0).map(([z, v]) => [z, +v]);
+  try { const j = ojPtSum(sh); if (j) o.g = j; } catch (e) {} /* objectif suivi (src/js/coach/suivi-donnees.js) : le poids visé n'y est que si le poids est partagé */
   /* trop gros (très longues séances) : le détail des plus vieilles part en premier */
   for (const x of o.s) { if (JSON.stringify(o).length <= PT_MAXJ) break; delete x.e; } if (o.f && o.f.i) for (const k of Object.keys(o.f.i).sort()) { if (JSON.stringify(o).length <= PT_MAXJ) break; delete o.f.i[k]; }
   return o;
@@ -52,6 +53,7 @@ function ptSafe(raw) {
     if (f.i) { o.f.i = {}; Object.entries(ptObj(f.i)).slice(0, 10).forEach(([k, L]) => { if (ptKey(k)) o.f.i[k] = ptArr(L, 40).filter(Array.isArray).map(e => [ptTxt(e[0], 30), ptTxt(e[1], 60), sStr(e[2], 24), sInt(e[3], 0, 0, 30000), sInt(e[4], 0, 0, 3000)]); }); } }
   if (r.w) { const s = ptArr(ptObj(r.w).s, 60).filter(Array.isArray).map(x => [ptKey(x[0]), sNum(x[1])]).filter(x => x[0] && x[1] > 0 && x[1] < 2000); if (s.length) o.w = {s, t: sNum(r.w.t, s[s.length - 1][1])}; }
   if (r.h) o.h = ptArr(r.h, 12).filter(Array.isArray).map(x => [HURT_Z.some(z => z[0] === x[0]) ? x[0] : '', sInt(x[1], 0, 0, 3)]).filter(x => x[0] && x[1]);
+  if (r.g) { const g = ptObj(r.g), k = ['poids', 'maint', 'force', 'course', 'regul', 'plan'].includes(g.k) ? g.k : ''; if (k) o.g = {k, t: ptTxt(g.t, 60), p: sInt(g.p, 0, 0, 100), st: ['debut', 'ok', 'avance', 'retard', 'atteint', 'fini'].includes(g.st) ? g.st : 'debut', d: ptKey(g.d), w: sInt(g.w, 0, 0, 99), wn: sInt(g.wn, 0, 0, 99), by: g.by === 'pt' ? 'pt' : 'app'}; }
   return o;
 }
 /* Mots et propositions de l'entraîneur : x mot, r partage (routine, programme, étirements ; pg = programme suivi, programmes.js), g objectif alimentaire, w jours par semaine, d rendez-vous */

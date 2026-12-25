@@ -44,6 +44,7 @@
   "racine": [
    "coach.js",
    "coach-prog.js",
+   "coach-suivi.js",
    "pose.js"
   ]
  },

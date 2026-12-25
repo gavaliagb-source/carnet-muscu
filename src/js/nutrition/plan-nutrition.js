@@ -22,6 +22,7 @@ function realTdee() {
    Seulement si tu ne notes pas ce que tu manges (sinon la dépense réelle corrige déjà le plan). */
 function nAdjust(kg, obj, gp, tdSrc) {
   const A = S.settings.kAdj = S.settings.kAdj || {v: 0}; if (tdSrc === 'r') return A;
+  try { if ((ojOn('poids') || ojOn('maint')) && ojBy() === 'app') return A; } catch (e) {} /* suivi par le coach : c'est le bilan de la semaine qui propose, et la personne confirme (suivi-bilan.js) */
   const now = Date.now(); if (A.t && now - A.t < 14 * 864e5) return A;
   const ws = bodySeries('w'), avgIn = (a, b) => { const L = ws.filter(p => { const t = now - new Date(p.d + 'T12:00'); return t >= a * 864e5 && t < b * 864e5; }); return L.length >= 2 ? L.reduce((s, p) => s + +p.v, 0) / L.length : null; };
   const w1 = avgIn(0, 7), w0 = avgIn(14, 21); if (w1 == null || w0 == null) { if (!A.t) A.t = now; return A; }
@@ -47,12 +48,13 @@ function nutriPlan() {
   let adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0, recomp: kg / (hm * hm) > 25 ? -0.05 : 0}[obj] ?? 0;
   /* Objectif de poids avec un rythme : les calories suivent le rythme choisi (1 kg de gras ≈ 7 700 kcal) */
   const gp = obj === 'recomp' ? null : goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
+  let pz = false; try { pz = ojPause(); } catch (e) {} if (pz && adj < 0) adj = 0; /* semaine de maintien proposée par le coach et acceptée (suivi-donnees.js) : le déficit attend */
   const fragile = nFragile(+m.age, kg, hm), frag = fragile && (adj < 0 || obj === 'fat'), keep = Math.round(tdee / 10) * 10; if (fragile && adj < 0) adj = 0;
   let kcal = Math.max(tdee * (1 + adj), f ? 1300 : 1600, bmr * 1.05); kcal = Math.round(kcal / 10) * 10;
-  const ka = nAdjust(kg, obj, gp, tdSrc); if (ka.v) kcal = Math.max(f ? 1300 : 1600, kcal + ka.v);
+  const ka = nAdjust(kg, obj, gp, tdSrc); if (ka.v && !(pz && ka.v < 0)) kcal = Math.max(f ? 1300 : 1600, kcal + ka.v);
   if (fragile) kcal = Math.max(kcal, keep);
   /* Bilan de la semaine : l'objectif ne bouge qu'une fois par semaine (le lundi), sauf si tu changes d'objectif */
-  const wk = dkey(weekStart(new Date())), sig = [obj, S.settings.wGoal ? S.settings.wGoal.v + '/' + (S.settings.wGoal.p ?? 1) : '', days, m.age, m.h].join('|'), ck = S.settings.nck;
+  const wk = dkey(weekStart(new Date())), sig = [obj, S.settings.wGoal ? S.settings.wGoal.v + '/' + (S.settings.wGoal.p ?? 1) : '', days, m.age, m.h, ...(pz ? ['pz'] : [])].join('|'), ck = S.settings.nck;
   let chk = null;
   if (ck && ck.wk === wk && ck.sig === sig && +ck.kcal > 0) kcal = +ck.kcal;
   else { if (ck && ck.sig === sig && ck.wk !== wk && Math.abs(kcal - ck.kcal) >= 30) chk = {from: +ck.kcal, to: kcal}; S.settings.nck = {wk, sig, kcal, chk: chk || (ck && ck.wk === wk ? ck.chk : null)}; try { saveLocal(); } catch (e) {} }

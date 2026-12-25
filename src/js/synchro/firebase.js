@@ -63,7 +63,8 @@ const CB_LIST_KEYS = {
   body: x => x.id || x.d, photos: x => x.id, chests: x => x.id,
   stretchLog: x => x.id || x.date, medLog: x => x.id || x.date, custom: x => norm(x.name), coachMem: x => x.id, coachSw: x => x.id, coachFu: x => x.id,
   xpb: x => x.k + '|' + x.id, folders: x => x, hDel: x => x, 'settings.fr.list': x => x.c,
-  'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id, medG: x => x
+  'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id, medG: x => x,
+  'suivi.ci': x => x.w, 'suivi.h': x => x.id /* suivi d'objectif : bilans par semaine, objectifs passés */
 };
 const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h|mats\.[^.]+|familiars\.list\.[^.]+\.xp)$/;
 const CB_HIGHEST = /^(?:village\.[^.]+|inv\.weapons\.[^.]+\.lv|food\.w\.[^.]+|food\.wm\.[^.]+)$/; /* Runelift 2.0 : un niveau de bâtiment ou d'arme ne redescend jamais */
@@ -115,7 +116,7 @@ function mergeSnapshotValue(base, here, there, path = '') {
    Avant, l'appareil qui synchronisait gagnait sans rien dire, même avec une version plus vieille. Maintenant on demande.
    Ces chemins se règlent seuls sans perte : soldes additionnés, séances (la plus récente modification gagne),
    séance ou minuteur en cours, données que l'appli génère toute seule (quêtes du jour, semaine vue). */
-const CB_AUTO = /^(?:gold|aiq(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpb(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|notifs(?:\..*)?|notifSeen(?:\..*)?|(?:qPick|qPickR|dgR)\.[^.]+)$/;
+const CB_AUTO = /^(?:gold|aiq(?:\..*)?|suivi(?:\..*)?|coachProg(?:\..*)?|coachDl|coachDlNo|coachDayNo|coachAdX|formLog(?:\..*)?|coachMem(?:\..*)?|coachSw(?:\..*)?|coachFu(?:\..*)?|coachDay(?:\..*)?|coachTmp(?:\..*)?|gk(?:\..*)?|act(?:\..*)?|v2(?:\..*)?|xpb(?:\..*)?|xpbOld(?:\..*)?|familiars\.active|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|notifs(?:\..*)?|notifSeen(?:\..*)?|(?:qPick|qPickR|dgR)\.[^.]+)$/;
 function conflictPaths(base, here, there, path = '', out = [], item = '') {
   if (out.length >= 40 || sameData(here, base) || sameData(there, base) || sameData(here, there)) return out;
   if (CB_AUTO.test(path) || CB_BALANCES.test(path) || CB_HIGHEST.test(path)) return out;

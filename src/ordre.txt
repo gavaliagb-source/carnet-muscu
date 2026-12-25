@@ -23,6 +23,7 @@ css/profil/reglages.css
 css/profil/visite.css
 css/coach/assistant.css
 css/coach/programme-objectif.css
+css/coach/suivi.css
 css/commun/calendrier-jour.css
 css/profil/couleurs-bannieres.css
 css/raid/combat.css
@@ -105,6 +106,11 @@ js/progres/stagnation-records.js
 js/progres/recuperation-musculaire.js
 js/coach/programmes.js
 js/coach/programme-objectif.js
+js/coach/suivi-donnees.js
+js/coach/suivi-ecrans.js
+js/coach/suivi-creation.js
+js/coach/suivi-bilan.js
+js/coach/suivi-fetes.js
 js/progres/records-image-seance.js
 js/heros/medailles.js
 js/heros/niveau-classes.js

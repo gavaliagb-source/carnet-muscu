@@ -649,7 +649,9 @@ function fdTarget() {
   let n = null; try { const x = nutriPlan(); n = x.miss ? null : x; } catch (e) {}
   const g = S.settings.fdGoal;
   if (g && g.on && +g.kcal > 0) { const k = +g.kcal, pc = (v, c) => g.mode === '%' ? Math.round(k * (+v || 0) / 100 / c) : Math.round(+v || 0);
-    return {...(n || {}), kcal: k, prot: pc(g.p, 4), carb: pc(g.c, 4), fat: pc(g.f, 9), man: 1, water: n ? n.water : 0}; }
+    const o = {...(n || {}), kcal: k, prot: pc(g.p, 4), carb: pc(g.c, 4), fat: pc(g.f, 9), man: 1, water: n ? n.water : 0};
+    try { if (ojPause()) { const up = n && n.tdee > k ? n.tdee : Math.round(k * 1.15 / 10) * 10; if (up > k) { o.carb += Math.round((up - k) / 4); o.kcal = up; o.pz = 1; } } } catch (e) {} /* semaine de maintien du suivi d'objectif (src/js/coach/suivi-donnees.js) */
+    return o; }
   return n;
 }
 let fdG = null;

@@ -122,6 +122,7 @@ function wGoalCard(ws) {
     st = ratio >= .7 && ratio <= 1.4 ? `<b style="color:var(--ok)">${T('Dans les temps', 'On track')}</b>` : ratio > 1.4 ? `<b style="color:#f5c542">${T('Plus vite que prévu', 'Faster than planned')}</b>` : `<b style="color:var(--warm)">${ratio <= 0 ? T('Dans le mauvais sens', 'Going the wrong way') : T('Plus lent que prévu', 'Slower than planned')}</b>`;
     if (ratio < .7) tip = plan < 0 ? T('Conseil : enlève environ 150 kcal par jour (une collation), ou ajoute 2 000 pas par jour. Vérifie de nouveau dans 2 semaines.', 'Tip: cut about 150 kcal a day (one snack), or add 2,000 steps a day. Check again in 2 weeks.') : T('Conseil : ajoute environ 150 kcal par jour (un verre de lait, une poignée de noix). Vérifie de nouveau dans 2 semaines.', 'Tip: add about 150 kcal a day (a glass of milk, a handful of nuts). Check again in 2 weeks.');
     else if (ratio > 1.4) tip = plan < 0 ? T('Tu perds vite : ajoute 100 à 150 kcal par jour pour garder ton muscle et ton énergie.', 'You are losing fast: add 100 to 150 kcal a day to keep your muscle and energy.') : T('Tu montes vite : enlève 100 à 150 kcal par jour pour prendre moins de gras.', 'You are gaining fast: cut 100 to 150 kcal a day to gain less fat.'); }
+  let oj = false; try { oj = ojOn('poids'); } catch (e) {} if (oj) tip = ''; /* suivi par le coach : c'est son bilan de la semaine qui conseille (src/js/coach/suivi-bilan.js), pas deux voix à la fois */
   const eta = !hit && plan ? Math.round(Math.abs((g.v - cur) / plan) * 7) : 0, etaR = !hit && real && (g.v - cur) * real > 0 ? Math.round((g.v - cur) / real * 7) : 0;
   const warn = goalFit();
   return `<div class="card goalc"><div class="row between"><b>${ic('target', 18)} ${T('Mon objectif', 'My goal')}</b><button class="btn sm" data-act="wg-open">${T('Modifier', 'Edit')}</button></div>
@@ -131,7 +132,8 @@ function wGoalCard(ws) {
     ${warn ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${warn} <button class="linkbtn small" data-act="wg-open">${T('Corriger', 'Fix')}</button></p>` : ''}
     <div class="goalg">${plan ? `<div><span class="small muted">${T('Rythme prévu', 'Planned pace')}</span><b>${fmtR(plan)}</b></div>` : ''}<div><span class="small muted">${T('Ton rythme (tendance)', 'Your pace (trend)')}</span><b>${real == null ? '—' : fmtR(real)}</b></div>
       ${eta && eta < 1500 ? `<div><span class="small muted">${T('Arrivée prévue', 'Planned finish')}</span><b>${fmtDay(eta)}</b></div>` : ''}${etaR && etaR < 1500 ? `<div><span class="small muted">${T('À ton rythme', 'At your pace')}</span><b>${fmtDay(etaR)}</b></div>` : ''}</div>
-    <p class="small" style="margin:8px 0 0">${st}</p>${tip ? `<p class="small muted" style="margin:4px 0 0">${tip}</p>` : ''}</div>`;
+    <p class="small" style="margin:8px 0 0">${st}</p>${tip ? `<p class="small muted" style="margin:4px 0 0">${tip}</p>` : ''}
+    ${oj ? `<button class="btn sm block" data-act="oj-open" style="margin-top:10px">${ic('target', 15)} ${T('Voir mon suivi avec le coach', 'See my follow-up with the coach')}</button>` : `<button class="btn sm block" data-act="oj-new" data-v="wg" style="margin-top:10px">${ic('target', 15)} ${T('Être suivi par le coach jusqu’à cet objectif', 'Get followed by the coach to this goal')}</button>`}</div>`;
 }
 /* Cette semaine : les petites habitudes qui font avancer l'objectif */
 function goalWeek() {
