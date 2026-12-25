@@ -36,16 +36,18 @@ jobs:
           if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
           xcodebuild $SRC -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
-          test -d build/Build/Products/Debug-iphonesimulator/App.app
       - name: Vérifier l'appli fabriquée
         run: |
-          P=ios/App/build/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+          APP=$(find ios/App/build/Build/Products -maxdepth 2 -name '*.app' -type d | head -1)
+          echo "Appli : $APP"; ls "$APP" | head -30
+          P="$APP/Info.plist"
           for k in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSLocationWhenInUseUsageDescription NSCameraUsageDescription WKAppBoundDomains; do
-            /usr/libexec/PlistBuddy -c "Print :$k" "$P" >/dev/null || { echo "::error::$k manque dans Info.plist"; plutil -p "$P" | head -80; echo "--- source :"; plutil -p ios/App/App/Info.plist | head -80; exit 1; }
+            plutil -extract "$k" raw -o - "$P" >/dev/null 2>&1 || plutil -extract "$k" xml1 -o - "$P" >/dev/null 2>&1 || { echo "::error::$k manque dans $P"; plutil -p "$P" | head -60; exit 1; }
           done
           echo "Info.plist complet"
+          echo "APP=$APP" >> "$GITHUB_ENV"
       - name: Garder l'appli du simulateur
-        run: cd ios/App/build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/runelift-simulateur.zip" App.app
+        run: cd "$(dirname "$APP")" && zip -qr "$GITHUB_WORKSPACE/runelift-simulateur.zip" "$(basename "$APP")"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: runelift-simulateur
