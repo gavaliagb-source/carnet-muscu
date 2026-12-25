@@ -14,3 +14,4 @@ Code : `src/js/commun/`, `src/css/commun/`. Audit, dépannage : `.claude/audits/
 - `nouveautes-liste.js` : écrit par `scripts/publier.js`, jamais à la main.
 
 Règles communes (saisie, touchers rapides, calendrier, photos, barres de séance…) : `.claude/ponts.md`.
+- **Calendrier de Jour, rotations (25 déc. 2026)** : `jcCycMu` (muscu, `cycSeq`) et `jcCycPl` (étirements, cardio, méditation) donnent la vraie séance de chaque jour à venir, un an au plus ; `jcInfo` montre son contenu et la ligne ouvre l'aperçu `dayPv`. Test : `tests/calendrier-jour-browser.js`.

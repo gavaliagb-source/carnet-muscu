@@ -13,3 +13,5 @@ span.pg-danger{color:#f87171;display:flex;gap:6px;align-items:center}span.pg-war
 .pgday{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-top:1px solid var(--line)}.pgdn{flex:none;width:34px;font-size:12px;color:var(--muted);text-transform:capitalize;padding-top:2px}
 .pgdk{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card)}.pgdk.pg-mu{color:var(--accent)}.pgdk.pg-cd{color:#f87171}.pgdk.pg-st{color:#4ade80}
 .pgdt{flex:1;min-width:0}.pgdt b{font-size:14px;font-weight:600;display:block}.pgdt small{display:block;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.pgmiss{color:#fbbf24}
+.jcpv{width:100%;text-align:left;background:none;border-width:1px 0 0;color:inherit;font:inherit;align-items:center}.jcpv .pgdk{align-self:flex-start}.jcpv>.ico{flex:none;color:var(--muted)}.pgdt .jcex{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.jccyc{margin:4px 12px 0}
+#jcdsheet .pgbody{padding-bottom:16px}

@@ -6,20 +6,33 @@
 let jcOff = 0, jcYM = null;
 const JC_K = {mu: ['dumbbell', 'Musculation', 'Lifting'], cd: ['heartp', 'Cardio', 'Cardio'], st: ['yoga', 'Étirements', 'Stretching'], med: ['moon', 'Méditation', 'Meditation']};
 const jcDate = dk => new Date(dk + 'T12:00:00');
-/* Ce qui est prévu un jour : [{k, n, l}] */
+/* Rotations : la vraie séance de chaque jour à venir (un an au plus). Gardée une demi-seconde : la grille du mois demande 42 jours d'un coup. */
+let jcCyc = {t: 0, s: null};
+function jcCycMu(d) {
+  if (!jcCyc.s || Date.now() - jcCyc.t > 500) { jcCyc = {t: Date.now(), s: new Map(cycSeq(371).map(x => [dkey(x.d), x.r || null]))}; }
+  return jcCyc.s.get(dkey(d)) || null;
+}
+/* Étirements, cardio, méditation en rotation : on avance d'un rang par jour actif à partir d'aujourd'hui (même règle que plToday) */
+function jcCycPl(k, d) {
+  const p = S.plan[k], ord = p.order.filter(id => plItems(k).some(x => x.id === id)), t = new Date(); t.setHours(12, 0, 0, 0); if (!ord.length || !p.days[dayIdx(d)]) return '';
+  const n = Math.round((d - t) / 864e5), fait = p.dd === dkey(t); if (n < 0 || n > 371) return ''; if (!n && fait) return p.did;
+  let r = p.i || 0; for (let i = fait ? 1 : 0; i < n; i++) { const x = new Date(t); x.setDate(t.getDate() + i); if (p.days[dayIdx(x)]) r++; }
+  return ord[r % ord.length];
+}
+/* Ce qui est prévu un jour : [{k, n, l, id, cyc}] (cyc = vient d'une rotation, donc se décale si un jour est sauté) */
 function jcPlan(dk) {
   const d = jcDate(dk), di = dayIdx(d), today = dkey(new Date()), out = [];
   let pd = null; try { pd = pgDay(d); } catch (e) {}
   const pt = (() => { try { return progOn().t || ''; } catch (e) { return ''; } })();
-  if (pd && !(dk < today && pt && dk < pt)) pd.it.forEach(o => out.push({k: o.k, n: o.n, l: o.l, pg: 1})); /* avant le jour où il a été appliqué : rien de « manqué » */
+  if (pd && !(dk < today && pt && dk < pt)) pd.it.forEach(o => out.push({k: o.k, n: o.n, l: o.l, id: o.id, pg: 1})); /* avant le jour où il a été appliqué : rien de « manqué » */
   const has = k => out.some(x => x.k === k), progK = k => { try { return pgHas(k); } catch (e) { return false; } };
   if (!has('mu') && !progK('mu')) {
     const m0 = new Date(); m0.setHours(12, 0, 0, 0); m0.setDate(m0.getDate() - dayIdx(m0)); const wi = Math.round((d - m0) / 864e5);
-    if (wi >= 0 && wi < 7) { const p = weekPlan()[wi]; if (p && p.r && p.r.name && !p.past) out.push({k: 'mu', n: p.r.name, l: p.lite}); }
-    else if (dk > today) { if (!cycleOn()) { const r = S.routines.find(x => x.id === (S.schedule || [])[di]); if (r) out.push({k: 'mu', n: r.name}); } else if (S.cycle && S.cycle.days && S.cycle.days[di]) out.push({k: 'mu', n: T('Musculation', 'Lifting')}); }
+    if (wi >= 0 && wi < 7) { const p = weekPlan()[wi]; if (p && p.r && p.r.name && !p.past) out.push({k: 'mu', n: p.r.name, l: p.lite, id: p.r.id, cyc: cycleOn() && dk > today}); }
+    else if (dk > today) { if (!cycleOn()) { const r = S.routines.find(x => x.id === (S.schedule || [])[di]); if (r) out.push({k: 'mu', n: r.name, id: r.id}); } else { const r = jcCycMu(d); if (r) out.push({k: 'mu', n: r.name, id: r.id, cyc: true}); } }
   }
   if (dk >= today) ['st', 'cd', 'med'].forEach(k => { if (has(k) || progK(k)) return; const p = S.plan && S.plan[k]; if (!p) return;
-    if (!p.cyc) { const id = p.week[di]; if (id && plName(k, id)) out.push({k, n: plName(k, id)}); } else if (p.order.length && p.days[di]) out.push({k, n: T(...PL_NAME[k])}); });
+    if (!p.cyc) { const id = p.week[di]; if (id && plName(k, id)) out.push({k, n: plName(k, id), id}); } else { const id = jcCycPl(k, d); if (id && plName(k, id)) out.push({k, n: plName(k, id), id, cyc: dk > today}); } });
   return out;
 }
 function jcDone(dk) {
@@ -58,11 +71,21 @@ function jcMonthHtml() {
     <div class="jcleg small muted">${['mu', 'cd', 'st', 'med'].map(k => `<span><i class="jcd jc-${k} on"></i>${T(JC_K[k][1], JC_K[k][2])}</span>`).join('')}<span><i class="jcd jcw"></i>${T('Pesée', 'Weigh-in')}</span><span><i class="jcd jc-mu plan"></i>${T('Prévu', 'Planned')}</span><span><i class="jcd jc-mu miss"></i>${T('Manqué', 'Missed')}</span></div>`;
 }
 function jcMonth() { const t = new Date(); jcYM = jcYM || [t.getFullYear(), t.getMonth()]; modal(`${shHead(T('Calendrier', 'Calendar'))}<div class="sbd" id="jcmbox">${jcMonthHtml()}</div><div class="sft"><button class="btn primary block" data-act="close">OK</button></div>`, {fs: true, id: 'jcmsheet'}); }
+/* Contenu d'une séance prévue : [résumé, liste], et l'élément à ouvrir s'il existe encore */
+function jcInfo(x) {
+  try {
+    if (x.k === 'mu') { const r = S.routines.find(y => y.id === x.id) || S.routines.find(y => norm(y.name) === norm(x.n)); if (!r) return null; const n = r.exercises.length, m = estMin(r.exercises); return {id: r.id, a: `${n} ${T(n > 1 ? 'exercices' : 'exercice', n > 1 ? 'exercises' : 'exercise')}${n ? ` · ${T('environ', 'about')} ${m} min` : ''}`, b: r.exercises.map(e => exerciseLabel(e.name)).join(', ')}; }
+    if (x.k === 'st') { const r = stAll().find(y => y.id === x.id); if (!r) return null; const n = r.items.length; return {id: r.id, a: `${n} ${T(n > 1 ? 'étirements' : 'étirement', n > 1 ? 'stretches' : 'stretch')} · ${Math.max(1, Math.round(stDur(r) / 60))} min`, b: r.items.map(stName).join(', ')}; }
+    if (x.k === 'cd') { const p = (S.cplans || []).find(y => y.id === x.id); return p ? {id: p.id, a: [T('Cardio', 'Cardio'), cdpTotTxt(cdpSteps(p))].filter(Boolean).join(' · '), b: p.note || ''} : null; }
+    return x.id && plItems('med').some(y => y.id === x.id) ? {id: x.id, a: T('Méditation', 'Meditation'), b: ''} : null;
+  } catch (e) { return null; }
+}
 function jcDay(dk) {
   const pl = jcPlan(dk), dn = jcDone(dk), W = jcWeights(), G = jcGoal(), past = dk < dkey(new Date());
   const li = (x, st) => `<div class="pgday"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><div class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${T(JC_K[x.k][1], JC_K[x.k][2])}${st ? ' · ' + st : ''}</small></div></div>`;
+  const plan = x => { const i = jcInfo(x); if (!i) return li(x); return `<button class="pgday jcpv" data-act="day-pv" data-k="${x.k}" data-id="${esc(i.id)}"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><span class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${esc(i.a)}</small>${i.b ? `<small class="jcex">${esc(i.b)}</small>` : ''}</span>${ic('chevr', 16)}</button>`; };
   const miss = past ? pl.filter(x => !dn.some(y => y.k === x.k)) : [], todo = past ? [] : pl.filter(x => !dn.some(y => y.k === x.k && norm(y.n) === norm(x.n)));
-  const body = [dn.length ? `<div class="pgsec"><b>${T('Fait', 'Done')}</b>${dn.map(x => li(x)).join('')}</div>` : '', todo.length ? `<div class="pgsec"><b>${T('Prévu', 'Planned')}</b>${todo.map(x => li(x)).join('')}</div>` : '', miss.length ? `<div class="pgsec"><b>${T('Manqué', 'Missed')}</b>${miss.map(x => li(x)).join('')}</div>` : '',
+  const body = [dn.length ? `<div class="pgsec"><b>${T('Fait', 'Done')}</b>${dn.map(x => li(x)).join('')}</div>` : '', todo.length ? `<div class="pgsec"><b>${T('Prévu', 'Planned')}</b>${todo.map(plan).join('')}${todo.some(x => x.cyc) ? `<p class="muted small jccyc">${T('Selon ta rotation. Si tu sautes un jour, l’ordre se décale.', 'Based on your rotation. If you skip a day, the order shifts.')}</p>` : ''}</div>` : '', miss.length ? `<div class="pgsec"><b>${T('Manqué', 'Missed')}</b>${miss.map(x => li(x)).join('')}</div>` : '',
     W[dk] != null ? `<p class="small" style="margin:0">${ic('scale', 14)} ${T('Pesée', 'Weigh-in')} : <b>${DN(W[dk])} ${U()}</b></p>` : '', G && G.d === dk ? `<p class="small" style="margin:0;color:var(--accent)">${ic('trophy', 14)} ${esc(G.n)}</p>` : ''].filter(Boolean).join('');
   modal(`${shHead(esc((s => s.charAt(0).toUpperCase() + s.slice(1))(jcDate(dk).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}))))}<div class="sbd pgbody">${body || `<p class="muted small">${T('Rien de prévu ce jour-là.', 'Nothing planned that day.')}</p>`}</div><div class="sft"><button class="btn primary block" data-act="close">OK</button></div>`, {id: 'jcdsheet'});
 }
