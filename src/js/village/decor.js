@@ -30,11 +30,12 @@ const POSTE_HERO = {
 };
 const BLESS_IC = {forge: 'hammer', seve: 'leaf', lien: 'paw', garde: 'shield', fortune: 'coins'};
 /* ---------- Écrans plein écran du jeu ouverts depuis un poste (demande du propriétaire, 25 déc. 2026 : « tout aussi beau ») ----------
-   Le Mur des trophées, le Miroir, le Grimoire et les Classements s'ouvrent en plein écran, pas dans la fenêtre du poste : ils n'avaient ni scène ni
+   Le Mur des trophées, le Miroir et les Classements s'ouvrent en plein écran, pas dans la fenêtre du poste : ils n'avaient ni scène ni
    cartes en parchemin. vueDecor (appelée par render, ecran-deplie.js) pose en tête la scène du poste d'où on vient, puis le contenu dans « vparch »
-   (mêmes cartes que les postes, decor.css). Le Passe de saison a sa propre scène (passe-saison.js). Le chat et le raid restent nus : ce sont des écrans où on joue. */
+   (mêmes cartes que les postes, decor.css). Le Passe de saison a sa propre scène (passe-saison.js). Le chat et le raid restent nus : ce sont des écrans où on joue.
+   Le Grimoire aussi : c'est un livre qui remplit tout l'écran, son pied (boutons) passerait sous la barre du bas si on le poussait. */
 const VUE_SCENE = {trophies: 'house.trophies', medals: 'house.trophies', shadows: 'house.trophies', bestiary: 'house.trophies', garmory: 'house.trophies',
-  ghero: 'house.mirror', grim: 'house.journal', ranks: 'monument.war', gleague: 'monument.war', gseason: 'monument.war', world: 'monument.war'};
+  ghero: 'house.mirror', ranks: 'monument.war', gleague: 'monument.war', gseason: 'monument.war', world: 'monument.war'};
 function vueDecor(v, body) {
   try { const s = VUE_SCENE[v]; if (!s || !body || !GAME()) return body; const [id, k] = s.split('.'), sc = posteScene(id, k); return sc ? `<div class="vparch"><div class="vsc">${sc}</div>${body}</div>` : body; } catch (e) { return body; }
 }
