@@ -1,4 +1,0 @@
-type: nouveau
-fr: Séance faite un jour de repos : elle remplace la prochaine séance prévue de la même semaine. Jour l’affiche « faite d’avance » et le calendrier ne la compte plus comme manquée.
-en: Workout done on a rest day: it replaces the next planned session of the same week. Today shows it as “done ahead” and the calendar no longer counts it as missed.
-journal: `jcCover` (`src/js/commun/calendrier-jour.js`) : une séance faite un jour où rien de cette sorte n’était prévu couvre la prochaine séance prévue de la semaine (même routine d’abord), sinon la dernière manquée ; horaire fixe et programme du coach, pas les rotations. Lu par `jcDots` (pastille `cov`), `jcDay` (section Couvert), `vDay` (« faite d’avance », plus de Démarrer ; « séance d’avance » le jour même). Test : `tests/seance-avance-browser.js`.
