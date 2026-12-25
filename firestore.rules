@@ -52,14 +52,25 @@ service cloud.firestore {
         allow create, update: if isMe(uid) && free() && pid.matches('^[sp][0-7]$') && d().keys().hasOnly(['img','d']) && d().img is string && d().img.size() < 300000 && str(d().d, 40);
         allow delete: if isMe(uid);
       }
-      match /x/{doc} {            // fiche sociale (défis, réactions) : un seul document, « soc »
+      match /x/{doc} {            // « soc » : fiche sociale (défis, réactions) ; « live » : séance en cours, hors de la grosse fiche (audit du 2026-12-25, P2)
         allow read: if isMe(uid) || friendOf(uid);
-        allow create, update: if isMe(uid) && free() && doc == 'soc' && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000;
+        allow create, update: if isMe(uid) && free() && (
+          (doc == 'soc' && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000)
+          || (doc == 'live' && d().keys().hasOnly(['v','up']) && str(d().up, 40)
+              && (d().v == null || (d().v is map && d().v.size() <= 10 && (!('it' in d().v) || (d().v.it is list && d().v.it.size() <= 25))))));
         allow delete: if isMe(uid);
       }
     }
 
-    // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
+    // ---------- Liste de blocage (audit du 2026-12-25, S6) : lue et écrite par son joueur ; les règles s'en servent pour refuser un message ----------
+    match /blk/{uid} {
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid) && d().keys().hasOnly(['u']) && d().u is list && d().u.size() <= 200;
+    }
+
+    // ---------- Boîte de réception : un joueur connecté m'écrit en son propre nom ----------
+    // Audit du 2026-12-25 (S6) : un inconnu ne peut envoyer qu'une demande d'ami (req, add, acc) ou un message d'entraîneur (pt) ; tout le reste
+    // (défi, encouragement, partage, invitation de guilde) exige d'être dans MA liste d'amis (champ fr de ma fiche). Une personne que j'ai bloquée ne m'écrit plus.
     // 12.127.0 : 10 messages par jour au plus d'un joueur à un autre (identifiant imposé : <expéditeur>_<minuit UTC en ms>_<0 à 9>)
     match /inbox/{uid}/m/{mid} {
       // 12.252.0 : seulement les champs que l'appli envoie (inboxPayload), chacun court : un message pèse quelques centaines d'octets au plus
@@ -69,7 +80,11 @@ service cloud.firestore {
         && str(d().type, 10) && optStr('name', 60) && (!('t' in d()) || str(d().t, 40) || num(d().t))
         && optStr('id', 80) && optStr('k', 40) && optStr('e', 40) && optStr('gid', 40) && optStr('gn', 60)
         && optStr('rn', 60) && optStr('h', 30) && optStr('n', 80)
-        && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'));
+        && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'))
+        && (d().type in ['req', 'add', 'acc', 'pt']
+            || request.auth.uid in get(/databases/$(database)/documents/users/$(uid)).data.get('fr', []))
+        && !(exists(/databases/$(database)/documents/blk/$(uid))
+            && request.auth.uid in get(/databases/$(database)/documents/blk/$(uid)).data.u);
       allow read, delete: if isMe(uid);
       allow update: if false;
     }
