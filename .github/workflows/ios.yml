@@ -28,6 +28,7 @@ jobs:
         run: |
           gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
           ruby ios-native/patch_ios.rb ${{ github.run_number }}
+          python3 ios-native/patch_plist.py
       - run: npx cap sync ios
       - name: Construire pour le simulateur (sans signature)
         run: |
@@ -40,7 +41,7 @@ jobs:
         run: |
           P=ios/App/build/Build/Products/Debug-iphonesimulator/App.app/Info.plist
           for k in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSLocationWhenInUseUsageDescription NSCameraUsageDescription WKAppBoundDomains; do
-            /usr/libexec/PlistBuddy -c "Print :$k" "$P" >/dev/null || { echo "::error::$k manque dans Info.plist"; exit 1; }
+            /usr/libexec/PlistBuddy -c "Print :$k" "$P" >/dev/null || { echo "::error::$k manque dans Info.plist"; plutil -p "$P" | head -80; echo "--- source :"; plutil -p ios/App/App/Info.plist | head -80; exit 1; }
           done
           echo "Info.plist complet"
       - name: Garder l'appli du simulateur
@@ -85,6 +86,7 @@ jobs:
           if [ -n "$GSI" ]; then printf '%s' "$GSI" | tr -d ' \r\n\t' | base64 -d > ios/App/App/GoogleService-Info.plist; fi
           gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
           ruby ios-native/patch_ios.rb ${{ github.run_number }}
+          python3 ios-native/patch_plist.py
           npx cap sync ios
       - if: steps.pret.outputs.ok == '1'
         name: Signer et envoyer sur TestFlight

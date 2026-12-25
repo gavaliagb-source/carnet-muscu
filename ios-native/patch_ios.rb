@@ -63,37 +63,7 @@ if File.exist?(gsi) && group.files.none? { |f| f.path == 'GoogleService-Info.pli
 end
 proj.save
 
-# 3. Info.plist : textes d'autorisation (Apple refuse l'appli s'ils manquent ou sont vagues), arrière-plan, domaines de l'appli
-plist = File.join(app, 'Info.plist')
-p = Xcodeproj::Plist.read_from_path(plist)
-p['CFBundleDisplayName'] = 'Runelift'
-p['NSHealthShareUsageDescription'] = 'Runelift lit ton poids, ton pouls, tes pas, ton sommeil et les séances des autres applis pour suivre ta récupération et tes progrès.'
-p['NSHealthUpdateUsageDescription'] = 'Runelift enregistre tes séances, tes calories et tes repas dans Santé.'
-p['NSLocationWhenInUseUsageDescription'] = 'Runelift utilise ta position pendant un cardio pour tracer ton parcours et mesurer ta distance.'
-p['NSLocationAlwaysAndWhenInUseUsageDescription'] = 'Runelift continue de tracer ton parcours quand l’écran est éteint pendant un cardio.'
-p['NSCameraUsageDescription'] = 'Runelift utilise la caméra pour scanner des codes-barres, photographier des étiquettes et analyser ta technique.'
-p['NSPhotoLibraryUsageDescription'] = 'Runelift ouvre tes photos et vidéos pour les ajouter à ton journal ou analyser ta technique.'
-p['NSPhotoLibraryAddUsageDescription'] = 'Runelift enregistre tes images de progression dans Photos.'
-p['NSMicrophoneUsageDescription'] = 'Runelift utilise le micro seulement si tu filmes une vidéo de ta technique avec le son.'
-p['NSMotionUsageDescription'] = 'Runelift lit tes pas pour compter ta marche.'
-# Pas de mode « audio » : Apple refuse l'appli si elle ne joue pas vraiment de son écran éteint
-p['UIBackgroundModes'] = ENV['FCM'] == '1' ? ['location', 'remote-notification'] : ['location']
-p['WKAppBoundDomains'] = ['gavaliagb-source.github.io']
-p['LSApplicationQueriesSchemes'] = ['x-apple-health']
-p['ITSAppUsesNonExemptEncryption'] = false
-p['UIRequiresFullScreen'] = false
-p['UISupportedInterfaceOrientations'] = ['UIInterfaceOrientationPortrait']
-p['UISupportedInterfaceOrientations~ipad'] = ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']
-p['UIStatusBarStyle'] = 'UIStatusBarStyleLightContent'
-p['UIViewControllerBasedStatusBarAppearance'] = false
-# Connexion Google : le schéma d'URL inversé du client iOS (secret IOS_GOOGLE_CLIENT, facultatif)
-gid = ENV['IOS_GOOGLE_CLIENT'].to_s.strip
-unless gid.empty?
-  rev = gid.split('.').reverse.join('.')
-  p['GIDClientID'] = gid
-  p['CFBundleURLTypes'] = [{ 'CFBundleURLSchemes' => [rev] }]
-end
-Xcodeproj::Plist.write_to_path(p, plist)
+# 3. Info.plist : fait par ios-native/patch_plist.py (lancé juste après ce script)
 
 # 4. Le storyboard ouvre notre contrôleur (qui branche les modules)
 sb = File.join(app, 'Base.lproj/Main.storyboard')
