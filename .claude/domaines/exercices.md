@@ -40,7 +40,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - Base : `exos/{m|s}_{nom-anglais}` (miniature `t`, mots `q` préfixés `m:` / `s:` et `#muscle`), photo dans `exoimg/{même id}` lue seulement au choix, gardée en IndexedDB `xs_{id}` (jamais dans la sauvegarde). Recherche `xsSearch` : 12 fiches au plus, gardées en mémoire.
 - Signalement et modération : `moderation.js` (voir `social.md`) ; `hd: true` = cachée par `xsMap`, `ok: true` = approuvée (retiré à la prochaine modification de l'auteur). Suppression du compte : `xsWipe`.
 - Muscles d'`exos.js` : modifier les règles de `scripts/fix_muscles.py`, puis `--ecrire`.
-- Tests : `tests/exos-share-browser.js` ; règles : `tests/rules-emulator.mjs` (`rules-test.yml`).
+- Tests : `tests/exos-share-browser.js` ; règles : `tests/rules-emulator.mjs` (`rules.yml`).
 
 ## Dépendances
 - Musculation : chaque série référence un exercice par son nom ; les alias regroupent historique, charges et records sans réécrire les séances.

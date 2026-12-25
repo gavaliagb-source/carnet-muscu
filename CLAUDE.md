@@ -56,7 +56,7 @@ Pour chacun : `.claude/domaines/<d>.md` (comment c'est fait, état) et `.claude/
 - Tout texte affiché passe par `T('français', 'anglais')` (`t()` dans `rogue-ui.js`). Anglais naturel. Mots à employer et à éviter : `.claude/textes.md` (« tu », pas de franglais) ; `node scripts/textes.js verifier` le contrôle, et les tests aussi.
 - Commentaires `/* … */`, jamais `//` en milieu de ligne. Pas d'émoji ni d'icône dessinée à la main (icônes Lucide).
 - Jamais de secret, jeton, clé ni courriel privé dans le dépôt (il est public). Contact public : runelift.app@gmail.com.
-- Firebase reste sur le plan Spark : pas de lecture en boucle, penser à des milliers d'utilisateurs. `firestore.rules` est publié dès qu'il arrive sur `main`.
+- Firebase reste sur le plan Spark : pas de lecture en boucle, penser à des milliers d'utilisateurs. `firestore.rules` est publié dès qu'il arrive sur `main`, après ses vérifications (`tests/rules-emulator.mjs`, jouées par GitHub) : une règle n'arrive sur `main` qu'avec ses vérifications, et après la version de l'appli qui en a besoin.
 - Tout champ de `S` reste petit, survit à `migrate()` et à la fusion entre appareils (audit `synchro`).
 - Nouveau fichier JS à la racine : `<script src>` (`src/page/corps.html`), `FILES` de `sw.js`, `scripts/check_syntax.py`, `src/domaines.json`. Il ne doit rien appeler de `src/js` au chargement.
 - Dans l'interface : jamais « gratuit » comme promesse, jamais le nom d'un autre jeu vidéo ; personnages et créatures 100 % originaux.
