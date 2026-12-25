@@ -19,6 +19,9 @@ const {APP_VERSION} = require('../runelift-config');
       routines: [{id: 'r1', name: 'Jour A', exercises: [{name: 'Squat (Barre)', sets: 4, reps: '5', weight: 60}]}], cb: {on: true}})); }, [APP_VERSION, vide ? [] : hist]);
     await page.goto(url); await page.waitForFunction(() => window.rlBoot);
     await page.evaluate(() => { closeAll(); CB_CHUNK = 20000;
+      /* les visites guidées déjà vues : sinon l'une d'elles démarre toute seule après la séance, note « vue » dans les réglages du compte au milieu d'un envoi,
+         et la sauvegarde relue n'est plus la même que l'appareil (échec une fois sur six le 25 déc. 2026) */
+      tourStart = () => {}; S.settings.tour = {...(S.settings.tour || {}), ...Object.fromEntries(Object.keys(TOURS).map(k => [k, 1]))};
       const doc = path => ({path, collection: name => ({doc: id => doc(path + '/' + name + '/' + id)}), get: async () => { const d = await __read(path); return {exists: !!d, data: () => d}; },
         set: async (value, o) => { await __commit(null, [{path, value, merge: !!(o && o.merge)}]); }});
       const db = {collection: name => ({doc: id => doc(name + '/' + id)}), runTransaction: async run => { for (let t = 0; t < 3; t++) { const writes = []; let expected;
