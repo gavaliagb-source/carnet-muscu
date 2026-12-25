@@ -34,8 +34,12 @@ jobs:
         run: |
           cd ios/App
           if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          set +e
           xcodebuild $SRC -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          R=$?
+          grep -E 'error:|BUILD (SUCCEEDED|FAILED)' build.log | head -80
+          [ $R -eq 0 ] || { echo "::error::La fabrication Xcode a échoué (erreurs ci-dessus)"; tail -60 build.log; exit 1; }
       - name: Vérifier l'appli fabriquée
         run: |
           APP=$(find ios/App/build/Build/Products -maxdepth 2 -name '*.app' -type d | head -1)
@@ -93,6 +97,7 @@ jobs:
       - if: steps.pret.outputs.ok == '1'
         name: Signer et envoyer sur TestFlight
         run: |
+          set -o pipefail
           mkdir -p ~/.appstoreconnect/private_keys
           K=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           printf '%s' "$ASC_KEY_P8_B64" | tr -d ' \r\n\t' | base64 -d > "$K"

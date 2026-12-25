@@ -58,7 +58,8 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func status(_ call: CAPPluginCall) {
         let ok = HKHealthStore.isHealthDataAvailable()
-        call.resolve(["available": ok, "ver": 7, "reason": ok ? "ok" : "missing", "granted": ok ? granted() : [], "apple": true])
+        let g: [String] = ok ? granted() : []
+        call.resolve(["available": ok, "ver": 7, "reason": ok ? "ok" : "missing", "granted": g, "apple": true])
     }
 
     @objc func request(_ call: CAPPluginCall) {
@@ -126,13 +127,13 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             if en <= st { en = st.addingTimeInterval(60) }
             let key = "rl-n-" + k; keys.append(key)
             let meta: [String: Any] = [HKMetadataKeySyncIdentifier: key, HKMetadataKeySyncVersion: Int(Date().timeIntervalSince1970), HKMetadataKeyFoodType: (o["name"] as? String ?? "Runelift").prefix(100).description]
-            let v = { (n: String) -> Double? in (o[n] as? NSNumber)?.doubleValue.flatMap { $0 >= 0 ? $0 : nil } }
+            let v = { (n: String) -> Double? in if let x = (o[n] as? NSNumber)?.doubleValue, x >= 0 { return x }; return nil }
             var parts: [HKQuantitySample] = []
             let addQ = { (t: HKQuantityTypeIdentifier, u: HKUnit, x: Double?) in if let x = x { parts.append(HKQuantitySample(type: self.q(t), quantity: HKQuantity(unit: u, doubleValue: x), start: st, end: en, metadata: [HKMetadataKeyFoodType: meta[HKMetadataKeyFoodType]!])) } }
             addQ(.dietaryEnergyConsumed, .kilocalorie(), v("kcal")); addQ(.dietaryProtein, .gram(), v("p")); addQ(.dietaryCarbohydrates, .gram(), v("c")); addQ(.dietaryFatTotal, .gram(), v("f"))
             addQ(.dietaryFiber, .gram(), v("fi")); addQ(.dietarySugar, .gram(), v("su")); addQ(.dietarySodium, .gramUnit(with: .milli), v("na"))
             if parts.isEmpty { continue }
-            add.append(HKCorrelation(type: HKCorrelationType.correlationType(forIdentifier: .food)!, start: st, end: en, objects: Set(parts), metadata: meta))
+            add.append(HKCorrelation(type: HKCorrelationType.correlationType(forIdentifier: .food)!, start: st, end: en, objects: Set(parts.map { $0 as HKSample }), metadata: meta))
         }
         let pred = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: keys)
         let group = DispatchGroup(); for t in nutTypes { group.enter(); store.deleteObjects(of: t, predicate: pred) { _, _, _ in group.leave() } }
@@ -184,7 +185,7 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         let g = DispatchGroup(), bpmU = HKUnit.count().unitDivided(by: .minute())
         g.enter(); samples(sleepType, start, end) { r in
             /* Apple donne des tranches : on les regroupe en nuits (écart de moins de 2 h = même nuit) */
-            var cur: [String: Any]? = nil, st: [[String: Any]] = [], lastEnd: Date? = nil, s0: Date? = nil
+            var cur: [String: Any]? = nil; var st: [[String: Any]] = []; var lastEnd: Date? = nil; var s0: Date? = nil
             func close() { if let c = cur, let a = s0, let b = lastEnd { var o = c; o["s"] = self.str(a); o["e"] = self.str(b); o["st"] = st; sl.append(o) }; cur = nil; st = []; s0 = nil }
             for s in r {
                 guard let c = s as? HKCategorySample else { continue }
@@ -195,15 +196,15 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                     case HKCategoryValueSleepAnalysis.inBed.rawValue: k = 3; default: k = 2 }
                 } else { k = c.value == HKCategoryValueSleepAnalysis.inBed.rawValue ? 3 : c.value == HKCategoryValueSleepAnalysis.awake.rawValue ? 1 : 2 }
                 if let le = lastEnd, c.startDate.timeIntervalSince(le) > 7200 { close() }
-                if cur == nil { cur = ["src": c.sourceRevision.source.bundleIdentifier]; s0 = c.startDate }
-                if k != 3 { st.append(["k": k, "s": self.str(c.startDate), "e": self.str(c.endDate)]) }
+                if cur == nil { let o: [String: Any] = ["src": c.sourceRevision.source.bundleIdentifier]; cur = o; s0 = c.startDate }
+                if k != 3 { let one: [String: Any] = ["k": k, "s": self.str(c.startDate), "e": self.str(c.endDate)]; st.append(one) }
                 lastEnd = max(lastEnd ?? c.endDate, c.endDate)
             }
             close(); g.leave()
         }
-        g.enter(); samples(q(.restingHeartRate), start, end) { r in rh = r.compactMap { s in (s as? HKQuantitySample).map { ["t": self.str($0.startDate), "bpm": Int($0.quantity.doubleValue(for: bpmU).rounded())] } }; g.leave() }
+        g.enter(); samples(q(.restingHeartRate), start, end) { r in rh = r.compactMap { s -> [String: Any]? in guard let x = s as? HKQuantitySample else { return nil }; return ["t": self.str(x.startDate), "bpm": Int(x.quantity.doubleValue(for: bpmU).rounded())] }; g.leave() }
         /* Apple mesure la VFC en SDNN (pas en RMSSD comme Health Connect) : même unité (ms), valeurs un peu plus hautes */
-        g.enter(); samples(q(.heartRateVariabilitySDNN), start, end) { r in hv = r.compactMap { s in (s as? HKQuantitySample).map { ["t": self.str($0.startDate), "ms": $0.quantity.doubleValue(for: .secondUnit(with: .milli)), "sdnn": true] } }; g.leave() }
+        g.enter(); samples(q(.heartRateVariabilitySDNN), start, end) { r in hv = r.compactMap { s -> [String: Any]? in guard let x = s as? HKQuantitySample else { return nil }; return ["t": self.str(x.startDate), "ms": x.quantity.doubleValue(for: .secondUnit(with: .milli)), "sdnn": true] }; g.leave() }
         g.notify(queue: .global()) { call.resolve(["sleep": sl, "rhr": rh, "hrv": hv]) }
     }
 

@@ -22,7 +22,7 @@ public class RLGpsPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate
     private let lock = NSLock()
     private var file: URL { return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("rl-gps.json") }
 
-    private func load() { if let d = try? Data(contentsOf: file), let a = try? JSONSerialization.jsonObject(with: d) as? [[Any]] { pts = a } }
+    private func loadPts() { if let d = try? Data(contentsOf: file), let a = try? JSONSerialization.jsonObject(with: d) as? [[Any]] { pts = a } }
     private func keep() { if let d = try? JSONSerialization.data(withJSONObject: pts) { try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true); try? d.write(to: file) } }
     private func perm() -> CLAuthorizationStatus { return lm?.authorizationStatus ?? CLLocationManager().authorizationStatus }
     private func allowed(_ s: CLAuthorizationStatus) -> Bool { return s == .authorizedWhenInUse || s == .authorizedAlways }
@@ -30,7 +30,7 @@ public class RLGpsPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate
     @objc func start(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if self.lm == nil { let m = CLLocationManager(); m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyBest; m.distanceFilter = 3; m.activityType = .fitness; m.pausesLocationUpdatesAutomatically = false; self.lm = m }
-            self.lock.lock(); if call.getBool("keep", false) { self.load() } else { self.pts = []; self.keep() }; self.lock.unlock()
+            self.lock.lock(); if call.getBool("keep", false) { self.loadPts() } else { self.pts = []; self.keep() }; self.lock.unlock()
             let s = self.perm()
             if s == .notDetermined { self.waiting = call; self.lm!.requestWhenInUseAuthorization(); return }
             self.go(call, s)
@@ -51,7 +51,7 @@ public class RLGpsPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         lock.lock()
         for l in locations where l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 100 {
-            pts.append([l.coordinate.latitude, l.coordinate.longitude, Int64(l.timestamp.timeIntervalSince1970 * 1000), l.horizontalAccuracy, l.verticalAccuracy >= 0 ? l.altitude as Any : NSNull()])
+            pts.append([l.coordinate.latitude, l.coordinate.longitude, Int64(l.timestamp.timeIntervalSince1970 * 1000), l.horizontalAccuracy, (l.verticalAccuracy >= 0 ? (l.altitude as Any) : (NSNull() as Any))])
         }
         if pts.count % 10 == 0 { keep() }
         lock.unlock()
@@ -61,7 +61,7 @@ public class RLGpsPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate
             self.lock.lock(); try? FileManager.default.removeItem(at: self.file); self.lock.unlock(); call.resolve(["ok": true]) }
     }
     @objc func pull(_ call: CAPPluginCall) {
-        lock.lock(); if pts.isEmpty && !on { load() }
+        lock.lock(); if pts.isEmpty && !on { loadPts() }
         let from = max(0, min(call.getInt("from") ?? 0, pts.count)), part = Array(pts[from...]); let n = pts.count; lock.unlock()
         call.resolve(["pts": part, "n": n, "on": on])
     }
