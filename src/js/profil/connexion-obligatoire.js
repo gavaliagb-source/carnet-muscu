@@ -41,7 +41,7 @@ window.addEventListener('online', () => setTimeout(authGate, 1500));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(authGate, 1500); });
 function obFinish(go2) { /* go2 : 'wo' = première séance tout de suite, 'village' = le Village, sinon la page Jour */
   if (obSt && obSt.mode === 'demo') { obClose(); closeAll(); setRoot('train'); render(); window.scrollTo(0, 0); toast(T('Fin de l\'aperçu : rien n\'a été changé', 'End of preview: nothing was changed')); setTimeout(() => { if (!tourSt && !modals.length) tourStart('main'); }, 700); return; } // comme un vrai nouveau : la visite « Les bases » suit
-  const u = obSt && obSt.u, mode = obSt && obSt.mode, obSt0h = obSt && obSt.d.h; obApply(); S.settings.onboarded = true;
+  const u = obSt && obSt.u, mode = obSt && obSt.mode, obSt0h = obSt && obSt.d.h; obApply(); S.settings.onboarded = true; if (mode !== 'edit') cguOk(); /* « En continuant, tu acceptes… » (écran d'accueil) : version et date gardées, audit du 2026-12-25 */
   if (mode === 'new') { S.settings.tourPending = true;
     const seed = new Set(obSt.seedIds || []); if (seed.size) { S.routines = S.routines.filter(r => !seed.has(r.id)); if (S.schedule) S.schedule = S.schedule.map(x => seed.has(x) ? '' : x); }
     if (!obSt.d.prog && !obSt.steps.includes('prog') && !S.history.length) { obSt.d.start = 'pre'; obSt.d.prog = obProgs(obSt.d)[0].k; } // 9.194 : programme conseillé installé sans étape de plus
@@ -60,7 +60,7 @@ function needsKcal() {
   const st = S.settings, age = ageOf(), lastW = S.body.some(b => b.w != null); if (!st.ht || !age || !lastW || !['m', 'f'].includes(st.sex)) return null;
   const kg = bodyKg(), bmr = 10 * kg + 6.25 * st.ht - 5 * age + (st.sex === 'm' ? 5 : -161);
   const days = +st.goal || 3, tdee = bmr * (days <= 2 ? 1.375 : days <= 4 ? 1.55 : 1.725);
-  const adj = ({muscle: 250, force: 150, fat: -400})[st.obj] || 0;
+  let adj = ({muscle: 250, force: 150, fat: -400})[st.obj] || 0; if (adj < 0 && nFragile(+age, kg, +st.ht / 100)) adj = 0; /* jamais de déficit pour une personne mineure ou un poids déjà bas (plan-nutrition.js) */
   return {tdee: Math.round(tdee / 10) * 10, target: Math.round((tdee + adj) / 10) * 10, prot: Math.round(kg * (st.obj === 'fat' ? 2 : 1.8))};
 }
 function meCard() {

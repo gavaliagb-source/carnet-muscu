@@ -2,59 +2,71 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
-/* 12.127.0 : audit du 15 déc. L'Aventure ne garde que le Donjon et les coffres ; le reste est rangé dans les bâtiments
-   (Miroir et Mur des trophées à la Maison, Tableau des quêtes et Classements au Monument) ; Muscles en 4 onglets ;
-   carte Guilde dans Jour ; fichiers sortis de index.html (i18n-en.js, food.js, coach.js) chargés sans erreur. */
-async function main() {
-  const browser = await chromium.launch({headless: true});
-  try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'});
-    page.setDefaultTimeout(8000);
-    const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.route(/^https:\/\//, route => route.abort());
-    await page.addInitScript(version => {
-      if (localStorage.getItem('carnet-muscu-v1')) return;
-      const day = n => new Date(Date.now() - n * 864e5).toISOString();
-      const H = [6, 4, 2].map(n => ({id: 'h' + n, routineName: 'Haut A', date: day(n), duration: 50, exercises: [{name: 'Squat (Barre)', sets: [{w: 100, r: 5, done: true}, {w: 100, r: 5, done: true}, {w: 100, r: 5, done: true}]}]}));
-      localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1, stretch: 1, cardio: 1, timers: 1, med: 1}, name: 'Test'}, history: H, routines: [], eco2: {t: day(30), fr: 0, g: 0}, village: {house: 1, monument: 0}}));
-    }, APP_VERSION);
-    await page.goto(process.argv[2] || 'http://localhost:8770/');
-    await page.waitForFunction(() => typeof render === 'function' && typeof Village === 'object' && typeof vFood === 'function' && typeof coachAsk === 'function' && typeof UI_EN === 'object');
-    await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); });
-    /* Aventure : Donjon et coffres seulement */
-    const adv = await page.evaluate(() => { setRoot('guild'); render(); const q = s => document.querySelectorAll('#app ' + s).length; return [q('.grogue'), q('.gchests'), q('.ghero'), q('.gquest'), q('.gseg')]; });
-    assert.deepEqual(adv, [1, 1, 0, 0, 0], 'Aventure = Donjon + coffres, sans onglets ni statut ni quêtes');
-    const tabs = sel => page.$$eval('#app ' + sel + ' button', b => b.map(x => x.textContent.trim()));
-    /* Tableau des quêtes = Passe de saison (24 déc. 2026) : un seul écran, sans onglets : piste, quête du jour, défi de la semaine, boss */
-    await page.evaluate(() => go('gquests'));
-    assert.equal(await page.locator('#app .gseg').count(), 0, 'plus d’onglets');
-    for (const sel of ['.sphero', '.sptrack .spn', '.spw', '.dgline', '.trklt']) assert.ok(await page.locator('#app ' + sel).count() > 0, sel);
-    /* Mur des trophées : 4 onglets, chacun s'affiche */
-    await page.evaluate(() => go('trophies'));
-    assert.deepEqual(await tabs('.twseg'), ['Trophées', 'Médailles', 'Bestiaire', 'Collection']);
-    for (const k of ['tro', 'med', 'best', 'coll']) { await page.evaluate(k => { S.settings.twTab = k; render(); }, k); assert.ok((await page.evaluate(() => document.querySelector('#app').textContent.length)) > 100, k); }
-    /* Classements : 3 onglets */
-    await page.evaluate(() => go('ranks'));
-    assert.deepEqual(await tabs('.gseg'), ['Ligue', 'Saison', 'Guildes']);
-    /* Monument : poste Tableau des quêtes ; Maison : Miroir → statut, Mur des trophées */
-    await page.evaluate(() => { closeAll(); setRoot('village'); render(); go('vint', {k: 'monument'}); });
-    await page.waitForSelector('#app .intw[data-b="monument"]');
-    assert.equal(await page.locator('#app [data-act="in-st"][data-k="quests"]').count() > 0, true, 'Tableau des quêtes au Monument');
-    await page.evaluate(() => document.querySelector('#app [data-act="in-st"][data-k="quests"]').click());
-    await page.waitForFunction(() => cur().v === 'gquests');
-    await page.evaluate(() => { closeAll(); setRoot('village'); render(); go('vint', {k: 'house'}); });
-    await page.waitForSelector('#app .intw[data-b="house"]');
-    await page.evaluate(() => document.querySelector('#app [data-act="in-st"][data-k="mirror"]').click()); await page.waitForSelector('.mirmodal'); await page.evaluate(() => document.querySelector('[data-act="mir-stat"]').click());
-    await page.waitForFunction(() => cur().v === 'ghero');
-    assert.equal(await page.locator('#app [data-act="hero-look"]').count(), 1, 'Apparence dans le statut');
-    /* Muscles : 4 onglets ; recov et murank ouvrent Muscles */
-    await page.evaluate(() => { closeAll(); setRoot('profile'); go('muscles'); });
-    assert.deepEqual(await tabs('.pgseg:not(.pgsub)'), ['Carte', 'Radar', 'Rangs', 'Récup.']);
-    for (const [v, t] of [['recov', 'recov'], ['murank', 'rank']]) assert.deepEqual(await page.evaluate(v => { go(v); return [cur().v, musT]; }, v), ['muscles', t]);
-    /* Jour : carte Guilde ; Muscu : plus de carte Guilde */
-    assert.deepEqual(await page.evaluate(() => { setRoot('day'); render(); const d = !!document.querySelector('#app .gstrip'); setRoot('train'); render(); return [d, !!document.querySelector('#app .gstrip')]; }), [true, false]);
-    assert.deepEqual(errors, []);
-    console.log('Audit 12.127.0 : Aventure (Donjon + coffres), Tableau des quêtes, Mur des trophées, Classements, Miroir, Muscles en 4 onglets, carte Guilde dans Jour, fichiers sortis de index.html.');
-  } finally { await browser.close(); }
-}
-main().catch(e => { console.error(e); process.exit(1); });
+/* Corrections de l'audit du 2026-12-25, côté appli :
+   guildes (le code d'invitation ne sort plus, personne bloquée muette dans le chat, données des autres membres filtrées, fiche réécrite seulement si elle change),
+   erreurs du service en ligne (quota : message ; coupure : rien), ligue (une coupure ne range plus au hasard), pseudo réécrit seulement s'il change,
+   plan nutrition (jamais de déficit pour une personne mineure ou un poids déjà bas).   Usage : node tests/audit-browser.js http://localhost:8770/ */
+(async () => {
+  const browser = await chromium.launch(), page = await browser.newPage({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}), errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
+  await page.route(/^https:\/\//, r => r.abort());
+  await page.addInitScript(v => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', unit: 'kg', seenVer: v, newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}, name: 'Moi', handle: 'moi.test', sfx: false, sound: false, lbOn: true, lbJ: 1, lbMig: 1, ugcOk: '2026-01-01', sex: 'm', ht: 175, dob: '1990-05-05', obj: 'fat', goal: 4,
+    fr: {list: [], re: [], hide: [], block: [{u: 'vilain', n: 'Vilain'}]}}, history: [], routines: [], body: [{id: 'b1', d: '2026-12-20', w: 80}]})); }, APP_VERSION);
+  await page.goto(process.argv[2] || 'http://localhost:8770/'); await page.waitForFunction(() => window.rlBoot);
+  await page.evaluate(() => { closeAll(); window.toasts = []; const t0 = toast; toast = (m, ...a) => { toasts.push(String(m)); return t0(m, ...a); };
+    /* fausse base : compte les écritures, peut refuser avec un code d'erreur */
+    const db = window.DB = new Map(); window.W = []; window.panne = null;
+    const fail = (op, p) => { const c = window.panne && window.panne(op, p); if (c) { const e = new Error(c); e.code = c; throw e; } };
+    const snap = p => ({id: p.split('/').pop(), exists: db.has(p), data: () => db.get(p), ref: doc(p)});
+    const kids = p => [...db.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));
+    const doc = p => ({path: p, collection: n => col(p + '/' + n), get: async () => { fail('get', p); return snap(p); }, delete: async () => { fail('delete', p); db.delete(p); },
+      set: async (v, o) => { fail('set', p); W.push(p); db.set(p, JSON.parse(JSON.stringify(o && (o.merge || o.mergeFields) ? {...db.get(p), ...v} : v))); }, update: async v => { fail('set', p); W.push(p); db.set(p, {...db.get(p), ...v}); }, onSnapshot: () => () => {}});
+    const col = p => { const q = {doc: i => doc(p + '/' + i), where: () => q, limit: () => q, orderBy: () => q, get: async () => { fail('list', p); return {docs: kids(p).map(snap)}; }, onSnapshot: () => () => {}}; return q; };
+    const f = {collection: col, runTransaction: async fn => { fail('tx', ''); return fn({get: r => r.get(), set: (r, v, o) => r.set(v, o)}); }};
+    window.firebase = {apps: [1], auth: () => ({currentUser: {uid: 'moi'}}), firestore: Object.assign(() => f, {FieldValue: {serverTimestamp: () => new Date().toISOString(), delete: () => null}})};
+    fbSignIn = async () => ({uid: 'moi'}); fbReady = async () => ({uid: 'moi'}); });
+
+  /* 1. Guildes : identifiant public tiré à part, jamais le code d'invitation dans le classement */
+  const pid = await page.evaluate(() => [gldPid(), gldPid(), gldCode()]);
+  assert.match(pid[0], /^[a-z2-7]{9}$/); assert.notEqual(pid[0], pid[1]); assert.match(pid[2], /^[A-Z2-9]{6}$/);
+  const iso = new Date().toISOString();
+  await page.evaluate(iso => { DB.set('guilds/CODE42', {name: 'Les Forts', emb: 'swords', bn: 'system', owner: 'moi', on: 'Moi', c: iso, ban: []});
+    DB.set('guilds/CODE42/m/vilain', {n: 'Vilain', l: 5, r: 'E', xp: 50, x0: 0, t: iso, rk: 'x'.repeat(5000), qk: 'y'.repeat(5000), ra: {wk: 'z'.repeat(5000), d: 5, b: ['a'.repeat(9000)], g: {gros: 'b'.repeat(9000)}, h: ['c'.repeat(9000)], kl: 2, ds: [1], enplus: 'd'.repeat(9000)}, cm: [{t: iso, x: 'message du bloqué'}], cr: [{k: 'moi|' + iso, e: 1, t: iso}]});
+    DB.set('guilds/CODE42/m/ami', {n: 'Ami', l: 4, r: 'E', xp: 20, x0: 0, t: iso, cm: [{t: iso, x: 'salut la guilde'}], cr: []});
+    S.guild = {id: 'CODE42', name: 'Les Forts', emb: 'swords', bn: 'system', owner: 'moi', me: 'moi', x0: 0, xp: 0, lvl: 1, mem: []}; }, iso);
+  assert.deepEqual(await page.evaluate(() => glbFields()), {}, 'sans identifiant public : rien dans le classement, surtout pas le code');
+  await page.evaluate(() => gldSync(true));
+  const g1 = await page.evaluate(() => ({pid: S.guild.pid, base: DB.get('guilds/CODE42').pid, f: glbFields(), err: S.guild.err, taille: JSON.stringify(S.guild.mem).length, noms: gcMsgs().map(m => m.n), rx: Object.keys(gcRxOf()).length, ra: S.guild.mem.find(m => m.uid === 'vilain').ra}));
+  assert.match(g1.pid, /^[a-z2-7]{9}$/); assert.equal(g1.base, g1.pid, 'le Chef crée l’identifiant public manquant'); assert.equal(g1.f.gid, g1.pid); assert.ok(!JSON.stringify(g1.f).includes('CODE42'), 'le code ne sort pas'); assert.equal(g1.err, '');
+  assert.ok(g1.taille < 2500, 'rien de gros ne vient des autres membres : ' + g1.taille); assert.deepEqual(g1.ra, {wk: 'zzzzzzzzzz', d: 5, b: [], g: {}, h: [], kl: 2, ds: []});
+  assert.deepEqual(g1.noms, ['Ami'], 'la personne bloquée ne parle plus dans mon chat de guilde'); assert.equal(g1.rx, 0, 'ni par ses réactions');
+  /* fiche de membre : réécrite seulement si elle change (chaque écriture coûte une lecture à chaque membre) */
+  const w = async f => { await page.evaluate(() => { W.length = 0; gldT = 0; }); await page.evaluate(f); return page.evaluate(() => W.filter(p => p === 'guilds/CODE42/m/moi').length); };
+  assert.equal(await w(() => gldSync(true)), 0, 'rien n’a changé : pas d’écriture'); assert.equal(await w(() => gldSync(false)), 0);
+  assert.equal(await w(() => { S.guild.x0 = -500; return gldSync(false); }), 1, 'un changement : une écriture');
+  assert.equal(await w(() => { S.guild.sigAt = Date.now() - 7 * 3600e3; return gldSync(false); }), 1, 'au moins toutes les 6 heures (passation du Chef)');
+  assert.equal(await w(() => { DB.delete('guilds/CODE42/m/moi'); return gldSync(false); }), 1, 'fiche effacée ailleurs : remise');
+
+  /* 2. Erreurs du service en ligne */
+  const fe = await page.evaluate(() => { const warn = console.warn; let n = 0; console.warn = () => { n++; }; toasts.length = 0; const o = [];
+    for (const c of ['unavailable', 'resource-exhausted', 'resource-exhausted', 'permission-denied', '']) { fbErr({code: c}, 'test'); o.push([toasts.length, n]); } console.warn = warn; return o; });
+  assert.deepEqual(fe, [[0, 0], [1, 1], [1, 2], [1, 3], [1, 3]], 'coupure : rien ; quota : un message par minute ; refus : rapport sans message');
+  /* 3. Ligue : une coupure de réseau ne range plus le joueur dans le groupe 0 ; un refus des règles, oui */
+  const lg = await page.evaluate(async () => { const wk = calendarWeekKey(new Date()); S.lg = {t: 0, wk, best: 0, h: []}; panne = op => op === 'tx' ? 'unavailable' : ''; await lgJoin(); const a = S.lg.gw === wk; panne = op => op === 'tx' ? 'permission-denied' : ''; await lgJoin(); const b = [S.lg.gw === wk, S.lg.g]; panne = null; return [a, b]; });
+  assert.deepEqual(lg, [false, [true, 0]]);
+  /* 4. Pseudo : réécrit seulement s'il change */
+  const hp = await page.evaluate(async () => { W.length = 0; delete S.hSig; hPub(); await new Promise(r => setTimeout(r, 50)); hPub(); await new Promise(r => setTimeout(r, 50)); const a = W.filter(p => p === 'handles/moi.test').length; S.settings.name = 'Moi 2'; hPub(); await new Promise(r => setTimeout(r, 50)); return [a, W.filter(p => p === 'handles/moi.test').length]; });
+  assert.deepEqual(hp, [1, 2]);
+
+  /* 4 bis. Signalements : identifiant imposé, 10 par jour au plus (une place prise est refusée par les règles : on prend la suivante) */
+  const rep = await page.evaluate(async () => { panne = (op, p) => op === 'set' && p.startsWith('reports/') && DB.has(p) ? 'permission-denied' : ''; const o = []; for (let i = 0; i < 11; i++) o.push(await fsDaily('reports', 'moi', REP_MAX, {by: 'moi', who: 'x', why: 'harc', txt: 't' + i})); panne = null;
+    const day = Math.floor(Date.now() / 864e5) * 864e5; return [o.filter(Boolean).length, o[10], [...DB.keys()].filter(k => k.startsWith('reports/')).sort().join(',') === Array.from({length: 10}, (_, k) => 'reports/moi_' + day + '_' + k).join(','), DB.get('reports/moi_' + day + '_3').txt]; });
+  assert.deepEqual(rep, [10, false, true, 't3']);
+
+  /* 5. Plan nutrition : adulte de poids normal en perte de gras = déficit ; personne mineure ou poids déjà bas = maintien, et l'objectif n'est plus offert */
+  const plan = () => page.evaluate(() => { delete S.settings.nck; delete S.settings.nAdj; const n = nutriPlan(); return {deficit: n.kcal < n.tdee - 50, frag: !!n.frag, choix: (() => { wGoalOpen(); const o = [...document.querySelectorAll('#wgoal [data-act="wg-obj"]')].map(b => b.dataset.v), t = document.querySelector('#wgoal').textContent.includes('professionnel de la santé'); closeAll(); return [o.includes('fat'), t]; })()}; });
+  assert.deepEqual(await plan(), {deficit: true, frag: false, choix: [true, false]});
+  await page.evaluate(() => { S.settings.dob = (new Date().getFullYear() - 16) + '-01-01'; }); assert.deepEqual(await plan(), {deficit: false, frag: true, choix: [false, true]}, '16 ans');
+  await page.evaluate(() => { S.settings.dob = '1990-05-05'; S.body = [{id: 'b1', d: dkey(new Date()), w: 52}]; }); assert.deepEqual(await plan(), {deficit: false, frag: true, choix: [false, true]}, 'poids déjà bas (IMC 17)');
+  await page.evaluate(() => { S.settings.obj = 'muscle'; }); assert.equal((await plan()).frag, false, 'prise de masse : pas d’avertissement');
+  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -219,11 +219,11 @@ function raid11Card() {
   r11Resume(); setTimeout(() => { r11Load(); r11Prev().catch(() => {}); }, 300);
   if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Trouver une guilde', 'Find a guild')}</button></div>`; /* 12.137.0 : sans guilde */
   const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
-  const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
+  const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.uid !== me && isBlk(x.uid) ? T('Membre masqué', 'Hidden member') : x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
   const dots = Array.from({length: en.cap}, (_, k) => `<i class="${k < en.stock ? 'on' : ''}"></i>`).join('');
   const done = RaidDice.done(st), now = Date.now(), brk = RaidDice.broken(st, now), po = st ? st.po || 0 : 0, hh = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
   const RL = {poi: [T('Poison', 'Poison'), '#22c55e'], ble: [T('Saignement', 'Bleed'), '#ef4444'], mar: [T('Marque', 'Mark'), '#a855f7']};
-  const relays = RaidDice.relays(st, now).map(k => { const r = st.rl[k], who = st.p[r.u] ? st.p[r.u].n : '?'; return `<span class="r11rl" style="--c:${RL[k][1]}"><b>${RL[k][0]}</b> ${T('de', 'from')} ${esc(who)} · ${hh(+r.t + RaidDice.RELAY_MS - now)}</span>`; }).join('');
+  const relays = RaidDice.relays(st, now).map(k => { const r = st.rl[k], who = st.p[r.u] ? (r.u !== me && isBlk(r.u) ? T('un membre', 'a member') : st.p[r.u].n) : '?'; return `<span class="r11rl" style="--c:${RL[k][1]}"><b>${RL[k][0]}</b> ${T('de', 'from')} ${esc(who)} · ${hh(+r.t + RaidDice.RELAY_MS - now)}</span>`; }).join('');
   const posture = done ? '' : `<div class="r11po${brk ? ' brk' : ''}"><div class="r11pol"><span>${brk ? T('Boss brisé : dégâts × 1,5', 'Boss broken: damage × 1.5') : T('Posture du boss', 'Boss posture')}</span><b>${brk ? hh(RaidDice.brokenLeft(st, now)) : po + ' / 100'}</b></div><div class="r11pob"><i style="width:${brk ? 100 : po}%"></i></div></div>
     ${relays ? `<div class="r11rls">${relays}</div>` : ''}`;
   return `<div class="r11"><div class="r11boss"><img src="boss/rc${bi}.webp" alt=""><div><small>${S.guild && S.guild.id ? T('Raid de guilde', 'Guild raid') : T('Raid seul', 'Solo raid')} · ${T('jusqu’à dimanche soir', 'until Sunday night')}</small><b>${esc(T(...RAID_BOSS[bi]))}</b></div></div>
@@ -279,28 +279,33 @@ function weekXp() {
   xp += (S.xpb || []).filter(x => { const t = +new Date(x.d); return t >= ws && t < we && xpRk(x); }).reduce((a, x) => a + (+x.xp || 0), 0);
   return Math.max(0, Math.round(xp));
 }
-const gldCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
+/* Audit du 2026-12-25 : le code d'invitation (= identifiant de la fiche) ne sort plus jamais de la guilde. Le classement publie « pid », un identifiant
+   public tiré à part, sans lien avec le code. Tirages avec le générateur sûr du navigateur (32 signes : aucun biais). */
+const gldRand = (A, n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => A[b % A.length]).join('');
+const gldCode = () => gldRand('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 6);
+const gldPid = () => gldRand('abcdefghijklmnopqrstuvwxyz234567', 9);
+const gldPidOk = v => typeof v === 'string' && /^[a-z2-7]{9}$/.test(v) ? v : '';
 let gldBusy = 0, gldT = 0;
-function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, dj: m.dj && typeof m.dj === 'object' ? {d: String(m.dj.d || '').slice(0, 10), f: Math.max(0, Math.min(200, +m.dj.f || 0)), h: Math.max(0, +m.dj.h || 0), w: m.dj.w ? 1 : 0} : null, cm: gcRecent(m.cm), cr: gcRecent(m.cr, true), mo: GuildRules.monLv(m), t: typeof m.t === 'string' ? m.t.slice(0, 30) : ''}; }).filter(m => !ban.includes(m.uid)); }
+function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || '').slice(0, 10), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || '').slice(0, 10), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {wk: String(m.ra.wk || '').slice(0, 10), d: Math.max(0, +m.ra.d || 0), b: [], g: {}, h: [], kl: Math.max(0, +m.ra.kl || 0), ds: []} : null, /* l'ancien raid ne publie plus rien (raPub) : on ne garde que la forme */ dj: m.dj && typeof m.dj === 'object' ? {d: String(m.dj.d || '').slice(0, 10), f: Math.max(0, Math.min(200, +m.dj.f || 0)), h: Math.max(0, +m.dj.h || 0), w: m.dj.w ? 1 : 0} : null, cm: gcRecent(m.cm), cr: gcRecent(m.cr, true), mo: GuildRules.monLv(m), t: typeof m.t === 'string' ? m.t.slice(0, 30) : ''}; }).filter(m => !ban.includes(m.uid)); }
 /* Phase 5.0 : bonus du Monument de la guilde (moyenne des membres) ; null hors guilde ou hors mode Aventure */
 function gldMonFx() { try { const g = S.guild; if (!g || !GAME() || !(g.mem || []).length) return GuildRules.monFx([]); return GuildRules.monFx(g.mem); } catch (e) { return GuildRules.monFx([]); } }
 const gldRole = uid => GuildRules.roleOf(S.guild, uid || (S.guild && S.guild.me));
 /* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
-let gldSub = null, gldSubId = '';
+let gldSub = null, gldSubId = '', gldSubAt = 0;
 var gldSeen = 0; /* 9.199 : quota Firebase, voir gldWatch */
 function gldWatch() {
   try {
     if (S.guild && (inGuild() || cur().v === 'gchat')) gldSeen = Date.now();
     const on = S.guild && (Date.now() - gldSeen < 600000) && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
-    if (!on || gldSubId !== (S.guild && S.guild.id)) { if (gldSub) { gldSub(); gldSub = null; gldSubId = ''; } }
+    if (!on || gldSubId !== (S.guild && S.guild.id)) { if (gldSub) { gldSub(); gldSub = null; gldSubId = ''; gldSubAt = 0; } }
     if (!on || gldSub) return;
     gldSubId = S.guild.id;
     gldSub = fbDb().collection('guilds').doc(S.guild.id).collection('m').limit(GLD_MAX + 5).onSnapshot(qs => {
       const g = S.guild; if (!g || g.id !== gldSubId) return;
-      const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
+      const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk); gldSubAt = Date.now();
       g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
       saveLocal(); RC = {}; DV++; if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox') || ['guild', 'village'].includes(cur().v)) render(); }
-    }, () => { gldSub = null; gldSubId = ''; });
+    }, () => { gldSub = null; gldSubId = ''; gldSubAt = 0; });
   } catch (e) {}
 }
 setInterval(gldWatch, 3000); document.addEventListener('visibilitychange', gldWatch);
@@ -312,28 +317,42 @@ async function gldSync(force) {
     if (!gd.exists) { S.guild = null; save(); notice(T('Ta guilde a été dissoute.', 'Your guild was disbanded.')); if (inGuild()) render(); return; }
     const d = gd.data() || {};
     if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); notice(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
+    /* Identifiant public (classement) : les guildes d'avant n'en ont pas, leur Chef le crée à sa prochaine synchro */
+    g.pid = gldPidOk(d.pid);
+    if (!g.pid && d.owner === u.uid) { const p = gldPid(); try { await ref.update({pid: p}); g.pid = p; } catch (e) {} }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
     const now = new Date(), rk = wkKey(now), calendar = calendarWeekKey(now);
     const qk = rk === calendar ? prevWk(calendar) : calendar;
     const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow()}, mref = ref.collection('m').doc(u.uid);
     try { r11Prev().catch(() => {}); } catch (e) {}
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
-    if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}, true); } catch (e) { window.gldNoRa = 1; } }
-    if (!mra || window.gldNoRa) {
-      if (mcl.cl) {
-        try { await fsSetTs(mref, {...mdoc, ...mcl}, true); }
-        catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc, true); }
-      } else await fsSetTs(mref, mdoc, true);
-    }
+    /* Audit du 2026-12-25 (P3) : chaque écriture de ma fiche coûte une lecture à chaque membre qui écoute. On ne la réécrit donc que si elle a changé,
+       et au moins toutes les 6 heures : la passation du Chef (heirEdit, firestore.rules) se fie à la date de la fiche. */
+    const sig = JSON.stringify([mdoc.n, mdoc.l, mdoc.r, mdoc.f, mdoc.x0, mdoc.xp, mdoc.wk, mdoc.wkk, mdoc.rp, mdoc.rk, mdoc.qp, mdoc.qk, mcl, mra]);
+    const put = async () => {
+      if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}, true); } catch (e) { window.gldNoRa = 1; } }
+      if (!mra || window.gldNoRa) {
+        if (mcl.cl) {
+          try { await fsSetTs(mref, {...mdoc, ...mcl}, true); }
+          catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc, true); }
+        } else await fsSetTs(mref, mdoc, true);
+      }
+      g.sigSent = sig; g.sigAt = Date.now(); g.sigId = u.uid;
+    };
+    const quiet = sig === g.sigSent && g.sigId === u.uid && Date.now() - (+g.sigAt || 0) < 6 * 3600e3;
+    if (!quiet) await put();
     /* Défi du jour du Donjon : un petit champ à part, envoyé seulement quand il change. Si les règles ne le connaissent pas encore, on n'insiste pas. */
     try { const dj = !window.gldNoDj && typeof RogueUI === 'object' && RogueUI.dailyPub ? RogueUI.dailyPub() : null, sig = dj ? JSON.stringify(dj) : '';
       if (dj && g.djSent !== sig) { try { await mref.set({dj}, {mergeFields: ['dj']}); g.djSent = sig; } catch (e) { window.gldNoDj = 1; } } } catch (e) {}
     /* Phase 5.0 : niveau de Monument publié dans la fiche (seulement quand il change ; ignoré tant que les règles ne le connaissent pas) */
     try { const mo = typeof RuneliftV2 === 'object' ? RuneliftV2.lvOf(S, 'monument') : 0;
       if (!window.gldNoMo && g.moSent !== mo) { try { await mref.set({mo}, {mergeFields: ['mo']}); g.moSent = mo; } catch (e) { window.gldNoMo = 1; } } } catch (e) {}
-    const ms = await ref.collection('m').limit(GLD_MAX + 5).get();
+    /* Les fiches des membres : celles que l'écoute en direct vient de donner (aucune lecture), sinon on les lit */
+    const fresh = gldSub && gldSubId === g.id && Date.now() - gldSubAt < 600000 && Array.isArray(g.mem) && g.mem.some(m => m.uid === u.uid);
+    const ms = fresh ? null : await ref.collection('m').limit(GLD_MAX + 5).get();
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = embKey(d.emb) || 'swords'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
-    g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
+    g.mem = ms ? gldMemOf(ms.docs, d.ban || [], wkk) : g.mem.filter(m => !(d.ban || []).includes(m.uid)); g.ban = d.ban || [];
+    if (quiet && ms && !g.mem.some(m => m.uid === u.uid)) { await put(); g.t = 0; } /* ma fiche n'est plus là (effacée ailleurs) : on la remet, la liste se complétera à la prochaine synchro */
     g.of = Array.isArray(d.of) ? d.of.slice(0, GuildRules.OF_MAX) : []; g.op = d.op !== false; g.acc = Array.isArray(d.acc) ? d.acc.slice(0, GuildRules.ACC_MAX) : []; g.pin = d.pin && typeof d.pin === 'object' ? {x: GuildRules.pinOf(d.pin.x), t: String(d.pin.t || ''), by: String(d.pin.by || '').slice(0, 24)} : null;
     /* Chef absent 14 jours : n'importe quel membre fait la passation (les règles vérifient l'absence) */
     try { const heir = GuildRules.heirOf(g, g.mem); if (heir && !window.gldNoHeir) { await ref.update({owner: heir, of: g.of.filter(x => x !== heir)}); g.owner = heir; g.of = g.of.filter(x => x !== heir); notice(T('Le chef de ta guilde était absent depuis 14 jours : un nouveau chef a pris le relais.', 'Your guild leader had been away for 14 days: a new leader took over.')); } } catch (e) { window.gldNoHeir = 1; }
@@ -341,7 +360,7 @@ async function gldSync(force) {
     try { if (GuildRules.isStaff(g, u.uid) && !g.op && !window.gldNoReq) { const rq = await ref.collection('req').limit(20).get(); g.req = rq.docs.map(x => ({uid: x.id, n: String((x.data() || {}).n || '?').slice(0, 24)})); } else g.req = []; } catch (e) { window.gldNoReq = 1; g.req = []; }
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
     save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) render(); raNotif();
-  } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
+  } catch (e) { fbErr(e, 'gldSync'); if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {
   if (mdrBan()) { toast(T('Tes fonctions en ligne sont retirées', 'Your online features are removed')); return; }
@@ -349,8 +368,9 @@ async function gldCreate(name) {
   const u = await fbSignIn(true); if (!u) throw new Error(T('Connexion Google requise.', 'Google sign-in required.'));
   for (let i = 0; i < 6; i++) {
     const id = gldCode(), ref = fbDb().collection('guilds').doc(id), ex = await ref.get(); if (ex.exists) continue;
-    await ref.set({name, emb: 'swords', bn: 'system', owner: u.uid, on: myNm().slice(0, 24), c: new Date().toISOString(), ban: []});
-    S.guild = {id, name, emb: 'swords', bn: 'system', owner: u.uid, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; S.gpeak = Math.max(+S.gpeak || 0, 1); save();
+    const pid = gldPid();
+    await ref.set({name, emb: 'swords', bn: 'system', owner: u.uid, on: myNm().slice(0, 24), c: new Date().toISOString(), ban: [], pid});
+    S.guild = {id, pid, name, emb: 'swords', bn: 'system', owner: u.uid, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; S.gpeak = Math.max(+S.gpeak || 0, 1); save();
     await gldSync(true); return;
   }
   throw new Error(T('Réessaie dans un instant.', 'Try again in a moment.'));
@@ -370,7 +390,7 @@ async function gldJoin(code) {
     throw new Error(T('Cette guilde accepte les membres sur demande. La tienne est envoyée. Tu la rejoindras dès qu’un Chef ou un Officier l’accepte (essaie de nouveau plus tard).', 'This guild takes members by request. Yours has been sent. You will join as soon as a Leader or an Officer accepts it (try again later).'));
   }
   if (S.gReq && S.gReq.id === code) delete S.gReq;
-  S.guild = {id: code, name: d.name, emb: d.emb, bn: d.bn, owner: d.owner, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; save();
+  S.guild = {id: code, pid: gldPidOk(d.pid), name: d.name, emb: d.emb, bn: d.bn, owner: d.owner, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; save();
   await gldSync(true);
   /* 12.127.0 : la place se vérifie une fois entré (on peut enfin lire la liste) ; guilde pleine = on ressort tout de suite */
   if (!ms && S.guild && S.guild.id === code && (S.guild.mem || []).filter(m => m.uid !== u.uid).length >= GLD_MAX) {
@@ -386,7 +406,9 @@ async function gldLeave() {
     const others = (g.mem || []).filter(m => m.uid !== u.uid).sort((a, b) => ((g.of || []).includes(b.uid) - (g.of || []).includes(a.uid)) || b.c - a.c);
     if (g.owner === u.uid) { if (others.length) await ref.set({owner: others[0].uid, of: (g.of || []).filter(x => x !== others[0].uid)}, {merge: true}); }
     await ref.collection('m').doc(u.uid).delete();
-    if (g.owner === u.uid && !others.length) await ref.delete();
+    if (g.owner === u.uid && !others.length) { /* dissolution : les demandes d'entrée en attente (avec des noms de joueurs) partent avec la guilde (audit du 2026-12-25, B4) */
+      try { const rq = await ref.collection('req').limit(20).get(); await Promise.all(rq.docs.map(x => x.ref.delete().catch(() => {}))); } catch (e) {}
+      await ref.delete(); }
   }
   S.guild = null; save();
 }
@@ -492,6 +514,7 @@ function gcRxOf() {
   if (!g) return reactions;
   for (const m of g.mem || []) {
     const me = m.uid === g.me;
+    if (!me && isBlk(m.uid)) continue;
     for (const y of gcRecent(m.cr, true)) {
       const row = reactions[y.k] ||= {c: {}, me: -1};
       (row.c[y.e] ||= []).push(me ? T('Toi', 'You') : m.n);
@@ -569,7 +592,7 @@ function gcMsgs() { // messages de tous les membres + les actions du raid de la 
   const g = S.guild; if (!g) return []; const mute = S.gmute || {}, out = [];
   (g.mem || []).forEach(m => {
     const me = m.uid === g.me;
-    if (!me && mute[m.uid]) return;
+    if (!me && (mute[m.uid] || isBlk(m.uid))) return; /* masqué dans ce chat, ou bloqué partout (audit du 2026-12-25) */
     gcRecent(m.cm).filter(y => !gcRecordBody(y.x)).forEach(y => out.push({t: Date.parse(y.t), x: y.x, me, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t}));
   });
   return out.filter(y => y.t && Date.now() - y.t < GC_DAYS * 864e5).sort((a, b) => a.t - b.t).slice(-120);
@@ -678,7 +701,7 @@ function glbScore() { // XP de la guilde ce mois-ci (somme des semaines dont le 
   Object.keys(L.w).forEach(k => { if (glbMi(new Date(k + 'T12:00:00')) < mi - 2) delete L.w[k]; });
   return Object.entries(L.w).filter(([k]) => glbMi(new Date(k + 'T12:00:00')) === mi).reduce((a, [, v]) => a + v, 0);
 }
-const glbFields = () => { if (!S.guild || window.glbNo) return {}; const g = S.guild, sc = glbScore(); return {gid: String(g.id).slice(0, 12), gn: String(g.name || '').slice(0, 30), ge: g.emb || '', gl: g.lvl || 1, gc: (g.mem || []).length, gs: glbMi() * 1e8 + Math.min(99999999, sc)}; };
+const glbFields = () => { if (!S.guild || !gldPidOk(S.guild.pid) || window.glbNo) return {}; /* sans identifiant public, la guilde attend la synchro de son Chef : jamais le code */ const g = S.guild, sc = glbScore(); return {gid: g.pid, gn: String(g.name || '').slice(0, 30), ge: g.emb || '', gl: g.lvl || 1, gc: (g.mem || []).length, gs: glbMi() * 1e8 + Math.min(99999999, sc)}; };
 let glbT = 0;
 function glbTick() { if (!S.guild || window.glbNo) return; const sc = glbScore(); if (sc !== S.glbLast && Date.now() - glbT > 30 * 60000) { glbT = Date.now(); S.glbLast = sc; saveLocal(); lbPush(); } }
 let glbData = null;
@@ -690,26 +713,26 @@ async function glbLoad(force) {
     qs.docs.forEach(d => { const x = d.data() || {}, id = sStr(x.gid, 12); if (!id) return; const sc = Math.max(0, Math.min(99999999, (+x.gs || 0) - mi * 1e8)); const gc = sInt(x.gc, 1, 1, 99); if (sc > gc * GLB_MEM_MAX) return; // score impossible pour ce nombre de membres : écarté
       if (!M[id] || sc > M[id].s) M[id] = {id, n: wMask(sStr(x.gn, 30), true), e: sStr(x.ge, 8), l: sInt(x.gl, 1, 1, 999), c: gc, s: sc}; });
     glbData = Object.values(M).sort((a, b) => b.s - a.s).slice(0, 50); try { localStorage.setItem(GLB_K, JSON.stringify({at: Date.now(), mi, d: glbData})); } catch (e) {}
-  } catch (e) { glbData = {err: e.code || e.message}; }
+  } catch (e) { glbData = {err: e.code || e.message}; fbErr(e, 'glbLoad'); }
   if (['guild', 'village'].includes(cur().v)) render();
 }
 async function glbReward() { // début de mois : la guilde a-t-elle fini dans le top du mois passé?
   const g = S.guild, pm = glbMi() - 1; if (!g || (S.glbRw || 0) >= pm || new Date().getDate() > 10) return; S.glbRw = pm; saveLocal();
   try { const qs = await fbDb().collection('lb').where('gs', '>=', pm * 1e8).where('gs', '<', (pm + 1) * 1e8).orderBy('gs', 'desc').limit(100).get(), M = {};
     qs.docs.forEach(d => { const x = d.data() || {}, id = sStr(x.gid, 12); if (!id) return; const sc = (+x.gs || 0) - pm * 1e8; if (!M[id] || sc > M[id]) M[id] = sc; });
-    const rk = Object.entries(M).sort((a, b) => b[1] - a[1]).findIndex(([id]) => id === g.id) + 1; if (!rk || rk > 10) return;
+    const rk = Object.entries(M).sort((a, b) => b[1] - a[1]).findIndex(([id]) => id === g.pid || id === g.id) + 1; if (!rk || rk > 10) return; /* g.id : fiches du mois passé écrites par une version d'avant */
     const L = S.raidLoot = S.raidLoot || {}; L.glb = Math.min(+L.glb || 99, rk); save();
     notifAdd({type: 'egg', key: 'glb:' + pm, name: '', txt: T(`Ta guilde a fini ${rk === 1 ? '1re' : rk + 'e'} du classement des guildes le mois passé! Nouveau titre débloqué.`, `Your guild finished #${rk} in last month's guild ranking! New title unlocked.`)});
     notice(T(`Ta guilde a fini ${rk === 1 ? '1re' : rk + 'e'} le mois passé!`, `Your guild finished #${rk} last month!`));
   } catch (e) {}
 }
 function glbBody() {
-  setTimeout(() => glbLoad(false), 50); const g = S.guild, L = Array.isArray(glbData) ? glbData : null, mine = g ? glbScore() : 0, mi = L && g ? L.findIndex(x => x.id === g.id) : -1;
+  setTimeout(() => glbLoad(false), 50); const g = S.guild, L = Array.isArray(glbData) ? glbData : null, mine = g ? glbScore() : 0, mi = L && g ? L.findIndex(x => x.id === g.pid) : -1;
   const row = (x, i, me) => `<div class="glbr${me ? ' me' : ''}"><span class="glbn">${i + 1}</span><span class="glbc">${embSvg(x.e || 'swords')}</span><span class="glbt"><b>${esc(x.n || '?')}</b><small>${T('Niv.', 'Lv.')} ${x.l} · ${x.c} ${T(x.c > 1 ? 'membres' : 'membre', x.c > 1 ? 'members' : 'member')}</small></span><b class="glbs">${Math.round(x.s).toLocaleString(LOC())}</b></div>`;
   const head = `<div class="row between" style="margin-bottom:8px"><b>${T('Classement des guildes', 'Guild ranking')} · ${new Date().toLocaleDateString(LOC(), {month: 'long'})}</b>${ib(T('Classement des guildes', 'Guild ranking'), T('Les guildes sont classées selon l\'XP gagnée par tous leurs membres ce mois-ci. Le classement se met à jour environ toutes les 30 minutes. Au début du mois suivant, les membres des guildes du top 10 reçoivent un titre : Guilde championne (1re), Podium de guilde (top 3), Élite des guildes (top 10). Une guilde apparaît si au moins un de ses membres participe au classement mondial.', 'Guilds are ranked by the XP earned by all their members this month. The ranking updates about every 30 minutes. At the start of the next month, members of top-10 guilds get a title: Champion guild (1st), Guild podium (top 3), Guild elite (top 10). A guild shows up if at least one of its members is in the world ranking.'))}</div>`;
   if (!L) return `<div class="card">${head}<p class="muted small">${glbData && glbData.err === 'login' ? T('Connecte-toi avec Google (Réglages → Compte) pour voir le classement des guildes.', 'Sign in with Google (Settings → Account) to see the guild ranking.') : glbData && glbData.err ? T('Classement indisponible pour l\'instant.', 'Ranking unavailable right now.') : T('Chargement…', 'Loading…')}</p></div>`;
-  return `<div class="card">${head}${L.length ? L.map((x, i) => row(x, i, g && x.id === g.id)).join('') : `<p class="muted small">${T('Aucune guilde classée ce mois-ci pour l\'instant.', 'No guild ranked this month yet.')}</p>`}
-    ${g && mi < 0 ? `<div class="glbsep">…</div>${row({id: g.id, n: g.name, e: g.emb, l: g.lvl || 1, c: (g.mem || []).length, s: mine}, 50, true).replace('<span class="glbn">51</span>', '<span class="glbn">—</span>')}<p class="muted" style="font-size:11.5px;margin:6px 0 0">${T('Ta guilde apparaîtra dans le classement d\'ici 30 minutes.', 'Your guild will appear in the ranking within 30 minutes.')}</p>` : ''}
+  return `<div class="card">${head}${L.length ? L.map((x, i) => row(x, i, g && x.id === g.pid)).join('') : `<p class="muted small">${T('Aucune guilde classée ce mois-ci pour l\'instant.', 'No guild ranked this month yet.')}</p>`}
+    ${g && mi < 0 ? `<div class="glbsep">…</div>${row({id: g.pid, n: g.name, e: g.emb, l: g.lvl || 1, c: (g.mem || []).length, s: mine}, 50, true).replace('<span class="glbn">51</span>', '<span class="glbn">—</span>')}<p class="muted" style="font-size:11.5px;margin:6px 0 0">${T('Ta guilde apparaîtra dans le classement d\'ici 30 minutes.', 'Your guild will appear in the ranking within 30 minutes.')}</p>` : ''}
     ${!g ? `<p class="small muted" style="margin:10px 0 0">${T('Rejoins ou crée une guilde pour y participer.', 'Join or create a guild to take part.')}</p>` : ''}</div>`;
 }
 function gldBody(part) { /* part (Monument du Village, 12.41.0) : war = Table de guerre, supply = Caisses, stele = Stèle ; rien = tout */

@@ -30,6 +30,11 @@ function nAdjust(kg, obj, gp, tdSrc) {
   A.v = Math.max(-500, Math.min(500, (+A.v || 0) + step)); A.t = now; A.last = step; A.d = dkey(new Date()); try { saveLocal(); } catch (e) {}
   return A;
 }
+/* Audit du 2026-12-25 (L10) : l'appli ne remet jamais un plan de perte de poids à une personne mineure, ni à quelqu'un dont le poids est déjà bas
+   (indice de masse corporelle sous 18,5). Le plan reste au maintien et l'objectif « Perdre du gras » n'est plus offert (corps.js). */
+function nFragile(age, kg, hm) { return (age > 0 && age < 18) || (kg > 0 && hm > 0 && kg / (hm * hm) < 18.5); }
+function nFragileNow() { try { const m = ME(), L = S.body.filter(b => b.w != null && +b.w > 0).sort((a, b) => a.d.localeCompare(b.d)).pop(); return nFragile(+m.age, L ? (U() === 'kg' ? 1 : 1 / 2.20462) * +L.w : 0, +m.h / 100); } catch (e) { return false; } }
+const nFragTxt = () => T('Pour perdre du poids à ton âge ou à ton poids, parle d’abord à un professionnel de la santé. En attendant, ton plan reste au maintien.', 'To lose weight at your age or your weight, talk to a health professional first. Until then, your plan stays at maintenance.');
 function nutriPlan() {
   const L = S.body.filter(b => b.w != null && +b.w > 0).sort((a, b) => a.d.localeCompare(b.d)).pop(), m = ME();
   const miss = [!L && T('ton poids', 'your weight'), !m.h && T('ta taille', 'your height'), !m.age && T('ton âge', 'your age'), !m.sex && T('ton sexe', 'your sex')].filter(Boolean);
@@ -42,17 +47,20 @@ function nutriPlan() {
   let adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0, recomp: kg / (hm * hm) > 25 ? -0.05 : 0}[obj] ?? 0;
   /* Objectif de poids avec un rythme : les calories suivent le rythme choisi (1 kg de gras ≈ 7 700 kcal) */
   const gp = obj === 'recomp' ? null : goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
+  const fragile = nFragile(+m.age, kg, hm), frag = fragile && (adj < 0 || obj === 'fat'), keep = Math.round(tdee / 10) * 10; if (fragile && adj < 0) adj = 0;
   let kcal = Math.max(tdee * (1 + adj), f ? 1300 : 1600, bmr * 1.05); kcal = Math.round(kcal / 10) * 10;
   const ka = nAdjust(kg, obj, gp, tdSrc); if (ka.v) kcal = Math.max(f ? 1300 : 1600, kcal + ka.v);
+  if (fragile) kcal = Math.max(kcal, keep);
   /* Bilan de la semaine : l'objectif ne bouge qu'une fois par semaine (le lundi), sauf si tu changes d'objectif */
   const wk = dkey(weekStart(new Date())), sig = [obj, S.settings.wGoal ? S.settings.wGoal.v + '/' + (S.settings.wGoal.p ?? 1) : '', days, m.age, m.h].join('|'), ck = S.settings.nck;
   let chk = null;
   if (ck && ck.wk === wk && ck.sig === sig && +ck.kcal > 0) kcal = +ck.kcal;
   else { if (ck && ck.sig === sig && ck.wk !== wk && Math.abs(kcal - ck.kcal) >= 30) chk = {from: +ck.kcal, to: kcal}; S.settings.nck = {wk, sig, kcal, chk: chk || (ck && ck.wk === wk ? ck.chk : null)}; try { saveLocal(); } catch (e) {} }
   chk = S.settings.nck.chk || null; if (S.settings.nckSeen && S.settings.nckSeen !== wk) delete S.settings.nckSeen;
+  if (fragile) kcal = Math.max(kcal, keep); /* aussi pour un objectif gardé d'avant cette protection */
   const ref = Math.min(kg, 25 * hm * hm), prot = Math.round(ref * ({fat: 2.1, muscle: 1.8, force: 1.8, fit: 1.6, recomp: 2.2}[obj] || 1.8) / 5) * 5;
   const fat = Math.round(Math.max(ref * 0.8, kcal * 0.25 / 9) / 5) * 5, carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4 / 5) * 5);
-  return {kcal, prot, fat, carb, tdee: Math.round(tdee / 10) * 10, tdF: Math.round(tdF / 10) * 10, tdSrc, rt, chk, tw, water: Math.round(kg * 0.035 * 10) / 10, obj, days, adj, gp};
+  return {kcal, prot, fat, carb, tdee: Math.round(tdee / 10) * 10, tdF: Math.round(tdF / 10) * 10, tdSrc, rt, chk, tw, water: Math.round(kg * 0.035 * 10) / 10, obj, days, adj, gp, frag};
 }
 /* Aujourd'hui : on note ce qu'on a mangé en deux chiffres, et la dépense réelle s'affine toute seule */
 function nToday(n) {

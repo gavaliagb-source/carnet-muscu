@@ -313,7 +313,7 @@ async function fdShSearch(text) {
   if (!fdO('share') || typeof fbDb !== 'function') return; const w = restoWords(text).filter(x => x.length > 3).sort((a, b) => b.length - a.length)[0]; if (!w || w in fdShQC) return;
   fdShQC[w] = [];
   try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) return; const r = await fdShWait(fbDb().collection('foods').where('q', 'array-contains', w).limit(10).get(), 3000);
-    if (r) r.forEach(d => { const f = fdShMap(d.id, d.data()); if (f) fdShQC[w].push(f); }); } catch (e) {}
+    if (r) r.forEach(d => { const f = fdShMap(d.id, d.data()); if (f) fdShQC[w].push(f); }); } catch (e) { fbErr(e, 'fdShSearch'); }
 }
 function fdResto() { const q = fdQ.trim(); if (norm(q).length < 3) return; fdShSearch(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); }
 async function fdOnline() {
@@ -507,7 +507,7 @@ function fdShMap(code, x) {
 }
 async function fdShGet(code) {
   if (!fdO('share') || !/^\d{6,14}$/.test(code)) return null; if (code in fdShC) return fdShC[code];
-  try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return null; const d = await fdShWait(fbDb().collection('foods').doc(code).get(), 6000); if (!d) return null; return (fdShC[code] = d.exists ? fdShMap(code, d.data()) : null); } catch (e) { return null; }
+  try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return null; const d = await fdShWait(fbDb().collection('foods').doc(code).get(), 6000); if (!d) return null; return (fdShC[code] = d.exists ? fdShMap(code, d.data()) : null); } catch (e) { fbErr(e, 'fdShGet'); return null; }
 }
 async function fdShPut(f, lab) {
   /* 12.127.0 : personne n'écrase seul la fiche d'un autre. Fiche d'un autre = correction proposée (alt) ; si une proposition
@@ -1695,7 +1695,7 @@ async function restoShFor(text) {
   const out = [];
   for (const w of ws) { if (!(w in restoShC)) { restoShC[w] = [];
       try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) break; const q = await fdShWait(fbDb().collection('resto').where('q', 'array-contains', w).limit(12).get(), 3000);
-        if (q) q.forEach(d => { const x = d.data(); if (!x || (x.rp || []).length || !x.per || !(x.per.k >= 0)) return; restoShC[w].push([x.ch, x.n, x.n, x.per.k, x.per.p || 0, x.per.c || 0, x.per.f || 0, x.s, d.id]); }); } catch (e) {} }
+        if (q) q.forEach(d => { const x = d.data(); if (!x || (x.rp || []).length || !x.per || !(x.per.k >= 0)) return; restoShC[w].push([x.ch, x.n, x.n, x.per.k, x.per.p || 0, x.per.c || 0, x.per.f || 0, x.s, d.id]); }); } catch (e) { fbErr(e, 'restoShFor'); } }
     out.push(...restoShC[w]); }
   return out;
 }

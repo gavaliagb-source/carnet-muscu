@@ -47,11 +47,14 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   assert.equal(await page.locator('.modal:last-child [data-act="gc-mute"]').count(), 1, 'Masquer reste');
   await page.evaluate(() => closeAll());
 
-  /* 4. Avertissement santé : une fois */
-  await page.evaluate(() => { try { obClose(); } catch (e) {} window.hlthTest = 1; S.settings.onboarded = true; delete S.settings.hlthOk; S.active = null; hlthNote(); });
-  await page.waitForSelector('#hlth'); assert.match(await page.locator('#hlth').textContent(), /médecin[\s\S]*pas un avis médical|pas un avis médical[\s\S]*médecin/);
+  /* 4. Avertissement santé (audit du 2026-12-25) : accepté seulement par son bouton, version et date gardées ; fermer autrement ne compte pas, il revient */
+  await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); window.hlthTest = 1; S.settings.onboarded = true; S.settings.hlthOk = 1; delete S.settings.hlth; delete S.settings.cgu; S.active = null; hlthNote(); });
+  await page.waitForSelector('#hlth'); const hl = await page.locator('#hlth').textContent(); assert.match(hl, /pas un service médical/); assert.match(hl, /médecin/); assert.match(hl, /911/); assert.match(hl, /moins de 18 ans/); assert.match(hl, /conditions d’utilisation/);
+  await page.evaluate(() => closeAll()); assert.equal(await page.evaluate(() => hlthDone()), false, 'fermer ne vaut pas acceptation'); await page.waitForSelector('#hlth', {timeout: 5000});
   await page.evaluate(() => document.querySelector('[data-act="hlth-ok"]').click());
-  assert.equal(await page.evaluate(() => S.settings.hlthOk), 1); await page.evaluate(() => hlthNote()); assert.equal(await page.locator('#hlth').count(), 0, 'pas deux fois');
+  assert.deepEqual(await page.evaluate(() => [S.settings.hlth.v, /^20\d\d-/.test(S.settings.hlth.t), S.settings.cgu.v, 'hlthOk' in S.settings]), [2, true, '2026-12-25', false]);
+  await page.evaluate(() => hlthNote()); await page.waitForTimeout(1800); assert.equal(await page.locator('#hlth').count(), 0, 'pas deux fois');
+  await page.evaluate(() => fakeAct('hlth-show', {})); assert.match(await page.locator('#hlthv').textContent(), /pas un service médical/); await page.evaluate(() => closeAll());
 
   /* 5. 12.174.0 : clé Gemini plus simple : 5 demandes partagées, rappel à 3, bouton Coller, enregistrement tout seul, clé trouvée au retour */
   const KEY = 'AIzaSyTEST_' + 'x'.repeat(28);

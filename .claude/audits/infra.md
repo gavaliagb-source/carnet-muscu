@@ -4,6 +4,7 @@ Fabrication, tests, mise en ligne, mises à jour sur les téléphones, rapports 
 Comment c'est fait : `.claude/domaines/infra.md`.
 
 ## Fragile (à lire avant de toucher)
+- Règles Firestore : `rules.yml` joue `tests/rules-emulator.mjs` sur toute branche et ne publie (depuis `main`) que si tout passe. Une règle plus stricte n'arrive sur `main` qu'APRÈS la version de l'appli qui écrit ce qu'elle exige.
 - `sw.js` : tout nouveau fichier JS doit être dans `FILES`, sinon l'appli casse hors ligne (vérifié par `tests/structure.test.js`).
 - Une mise à jour ne s'installe que si le numéro monte : un retour en arrière a donc toujours un nouveau numéro.
 - `firestore.rules` est publié dès qu'il arrive sur `main`, avant les tests de l'appli.
@@ -20,6 +21,7 @@ Comment c'est fait : `.claude/domaines/infra.md`.
 | Rapports de bugs vides | `bugSend`, règle `bugs` | Réglages, mode test allumé (`S.settings.lab`) : Rapports de bugs > Copier pour Claude |
 
 ## Trouvé par les audits
+- 25 déc. 2026 (audit externe) : une règle fautive partait en production même si ses vérifications échouaient (deux flux séparés) ; `private` acceptait n'importe quelle fiche ; champs sans limite dans `lb`, `guilds` et les fiches de membres. Reste côté propriétaire : remplacer la clé FIREBASE_SA, mot de passe de la clé Android hors du dépôt.
 - 22 déc. 2026 (12.289.0) : `scripts/robot.js` ajouté : boutons au hasard, carnets abîmés, textes abîmés. `scripts/analyse.js` ne laisse plus passer une action écrite deux fois (la liste d'exceptions du 22 déc. cachait un vrai bogue : ne plus en faire).
 - 22 déc. 2026 (12.288.0) : `sw.js`, `rlInstall`, mises à jour et `moderation.js` relus : rien à corriger.
 

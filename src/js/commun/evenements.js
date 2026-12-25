@@ -399,7 +399,8 @@ break; }
     case 'ugc-ok': ugcDone(true); break;
     case 'ugc-no': ugcDone(false); break;
     case 'ugc-rules': ugcRulesShow(); break;
-    case 'hlth-ok': closeModal(); render(); break;
+    case 'hlth-ok': hlthOk(); closeModal(); render(); break;
+    case 'hlth-show': hlthNote(true); break;
     case 'usr-blk': if (ask(T(`Bloquer ${b.dataset.n || 'cette personne'}?`, `Block ${b.dataset.n || 'this person'}?`))) { closeAll(); usrBlock(b.dataset.u, b.dataset.n); render(); } break;
     case 'usr-unblk': closeAll(); usrUnblock(b.dataset.u); render(); break;
     case 'fr-more': { const k = b.dataset.k; if (FRX.has(k)) FRX.delete(k); else FRX.add(k); render(); break; }

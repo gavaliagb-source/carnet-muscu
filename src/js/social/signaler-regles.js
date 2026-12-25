@@ -11,7 +11,20 @@ function usrBlock(u, n) {
   toast(T(`${n || 'Cette personne'} est bloquée`, `${n || 'This person'} is blocked`));
 }
 function usrUnblock(u) { FRS().block = BLK().filter(x => x.u !== u); save(); lgData = null; lbData = null; toast(T('Débloqué', 'Unblocked')); }
-const REP_WHY = [['harc', 'Harcèlement ou insultes', 'Harassment or insults'], ['sex', 'Contenu sexuel ou choquant', 'Sexual or shocking content'], ['nom', 'Nom ou photo inapproprié', 'Inappropriate name or photo'], ['triche', 'Triche', 'Cheating'], ['spam', 'Spam ou arnaque', 'Spam or scam'], ['autre', 'Autre', 'Other']];
+/* Audit du 2026-12-25 (S9) : un signalement avait un identifiant au hasard, donc aucune limite : un compte pouvait en écrire des milliers et noyer la modération.
+   Comme pour les tickets, l'identifiant est imposé : <compte>_<minuit UTC en ms>_<0 à max-1>. Les règles refusent une place déjà prise (update: if false) :
+   on essaie la suivante. Rend faux quand la limite du jour est atteinte. */
+async function fsDaily(col, uid, max, data) {
+  const day = Math.floor(Date.now() / 864e5) * 864e5;
+  for (let k = 0; k < max; k++) {
+    try { await fbDb().collection(col).doc(uid + '_' + day + '_' + k).set(data); return true; }
+    catch (e) { if (e.code !== 'permission-denied') throw e; } /* place déjà prise aujourd'hui : la suivante */
+  }
+  return false;
+}
+const REP_MAX = 10;
+const repFull = () => toast(T('Tu as atteint la limite de signalements pour aujourd’hui. Pour une urgence, écris à runelift.app@gmail.com', 'You reached today’s report limit. For something urgent, write to runelift.app@gmail.com'));
+const REP_WHY = [['harc', 'Harcèlement ou insultes', 'Harassment or insults'], ['sex', 'Contenu sexuel ou choquant', 'Sexual or shocking content'], ['mineur', 'Mise en danger d’une personne mineure', 'Child endangerment'], ['nom', 'Nom ou photo inapproprié', 'Inappropriate name or photo'], ['triche', 'Triche', 'Cheating'], ['spam', 'Spam ou arnaque', 'Spam or scam'], ['autre', 'Autre', 'Other']];
 let repCtx = null;
 function usrMenu(u, n, x, t) {
   u = sUid(u); if (!u) return; const me = fbMe(); if (me && me.uid === u) return; const blk = isBlk(u);
@@ -29,7 +42,7 @@ function usrReport(u, n, x, t) {
 async function repSend(k) {
   const c = repCtx; if (!c) return; closeAll();
   const u = await fbSignIn(false).catch(() => null); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
-  try { await fbDb().collection('reports').add({by: u.uid, who: c.u, why: k, ctx: c.x, txt: c.t, n: c.n, t: new Date().toISOString(), v: APP_VERSION}); } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; }
+  try { if (!await fsDaily('reports', u.uid, REP_MAX, {by: u.uid, who: c.u, why: k, ctx: c.x, txt: c.t, n: c.n, t: new Date().toISOString(), v: APP_VERSION})) { repFull(); return; } } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; }
   modal(`<h2 style="margin:0 0 6px">${T('Merci', 'Thank you')}</h2><p class="small">${T('Ton signalement a été envoyé. Nous l’examinerons le plus vite possible.', 'Your report was sent. We’ll review it as soon as possible.')}</p>
     ${isBlk(c.u) ? '' : `<button class="btn block" style="margin-top:8px;color:var(--bad)" data-act="usr-blk" data-u="${c.u}" data-n="${esc(c.n)}">${T('Bloquer aussi', 'Block as well')} ${esc(c.n)}</button>`}<button class="btn primary block" style="margin-top:8px" data-act="close">OK</button>`);
 }
@@ -46,13 +59,13 @@ function aiReport(src, txt, done) {
 async function aiRepSend(k) {
   const c = aiRepCtx; if (!c) return; aiRepCtx = null; closeModal();
   const u = await fbSignIn(false).catch(() => null);
-  if (u) { try { await fbDb().collection('reports').add({by: u.uid, who: 'ia', why: k, ctx: c.src, txt: c.txt, n: T('Réponse de l’IA', 'AI answer'), t: new Date().toISOString(), v: APP_VERSION}); } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; } if (c.done) c.done(); toast(T('Merci, la réponse est signalée', 'Thanks, the answer is reported')); return; }
+  if (u) { try { if (!await fsDaily('reports', u.uid, REP_MAX, {by: u.uid, who: 'ia', why: k, ctx: c.src, txt: c.txt, n: T('Réponse de l’IA', 'AI answer'), t: new Date().toISOString(), v: APP_VERSION})) { repFull(); return; } } catch (e) { toast(T('Envoi impossible pour le moment', 'Could not send right now')); return; } if (c.done) c.done(); toast(T('Merci, la réponse est signalée', 'Thanks, the answer is reported')); return; }
   const why = (AI_REP_WHY.find(x => x[0] === k) || [])[1] || k, href = `mailto:runelift.app@gmail.com?subject=${encodeURIComponent(T('Signalement d’une réponse de l’IA', 'AI answer report'))}&body=${encodeURIComponent(`${why}\n\n${c.txt}\n\nv${APP_VERSION}`)}`;
   if (c.done) c.done(); modal(`${shHead(T('Presque fini', 'Almost done'))}<div class="sbd"><p class="small">${T('Tu n’es pas connecté : envoie le signalement par courriel. Le message est déjà rédigé.', 'You’re not signed in: send the report by email. The message is already written.')}</p><a class="btn primary block" data-ext="1" href="${esc(href)}">${ic('send', 16)} ${T('Envoyer par courriel', 'Send by email')}</a></div>`, {id: 'airep2'});
 }
 
 /* ---------- 12.171.0 : règles de la communauté, acceptées une fois avant d'écrire en ligne (chat, commentaire, pseudo, partage) ---------- */
-const UGC_RULES = () => [T('Respecte les autres : pas d’insultes, de harcèlement ni de menaces.', 'Respect others: no insults, harassment or threats.'), T('Pas de contenu sexuel, violent ou haineux, ni de photo d’une autre personne sans son accord.', 'No sexual, violent or hateful content, and no photo of someone else without their consent.'), T('Pas d’adresse, de numéro de téléphone ni d’information privée.', 'No address, phone number or private information.'), T('Pas de spam, d’arnaque ni de publicité.', 'No spam, scams or ads.'), T('Pas de triche dans les classements, les défis et les raids.', 'No cheating in rankings, challenges and raids.')];
+const UGC_RULES = () => [T('Respecte les autres : pas d’insultes, de harcèlement ni de menaces.', 'Respect others: no insults, harassment or threats.'), T('Pas de contenu sexuel, violent ou haineux, ni de photo d’une autre personne sans son accord.', 'No sexual, violent or hateful content, and no photo of someone else without their consent.'), T('Aucun contenu sexuel impliquant une personne mineure : il est retiré, le compte est banni et le cas est signalé aux autorités.', 'No sexual content involving a minor: it is removed, the account is banned and the case is reported to the authorities.'), T('Pas d’adresse, de numéro de téléphone ni d’information privée.', 'No address, phone number or private information.'), T('Pas de spam, d’arnaque ni de publicité.', 'No spam, scams or ads.'), T('Pas de triche dans les classements, les défis et les raids.', 'No cheating in rankings, challenges and raids.')];
 const ugcAge = () => { try { const d = S.settings.dob; if (!d || d.length < 10) return 99; const n = new Date(), b = new Date(d + 'T12:00'); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; } catch (e) { return 99; } };
 let ugcRes = null;
 function ugcGate() {
@@ -66,12 +79,33 @@ function ugcGate() {
   });
 }
 function ugcDone(ok) { if (ok) { S.settings.ugcOk = new Date().toISOString().slice(0, 10); save(); } const r = ugcRes; ugcRes = null; closeModal(); if (r) r(!!ok); }
-function ugcRulesShow() { modal(`${shHead(T('Règles de la communauté', 'Community rules'))}<div class="sbd"><ul class="small" style="margin:0;padding-left:18px;line-height:1.5">${UGC_RULES().map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="small muted">${T('16 ans et plus. Un contenu qui enfreint ces règles est retiré ; son auteur peut être averti ou banni.', '16 and older. Content that breaks these rules is removed; its author can be warned or banned.')}</p></div>`, {id: 'ugcr2'}); }
+function ugcRulesShow() { modal(`${shHead(T('Règles de la communauté', 'Community rules'))}<div class="sbd"><ul class="small" style="margin:0;padding-left:18px;line-height:1.5">${UGC_RULES().map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="small muted">${T('16 ans et plus. Chaque signalement est examiné, en général dans les 48 heures. Un contenu qui enfreint ces règles est retiré ; son auteur peut être averti ou banni.', '16 and older. Each report is reviewed, usually within 48 hours. Content that breaks these rules is removed; its author can be warned or banned.')}</p></div>`, {id: 'ugcr2'}); }
 
-/* ---------- 12.171.0 : avertissement santé, une fois (applis de santé et d'entraînement sur Google Play) ---------- */
-function hlthNote() {
-  if (S.settings.hlthOk || !S.settings.onboarded || S.active || modals.length || $('#ob') || (navigator.webdriver && !window.hlthTest)) return; /* tests automatisés : pas de fenêtre surprise */
-  modal(`${shHead(T('Avant de commencer', 'Before you start'))}<div class="sbd"><p class="small" style="margin:0 0 8px">${T('Runelift t’aide à t’entraîner, à suivre ce que tu manges et à récupérer. Ce n’est pas un avis médical.', 'Runelift helps you train, track what you eat and recover. It isn’t medical advice.')}</p><ul class="small" style="margin:0;padding-left:18px;line-height:1.5"><li>${T('Vérifie avec un médecin avant de commencer un programme d’exercice ou de nutrition, surtout si tu as un problème de santé, une blessure ou si tu es enceinte.', 'Check with a doctor before starting an exercise or nutrition program, especially if you have a health condition, an injury or are pregnant.')}</li><li>${T('Arrête si tu as une douleur vive, des étourdissements ou du mal à respirer.', 'Stop if you feel sharp pain, dizziness or trouble breathing.')}</li><li>${T('Les conseils du coach IA peuvent se tromper : fie-toi à ton corps et à un professionnel.', 'The AI coach’s advice can be wrong: trust your body and a professional.')}</li></ul></div>
-    <div class="sft"><button class="btn primary block" data-act="hlth-ok">${T('J’ai compris', 'Got it')}</button></div>`, {id: 'hlth', onclose: () => { S.settings.hlthOk = 1; save(); }});
+/* ---------- Avertissement santé (12.171.0 ; audit du 2026-12-25, L9 et L4) ----------
+   Accepté seulement par son bouton : fermer la fenêtre autrement ne vaut plus acceptation, elle revient. La version du texte et la date sont gardées
+   (S.settings.hlth), comme l'acceptation des conditions et de la politique de confidentialité (S.settings.cgu) : c'est la preuve que le joueur a été informé.
+   HLTH_V et CGU_V : à changer quand le texte change, pour que chacun le revoie une fois. */
+const HLTH_V = 2, CGU_V = '2026-12-25';
+const hlthDone = () => (S.settings.hlth || {}).v === HLTH_V;
+const cguDone = () => (S.settings.cgu || {}).v === CGU_V;
+function cguOk() { S.settings.cgu = {v: CGU_V, t: new Date().toISOString()}; }
+function hlthText() {
+  const li = (b, t) => `<li><b>${b}</b> ${t}</li>`;
+  return `<p class="small" style="margin:0 0 8px">${T('Runelift est un carnet d’entraînement et de nutrition. Ce n’est pas un service médical. L’appli, ses programmes, ses calculs (calories, charges, fréquence cardiaque) et les réponses de l’IA ne remplacent pas l’avis d’un médecin, d’un nutritionniste ou d’un kinésiologue.', 'Runelift is a training and nutrition log. It is not a medical service. The app, its programs, its calculations (calories, loads, heart rate) and the AI’s answers do not replace advice from a doctor, a dietitian or a kinesiologist.')}</p>
+    <ul class="small" style="margin:0;padding-left:18px;line-height:1.5">${li(T('Consulte d’abord un professionnel de la santé', 'Talk to a health professional first'), T('avant de commencer ou de changer un programme d’exercice ou d’alimentation si tu as un problème de santé (cœur, tension, diabète, blessure, trouble alimentaire), si tu es enceinte ou viens d’accoucher, si tu prends des médicaments, ou si tu as moins de 18 ans.', 'before starting or changing an exercise or eating program if you have a health condition (heart, blood pressure, diabetes, injury, eating disorder), are pregnant or recently gave birth, take medication, or are under 18.'))}
+    ${li(T('Arrête tout de suite', 'Stop right away'), T('en cas de douleur à la poitrine, d’essoufflement inhabituel, d’étourdissement, de douleur vive ou de malaise. En cas d’urgence, appelle le 911.', 'if you feel chest pain, unusual shortness of breath, dizziness, sharp pain or faintness. In an emergency, call 911.'))}
+    ${li(T('Les chiffres sont des estimations.', 'Numbers are estimates.'), T('Les aliments ajoutés par d’autres joueurs et les réponses de l’IA peuvent contenir des erreurs : vérifie l’étiquette, surtout en cas d’allergie ou de diabète.', 'Foods added by other players and AI answers can contain errors: check the label, especially with an allergy or diabetes.'))}
+    ${li(T('L’exercice comporte un risque de blessure.', 'Exercise carries a risk of injury.'), T('Tu choisis tes exercices et tes charges, tu t’échauffes, et tu t’entraînes à ton rythme dans un endroit sûr.', 'You choose your exercises and loads, you warm up, and you train at your own pace in a safe place.'))}</ul>`;
 }
+let hlthT = 0;
+function hlthNote(show) {
+  if (show === true) { modal(`${shHead(T('Avant de t’entraîner', 'Before you train'))}<div class="sbd">${hlthText()}</div><div class="sft"><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button></div>`, {id: 'hlthv'}); return; }
+  clearTimeout(hlthT);
+  if (hlthDone() || !S.settings.onboarded || $('#hlth') || (navigator.webdriver && !window.hlthTest)) return; /* tests automatisés : pas de fenêtre surprise */
+  if (S.active || modals.length || $('#ob')) { hlthT = setTimeout(hlthNote, 20000); return; } /* jamais au milieu d'une séance ni par-dessus une autre fenêtre : un peu plus tard */
+  const legal = cguDone() ? '' : `<p class="small muted" style="margin:0 0 8px">${T('En continuant, tu acceptes aussi les', 'By continuing, you also accept the')} <a href="conditions.html${isEN() ? '#en' : ''}" target="_blank" rel="noopener">${T('conditions d’utilisation', 'terms of use')}</a> ${T('et la', 'and the')} <a href="privacy.html${isEN() ? '#en' : ''}" target="_blank" rel="noopener">${T('politique de confidentialité', 'privacy policy')}</a>${T(', mises à jour le 25 décembre 2026.', ', updated on December 25, 2026.')}</p>`;
+  modal(`${shHead(T('Avant de t’entraîner', 'Before you train'))}<div class="sbd">${hlthText()}</div>
+    <div class="sft">${legal}<button class="btn primary block" data-act="hlth-ok">${T('J’ai lu et compris', 'I have read and understood')}</button></div>`, {id: 'hlth', onclose: () => { if (!hlthDone()) hlthT = setTimeout(hlthNote, 1500); }});
+}
+function hlthOk() { S.settings.hlth = {v: HLTH_V, t: new Date().toISOString()}; if (!cguDone()) cguOk(); delete S.settings.hlthOk; save(); }
 

@@ -4,6 +4,7 @@ Sauvegarde du téléphone, Firebase, Drive, Gist, fusion entre appareils. Le dom
 Comment c'est fait : `.claude/domaines/synchro.md`.
 
 ## Fragile (à lire avant de toucher)
+- Sauvegarde par morceaux (25 déc. 2026) : seuls les morceaux changés partent. `c.ps` = empreintes (`cbSum`) des morceaux du serveur, valables seulement pour la révision `c.ps.r` (notre dernier envoi ou notre dernière lecture, `cbReadData`). Ne jamais écrire un morceau hors de la transaction de `cbSyncBackup`. L'ordre du texte (`CB_FIRST`, `CB_LAST` dans `accountBody`) décide de ce qui est renvoyé ; `cbClean` accepte aussi l'ancien ordre tant qu'aucun envoi n'a eu lieu. Pendant une séance : un envoi par 5 minutes (`cbSlow`), sauf si un autre appareil est ouvert (`cbFast`).
 - Consentement santé : tout nouveau chemin qui envoie la sauvegarde ou des photos en ligne doit vérifier `hconsOk()` (RGPD art. 9, Washington). Un test qui synchronise doit mettre `S.settings.hcons`.
 - Un champ que l'appli change seule sur chaque appareil doit être dans `CB_AUTO`, sinon faux conflit à chaque synchro.
 - Une liste doit avoir une clé dans `CB_LIST_KEYS`, sinon un appareil écrase l'autre.
@@ -22,8 +23,11 @@ Comment c'est fait : `.claude/domaines/synchro.md`.
 | L'autre appareil ne se met pas à jour en quelques secondes | `cbLiveWatch`, `cbFast`, `cbLivePull` (`src/js/synchro/direct.js`) ; `S.cb.multi` noté ? écran affiché ? | `tests/direct-browser.js` |
 | Rien ne se sauvegarde | `cbPush`, règles Firestore, quota Spark | Console Firebase > Utilisation |
 | Vieilles séances disparues à l'ouverture | `carBoot`, `KEY_LITE`, base IndexedDB `runelift-carnet` | `tests/stockage-browser.js` |
+| Sauvegarde illisible sur un autre appareil (« backup-changed » sans fin) | `cbSum`, `c.ps`, `cbReadData` : un morceau du serveur ne correspond plus à la fiche de tête. Forcer un envoi complet : effacer `S.cb.ps` puis « Sauvegarder maintenant » | `tests/sauvegarde-morceaux-browser.js` |
+| Carnet de plus de 9 Mo qui ne part plus | `CB_TX_MAX` (10 Mio par transaction) ; à faire avant qu'un joueur y arrive : une fiche par mois d'historique | `tests/sauvegarde-morceaux-browser.js` |
 
 ## Trouvé par les audits
+- 25 déc. 2026 (audit externe) : la sauvegarde renvoyait tout le carnet à chaque série cochée ; les erreurs de la base étaient avalées (`fbErr`, `src/js/synchro/erreurs-en-ligne.js`) ; la suppression de compte laissait les partages par lien et supprimait le compte même après une panne de réseau. Reste : plus de 13 morceaux changés d'un coup = envoi refusé avec un message (pas de découpage en plusieurs transactions : risque de sauvegarde incohérente).
 - 25 déc. 2026 : synchro en direct entre appareils. Budget Spark à garder : aucune écoute pour un compte sur un seul appareil, envoi rapide seulement si l'autre appareil est là, présence écrite au plus toutes les 4 minutes, rien au repos (le test le vérifie). Essayé avec une fausse base seulement : pas avec deux vrais appareils.
 - 24 déc. 2026 : dans un navigateur, deux onglets ouverts gardaient chacun leur propre carnet ; le premier enregistrement de l'onglet resté derrière effaçait la séance faite dans l'autre. Toute écriture du carnet passe maintenant par `saveLocalNow`, qui réunit d'abord ce que l'autre onglet a écrit. Ne jamais écrire KEY dans localStorage par un autre chemin sans `tabWrote`.
 - 22 déc. 2026 (12.288.0) : les cinq fichiers de `src/js/synchro/` relus en entier. Corrigé :

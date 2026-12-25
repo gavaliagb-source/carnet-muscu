@@ -80,6 +80,6 @@ test('12.252.0 : plus aucun champ libre dans ce que tout joueur peut écrire (bo
   /* Signalements et pseudos */
   const rp = block('match /reports/{id}'); for (const k of ['why', 'ctx', 'n', 't', 'v']) assert.match(rp, new RegExp("optStr\\('" + k + "', \\d+\\)"), k);
   const hd = block('match /handles/{h}'); assert.deepEqual(keysOf(hd), ['uid', 'n', 'nl', 'l']);
-  assert.equal((code.match(/collection\('handles'\)\.doc\(h\)\.set\(\{uid: u\.uid, n: nm, nl: norm\(nm\), l: myLvlSafe\(\)\}\)|t\.set\(r, \{uid: u\.uid, n: nm, nl: norm\(nm\), l: myLvlSafe\(\)\}\)/g) || []).length, 2, 'les deux écritures de pseudo');
+  assert.equal((code.match(/collection\('handles'\)\.doc\(h\)\.set\(\{uid: u\.uid, n: nm, nl: norm\(nm\), l\}\)|t\.set\(r, \{uid: u\.uid, n: nm, nl: norm\(nm\), l: myLvlSafe\(\)\}\)/g) || []).length, 2, 'les deux écritures de pseudo');
   assert.match(hd, /allow update: if free\(\) && old\(\)\.uid == request\.auth\.uid && handleOk\(\);/);
 });

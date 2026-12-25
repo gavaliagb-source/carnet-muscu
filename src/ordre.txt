@@ -166,6 +166,7 @@ js/android/seances-montre.js
 js/social/amis-firebase.js
 js/social/signaler-regles.js
 js/social/fiche-sociale.js
+js/synchro/erreurs-en-ligne.js
 js/synchro/firebase.js
 js/synchro/onglets.js
 js/synchro/photos.js

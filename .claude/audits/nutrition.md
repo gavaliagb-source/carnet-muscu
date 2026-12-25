@@ -16,6 +16,7 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 | Totaux du jour faux | `fdSync`, `S.food.log` | `tests/food-browser.js` |
 
 ## Trouvé par les audits
+- 25 déc. 2026 (audit externe) : le plan pouvait donner un déficit à une personne mineure ou à un poids déjà bas. `nFragile` (`src/js/nutrition/plan-nutrition.js`) garde le maintien, l'objectif « Perdre du gras » n'est plus offert (`wGoalOpen`), `needsKcal` suit la même règle. Test : `tests/audit-browser.js`.
 - 22 déc. 2026 (12.289.0) : Plan nutrition, mesures et le cœur de `food.js` (journal, plan, portions, fiche, corrections) relus ; le reste de `food.js` et `food-import.js` seulement par le robot de textes. Corrigé : un poids impossible (0, négatif, 9999) était accepté et faussait calories et niveaux (`okKg`, 20 à 500 kg).
 - 22 déc. 2026 : analyse automatique du code et ouverture de tous les écrans : rien de cassé.
 

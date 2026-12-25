@@ -106,7 +106,10 @@ async function hAuto() {
   const tries = [b, ...[2, 3, 4, 5, 6, 7, 8, 9].map(n => b + n), b + Math.floor(100 + Math.random() * 900), b + Math.floor(1000 + Math.random() * 9000)];
   for (const h of tries) { try { await hClaim(h); toast(T(`Ton pseudo : @${h} (tu peux le changer dans Amis)`, `Your username: @${h} (change it in Friends)`)); render(); return; } catch (e) { if (e.message !== 'taken') { console.warn('hAuto', e); return; } } }
 }
-function hPub() { const u = fbMe(), h = myH(); if (!u || !h) return; const nm = (S.settings.name || '').trim(); fbDb().collection('handles').doc(h).set({uid: u.uid, n: nm, nl: norm(nm), l: myLvlSafe()}).catch(() => {}); }
+function hPub() { /* appelée à chaque publication de la carte : n'écrit que si le pseudo, le nom ou le niveau a changé (audit du 2026-12-25, P5) */
+  const u = fbMe(), h = myH(); if (!u || !h) return; const nm = (S.settings.name || '').trim(), l = myLvlSafe(), sig = [u.uid, h, nm, l].join('|'); if (sig === S.hSig) return;
+  fbDb().collection('handles').doc(h).set({uid: u.uid, n: nm, nl: norm(nm), l}).then(() => { S.hSig = sig; saveLocal(); }).catch(e => fbErr(e, 'hPub'));
+}
 async function hByUid(id) { try { const q = await fbDb().collection('handles').where('uid', '==', id).limit(1).get(); const d = q.docs[0]; return d ? safeHandle(d.id, d.data()) : null; } catch (e) { return null; } }
 /* Champ « @pseudo » (accueil, choix ou changement) : vérifie en direct et propose des variantes */
 var hField = (val) => `<div class="hin-wrap"><span>@</span><input id="hin" value="${esc(val)}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="${T('ton.pseudo', 'your.name')}"><em id="hst"></em></div>

@@ -10,7 +10,7 @@ async function liveSync(force) {
   const st = liveState(), k = JSON.stringify(st);
   if (!force && k === liveLast && (!st || Date.now() - liveAt < 240000)) return;
   liveLast = k; liveAt = Date.now();
-  try { await fbDb().collection('users').doc(u.uid).set({live: st ? {...st, up: new Date().toISOString()} : null}, {merge: true}); } catch (e) { liveLast = ''; }
+  try { await fbDb().collection('users').doc(u.uid).set({live: st ? {...st, up: new Date().toISOString()} : null}, {merge: true}); } catch (e) { liveLast = ''; fbErr(e, 'liveSync'); }
 }
 /* 12.15.7 : au retour dans l'appli (Android met la connexion Firestore en veille), on rouvre la connexion.
    Les écoutes reprennent avec leur jeton de reprise : seuls les documents changés sont relus (quota Spark). */

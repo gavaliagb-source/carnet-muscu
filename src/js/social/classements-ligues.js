@@ -32,14 +32,14 @@ async function lbPush() {
   if (!S.settings.lbOn || !GAME() || mdrBan()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
   const h = hunter(), wk = S.history.filter(x => Date.now() - new Date(x.date) < 7 * 864e5).length;
   const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ts: fsNow(), ...lgFields()}, gf = glbFields();
-  try { await fsSetTs(fbDb().collection('lb').doc(u.uid), {...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fsSetTs(fbDb().collection('lb').doc(u.uid), base); lbLastOk = Date.now(); } catch (e2) {} } }
+  try { await fsSetTs(fbDb().collection('lb').doc(u.uid), {...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fsSetTs(fbDb().collection('lb').doc(u.uid), base); lbLastOk = Date.now(); } catch (e2) { fbErr(e2, 'lbPush'); } } else fbErr(e, 'lbPush'); }
 }
 async function lbLoad(force) {
   const C = lbCache(), c = C[lbTab];
   if (!force && c && Date.now() - c.at < LB_TTL) { if (!lbData) { lbData = Array.isArray(c.d) ? c.d.map(safeLb) : []; lbAt = c.at; if (cur().v === 'world' || (onGV() && S.settings.gTab === 'rank')) render(); } return; } // gardé 10 min sur le téléphone : 0 lecture
   if (!force && lbData && Date.now() - lbAt < LB_TTL) return;
   const u = await fbSignIn(false).catch(() => null); if (!u) { if (!lbData) { lbData = {err: 'login'}; if (onGV()) render(); } return; }
-  try { const qs = await fbDb().collection('lb').orderBy(lbTab, 'desc').limit(LB_N).get(); lbData = qs.docs.map(d => safeLb({id: d.id, ...d.data()})); lbAt = Date.now(); C[lbTab] = {at: lbAt, d: lbData}; try { localStorage.setItem(LBKEY, JSON.stringify(C)); } catch (e) {} } catch (e) { lbData = {err: e.code || e.message}; }
+  try { const qs = await fbDb().collection('lb').orderBy(lbTab, 'desc').limit(LB_N).get(); lbData = qs.docs.map(d => safeLb({id: d.id, ...d.data()})); lbAt = Date.now(); C[lbTab] = {at: lbAt, d: lbData}; try { localStorage.setItem(LBKEY, JSON.stringify(C)); } catch (e) {} } catch (e) { fbErr(e, 'lbLoad'); lbData = {err: e.code || e.message}; }
   if (cur().v === 'world' || cur().v === 'ranks' || cur().v === 'gleague') render();
 }
 
@@ -61,7 +61,8 @@ async function lgJoin() {
     const n = await fbDb().runTransaction(async tx => { const d = await tx.get(ref), v = (d.exists ? +d.data().n || 0 : 0) + 1; tx.set(ref, {n: v}); return v; });
     if (L.wk !== wk || L.gw === wk) return;
     L.g = Math.floor((n - 1) / LG_SIZE); L.gw = wk; save(); lgData = null; try { localStorage.removeItem('cm-lg'); } catch (e) {} lbPush();
-  } catch (e) { if (L.wk === wk && L.gw !== wk) { L.g = 0; L.gw = wk; save(); } } // compteur pas encore permis par les règles : groupe 0
+  } catch (e) { /* refus des règles (compteur pas permis) : groupe 0. Toute autre erreur (réseau, quota) : on réessaiera plus tard, sans ranger le joueur au hasard */
+    if (fbErr(e, 'lgJoin') === 'permission-denied' && L.wk === wk && L.gw !== wk) { L.g = 0; L.gw = wk; save(); } }
   finally { lgJoining = false; }
 }
 const lgName = t => T(LG[t][0], LG[t][1]);
@@ -97,7 +98,7 @@ async function lgLoad(force) {
     const rows = qs.docs.map(d => { const x = safeLb({id: d.id, ...d.data()}); return {id: d.id, n: x.n, l: x.l, rk: x.rk, e: x.e, bad: x.bad, x: Math.max(0, Math.round(+d.data().lx || 0))}; }).filter(r => r.id !== u.uid && !r.bad && !isBlk(r.id));
     rows.push({id: u.uid, me: true, n: (S.settings.name || '').trim() || T('Moi', 'Me'), l: hunter().lvl, rk: hunter().rk, x: lgXp(calendarWeekKey(new Date()))});
     lgData = {key, at: Date.now(), rows: rows.sort((p, q) => q.x - p.x)}; lgAt = lgData.at; try { localStorage.setItem('cm-lg', JSON.stringify(lgData)); } catch (e) {}
-  } catch (e) { lgData = {key, err: e.code || e.message}; }
+  } catch (e) { fbErr(e, 'lgLoad'); lgData = {key, err: e.code || e.message}; }
   if (['gleague', 'ranks'].includes(cur().v) && !modals.length) render();
 }
 async function lgRoll() { // nouvelle semaine : on regarde où j'ai fini la semaine passée, puis je monte, descends ou reste

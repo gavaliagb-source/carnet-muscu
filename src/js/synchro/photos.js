@@ -110,9 +110,9 @@ setTimeout(async () => {
   } catch (e) {}
 }, 7000);
 setInterval(() => { if (cbOn()) cpSync(); }, 300000);
-window.addEventListener('online', () => { if (cbOn()) { cpQueue(4000); cbAutoPull(); if (strHash(accountBody()) !== CB().hash) cbQueue(); } });
-setInterval(() => { if (cbOn()) cbPush(false); }, 120000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cbOn()) cbPush(false); else if (document.visibilityState === 'visible' && cbOn() && Date.now() - cbPullT > 5000) cbAutoPull(); });
+window.addEventListener('online', () => { if (cbOn()) { cpQueue(4000); cbAutoPull(); if (!cbClean(CB())) cbQueue(); } });
+setInterval(() => { if (cbOn() && !cbSlow()) cbPush(false); }, 120000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cbOn()) { if (!cbSlow()) cbPush(false); } else if (document.visibilityState === 'visible' && cbOn() && Date.now() - cbPullT > 5000) cbAutoPull(); });
 setTimeout(() => { if (cbOn()) cbAutoPull(); }, 4000);
 setInterval(() => { if (cbOn() && document.visibilityState === 'visible') cbAutoPull(); }, 600000); /* 9.199 : quota Firebase */
 

@@ -13,7 +13,7 @@ const {APP_VERSION} = require('../runelift-config');
     await page.route(/^https:\/\//, r => r.abort());
     await page.exposeFunction('__read', path => { if (path.startsWith('private/')) n.r++; /* seulement le carnet : d'autres parties de l'appli lisent une fois à l'ouverture */ return records.get(path) || null; });
     await page.exposeFunction('__commit', (expected, writes) => { if (expected && JSON.stringify(records.get(expected.path) || null) !== expected.data) return false; const ch = new Set();
-      for (const {path, value, merge} of writes) { n.w++; records.set(path, merge ? {...(records.get(path) || {}), ...value} : value); ch.add(path); } ch.forEach(tell); return true; });
+      for (const {path, value, merge} of writes) { n.w++; const old = records.get(path) || {}, next = merge ? {...old, ...value} : value; /* comme Firestore : une carte (lv) se fusionne clé par clé */ if (merge) for (const k of Object.keys(value)) if (value[k] && typeof value[k] === 'object' && !Array.isArray(value[k]) && old[k] && typeof old[k] === 'object') next[k] = {...old[k], ...value[k]}; records.set(path, next); ch.add(path); } ch.forEach(tell); return true; });
     await page.exposeFunction('__sub', (path, i) => { n.sub++; const s = {path, i, page, on: true}; subs.push(s); if (records.has(path)) { n.r++; setTimeout(() => tell(path), 30); } });
     await page.exposeFunction('__unsub', i => { subs.filter(s => s.page === page && s.i === i).forEach(s => { s.on = false; }); });
     await page.addInitScript(v => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: false, lang: 'fr', unit: 'kg', seenVer: v, newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test', sfx: false, sound: false, hcons: '2026-12-23'}, history: [],
@@ -30,7 +30,7 @@ const {APP_VERSION} = require('../runelift-config');
   const ecoutes = () => subs.filter(s => s.on).length;
   /* 1. Un seul appareil : la sauvegarde marche, sans écoute ni présence */
   const A = await appareil(); assert.equal(await A.evaluate(() => cbPush(true)), true); await A.waitForTimeout(600);
-  assert.equal(n.sub, 0, 'un compte sur un seul appareil n\'écoute rien'); assert.ok(!Object.keys(records.get('private/moi')).some(k => k.startsWith('lv_')));
+  assert.equal(n.sub, 0, 'un compte sur un seul appareil n\'écoute rien'); assert.ok(!('lv' in records.get('private/moi')));
   assert.equal(await A.evaluate(() => { save(); return cbT != null && !cbFast(); }), true);
   /* 2. Un deuxième appareil arrive : les deux se mettent à écouter */
   const B = await appareil(); await B.evaluate(() => cbAutoPull()); await B.evaluate(() => { S.settings.name = 'Moi'; return cbPush(true); }); await A.evaluate(() => cbAutoPull());

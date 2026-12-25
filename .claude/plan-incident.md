@@ -33,3 +33,12 @@ Voir `.claude/conformite-pays.md`. En résumé : États-Unis : avis aux joueurs 
 ## 4. Après
 - Un test qui aurait vu le problème (règle : `tests/firestore-rules.test.js` / `tests/rules-emulator.mjs`).
 - Ligne dans l'audit du domaine concerné.
+
+## 5. Contenu sexuel impliquant une personne mineure (audit du 25 déc. 2026, à valider avec un juriste)
+Runelift héberge du contenu de joueurs (photos partagées, chat de guilde, exercices publics) : la loi fédérale sur la déclaration obligatoire de la pornographie juvénile sur Internet (L.C. 2011, ch. 4) s'applique aux services qui hébergent du contenu.
+1. Ne pas copier, transférer ni montrer le contenu à qui que ce soit. Le cacher tout de suite (écran Modération : cacher la fiche ou retirer le partage) et bannir le compte.
+2. Ne rien effacer pour de bon : garder les données du compte et du contenu pendant 21 jours (la loi le demande), puis les détruire sauf ordre d'un tribunal.
+3. Signaler à Cyberaide.ca (Centre canadien de protection de l'enfance) et aviser la police.
+4. Ne pas prévenir la personne visée ni l'auteur du signalement de ces démarches.
+5. Noter au registre (date, identifiant technique du compte, ce qui a été fait), sans décrire le contenu.
+Dans l'appli : le motif « Mise en danger d'une personne mineure » existe dans les signalements, et les règles de la communauté l'interdisent en toutes lettres. Les signalements sont à regarder au moins tous les 2 jours (les conditions disent « en général dans les 48 heures »).

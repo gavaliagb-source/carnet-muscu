@@ -2,7 +2,7 @@
 const CB = () => (S.cb = S.cb || {});
 const cbOn = () => !!(S.cb && S.cb.on);
 let cbBusy = false, cbT = null, cbPullT = 0, cbDeferred = false, cbConflictLater = '';
-const CB_CHUNK = 700000;
+let CB_CHUNK = 700000; /* let : les tests le réduisent */
 const cbRevision = m => m?.n ? (m.h || m.t || '') : '';
 function cbParts(body) {
   const bytes = new TextEncoder(), parts = [];
@@ -30,7 +30,24 @@ function accountSnapshot(state = S) {
   if (data.side) data.side = Object.fromEntries(sideSettings(state));
   return {...data, syncVersion: 1, settings, active: null, ...(active || syncWorkout ? {syncWorkout: active || syncWorkout} : {})};
 }
-const accountBody = () => JSON.stringify(accountSnapshot());
+/* Audit du 2026-12-25 (B1, P1) : la sauvegarde renvoyait tout le carnet à chaque changement. Maintenant seuls les morceaux qui ont changé partent (cbSum).
+   Pour que ça serve, le texte commence par ce qui ne bouge presque jamais (séances passées, journal alimentaire…) et finit par ce qui change souvent
+   (réglages, compteurs, séance en cours) : un changement ne touche alors que les derniers morceaux. L'ordre des clés ne change rien pour qui relit. */
+const CB_FIRST = ['history', 'food', 'body', 'stretchLog', 'medLog', 'custom', 'routines', 'timers', 'stretches', 'exNotes', 'links', 'photos'];
+const CB_LAST = ['settings', 'notifs', 'syncStretch', 'syncInterval', 'syncChrono', 'syncWorkout'];
+function accountBody() {
+  const a = accountSnapshot(), o = {};
+  CB_FIRST.forEach(k => { if (k in a) o[k] = a[k]; });
+  Object.keys(a).forEach(k => { if (!CB_FIRST.includes(k) && !CB_LAST.includes(k)) o[k] = a[k]; });
+  CB_LAST.forEach(k => { if (k in a) o[k] = a[k]; });
+  return JSON.stringify(o);
+}
+/* Carnet identique à ce qui a été envoyé ? c.hash peut dater d'une version d'avant (ancien ordre du texte) : tant qu'aucun envoi n'a eu lieu depuis (c.ps absent), on compare aussi l'ancien ordre. */
+function cbClean(c, body) { if (!c.hash) return false; return strHash(body || accountBody()) === c.hash || (!c.ps && strHash(JSON.stringify(accountSnapshot())) === c.hash); }
+/* Empreinte d'un morceau : sa longueur et deux hachages différents (un seul hachage de 32 bits finirait par confondre deux morceaux) */
+function cbSum(p) { let a = 5381, b = 52711; for (let i = 0; i < p.length; i++) { const ch = p.charCodeAt(i); a = ((a << 5) + a + ch) | 0; b = (Math.imul(b, 33) ^ ch) | 0; } return p.length + ':' + a + ':' + b; }
+let CB_TX_MAX = 13; /* let (tests) ; une transaction Firestore porte 10 Mio au plus : 13 morceaux de 700 Ko */
+let cbSentAt = 0; /* dernier envoi réussi (espacement pendant une séance) */
 const cbBaseKey = uid => 'account-base:' + uid;
 const dataObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function sameData(a, b) {
@@ -200,16 +217,21 @@ function applyAccount(data) {
     else stopTimer();
   }
 }
-async function cbReadData(base, meta) {
+async function cbReadData(base, meta, out) {
   const parts = await Promise.all(Array.from({length: meta.n}, (_, i) =>
     base.collection('b').doc(String(i)).get({source: 'server'})));
   const body = parts.map(d => d.exists ? d.data().d : '').join('');
   if (parts.some(d => !d.exists) || (meta.h && strHash(body) !== meta.h)) throw new Error('backup-changed');
+  if (out) out.ps = parts.map(d => cbSum(String(d.data().d || ''))); /* les morceaux du serveur à cette révision : le prochain envoi ne renverra que ceux qui diffèrent */
   return JSON.parse(body);
 }
+/* Pendant une séance, chaque série cochée change le carnet : un envoi toutes les 5 minutes suffit (tout est déjà enregistré dans le téléphone),
+   plus un à la fin de la séance. Sauf si un autre de tes appareils est ouvert : là, l'envoi part tout de suite (direct.js). */
+const CB_WORKOUT_GAP = 300000;
+const cbSlow = () => !!S.active && !cbFast() && Date.now() - cbSentAt < CB_WORKOUT_GAP;
 function cbQueue(delay) {
   if (!cbOn()) return;
-  if (delay == null) delay = cbFast() ? 1200 : 8000; /* un autre de tes appareils est ouvert : envoi tout de suite (direct.js) */
+  if (delay == null) delay = cbFast() ? 1200 : S.active ? Math.max(8000, CB_WORKOUT_GAP - (Date.now() - cbSentAt)) : 8000;
   clearTimeout(cbT);
   cbT = setTimeout(() => cbPush(false), delay);
 }
@@ -225,7 +247,7 @@ async function cbSyncBackup(force, pullOnly) {
   if (!cbOn() || cbBusy || !navigator.onLine) return false;
   if (!pullOnly && typeof hconsOk === 'function' && !hconsOk()) { hconsAsk(!force); return false; } /* données de santé : rien ne part sans accord (consentement-sante.js) */
   const c = CB();
-  if (!force && !pullOnly && strHash(accountBody()) === c.hash) return false;
+  if (!force && !pullOnly && cbClean(c)) return false;
   cbBusy = true;
   let merged = false;
   try {
@@ -243,13 +265,13 @@ async function cbSyncBackup(force, pullOnly) {
     const revision = cbRevision(meta);
     cbPullT = Date.now();
     if (revision && revision !== c.hash && revision !== c.rh) {
-      const remote = await cbReadData(base, meta);
+      const got = {}, remote = await cbReadData(base, meta, got);
       const checkpoint = await phGet(cbBaseKey(u.uid)).catch(() => null);
       if (!cbOn() || CB() !== c) return false;
       const mine = JSON.parse(accountBody()), theirs = accountSnapshot(remote);
       /* Le repère (dernière version commune) doit être celui que CE carnet connaît (c.br). Il peut être plus récent : appli ouverte dans deux onglets,
          ou fermée par le téléphone juste avant d'enregistrer. S'en servir ferait passer notre vieux carnet pour une modification, et effacerait les séances de l'autre. */
-      const known = checkpoint && (c.br ? [c.br] : [c.rh, c.hash]).includes(checkpoint.revision), clean = strHash(JSON.stringify(mine)) === c.hash;
+      const known = checkpoint && (c.br ? [c.br] : [c.rh, c.hash]).includes(checkpoint.revision), clean = cbClean(c, JSON.stringify(mine));
       const baseData = known ? checkpoint.data : clean ? mine : undefined; /* rien changé ici depuis le dernier envoi : ce carnet est lui-même le repère */
       if (!remote.syncVersion && baseData) {
         for (const key of ['syncWorkout', 'syncStretch', 'syncInterval', 'syncChrono']) {
@@ -265,7 +287,7 @@ async function cbSyncBackup(force, pullOnly) {
         cbDeferred = true;
         return false;
       }
-      const dirty = strHash(JSON.stringify(mine)) !== c.hash;
+      const dirty = !cbClean(c, JSON.stringify(mine));
       /* Appareil neuf (jamais synchronisé, aucune séance) : le cloud passe devant ses réglages par défaut. */
       const fresh = !c.hash && !c.rh && !(mine.history || []).length;
       const pick = c.pick?.rev === revision ? c.pick.keep : '';
@@ -287,28 +309,33 @@ async function cbSyncBackup(force, pullOnly) {
       const changed = !sameData(mine, JSON.parse(JSON.stringify(next)));
       applyAccount(next);
       await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
-      c.rh = revision; c.br = revision; c.multi = Date.now(); /* ce compte sert sur un autre appareil : synchro en direct (direct.js) */
+      c.rh = revision; c.br = revision; c.ps = got.ps ? {r: revision, s: got.ps} : null; c.multi = Date.now(); /* ce compte sert sur un autre appareil : synchro en direct (direct.js) */
       c.last = meta.t || new Date().toISOString();
       c.err = '';
       if (sameData(accountSnapshot(), theirs)) c.hash = strHash(accountBody());
       merged = true;
       RC = {}; DV++; PC = {}; saveLocal(true); applyTheme(); render();
-      if (S.guild) gldSync(true);
+      if (S.guild) gldSync(false); /* au plus une fois par minute : avec la synchro en direct, une fusion arrive à chaque série */
       if (changed && cbLiveToast()) toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
     }
     if (meta?.phs?.length) cpPull(false, meta.phs);
     if (!cbOn() || CB() !== c) return false;
     const body = accountBody(), hash = strHash(body);
     if ((pullOnly && !merged) || (!force && hash === c.hash)) return merged;
-    const parts = cbParts(body);
+    const parts = cbParts(body), sums = parts.map(cbSum);
+    /* Empreintes des morceaux tels qu'ils sont sur le serveur à cette révision : notre dernier envoi, ou notre dernière lecture. Inconnues : tout part. */
+    let prev = c.ps && c.ps.r === revision && Array.isArray(c.ps.s) ? c.ps.s : [];
+    if (!prev.length && revision && parts.length > CB_TX_MAX) { try { const got = {}; await cbReadData(base, meta, got); prev = got.ps || []; } catch (e) {} } /* gros carnet : on regarde d'abord ce que le serveur a déjà */
+    const todo = parts.map((p, i) => i).filter(i => sums[i] !== prev[i]);
+    if (todo.length > CB_TX_MAX) throw new Error(T('Sauvegarde trop grosse pour un seul envoi. Exporte tes données (Réglages) et écris à runelift.app@gmail.com', 'Backup too large for one upload. Export your data (Settings) and write to runelift.app@gmail.com'));
     const saved = {n: parts.length, t: new Date().toISOString(), size: body.length, h: hash, sess: S.history.length, rout: S.routines.length, ...(cbMulti() ? cbLiveStamp() : {})};
     await db.runTransaction(async tx => {
       const latest = await tx.get(base);
       if (cbRevision(latest.exists ? latest.data() : null) !== revision) throw new Error('backup-changed');
-      parts.forEach((part, i) => tx.set(base.collection('b').doc(String(i)), {d: part}));
+      todo.forEach(i => tx.set(base.collection('b').doc(String(i)), {d: parts[i]}));
       tx.set(base, saved, {merge: true});
     });
-    Object.assign(c, {hash, rh: hash, br: hash, last: saved.t, err: ''});
+    Object.assign(c, {hash, rh: hash, br: hash, ps: {r: hash, s: sums}, last: saved.t, err: ''}); cbSentAt = Date.now();
     saveLocal(true); /* tout de suite : l'envoi part souvent à la mise en veille, un délai de 400 ms n'était jamais écrit */
     await phPut(cbBaseKey(u.uid), {revision: hash, data: JSON.parse(body)}).catch(() => {});
     if (strHash(accountBody()) !== hash) cbQueue();
@@ -316,9 +343,10 @@ async function cbSyncBackup(force, pullOnly) {
   } catch (e) {
     if (e.message === 'backup-changed') {
       c.rh = '';
-      if (force || merged || strHash(accountBody()) !== c.hash) cbQueue();
+      if (force || merged || !cbClean(c)) cbQueue(8000);
       return false;
     }
+    fbErr(e, 'sauvegarde');
     c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e));
     return false;
   } finally {

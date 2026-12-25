@@ -102,8 +102,19 @@ async function delAccount(btn) {
     try { const ex = (S.custom || []).filter(c => c.sh === 1 && c.cid); if (ex.length) await xsWipe(ex); } catch (e) {} // exercices partagés et leurs photos (12.150.0)
     try { await ptWipe(id); } catch (e) { errs.push(e.code || e.message); } // entraîneur et clients (12.304.0)
     try { await brWipe(db, id); } catch (e) { errs.push(e.code || e.message); } // rapports de bugs et captures
+    /* Audit du 2026-12-25 (B3) : restaient en ligne les partages par lien, la demande d'entrée dans une guilde, et sur Android le jeton de connexion */
+    for (const col of ['shares', 'shimg']) { try { for (let i = 0; i < 20; i++) { const q = await db.collection(col).where('by', '==', id).limit(100).get(); await Promise.all(q.docs.map(d => del(d.ref))); if (q.docs.length < 100) break; } } catch (e) { errs.push(e.code || e.message); } }
+    try { if (S.gReq && S.gReq.id) await del(db.collection('guilds').doc(S.gReq.id).collection('req').doc(id)); } catch (e) {}
+    try { const L = LV(); if (L) await L.bg({on: false}); } catch (e) {}
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
     await del(db.collection('private').doc(id)); await del(db.collection('lb').doc(id)); await del(db.collection('users').doc(id));
+    /* Une panne de réseau ne doit pas laisser des restes que plus personne n'aurait le droit d'effacer : le compte est gardé, le joueur réessaie */
+    if (errs.some(c => /unavailable|deadline|exhausted|aborted|network|offline|failed to fetch/i.test(String(c)))) {
+      btn.disabled = false; btn.textContent = T('Réessayer la suppression', 'Retry deletion');
+      toast(T('La suppression n’est pas terminée (réseau?). Ton compte est gardé pour que tu puisses réessayer.', 'Deletion is not finished (network?). Your account is kept so you can retry.'));
+      return;
+    }
+    if (errs.length) console.warn('delAccount', id, errs.join(',').slice(0, 160)); /* part dans les rapports de bugs : le propriétaire sait qu'il reste des données à retirer à la main, et pour quel compte */
     try { await u.delete(); } catch (e) { errs.push('compte'); try { await firebase.auth().signOut(); } catch (e2) {} }
   }
   clearTimeout(saveT); saveT = 0; // une sauvegarde différée en attente ne doit pas réécrire les données effacées
@@ -111,6 +122,6 @@ async function delAccount(btn) {
   try { if (phDB) { phDB.close(); phDB = null; } } catch (e) {} /* une base ouverte bloque son effacement */
   try { indexedDB.deleteDatabase('carnet-muscu-photos'); indexedDB.deleteDatabase('rl-media'); } catch (e) {}
   closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY); } catch (e) {} carClear();
-  toast(errs.includes('compte') ? T('Tes données sont effacées, mais Google n’a pas pu supprimer la connexion. Écris à runelift.app@gmail.com', 'Your data is erased, but Google couldn’t delete the sign-in. Please write to runelift.app@gmail.com') : errs.length ? T('Compte supprimé (certaines données en ligne seront effacées plus tard)', 'Account deleted (some online data will be erased later)') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
+  toast(errs.includes('compte') ? T('Tes données sont effacées, mais Google n’a pas pu supprimer la connexion. Écris à runelift.app@gmail.com', 'Your data is erased, but Google couldn’t delete the sign-in. Please write to runelift.app@gmail.com') : errs.length ? T('Compte supprimé. Quelques données en ligne n’ont pas pu être effacées : écris à runelift.app@gmail.com pour les faire retirer.', 'Account deleted. Some online data could not be erased: write to runelift.app@gmail.com to have it removed.') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
   setTimeout(() => location.reload(), 1200);
 }
