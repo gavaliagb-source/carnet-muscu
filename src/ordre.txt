@@ -5,6 +5,7 @@ css/commun/base.css
 css/commun/fluidite.css
 css/guilde/guilde-epuree.css
 css/compagnon/voix.css
+css/compagnon/enclos.css
 css/musculation/menus-disques.css
 css/social/amis.css
 css/musculation/seance.css
@@ -107,6 +108,7 @@ js/heros/arbre.js
 js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/compagnon/familier-noel.js
+js/compagnon/enclos.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/passe-saison.js

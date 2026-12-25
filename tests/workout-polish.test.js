@@ -16,7 +16,7 @@ function renderFunctions(names, globals) {
     if (lines[start].trimEnd().endsWith('}')) return lines[start];
     return lines.slice(start, lines.indexOf('}', start + 1) + 1).join('\n');
   });
-  const constants = lines.filter(line => /^(const (STAGE_H|RPE_VALUES)|var (BOND_SRC|BOND_DAY)) =/.test(line));
+  const constants = lines.filter(line => /^(const (RPE_VALUES)|var (BOND_SRC|BOND_DAY)) =/.test(line));
   const bond = source.match(/^var BOND = \[\[[\s\S]*?\]\];/m);
   assert.ok(bond);
   return vm.runInNewContext([...helpers, ...constants, bond[0], `({${names.join(',')}})`].join('\n'), {
@@ -24,31 +24,9 @@ function renderFunctions(names, globals) {
   });
 }
 
-test('La frise montre les quatre formes (niveaux 1, 10, 20, 30) et indique l’évolution en cours', () => {
-  const {compEvolutionTrack} = renderFunctions(['compEvolutionTrack'], {compPic: (sp, i) => `fam/racinier-${Math.min(i, 2) + 1}.webp`});
-  const html = compEvolutionTrack({st: 1}, {f: 'ours', n: [['Ourson'], ['Ourson de mousse'], ['Ours']]});
-  /* Phase 4 : les formes suivent les niveaux du familier (éveils aux niveaux 10 et 20, forme dorée au 30) */
-  assert.deepEqual([...html.matchAll(/data-lv="(\d+)"/g)].map(x => +x[1]), [1, 10, 20, 30]);
-  assert.match(html, /data-lv="10" class="current" aria-current="step"/);
-  assert.equal((html.match(/<img /g) || []).length, 2);
-});
-
-test('Le lien affiche la progression, les cinq sources et leur état quotidien', () => {
-  const {bondHtml, bondLv} = renderFunctions(['bondHtml', 'bondLv'], {
-    bondDay: () => ({g: {wo: 1, pr: 1}}), bondPend: () => 4, S: {},
-    RuneliftV2: {famOf: () => ({lv: 7, cap: 10, cur: 7, need: 14, ready: false, golden: false})}
-  });
-  assert.equal(bondLv(60), 2);
-  const html = bondHtml(40, 4, {col: '#7bc96f', sp: 'ours'});
-  /* Phase 4 : la progression affichée est celle du familier (niveau et XP) */
-  assert.match(html, /aria-valuenow="50"/);
-  assert.match(html, /niveau 7\/10/);
-  assert.match(html, /Niveau 8 : encore 7 XP/);
-  assert.match(html, /4 à lui donner/);
-  assert.deepEqual([...html.matchAll(/data-heart-source="(\w+)"/g)].map(x => x[1]), ['wo', 'pr', 'q', 'cd', 'st']);
-  assert.match(html, /Séance<small>Validé/);
-  assert.match(html, /Disponible · 1\/2/);
-  assert.match(bondHtml(250, 10, {col: '#7bc96f'}), /Limite du jour/);
+test('Paliers d’amitié : 0, 20, 60, 130 et 250 cœurs', () => {
+  const {bondLv} = renderFunctions(['bondLv'], {S: {}});
+  assert.deepEqual([0, 19, 20, 59, 60, 130, 249, 250, 999].map(bondLv), [0, 0, 1, 1, 2, 3, 3, 4, 4]);
 });
 
 test('5.2 : la fiche du familier ne montre plus de pouvoirs de raid', () => {

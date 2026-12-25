@@ -287,3 +287,15 @@ Chut fini. Clac? | Shh over. Clack?
 Rien à consigner. C'était le but. | Nothing to file. That was the point.
 Une page blanche. La plus belle du registre. | A blank page. The loveliest in the ledger.
 Calme gardé. Je ne le range pas : je le laisse avec toi. | Calm kept. I won't file it: I'll leave it with you.
+
+[pet]
+Clac! Je consigne : une caresse, qualité supérieure. | Clack! For the record: one pat, superior quality.
+Attention au vernis. Bon, oubliez le vernis. | Mind the varnish. Fine, forget the varnish.
+Registre des tendresses, page neuve. | Register of kindnesses, new page.
+Ma bougie s'est allumée toute seule. C'est irrégulier. | My candle lit by itself. That's irregular.
+Étiquette : « à refaire souvent ». | Label: “repeat often”.
+
+[pet_ami]
+Confidentiel : tu es classé dans le tiroir du haut. Il n'y a que toi. | Confidential: you're filed in the top drawer. It's only you.
+J'ai perdu un document, aujourd'hui. J'étais occupé à t'attendre. | I lost a document today. I was busy waiting for you.
+Le double de ma clé. Ne le dis pas au registre. | The spare to my key. Don't tell the register.

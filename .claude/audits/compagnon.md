@@ -4,7 +4,9 @@ Le familier : œuf, éveil, affection, voix, animation.
 Comment c'est fait : `.claude/domaines/compagnon.md`.
 
 ## Fragile (à lire avant de toucher)
-- `S.familiars` garde l'XP et l'éveil, `S.comp` garde l'espèce, le nom et les cœurs : ne pas mélanger.
+- `S.familiars` garde l'XP et l'éveil (les mêmes pour tous, `famSync`), `S.comp` garde l'espèce, le nom, l'amitié et la forme choisie : ne pas mélanger.
+- La force au combat se lit avec `famForce`, jamais avec `compOf().st` (c'est l'apparence, que le joueur peut choisir).
+- Zones `[data-pet]` : `touch-action: none`, sinon le doigt fait défiler la page au lieu de caresser.
 - Phrases écrites dans `scripts/voix/*.txt`, jamais dans les JSON (refaits par `scripts/build_voix.js`).
 - Aucune voix pendant une méditation ni un étirement tenu.
 

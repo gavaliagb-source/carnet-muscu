@@ -28,7 +28,7 @@ var COMP = {
   /* 12.125.0 : familier secret du grenier de la Maison (trouvé en touchant 3 fois la trappe du plafond, interiors.js atticNest) */
   lutin: {f: 'lutin', p: 'lutin', s: ['Lutin des poussières', 'Dust sprite'], n: [['Petit lutin', 'Little sprite'], ['Lutin des poussières', 'Dust sprite'], ['Esprit du grenier', 'Attic spirit']], c: '#d6b36a', k: '', ok: 0, egg: 1},
   /* familier secret de Noël (familier-noel.js) */
-  globelin: {f: 'globelin', p: 'globelin', s: ['Globelin', 'Globelin'], n: [['Petit Globelin', 'Little globelin'], ['Globelin', 'Globelin'], ['Grand Globelin', 'Great globelin']], c: '#a5d8f3', k: '', ok: 0, egg: 1,
+  globelin: {f: 'globelin', p: 'globelin', s: ['Globelin', 'Globelin'], n: [['Petit Globelin', 'Little globelin'], ['Globelin', 'Globelin'], ['Grand Globelin', 'Great globelin']], c: '#a5d8f3', k: '', ok: 0, egg: 1, joy: 1,
     pup: [{eyes: [[0.375, 0.533, 0.036, 0.035], [0.227, 0.525, 0.027, 0.033]], head: [[0.301, 0.529], [0.301, 0.7], 0.2], tail: [[0.5, 0.9], [0.5, 0.95], 0.01], ts: 0}, {eyes: [[0.342, 0.369, 0.034, 0.033], [0.213, 0.362, 0.022, 0.031]], head: [[0.278, 0.366], [0.278, 0.55], 0.19], tail: [[0.5, 0.9], [0.5, 0.95], 0.01], ts: 0}, {eyes: [[0.239, 0.343, 0.025, 0.024], [0.152, 0.343, 0.015, 0.021]], head: [[0.196, 0.343], [0.196, 0.52], 0.16], tail: [[0.5, 0.9], [0.5, 0.95], 0.01], ts: 0}]}};
 var COMP_SL = {"globelin":[[768,768,50,36],[768,768,46,22],[768,768,40,14]],"lutin":[[768,768,64,24],[768,768,64,24],[768,768,64,22]],"panda":[[768,768,64,23],[768,768,64,18],[768,768,64,10]],"rhino":[[768,768,65,15],[768,768,66,6],[768,768,62,4]],"renard":[[768,768,63,23],[768,768,63,18],[768,768,64,19]],"axolotl":[[768,768,63,14],[768,768,64,14],[768,768,64,7]],"lion":[[768,768,66,14],[768,768,65,9],[768,768,64,13]],"pegase":[[768,768,62,24],[768,768,64,23],[768,768,64,24]],"sanglier":[[768,768,65,22],[768,768,64,14],[768,768,63,17]],"panthere":[[768,768,64,28],[768,768,64,18],[768,768,65,13]],"ours":[[768,768,62,17],[768,768,62,9],[768,768,63,5]],"tortue":[[768,768,64,13],[768,768,64,9],[768,768,64,4]],"fantome":[[768,768,64,48],[768,768,64,32],[768,768,64,32]],"parasite":[[768,768,65,23],[768,768,63,22],[768,768,66,14]]}; /* images endormies (largeur, hauteur, point au-dessus de la tête en %) pour le Repos */
 var HATCH_LV = 5; // le premier œuf éclot au niveau 5 (environ 3 séances)
@@ -39,7 +39,6 @@ var COMP_LIVE = true; // false = compagnons visibles seulement dans le mode test
 const compList = () => Object.keys(COMP).filter(k => COMP[k].ok); // créatures qu'on peut choisir maintenant
 const compSugg = () => { let c = ''; try { c = clsCur(); } catch (e) {} return Object.keys(COMP).find(k => COMP[k].k === c && COMP[k].ok) || ''; };
 const compStage = h => h >= 250 ? 3 : h >= 130 ? 2 : h >= 60 ? 1 : 0; // bébé, jeune (Grand ami), adulte (Ami fidèle), doré (Meilleur ami)
-const STAGE_H = [0, 60, 130, 250];
 function compSt() { // état des compagnons (et conversion de l'ancienne version : un seul compagnon)
   const c = S.comp = S.comp || {};
   if (!c.own) { c.own = {}; if (c.sp) { c.keep = {h: +c.h || 0, ...(c.n ? {n: c.n} : {})}; } delete c.sp; delete c.n; delete c.h; }
@@ -54,6 +53,8 @@ function compSt() { // état des compagnons (et conversion de l'ancienne version
       gone.forEach(k => { delete c.own[k]; delete F[k]; });
       c.carry = best; if (Object.keys(c.own).length) c.eggs = Math.max(1, +c.eggs || 0); /* sans familier secret, l'œuf est le « premier œuf » : pas besoin d'en compter un */ delete S.famDup; } }
   if (c.act && !c.own[c.act]) c.act = Object.keys(c.own)[0] || '';
+  /* cœurs qui attendaient une caresse (ancienne règle) : donnés tout de suite, 1 cœur = 2 XP */
+  for (const k of Object.keys(c.own)) { const me = c.own[k]; if (me && me.pd != null) { const n = Math.max(0, +me.pd || 0); delete me.pd; if (n) { me.h = (+me.h || 0) + n; try { RuneliftV2.famSync(S); S.familiars.list[k].xp += 2 * n; RuneliftV2.famSync(S); } catch (e) {} } } }
   return c;
 }
 function compReady(L) { // un œuf attend d'éclore
@@ -76,7 +77,7 @@ function compOf(hu) {
   hu = hu || hunter(); const L = hu.p ? 100 : hu.lvl, c = compSt(), sp = c.act, me = sp && c.own[sp];
   const last = S.history.length ? S.history[S.history.length - 1].date : null, gap = last ? Math.floor((Date.now() - new Date(last)) / 864e5) : 99;
   if (!me) { const ready = L >= HATCH_LV, nm = T('Œuf mystérieux', 'Mystery egg'); return {sp: '', st: -1, L, h: 0, img: 'fam/oeuf.webp', base: nm, name: nm, col: '#eab308', mood: 'egg', gap, ready, key: '-1:'}; }
-  const D = COMP[sp], h = famHearts(sp), st = compStage(h), s2 = Math.min(st, 2); /* Phase 4 : le stade vient de S.familiars (éveil + niveau) */
+  const D = COMP[sp], h = amiH(sp), st = famForm(sp), s2 = Math.min(st, 2); /* h = cœurs d'amitié de CE familier ; st = forme (éveil partagé, puis dorée par l'amitié) */
   const base = T(D.n[s2][0], D.n[s2][1]) + (st === 3 ? T(' doré', ' (golden)') : '');
   const mood = compRaidMood();
   return {sp, st, L, h, img: compPic(sp, s2), base, name: me.n || base, col: D.c, mood, gap, ready: false, key: st + ':' + sp};
@@ -85,13 +86,22 @@ const compSync = hu => compOf(hu);
 /* ---------- Lien avec le compagnon (cœurs) : chaque compagnon a les siens, ils ne baissent jamais, max 10 cœurs par jour ---------- */
 const compOn = () => COMP_LIVE || !!S.settings.lab; // mode test : ton vrai compagnon est visible pour toi seulement
 var BOND = [[0, ['Nouveau compagnon', 'New companion'], ['Le début de votre aventure.', 'The start of your adventure.']],
-  [20, ['Ami', 'Friend'], ['Il t\'accompagne pendant tes repos.', 'Keeps you company during your rests.']],
-  [60, ['Grand ami', 'Great friend'], ['Nouvelle forme, et il te rapporte un cadeau après ta première séance du jour (+5 Or). Il trouve aussi parfois une potion (1 par semaine au maximum).', 'New form, and brings you a gift after your first workout of the day (+5 Gold). Sometimes finds a potion too (1 a week max).']],
-  [130, ['Ami fidèle', 'Loyal friend'], ['Nouvelle forme et pouvoir de raid amélioré.', 'New form and upgraded raid power.']],
-  [250, ['Meilleur ami', 'Best friend'], ['Forme ultime, aura, cadeaux doublés (+10 Or) et un nouvel œuf.', 'Ultimate form, aura, double gifts (+10 Gold) and a new egg.']]];
+  [20, ['Ami', 'Friend'], ['Il te confie de nouvelles phrases quand tu le caresses.', 'It shares new lines when you pet it.']],
+  [60, ['Grand ami', 'Great friend'], ['Une lueur l’entoure.', 'A glow surrounds it.']],
+  [130, ['Ami fidèle', 'Loyal friend'], ['Il fait une pirouette de joie après une caresse.', 'It does a happy flip after being petted.']],
+  [250, ['Meilleur ami', 'Best friend'], ['Sa forme dorée, dès qu’il est adulte.', 'Its golden form, once it is an adult.']]];
 var BOND_SRC = {wo: [3, 1, ['Séance', 'Workout']], pr: [1, 2, ['Record', 'Record']], q: [2, 1, ['Quête du jour', 'Daily quest']], cd: [2, 1, ['Cardio', 'Cardio']], st: [2, 1, ['Étirements', 'Stretching']], }; // 9.191 : les cœurs viennent seulement des séances terminées (caresser donne les cœurs gagnés, sans en ajouter)
 var BOND_DAY = 10;
 const bondH = () => { const c = compSt(), me = c.own[c.act]; return me ? famHearts(c.act) : 0; };
+/* Amitié : propre à chaque familier (S.comp.own[k].h), que du décor (BOND). Niveau et éveil : partagés (S.familiars), eux seuls comptent au combat et pour les cadeaux. */
+const amiH = sp => { const me = (compSt().own || {})[sp]; return me ? Math.max(0, +me.h || 0) : 0; };
+const amiLv = sp => bondLv(amiH(sp));
+function famFormMax(sp) { try { const f = RuneliftV2.famOf(S, sp); if (!f) return 0; return f.ev >= 2 && amiH(sp) >= 250 ? 3 : Math.min(2, f.ev); } catch (e) { return 0; } } /* 0 bébé, 1 jeune, 2 adulte, 3 doré */
+/* Au niveau maximal, le joueur choisit la forme de chaque familier (own[k].f, absent = la plus grande) : que l'apparence, la force vient de famForce */
+const famFormLibre = sp => famForce(sp) >= 3;
+function famForm(sp) { const mx = famFormMax(sp), me = (compSt().own || {})[sp]; return me && Number.isInteger(me.f) && me.f >= 0 && me.f <= mx && famFormLibre(sp) ? me.f : mx; }
+function famFormSet(sp, i) { const me = compSt().own[sp], mx = famFormMax(sp); if (!me || !famFormLibre(sp) || !(i >= 0 && i <= mx)) return false; if (i === mx) delete me.f; else me.f = i; save(); return true; }
+function famForce(sp) { try { const f = RuneliftV2.famOf(S, sp); return f ? RuneliftV2.famStageOf(f) : 0; } catch (e) { return 0; } } /* force de la Parade : 0 à 3 (3 = niveau 30) */
 /* Phase 4 : S.familiars est la seule source. Les paliers d'amitié (BOND) et les formes suivent l'éveil et le niveau du familier :
    bébé niv. 1-10 → 0 à 59, jeune niv. 10-20 → 60 à 129, adulte niv. 20-29 → 130 à 249, doré (niv. 30) → 250. */
 function famHearts(sp) {
@@ -106,23 +116,26 @@ function bondDay() { const c = S.comp = S.comp || {}, d = dkey(new Date()); if (
 function bondAdd(src, times = 1) { // cœurs vraiment ajoutés au compagnon actif (limites par source et par jour)
   const R = BOND_SRC[src], c = compSt(), me = c.own[c.act]; if (!R || !me) return 0; const D = bondDay(); let add = 0;
   for (let i = 0; i < times; i++) { if ((D.g[src] || 0) >= R[1]) break; const k = Math.min(R[0], BOND_DAY - D.n); if (k <= 0) break; D.g[src] = (D.g[src] || 0) + 1; D.n += k; add += k; }
-  if (add) { if (src === 'pet') bondApply(me, add); else me.pd = (+me.pd || 0) + add; } // les cœurs gagnés attendent : on les donne en caressant le compagnon
+  if (add) { bondApply(me, add); try { RuneliftV2.famAdd(S, 2 * add); } catch (e) {} } /* l'amitié et l'XP (2 par cœur) rentrent toutes seules */
   return add;
 }
-function bondApply(me, n) { me.h = (+me.h || 0) + n; } /* Phase 4 : les cœurs restent un geste d'affection ; le nouvel œuf vient de la forme dorée (actGrant) */
-const bondPend = () => { const c = compSt(), me = c.own[c.act]; return me ? +me.pd || 0 : 0; };
-function bondCollect() { const c = compSt(), me = c.own[c.act]; if (!me || !(+me.pd > 0)) return 0; const n = +me.pd; me.pd = 0; bondApply(me, n); try { RuneliftV2.famAdd(S, 2 * n); } catch (e) {} return n; } /* Phase 4 : 1 cœur = 2 XP de familier */
+function bondApply(me, n) { me.h = (+me.h || 0) + n; }
+/* Première caresse du jour pour chaque familier : 2 cœurs d'amitié, sans XP. Ensuite on caresse autant qu'on veut, pour le plaisir. Rend {add, up} */
+function compCaress(sp) {
+  const me = compSt().own[sp], day = dkey(new Date()); if (!me || me.pt === day) return {add: 0, up: 0};
+  const lv0 = amiLv(sp); me.pt = day; bondApply(me, 2); save(); const lv1 = amiLv(sp); return {add: 2, up: lv1 > lv0 ? lv1 : 0};
+}
 function bondRest() { // la récupération compte aussi : un jour sans séance juste après une séance donne des cœurs
   try { const c = compSt(); if (!c.act || !S.history.length) return 0; const td = dkey(new Date()), yd = dkey(new Date(Date.now() - 864e5)), dd = h => dkey(new Date(h.date));
     if (S.history.some(h => dd(h) === td) || !S.history.some(h => dd(h) === yd)) return 0; const a = bondAdd('rest'); if (a) save(); return a; } catch (e) { return 0; }
 }
 function compBondWorkout(h, nPr, quest) { // fin de séance : cœurs, palier, cadeau et nouvel œuf (avant le calcul de l'XP gagnée)
   const k = compOf(); if (k.st < 0) return null;
-  const e0 = compSt().eggs || 0, lvB = bondLv(bondH()); let add = bondAdd('wo');
+  const e0 = compSt().eggs || 0, lvB = amiLv(k.sp); let add = bondAdd('wo');
   if (nPr) add += bondAdd('pr', nPr); if (quest) add += bondAdd('q');
   if ((h.exercises || []).some(e => (e.sets || []).some(x => x.u === 'c'))) add += bondAdd('cd');
-  const lvA = bondLv(bondH()); let gift = 0;
-  if (lvA >= 2) { const g = GOLD2.comp[lvA >= 4 ? 1 : 0]; if (giveGold('comp', dkey(new Date()), g, '')) gift = g; } // cadeau en Or (économie v2)
+  const lvA = amiLv(k.sp), lvG = bondLv(bondH()); let gift = 0; /* le cadeau suit le niveau partagé, pas l'amitié */
+  if (lvG >= 2) { const g = GOLD2.comp[lvG >= 4 ? 1 : 0]; if (giveGold('comp', dkey(new Date()), g, '')) gift = g; } // cadeau en Or (économie v2)
   save(); return {add, lvB, lvA, gift, egg: (compSt().eggs || 0) > e0, k};
 }
 function compRest() { try { if (!compOn() || !GAME() || !S.history.length) return null; const k = compOf(); return k.st >= 0 && bondLv(bondH()) >= 1 ? k : null; } catch (e) { return null; } }
@@ -133,25 +146,4 @@ function compRestPaint() {
   if (!k) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('span'); el.id = 'tcomp'; el.setAttribute('data-act', 'timer-go'); t.insertBefore(el, t.firstChild); }
   el.innerHTML = `<img src="${k.img}" alt="${esc(k.name)}">`; compLineT = null;
-}
-function bondHtml(h, today, k) {
-  /* Phase 4 : la progression affichée est celle du familier (S.familiars) : niveau, éveil ; le palier du lien en découle */
-  const lv = bondLv(h), current = BOND[lv], next = BOND[lv + 1], f = RuneliftV2.famOf(S, k.sp) || {lv: 1, cap: 10, cur: 0, need: 14};
-  const progress = f.need ? Math.max(0, Math.round(f.cur / f.need * 100)) : 100;
-  const earned = bondDay().g || {}, pending = bondPend();
-  const hearts = T(`niveau ${f.lv}/${f.cap}`, `level ${f.lv}/${f.cap}`);
-  const destination = f.ready ? T('Prêt pour son rituel d’éveil au Refuge', 'Ready for its awakening ritual at the Refuge') : f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : f.lv >= 30 ? T('Niveau maximal', 'Max level') : T(`Niveau ${f.lv + 1} : encore ${f.need - f.cur} XP`, `Level ${f.lv + 1}: ${f.need - f.cur} XP to go`);
-  const how = T('Les cœurs gagnés en t’entraînant attendent. Caresse ton compagnon pour les lui donner : chaque cœur lui donne 2 XP. Tu peux gagner jusqu’à 10 cœurs par jour, et votre lien ne baisse jamais.', 'Hearts earned in training wait for you to give them to your companion by petting them: each heart gives it 2 XP. You can earn up to 10 hearts per day, and your bond never goes down.');
-  return `<section class="cpbond" style="--cc:${k.col}"><div class="cpfhead"><h3>${T('Lien', 'Bond')}${ib(T('Les paliers du lien', 'Bond stages'), BOND.slice(1).map(([hearts, label, description]) => `<p><b>${esc(T(...label))}</b> · ${hearts} ${T('cœurs', 'hearts')}<br>${esc(T(...description))}</p>`).join(''))}</h3><b class="small">${esc(T(...current[1]))}</b></div>
-    <div class="cpfprogress" role="progressbar" aria-label="${esc(T('Progression du familier', 'Familiar progress'))}" aria-valuenow="${progress}" aria-valuetext="${esc(`${hearts} · ${destination}`)}"><b style="width:${progress}%"></b></div>
-    <div class="cpftop"><p class="cpfnext">${esc(destination)}</p><span class="small">${hearts}</span></div>
-    <div class="cpfdaily"><div class="cpfhead"><h3>${T('Cœurs du jour', 'Daily hearts')}${ib(T('Gagner des cœurs', 'Earning hearts'), how)}</h3><span class="cpfbadge">${today} / ${BOND_DAY} ${ic('heart', 12)}</span></div>
-      ${pending ? `<p class="cpfnext" style="margin-top:4px">${T(`${pending} à lui donner`, `${pending} to give`)}</p>` : ''}
-      <div class="cpsrc2">${Object.entries(BOND_SRC).map(([key, [amount, limit, [fr, en]]]) => {
-        const got = earned[key] || 0, done = got >= limit;
-        const status = done ? T('Validé', 'Complete') : today >= BOND_DAY ? T('Limite du jour', 'Daily limit') : T('Disponible', 'Available');
-        return `<div class="cpheart-src${done ? ' on' : ''}" data-heart-source="${key}">${ic(done ? 'ccheck' : 'heart', 14)}
-          <div class="cpheart-text">${T(fr, en)}<small>${status}${limit > 1 ? ` · ${got}/${limit}` : ''}</small></div><b>+${amount}</b></div>`;
-      }).join('')}</div>
-    </div></section>`;
 }

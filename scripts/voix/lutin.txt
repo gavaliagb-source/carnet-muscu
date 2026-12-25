@@ -287,3 +287,15 @@ Chut fini. Coucou. | Shh over. Hi.
 Silence gardé. Je le range avec mes plus beaux souvenirs. | Silence kept. I'm storing it with my finest memories.
 Pas un atchoum. Je suis fier de moi. Et de toi. | Not one achoo. I'm proud of myself. And of you.
 Le grenier était calme. Toi aussi. On se ressemble. | The attic was calm. So were you. We're alike.
+
+[pet]
+Doux. Atchoum! Pardon. | Soft. Achoo! Sorry.
+Ça fait voler ma poussière. Elle brille. | It makes my dust fly. It sparkles.
+Tiens, un bouton. Pour ta main. | Here, a button. For your hand.
+Personne ne m'avait caressé au grenier. | Nobody ever petted me in the attic.
+Je garde ce moment. Tout en haut de la malle. | I'm keeping this moment. At the very top of the trunk.
+
+[pet_ami]
+Le plus beau bouton de ma collection, je te le donne. Je l'ai gardé longtemps. | The finest button in my collection is yours. I kept it for a long time.
+J'ai une boîte à ton nom. Elle est toute neuve. Je n'ai jamais de choses neuves. | I have a box with your name on it. It's brand new. I never have new things.
+Un jour, tu ne seras plus un souvenir à ranger. Tu seras la maison. | One day you won't be a memory to put away. You'll be home.

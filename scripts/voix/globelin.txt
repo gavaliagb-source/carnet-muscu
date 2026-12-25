@@ -285,3 +285,15 @@ Tout blanc. Tout doux. | All white. All soft.
 [med_end 23]
 Ma boule est toute claire. La tienne aussi, je crois. | My globe is all clear. Yours too, I think.
 Plus un flocon qui bouge. C'était beau. | Not a snowflake moving. That was lovely.
+
+[pet]
+Oh. Il neige plus fort. C'est toi. | Oh. It's snowing harder. That's you.
+Ta main est chaude. Je ne fonds pas, promis. | Your hand is warm. I won't melt, promise.
+Doucement. Oui. Comme ça. | Slowly. Yes. Like that.
+Le petit phare ronronne. | The little lighthouse is purring.
+Reste. On a tout l'hiver. | Stay. We have all winter.
+
+[pet_ami]
+J'ai donné ta forme à un nuage, dans ma boule. | I gave a cloud your shape, in my globe.
+Il y a une petite chaise vide près du phare. C'est la tienne. | There's a small empty chair by the lighthouse. It's yours.
+J'ai mis cent ans à traverser la neige. Je referais le chemin pour toi. | It took me a hundred years to cross the snow. I'd do it again for you.

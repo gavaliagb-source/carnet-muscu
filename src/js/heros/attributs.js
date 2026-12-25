@@ -118,7 +118,7 @@ function heroFx() {
 function puitsHero() {
   if (!GAME()) return null;
   let garde = 0, ph = 0; try { garde = RuneliftV2.blessOn(S) === 'garde' ? .1 : 0; } catch (e) {}
-  try { const c = compOn() ? compOf() : null; if (c && c.sp && c.st >= 0) ph = Math.round((2 + 2 * Math.min(3, c.st)) * (1 + attrB.fam())); } catch (e) {}
+  try { const c = compOn() ? compOf() : null; if (c && c.sp && c.st >= 0) ph = Math.round((2 + 2 * famForce(c.sp)) * (1 + attrB.fam())); } catch (e) {}
   let has = 0; try { has = compOn() && compOf().sp ? 1 : 0; } catch (e) {}
   /* talents de combat et titre de combat : leurs effets passent par Gear.puits (même conversion que leur texte) */
   let X = {ch: 0, def: 0, hp: 0, dodge: 0, fam: 0, ph: 0, gold: 0}; try { const L = [RuneliftV2.ctFx(ctCombat(), attrLvl())]; const ti = combatTitle(); if (ti && ti.fx) L.push(ti.fx); X = Gear.puits(RuneliftV2.addFx(...L)); } catch (e) {}
@@ -127,7 +127,7 @@ function puitsHero() {
 }
 /* Ce que fait un familier dans le Puits, en une phrase (Refuge, fiche du familier) : la Parade, et les PV qu'elle rend selon son stade (0 bébé à 3 doré) et l'Esprit du héros */
 function famPuits(sp) {
-  try { const st = Math.max(0, Math.min(3, compOfSp(sp).st)), n = Math.round((2 + 2 * st) * (1 + attrB.fam())); return T(`Parade : bloque une attaque par Profondeur et te rend ${n} PV.`, `Parry: blocks one attack per Depth and restores ${n} HP.`); } catch (e) { return ''; }
+  try { const st = famForce(sp), n = Math.round((2 + 2 * st) * (1 + attrB.fam())); return T(`Parade : bloque une attaque par Profondeur et te rend ${n} PV.`, `Parry: blocks one attack per Depth and restores ${n} HP.`); } catch (e) { return ''; }
 }
 /* Bonus de raid : talents de classe (raid, nrg, posture) et Endurance ; lus par r11After et r11Energy (guild.js) */
 function heroRaid() { if (!GAME()) return {dmg: 0, nrg: 0, posture: 0}; return {dmg: ctB('raid'), nrg: ctB('nrg') + attrB.nrg(), posture: ctB('posture')}; }

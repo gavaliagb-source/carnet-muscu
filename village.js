@@ -622,33 +622,15 @@ const Village = (() => {
   /* 12.54.0 : le Couvoir du Refuge vend les œufs. Œuf choisi : prix selon l'espèce ; œuf mystère : moins cher, peut donner un doublon (vendre ou nourrir) */
   const EGG_MYST = {gold: 250, herb: 20}, DUP_GOLD = 150, DUP_XP = 300;
   const eggCost = k => { const i = Object.keys(COMP).indexOf(k); return i < 4 ? {gold: 400, herb: 30} : i < 8 ? {gold: 700, herb: 50} : {gold: 1000, herb: 80}; };
-  function hatchery() {
-    const c = compSt(), list = compList(), missing = list.filter(k => !c.own[k]);
-    if (!c.act) return '';
-    const dup = S.famDup && COMP[S.famDup] ? S.famDup : '';
-    const dupBox = dup ? `<div class="vlrow wrap"><img src="${compEgg(dup)}" alt="" width="44" height="44"><div class="vlrt"><b>${T('Doublon', 'Duplicate')} : ${esc(T(COMP[dup].s[0], COMP[dup].s[1]))}</b><small>${T('Tu l’as déjà. Vends-le ou donne-le à ton familier de la même espèce.', 'You already have it. Sell it or feed it to your familiar of the same species.')}</small></div><button class="btn sm" data-act="vl-dupsell">+${DUP_GOLD} ${goldIc(12)}</button><button class="btn sm primary" data-act="vl-dupfeed">+${DUP_XP} XP</button></div>` : '';
-    const myst = row(`<img src="fam/oeuf.webp" alt="" width="44" height="44">`, T('Œuf mystère', 'Mystery egg'), T('Un familier au hasard parmi les 12. Peut être un doublon.', 'A random familiar among the 12. Can be a duplicate.'), `<button class="btn sm${afford(EGG_MYST) && !dup ? ' primary' : ''}" data-act="vl-eggm" ${afford(EGG_MYST) && !dup ? '' : 'disabled'}>${costTxt(EGG_MYST)}</button>`);
-    const pick = missing.map(k => { const p = eggCost(k), ok = afford(p) && !dup; return row(`<img src="${compEgg(k)}" alt="" width="44" height="44">`, esc(T(COMP[k].s[0], COMP[k].s[1])), T('Œuf choisi : tu sais qui va éclore.', 'Chosen egg: you know who will hatch.'), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-egg" data-k="${k}" ${ok ? '' : 'disabled'}>${costTxt(p)}</button>`); }).join('');
-    return sec(T('Couvoir', 'Hatchery'), `<p class="small muted vlp0">${T('Des œufs rapportés des marches de Sombreval. Les nouveaux familiers s’achètent ici.', 'Eggs brought back from the marches of Sombreval. New familiars are bought here.')}</p>${dupBox}${myst}${pick ? `<details class="vleggs"><summary class="small" style="cursor:pointer;padding:8px 2px"><b>${T(`Œufs choisis (${missing.length})`, `Chosen eggs (${missing.length})`)}</b> <span class="muted">· ${T('400 à 1 000 Or', '400 to 1,000 Gold')}</span></summary>${pick}</details>` : `<p class="small muted vlp0">${T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</p>`}`, 'egg');
-  }
-  function feedFam(k, xp) { try { const F = V2.famSync(S), me = F.list[k]; if (!me) return; const cap = V2.FAM_CAP[me.ev]; me.xp = Math.max(me.xp, Math.min(V2.famXpAt(cap), me.xp + xp)); } catch (e) {} }
+  function feedFam(k, xp) { try { V2.famAdd(S, xp); } catch (e) {} } /* XP partagée */
+  /* Les trois scènes (Enclos, Couvoir, Autel) sont dans src/js/compagnon/enclos.js */
   function refuge() {
-    const c = compSt(), F = V2.fx(S), own = Object.keys(c.own || {}).filter(k => COMP[k]);
-    if (!own.length) { const none = `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`; return {familiars: sec(T('Tes familiers', 'Your familiars'), none, 'paw'), ritual: sec(T('Autel d’éveil', 'Awakening altar'), none, 'sparkles')}; }
-    const rows = own.map(k => {
-      const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, ev: 0, cap: 10, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100, st = V2.famStageOf(f), sk = V2.famSkill(k, f);
-      return `<div class="vlrow wrap vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="92" height="92"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv}/${f.cap} · ${STN[st][0]}`, `Level ${f.lv}/${f.cap} · ${STN[st][1]}`)}${f.ready ? ` · <b style="color:var(--accent)">${T('prêt pour l’éveil', 'ready to awaken')}</b>` : ''}</small><span class="vlxp"><b style="width:${pct}%"></b></span>${sk ? `<small>${esc(famSkTxt(sk, k))}</small>` : ''}</div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
-    }).join('');
-    const alt = own.map(k => {
-      const ren = `<button class="btn sm vlren" data-act="comp-ren" data-k="${k}">${ic('pencil', 14)} ${T('Nom', 'Name')}</button>`, o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
-      if (!cost) return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`), ren, true);
-      const ok = E.ready && afford(cost), txt = costTxt(cost);
-      return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
-        `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>${ren}`, true);
-    }).join('').split('class="vlrow wrap"').join('class="vlrow wrap vlfam"'); /* 12.131.0 : le familier en grand, son nom à côté */
-    const cc = (() => { try { return typeof compCard === 'function' ? compCard() : ''; } catch (e) { return ''; } })(); /* 12.50.0 : la fiche du compagnon (cœurs, caresser) vit au Refuge */
-    return {familiars: (cc ? `<div class="vlcomp">${cc}</div>` : '') + hatchery() + sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif fait ta Parade au Donjon et au raid : il bloque une attaque par combat. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar is your Parry in the Dungeon and the raid: it blocks one attack per fight. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
-      ritual: sec(T('Autel d’éveil', 'Awakening altar'), `<p class="small muted vlp0">${T('Au niveau 10, ton familier s’arrête et attend son rituel : il devient jeune (herbes + Or). Au niveau 20, il devient adulte (herbes, 1 Cœur de raid + Or). Chaque éveil renforce sa Parade : elle te rend plus de PV.', 'At level 10, your familiar stops and waits for its ritual: it becomes young (herbs + Gold). At level 20, it becomes an adult (herbs, 1 Raid core + Gold). Each awakening strengthens its Parry: it restores more HP.')}</p>${alt}`, 'sparkles')};
+    const H = {price: eggCost, myst: EGG_MYST, dupGold: DUP_GOLD, dupXp: DUP_XP, cost: costTxt, afford, have, resName: m => cap(resName(m))};
+    return {familiars: encView('familiars', H), hatch: encView('hatch', H), ritual: encView('ritual', H)};
+  }
+  function refugeTab(k) {
+    const st = document.getElementById('vlst'), box = st && st.querySelector('[data-vlin="refuge"]'); if (!box) { if (typeof Interiors === 'object') Interiors.station('refuge', k === 'ritual' ? 'ritual' : 'familiars'); return; }
+    box.dataset.st = k; box.innerHTML = station('refuge', k); try { iconize(box); } catch (e) {} st.scrollTop = 0; { const h = st.querySelector('.vlhd h2'); if (h) h.textContent = {familiars: T('Enclos', 'Pen'), hatch: T('Couvoir', 'Hatchery'), ritual: T('Autel d’éveil', 'Awakening altar')}[k]; }
   }
   /* Cérémonie d'éveil : ancienne forme, lumière, nouvelle forme et compétence renforcée */
   function evoCeremony(k, before) {
@@ -818,13 +800,13 @@ const Village = (() => {
         const E = V2.evolveCheck(S, k); if (!E || !E.ready || !E.cost || !afford(E.cost)) break;
         const before = compOfSp(k).img; pay(E.cost); V2.famEvolve(S, k); RC = {}; DV++; save(); rePanel('refuge'); closeAll(); evoCeremony(k, before); break;
       }
-      case 'vl-egg': { const c = compSt(); if (!COMP[k] || c.own[k] || S.famDup) break; const p = eggCost(k); if (!afford(p)) break; pay(p); c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(k); break; }
+      case 'vl-egg': { const c = compSt(); if (!COMP[k] || c.own[k] || S.famDup) break; const p = eggCost(k); if (!afford(p) || !ask(T(`Prendre cet œuf (${COMP[k].s[0]}) pour ${fmt(p.gold)} Or et ${p.herb} herbes?`, `Take this egg (${COMP[k].s[1]}) for ${fmt(p.gold)} Gold and ${p.herb} herbs?`))) break; pay(p); c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(k); break; }
       case 'vl-eggm': { const c = compSt(), L = compList(); if (!L.length || S.famDup || !afford(EGG_MYST)) break; pay(EGG_MYST); const s = L[Math.floor(Math.random() * L.length)];
-        if (c.own[s]) { S.famDup = s; save(); rePanel('refuge'); notice(T(`Doublon : ${COMP[s].s[0]}. Vends-le ou nourris ton familier.`, `Duplicate: ${COMP[s].s[1]}. Sell it or feed your familiar.`)); break; }
+        if (c.own[s]) { S.famDup = s; save(); rePanel('refuge'); notice(T(`Doublon : ${COMP[s].s[0]}. Échange-le au Couvoir.`, `Duplicate: ${COMP[s].s[1]}. Trade it at the Hatchery.`)); break; }
         c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(s); break; }
       case 'vl-dupsell': { const d = S.famDup; if (!d) break; delete S.famDup; S.gold = goldN() + DUP_GOLD; save(); rePanel('refuge'); toast(T(`+${DUP_GOLD} Or`, `+${DUP_GOLD} Gold`)); break; }
-      case 'vl-dupfeed': { const d = S.famDup; if (!d) break; delete S.famDup; feedFam(d, DUP_XP); save(); rePanel('refuge'); toast(T(`+${DUP_XP} XP pour ${COMP[d].s[0]}`, `+${DUP_XP} XP for ${COMP[d].s[1]}`)); break; }
-      case 'vl-fam': { const c = compSt(); if (!c.own[k]) break; c.act = k; refresh('refuge'); toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
+      case 'vl-dupfeed': { const d = S.famDup; if (!d) break; delete S.famDup; feedFam(d, DUP_XP); save(); rePanel('refuge'); toast(T(`+${DUP_XP} XP pour tous tes familiers`, `+${DUP_XP} XP for all your familiars`)); break; }
+      case 'vl-fam': { const c = compSt(); if (!c.own[k] || c.act === k) break; c.act = k; encHop = 1; try { haptic(12); } catch (e) {} refresh('refuge'); { const st = document.getElementById('vlst'); if (st) st.scrollTo({top: 0, behavior: 'smooth'}); } toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
       case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;
       case 'vl-raid': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid'); break;
     }
@@ -943,5 +925,5 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, css, resIc, resInfo, station, resBar, resSync, costRows, BUILD_FN, panel, pic, BOX, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, refugeTab, resIc, resInfo, station, resBar, resSync, costRows, BUILD_FN, panel, pic, BOX, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

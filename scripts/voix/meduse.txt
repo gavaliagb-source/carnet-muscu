@@ -287,3 +287,15 @@ Doux noir. Bien. | Soft dark. Nice.
 Tout était calme. Ma lumière aussi. | Everything was calm. My light too.
 On aurait dit les galeries sous Aldrun. Mais sans la solitude. | It felt like the tunnels under Aldrun. But without the loneliness.
 Merci pour ce silence. Je n'ai pas eu peur une seule seconde. | Thank you for that silence. I wasn't scared for a single second.
+
+[pet]
+Blub. C'est doux. | Blub. That's soft.
+Oh… mes filaments s'allument tout seuls. | Oh… my tendrils light up by themselves.
+Tu m'as encore trouvée. Merci. | You found me again. Thank you.
+Je n'ai plus peur, là. | I'm not scared right now.
+Blub blub. Ça veut dire encore. | Blub blub. That means more.
+
+[pet_ami]
+Quand j'étais perdue, je comptais les lumières. Maintenant, j'en compte une. | When I was lost, I counted lights. Now I count one.
+Je peux te suivre même le jour. Avec toi, il ne brûle pas. | I can follow you even in daylight. With you, it doesn't burn.
+Si tu te perds un jour, regarde en haut. Je brillerai. | If you ever get lost, look up. I'll be glowing.

@@ -36,9 +36,8 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       assert.deepEqual(await p.evaluate(() => { S.mats.soulStone = 2; const a = [txDo('m', 'm', 1), txDo('m', 'g', 30), txDo('m', 'zz', 1), txDo('m', 'g', 0), matN('soulStone')]; a.push(txDo('g', 'm', 14), attrPts(), attrSpent(), pclPts('m'), matN('soulStone')); return a; }), [false, false, false, false, 2, true, 0, 0, 43, 1]);
       /* Refuge : changer le nom du familier à l'Autel, autant de fois qu'on veut, vide = nom d'origine */
       const base = await p.evaluate(() => { const c = compSt(); c.own.panda = {h: 0, n: 'Bob'}; c.act = 'panda'; save(); closeAll(); Village.open('refuge'); const k = compOf(); return k.base; });
-      await p.locator('[data-act="in-st"][data-k="ritual"]').first().click();
-      for (const [v, want] of [['  Nouveau   Nom ', 'Nouveau Nom'], ['Encore', 'Encore'], ['', base]]) { await p.locator('#vlst [data-act="comp-ren"]').first().click(); await p.fill('#famnm', v); if (v === 'Encore') await shot('nom'); await p.locator('[data-act="comp-renok"]').click(); assert.equal(await p.evaluate(() => compOf().name), want); assert.match(await p.locator('#vlst').innerText(), new RegExp(want)); }
-      await shot('autel');
+      await p.locator('[data-act="in-st"][data-k="ritual"]').first().click(); await shot('autel'); await p.locator('#vlst [data-act="enc-tab"][data-k="familiars"]').click(); await p.locator('#vlst [data-act="comp-info"]').click();
+      for (const [v, want] of [['  Nouveau   Nom ', 'Nouveau Nom'], ['Encore', 'Encore'], ['', base]]) { await p.locator('#cpinfo [data-act="comp-ren"]').first().click(); await p.fill('#famnm', v); if (v === 'Encore') await shot('nom'); await p.locator('[data-act="comp-renok"]').click(); assert.equal(await p.evaluate(() => compOf().name), want); assert.match(await p.locator('#vlst').innerText(), new RegExp(want)); }
       /* Enclume : ce que l'amélioration change, avec les vrais chiffres */
       await p.evaluate(() => { closeAll(); S.village.forge = 2; S.mats.ore = 600; S.gold = 2000; S.inv.weapons.zz = {t: 'daggers', s: 0, r: 2, il: 46, lv: 1, en: [['hp', 1]]}; S.inv.equipped.weapon = 'zz'; save(); Village.open('forge'); });
       await p.locator('[data-act="in-st"][data-k="upgrade"]').first().click(); await shot('enclume'); const g = await p.locator('#vlst .vlgain').first().innerText();

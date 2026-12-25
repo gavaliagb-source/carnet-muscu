@@ -287,3 +287,15 @@ Calme. Bravo. | Calm. Yay.
 J'ai monté la garde. Personne a bougé. Surtout pas moi. | I stood guard. Nobody moved. Least of all me.
 Trois siècles d'immobilité, et toi tu y arrives en une séance. Respect. | Three centuries of stillness, and you manage it in one session. Respect.
 Calme comme Aldrun avant l'aube. Je le dis tout bas. | Calm as Aldrun before dawn. I say it softly.
+
+[pet]
+OYEZ! ON ME CARESSE! C'est bien. | HEAR YE! I AM BEING PETTED! It's nice.
+GROAR! Tu as eu peur? Non? Bon, continue. | GROAR! Were you scared? No? Fine, keep going.
+Je pleure pas. C'est la pluie. À l'intérieur. | I'm not crying. It's the rain. Indoors.
+La pierre ne sent rien! Encore un peu, s'il te plaît. | Stone feels nothing! A little more, please.
+PAR DÉCRET DU TOIT : cette main est la bienvenue! | BY DECREE OF THE ROOF: this hand is welcome!
+
+[pet_ami]
+Entre nous, sans crier : je suis bien, ici. | Between us, no shouting: I like it here.
+J'AI DIT À LA CLOCHE QUE TU ÉTAIS MON AMI! Elle a dit dong. | I TOLD THE BELL YOU WERE MY FRIEND! It said dong.
+Sur mon toit, je gardais du vide. Maintenant, je garde quelqu'un. | On my roof I guarded nothing. Now I guard someone.

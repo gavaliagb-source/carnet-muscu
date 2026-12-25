@@ -45,7 +45,7 @@ test('migrateToV2 : un ancien compte passe en v2 sans rien perdre', () => {
   assert.deepEqual(Object.keys(s.familiars.list).sort(), ['ours', 'panda']);
   const ours = V2.famOf(s, 'ours'), panda = V2.famOf(s, 'panda');
   assert.ok(ours.lv >= 20 && ours.lv < 30 && ours.stage === 3, 'Ami fidèle (130 cœurs et plus) = stade 3');
-  assert.ok(panda.lv >= 1 && panda.lv < 10 && panda.stage === 1);
+  assert.deepEqual([panda.lv, panda.ev, panda.xp], [ours.lv, ours.ev, ours.xp], 'un seul niveau, le meilleur, pour tous');
   /* Cosmétiques : emblèmes renommés, données mortes retirées */
   assert.equal(s.settings.cos.emblem, 'phoenix');
   assert.deepEqual(s.settings.cosSeen, {'emblem:aven': 1, 'frame:gold': 1});
@@ -169,16 +169,17 @@ test('Phase 4 : S.familiars seule source, éveil par rituel (niveaux 10 et 20), 
   /* Migration : l'éveil reprend le plus haut stade déjà atteint (cœurs ou niveau) */
   const s = {comp: {own: {panda: {h: 70}, ours: {h: 10}, lion: {h: 0}}, act: 'panda'}, familiars: {list: {lion: {xp: V2.famXpAt(25)}}}};
   V2.famSync(s);
-  assert.deepEqual([s.familiars.list.panda.ev, s.familiars.list.ours.ev, s.familiars.list.lion.ev], [1, 0, 2]);
+  assert.deepEqual([s.familiars.list.panda.ev, s.familiars.list.ours.ev, s.familiars.list.lion.ev], [2, 2, 2], 'le meilleur éveil vaut pour tous');
   /* Plafond : bébé niveau 10, jeune 20, adulte 30 */
   const t = {comp: {own: {ours: {h: 0}}, act: 'ours'}};
-  const r = V2.famAdd(t, 100000);
+  const r = V2.famAdd(t, V2.famXpAt(12));
   assert.equal(r.lv, 10); assert.equal(r.wait, true);
   let f = V2.famOf(t);
-  assert.deepEqual([f.ev, f.cap, f.ready, f.need], [0, 10, true, 0]);
+  assert.deepEqual([f.ev, f.cap, f.ready, f.need, f.bank], [0, 10, true, 0, V2.famXpAt(12) - V2.famXpAt(10)]);
   assert.deepEqual(V2.evolveCheck(t, 'ours').cost, {herb: 30, gold: 200});
   assert.equal(V2.famEvolve(t, 'ours'), true);
-  assert.equal(V2.famEvolve(t, 'ours'), false, 'pas prêt : niveau 10 sur 20');
+  assert.equal(V2.famOf(t).lv, 12, 'XP gagnée en attendant le rituel : rien de perdu');
+  assert.equal(V2.famEvolve(t, 'ours'), false, 'pas prêt : niveau 12 sur 20');
   V2.famAdd(t, 100000); f = V2.famOf(t);
   assert.deepEqual([f.lv, f.cap, f.ready], [20, 20, true]);
   assert.ok(V2.evolveCheck(t, 'ours').cost.raidCore === 1);
@@ -191,4 +192,14 @@ test('Phase 4 : S.familiars seule source, éveil par rituel (niveaux 10 et 20), 
   assert.deepEqual([b.pow, b.fx.hp, a.pow, a.fx.hp], [1, .02, 1.7, .048]);
   assert.equal(V2.famCombat(t).kind, 'heal');
   assert.equal(V2.famCombat({comp: {own: {}}}), null);
+});
+
+test('Un seul niveau pour tous les familiers : personne ne recule, un nouveau arrive au même niveau, le rituel vaut pour tous', () => {
+  const s = {comp: {own: {panda: {h: 5}, ours: {h: 12}, lion: {h: 3}}, act: 'panda'}, familiars: {list: {panda: {xp: 100, ev: 0}, ours: {xp: V2.famXpAt(20), ev: 1}, lion: {xp: V2.famXpAt(30), ev: 2}}}};
+  V2.famSync(s);
+  for (const k of ['panda', 'ours', 'lion']) assert.deepEqual([V2.famOf(s, k).lv, V2.famOf(s, k).ev], [30, 2], k);
+  assert.deepEqual([s.comp.own.lion.h, s.comp.own.panda.h, s.comp.own.ours.h], [250, 5, 12], 'la forme dorée déjà gagnée reste (amitié 250), les autres gardent leurs cœurs');
+  const t = {comp: {own: {panda: {h: 0}}, act: 'panda'}}; V2.famAdd(t, V2.famXpAt(10) + 7); t.comp.own.rhino = {h: 0}; t.comp.act = 'rhino';
+  assert.deepEqual([V2.famOf(t).lv, V2.famOf(t).bank], [10, 7]); assert.equal(V2.famEvolve(t, 'rhino'), true); assert.equal(V2.famOf(t, 'panda').ev, 1);
+  const once = JSON.stringify(t); V2.famSync(t); assert.equal(JSON.stringify(t), once, 'relancer ne change rien');
 });

@@ -287,3 +287,15 @@ J'ai pas fumé. Presque. | I didn't smoke. Almost.
 J'ai baissé ma flamme pour toi. C'était dur. | I turned my flame down for you. It was hard.
 Même une forge a besoin de silence pour entendre le fer. | Even a forge needs silence to hear the iron.
 Calme. Une braise qui dort brûle plus longtemps. | Calm. A sleeping ember burns longer.
+
+[pet]
+Hihi! Ma cheminée fume! | Hehe! My chimney's smoking!
+Attention, je suis chaud! Continue! | Careful, I'm hot! Keep going!
+Oh! La braise monte! | Oh! The embers are rising!
+Encore! Trois fois! Non, quatre! Non, six! | Again! Three times! No, four! No, six!
+J'ai laissé de la suie sur ta main. C'est un cadeau! | I left soot on your hand. It's a gift!
+
+[pet_ami]
+Tu sais quoi? Je garde un petit charbon juste pour toi. Il ne s'éteint jamais. | You know what? I keep a little coal just for you. It never goes out.
+Avant toi, je tapais sur l'enclume tout seul. C'est mieux à deux! | Before you, I hammered the anvil alone. It's better together!
+J'ai essayé de te forger une médaille. C'est devenu une cuillère. Prends-la! | I tried to forge you a medal. It turned into a spoon. Take it!

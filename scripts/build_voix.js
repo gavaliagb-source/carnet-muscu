@@ -16,7 +16,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SRC = path.join(__dirname, 'voix'), OUT = path.join(ROOT, 'fam', 'voix'), FV = path.join(ROOT, 'fam-voice.js');
 const MOMENTS = ['rest', 'set', 'pr', 'start', 'last', 'end', 'big', 'back', 'night', 'morn', 'cd_start', 'cd_step', 'cd_mid', 'cd_end', 'st_start', 'st_end', 'med_pre', 'med_end',
-  'dj_enter', 'dj_door', 'dj_elite', 'dj_boss', 'dj_big', 'dj_low', 'dj_ko', 'dj_win', 'dj_leg', 'dj_camp', 'dj_lose', 'dj_end', 'rd_start', 'rd_boss', 'rd_end', 'pet', 'evo_pre', 'evo_post', 'hatch', 'rename', 'pen'];
+  'dj_enter', 'dj_door', 'dj_elite', 'dj_boss', 'dj_big', 'dj_low', 'dj_ko', 'dj_win', 'dj_leg', 'dj_camp', 'dj_lose', 'dj_end', 'rd_start', 'rd_boss', 'rd_end', 'pet', 'pet_ami', 'evo_pre', 'evo_post', 'hatch', 'rename', 'pen'];
 const HOLES = ['seances', 'jours', 'ex'];
 const holesOf = s => (s.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)).sort().join(',');
 

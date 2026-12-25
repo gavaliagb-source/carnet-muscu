@@ -44,23 +44,31 @@
       if (me.ev == null) { const lv = famLv(me.xp); me.ev = Math.max(heartsEv(own[k] ? +own[k].h || 0 : 0), lv > 20 ? 2 : lv > 10 ? 1 : 0); }
       me.ev = Math.min(2, int(me.ev));
     }
+    /* Un seul niveau pour tous les familiers : le meilleur (XP et éveil) vaut pour chacun, on ne fait jamais reculer personne.
+       Avant le premier partage, un familier déjà doré (adulte niveau 30) garde sa forme dorée, qui vient maintenant de l'amitié (250 cœurs). */
+    const ks = Object.keys(own).filter(k => obj(own[k]));
+    if (ks.length) {
+      if (!F.sh) { for (const k of ks) { const me = F.list[k]; if (me.ev === 2 && famLv(me.xp) >= FAM_MAX) own[k].h = Math.max(250, int(own[k].h)); } F.sh = 1; }
+      const xp = Math.max(...ks.map(k => F.list[k].xp)), ev = Math.max(...ks.map(k => F.list[k].ev));
+      for (const k of ks) { F.list[k].xp = xp; F.list[k].ev = ev; }
+    }
     F.active = (obj(s.comp) && s.comp.act && own[s.comp.act] ? s.comp.act : '') || '';
     return F;
   }
-  function famAdd(s, xp) { /* XP au familier actif ; rend {id, xp, lv, stage, up} ou null sans familier */
+  function famAdd(s, xp) { /* XP partagée par tous les familiers ; rend {id, xp, lv, stage, up} ou null sans familier */
     const F = famSync(s), me = F.active && F.list[F.active];
     if (!me || !(xp > 0)) return null;
-    const before = famLv(me.xp), cap = FAM_CAP[me.ev];
-    me.xp = Math.max(me.xp, Math.min(famXpAt(cap), me.xp + int(xp))); /* plafond de l'éveil (une XP déjà au-delà, d'avant la Phase 4, reste) */
-    const lv = famLv(me.xp);
+    const cap = FAM_CAP[me.ev], before = Math.min(cap, famLv(me.xp));
+    me.xp = Math.max(me.xp, Math.min(famXpAt(FAM_MAX), me.xp + int(xp))); /* en attendant le rituel, le niveau s'arrête mais l'XP s'accumule : rien n'est perdu */
+    famSync(s); const lv = Math.min(cap, famLv(me.xp));
     return {id: F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, up: lv > before, wait: lv >= cap && me.ev < 2, gold: me.ev === 2 && lv >= FAM_MAX};
   }
-  const famOf = (s, id) => { const F = famSync(s), me = F.list[id || F.active]; if (!me) return null; const lv = famLv(me.xp), cap = FAM_CAP[me.ev];
-    return {id: id || F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, cap, ready: lv >= cap && me.ev < 2, golden: me.ev === 2 && lv >= FAM_MAX, cur: me.xp - famXpAt(lv), need: lv >= cap ? 0 : famNeed(lv)}; };
+  const famOf = (s, id) => { const F = famSync(s), me = F.list[id || F.active]; if (!me) return null; const cap = FAM_CAP[me.ev], lv = Math.min(cap, famLv(me.xp));
+    return {id: id || F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, cap, ready: lv >= cap && me.ev < 2, golden: me.ev === 2 && lv >= FAM_MAX, cur: me.xp - famXpAt(lv), need: lv >= cap ? 0 : famNeed(lv), bank: lv >= cap && me.ev < 2 ? Math.max(0, me.xp - famXpAt(lv)) : 0}; };
   /* Rituel d'éveil (Refuge) : niveau 10 → jeune (herbes + Or) ; niveau 20 → adulte (herbes + Cœur de raid + Or) */
   const EVOLVE_COST = [{herb: 30, gold: 200}, {herb: 60, raidCore: 1, gold: 500}]; /* 12.137.0 : 30 et 60 herbes (40 et 80 avant) */
   const evolveCheck = (s, id) => { const f = famOf(s, id); if (!f) return null; return {f, cost: f.ev < 2 ? EVOLVE_COST[f.ev] : null, ready: f.ready}; };
-  function famEvolve(s, id) { const F = famSync(s), me = F.list[id]; if (!me) return false; const f = famOf(s, id); if (!f.ready) return false; me.ev++; return true; }
+  function famEvolve(s, id) { const F = famSync(s), me = F.list[id]; if (!me) return false; const f = famOf(s, id); if (!f.ready) return false; me.ev++; famSync(s); return true; } /* le rituel éveille tous les familiers ensemble */
   /* Phase 4 : compétence de combat propre à chaque familier (Donjon). kind = action du familier (dégâts, soin, brise-garde) ;
      fx = passif, multiplié par le stade (bébé ×1, jeune ×1,5, adulte ×2, doré ×2,4) ; la puissance de l'action monte aussi (FAM_POW). */
   const FAM_POW = [1, 1.25, 1.5, 1.7], FAM_FXM = [1, 1.5, 2, 2.4];

@@ -559,14 +559,9 @@ break; }
     case 'frs-login': fbSignIn(true, true).then(() => frSearch()).catch(e => toast(T('Connexion annulée', 'Sign-in cancelled'))); break;
     case 'noel-egg': noelPrendre(); break;
     case 'comp-info': compInfo(); break;
-    case 'comp-pet': { const k = compOf(); if (k.st < 0) break; const lv0 = bondLv(bondH()), e0 = compSt().eggs || 0, p = bondCollect(), a = bondAdd('pet'), tot = p + a;
-      if (!tot) { toast(T(`Pas de cœurs à donner pour l'instant : termine une séance et ${k.name} en gagnera.`, `No hearts to give yet: finish a workout and ${k.name} will earn some.`)); break; } save();
-      const lv1 = bondLv(bondH()); RC = {}; closeAll(); render(); compInfo();
-      const w = document.querySelector('#cpinfo .cpbig'); if (w) { for (let i = 0; i < Math.min(8, 3 + tot); i++) { const hEl = document.createElement('i'); hEl.className = 'cpheart'; hEl.style.setProperty('--x', (Math.random() * 120 - 60).toFixed(0) + 'px'); hEl.style.animationDelay = (i * .12) + 's'; hEl.innerHTML = ic('heart', 22); w.appendChild(hEl); setTimeout(() => hEl.remove(), 1800); } }
-      toast(T(`${k.name} : +${tot} cœur${tot > 1 ? 's' : ''}`, `${k.name}: +${tot} heart${tot > 1 ? 's' : ''}`));
-      if (lv1 > lv0) setTimeout(() => { confetti(60); toast(T(`Nouveau lien : ${BOND[lv1][1][0]}`, `New bond: ${BOND[lv1][1][1]}`)); }, 1200);
-      if ((compSt().eggs || 0) > e0) setTimeout(() => notice(T('Meilleur ami : un nouvel œuf t\'attend!', 'Best friend: a new egg is waiting!')), 2400);
-      break; }
+    case 'comp-pet': { const z = document.querySelector('#cpinfo [data-pet]'); if (z) { const sc = z.closest('.cpfscroll'); if (sc) sc.scrollTop = 0; petAuto(z); } break; }
+    case 'enc-form': encFormPick(b.dataset.k, +b.dataset.i); break;
+    case 'enc-tab': Village.refugeTab(b.dataset.k); break;
     case 'upd-go': if (UPD.ready) updWoGo(); else updApply(); break;
     case 'upd-x': UPD.hid[b.dataset.k] = 1; updDraw(); break;
     case 'upd-apk': { toast(T('Le téléchargement commence. Touche ensuite le fichier pour installer la mise à jour. Tes données sont conservées.', 'The download is starting. Then tap the file to install the update. Your data is kept.')); const a = document.createElement('a'); a.href = APK_URL; a.target = '_blank'; a.rel = 'noopener'; a.dataset.ext = '1'; document.body.appendChild(a); a.click(); a.remove(); UPD.hid.a = 1; updDraw(); break; }
@@ -585,7 +580,6 @@ break; }
     case 'comp-sel': { const k = b.dataset.k; chFav = chFav.includes(k) ? [] : [k]; compChoose(); break; }
     case 'comp-hatch': compHatch(); break;
     case 'comp-pick': compPick(b.dataset.k); break;
-    case 'comp-act': { const c = compSt(); if (c.own[b.dataset.k]) { c.act = b.dataset.k; save(); closeModal(); compInfo(); render(); toast(T(`${compOf().name} t'accompagne`, `${compOf().name} is with you`)); } break; }
     case 'lab-evo': { const z = compFake(labSel.sp, labSel.bl < 0 ? 0 : labSel.bl, 'happy'), a = z.st <= 0 ? compFake(labSel.sp, -1, 'happy') : compFake(labSel.sp, SBL[z.st - 1], 'happy'); compEvolve(a, {...z, fake: 1}); break; }
     case 'lab-off': labGhostRun = null; S.settings.lab = false; save(); closeModal(); render(); break;
     case 'comp-evo': if (window._cpEvo) { const [a, z] = window._cpEvo; window._cpEvo = null; b.remove(); compEvolve(a, z); } break;

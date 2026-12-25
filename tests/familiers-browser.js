@@ -53,7 +53,7 @@ async function main() {
       assert.deepEqual(a, {own: ['fantome'], act: 'fantome', eggs: 1, sx: 900, ready: true});
       await hatch(page);
       const b = await page.evaluate(() => { const c = compSt(); return {n: Object.keys(c.own).length, eggs: c.eggs || 0, sx: RuneliftV2.famOf(S, 'fantome').xp, nx: RuneliftV2.famOf(S, c.act).xp, secret: !!COMP[c.act].egg}; });
-      assert.deepEqual(b, {n: 2, eggs: 0, sx: 900, nx: 100, secret: false});
+      assert.deepEqual(b, {n: 2, eggs: 0, sx: 900, nx: 900, secret: false});
       assert.deepEqual(errors, []); await page.close(); }
     /* nouveau joueur : rien à retirer, l'œuf mystère attend le niveau d'éclosion */
     { const {page, errors} = await load(browser, null, null);

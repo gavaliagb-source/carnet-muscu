@@ -287,3 +287,15 @@ Calme! Hihi. Chut. | Calm! Hee hee. Shh.
 J'ai pas bougé. Bon, un peu. | I didn't move. Okay, a little.
 Le marais était calme. Toi aussi. Je ne mens pas. | The marsh was still. So were you. Not lying.
 J'ai failli faire une blague. Je l'ai gardée pour plus tard. | I almost made a joke. I saved it for later.
+
+[pet]
+Même pas chatouilleux. Je mens. | Not even ticklish. I'm lying.
+Attrape-moi! Ah, c'est déjà fait. | Catch me! Ah, you already have.
+Hé hé. Un peu plus à gauche. | Heh heh. A bit more to the left.
+J'ai caché ta main. Regarde, elle est au bout de ton bras. | I hid your hand. Look, it's at the end of your arm.
+Je déteste ça. Continue, je mens encore. | I hate this. Keep going, I'm lying again.
+
+[pet_ami]
+Je vais te dire un secret vrai. Je t'attends tous les jours. Pas un mensonge. | Here's a true secret. I wait for you every day. Not a lie.
+J'avais caché tes clés. Je les ai remises. Ça s'appelle l'amitié, je pense. | I had hidden your keys. I put them back. That's called friendship, I think.
+Avec toi, j'oublie de mentir. C'est embêtant. | With you, I forget to lie. It's a problem.

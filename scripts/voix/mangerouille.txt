@@ -287,3 +287,15 @@ Ventre sage! | Good tummy!
 J'ai digéré en silence. Toi aussi, à ta façon. | I digested in silence. You too, in your way.
 Mon ventre n'a gargouillé qu'une fois. C'est un record de calme. | My stomach growled only once. That's a calm record.
 Un esprit calme, c'est comme un estomac content. Tout va mieux. | A calm mind is like a happy stomach. Everything's better.
+
+[pet]
+Mmm! C'est meilleur qu'un dessert! | Mmm! Better than dessert!
+Gargouille! Pardon, c'est mon ventre content. | Rumble! Sorry, that's my happy belly.
+Je me roule en boule. Continue, je mijote. | I'm curling up. Keep going, I'm simmering.
+À point! Juste à point! | Just right! Cooked to perfection!
+Tu as des miettes de rouille? Non? Tant pis, reste. | Got any rust crumbs? No? Never mind, stay.
+
+[pet_ami]
+Je t'ai gardé la dernière bouchée. Je ne fais JAMAIS ça. | I saved you the last bite. I NEVER do that.
+Tu es ma recette préférée : un peu de fer, beaucoup de cœur. | You're my favorite recipe: a little iron, a lot of heart.
+Quand tu n'es pas là, même la rouille goûte moins bon. | When you're away, even rust tastes worse.

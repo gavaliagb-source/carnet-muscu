@@ -82,3 +82,10 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - `COMP.globelin` (`egg: 1`, `ok: 0`, images `fam/globelin-*.webp`, voix `scripts/voix/globelin.txt`). Règle dans `src/js/compagnon/familier-noel.js` : toute activité datée d'un 25 décembre (dès 2026, `NOEL_AN`) dans `S.history`, `S.stretchLog` ou `S.medLog`, en mode Aventure. Vérifié à l'ouverture et après `actGrant`. Aucun champ gardé à part `S.comp.own.globelin`. Secret : jamais dans les Nouveautés.
 - Ses yeux fermés sont l'image éveillée avec seulement les paupières collées (pas de tremblement au clignement). L'œuf vient de sa boule à neige.
 - Test : `tests/noel-browser.js`. Un test qui simule une activité « maintenant » voit apparaître l’œuf le 25 décembre : y mettre `noelVu = 1`.
+
+## Niveau partagé, amitié et Refuge en scènes (25 déc. 2026) : remplace les anciennes règles de cœurs et de niveau plus haut
+- **Niveau et éveil partagés** par tous les familiers possédés : `famSync` (runelift-v2.js) donne à chacun la meilleure XP et le meilleur éveil. Un nouveau arrive au même niveau. Le rituel éveille tout le monde. En attendant le rituel, le niveau s'arrête mais l'XP s'accumule (`famOf().bank`).
+- **Amitié** propre à chacun : `S.comp.own[k].h` (`amiH`, `amiLv`, `BOND` 20/60/130/250), que du décor : phrases `pet_ami`, lueur, pirouette (ou image `fam/<p>-joie.webp` si `COMP[k].joy`), forme dorée. Les cœurs des séances rentrent tout seuls (+2 XP chacun, `bondAdd`) ; plus de `pd`. Première caresse du jour par familier : +2 cœurs, sans XP (`compCaress`, `own[k].pt`).
+- **Force ≠ apparence** : `famForce(sp)` (0 à 3, niveau 30 = 3) sert à la Parade ; `famForm(sp)` (forme affichée). Au niveau maximal, le joueur choisit la forme (`own[k].f`, `famFormSet`). Les cadeaux et potions suivent le niveau (`famHearts`).
+- **Écrans** : `src/js/compagnon/enclos.js` et `src/css/compagnon/enclos.css` : `encView('familiars' | 'hatch' | 'ritual')`, fiche `compInfo`, caresse au doigt (`[data-pet]`, `petStart/Move/End`, `petAuto` pour bouton, clavier et simple toucher). Prix et achats restent dans village.js (`refuge`, `refugeTab`).
+- Test : `tests/refuge-browser.js`.

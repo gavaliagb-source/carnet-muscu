@@ -287,3 +287,15 @@ Je dormais. Joli. | I was sleeping. Pretty.
 Tes pensées volaient comme des phalènes. Elles se sont posées. | Your thoughts were fluttering like moths. They've landed.
 Ta lumière est plus douce, maintenant. Plus belle aussi. | Your light is softer now. Lovelier too.
 Le silence était si beau que je n'ai pas osé battre des ailes. | The silence was so beautiful I didn't dare flap my wings.
+
+[pet]
+Oh, ma lumière, ta main est une lune. | Oh, my light, your hand is a moon.
+Mes ailes tremblent. C'est un poème. Presque. | My wings are trembling. It's a poem. Almost.
+Doux comme la cendre… qui ne rime avec rien. Tant pis. | Soft as ash… which rhymes with nothing. Oh well.
+Un peu de poudre d'aile, sur tes doigts. Garde-la. | A little wing dust on your fingers. Keep it.
+Je tourne autour de toi. C'est mieux qu'une lampe. | I circle around you. It beats a lamp.
+
+[pet_ami]
+Toutes les flammes finissent par s'éteindre. Pas toi, ma lumière. | Every flame goes out in the end. Not you, my light.
+J'ai écrit un vers sur toi. Il est trop long. Comme mes ailes. | I wrote a line about you. It's too long. Like my wings.
+Avant, je suivais la lune. Elle ne me caressait jamais. | I used to follow the moon. It never petted me.

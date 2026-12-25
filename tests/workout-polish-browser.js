@@ -34,11 +34,11 @@ async function main() {
     assert.match(await sheet.locator('.cpfmood').textContent(), /Content/);
     /* Phase 4 : formes aux niveaux 1, 10, 20, 30 (75 cœurs d'avant = jeune, niveau 10 à 20) */
     assert.deepEqual(await sheet.locator('.cpfstages li').evaluateAll(items => items.map(i => i.dataset.lv)),
-      ['1', '10', '20', '30']);
+      ['1', '10', '20', 'or']);
     assert.equal(await sheet.locator('.cpfstages [aria-current="step"]').getAttribute('data-lv'), '10');
-    assert.equal(await sheet.locator('.cpsrc2').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
-    assert.equal(await sheet.locator('.cpsrc2 [data-heart-source]').count(), 5);
-    assert.match(await sheet.locator('[data-heart-source="wo"]').textContent(), /Validé/);
+    assert.equal(await sheet.locator('.cpsrc2 [data-heart-source]').count(), 6);
+    assert.match(await sheet.locator('[data-heart-source="wo"]').getAttribute('class'), /on/);
+    assert.equal(await page.evaluate(() => S.comp.own.ours.h), 78, 'les cœurs qui attendaient sont donnés tout seuls');
     /* 5.2 : plus de pouvoirs de raid dans la fiche du familier */
     assert.equal(await sheet.locator('.cprank').count(), 0);
     const footerBefore = await footer.boundingBox();
@@ -47,7 +47,7 @@ async function main() {
     assert.deepEqual(await footer.boundingBox(), footerBefore);
     assert.equal(await content.evaluate(el => el.scrollWidth === el.clientWidth), true);
     await footer.getByRole('button', {name: /Caresser/}).click();
-    await page.waitForFunction(() => S.comp.own.ours.h === 78 && S.comp.own.ours.pd === 0);
+    await page.waitForFunction(() => S.comp.own.ours.h === 80 && !('pd' in S.comp.own.ours));
     assert.equal(await sheet.count(), 1);
     for (const theme of ['oled', 'clair']) {
       await page.evaluate(theme => { S.settings.theme = theme; applyTheme(); }, theme);

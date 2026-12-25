@@ -287,3 +287,15 @@ Bien dormi? Moi oui. | Slept well? I did.
 Enfin quelqu'un qui sait rester immobile. | Finally someone who knows how to stay still.
 Pas mal. Tu as presque l'air d'un chat au soleil. | Not bad. You almost looked like a cat in the sun.
 Calme. Je ronronne. Ne le dis à personne. | Calm. I'm purring. Don't tell anyone.
+
+[pet]
+Je dormais. Continue. | I was sleeping. Continue.
+Je n'aime pas ça. Un peu à droite. | I don't like this. A little to the right.
+Atchoum. C'est la suie. Rien d'autre. | Achoo. It's the soot. Nothing else.
+Je tolère cette main. | I tolerate this hand.
+Ce bruit? Ce n'est pas un ronron. | That noise? That's not purring.
+
+[pet_ami]
+Tu peux t'asseoir dans mon fauteuil. Cinq minutes. | You may sit in my armchair. Five minutes.
+J'ai chassé une ombre près de ton lit. Je n'ai rien dit. | I chased a shadow away from your bed. I said nothing.
+Bon. C'était un ronron. Oublie. | Fine. It was purring. Forget it.

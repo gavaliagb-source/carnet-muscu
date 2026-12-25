@@ -113,6 +113,7 @@ class RlPup extends HTMLElement {
     ls.forEach(l => { x3.strokeStyle = `rgba(${Math.round(l.dk[0] * .9)},${Math.round(l.dk[1] * .9)},${Math.round(l.dk[2] * .9)},.95)`; x3.lineWidth = Math.max(1.3, l.ry * .33); x3.lineCap = 'round';
       x3.beginPath(); x3.moveTo(l.cx - l.rx * .95, l.cy - l.ry * .1); x3.quadraticCurveTo(l.cx, l.cy + l.ry * 1.0, l.cx + l.rx * .95, l.cy - l.ry * .1); x3.stroke(); });
   }
+  caress(on) { this._car = on ? 1 : 0; } /* caresse (enclos.js) : yeux fermés et tête qui suit le doigt (--px du cadre) */
   P(x, y) { return [this._ox + x * this._sx, this._oy + y * this._sy]; }
   fxPos() { // place la larme sous l'œil et les « z » au-dessus de la tête de CE compagnon (variables CSS sur le cadre)
     const par = this.parentElement, c = this._cfg; if (!par) return;
@@ -153,6 +154,8 @@ class RlPup extends HTMLElement {
     if (mood === 'happy') { const ph = (t * 1.6) % 1; bounce = Math.sin(ph * Math.PI) * .055; sq = ph < .12 ? (1 - ph / .12) * .04 : 0; hd += Math.sin(t * TAU * 1.6) * .03; }
     if (mood === 'sleep') { hd = .07 + Math.sin(t * TAU / 7.5) * .02; tl *= .4; dim = .9; }
     if (mood === 'sad') { hd = .09 + Math.sin(t * TAU / 6) * .012; tl = tl * .4 + .12; dim = .82; br *= .7; }
+    this._cv = (this._cv || 0) + ((this._car || 0) - (this._cv || 0)) * .16;
+    if (this._cv > .01) { const z = this.closest('[data-pet]'), px = z ? +z.style.getPropertyValue('--px') || 0 : 0; blink = Math.max(blink, this._cv); blinkEye = -1; hd = hd * (1 - this._cv) + (px * .16 + Math.sin(t * 7) * .02) * this._cv; bounce *= 1 - this._cv; }
     const hc = this.P(...c.head[0]), hp = this.P(...c.head[1]), tb = this.P(...c.tail[0]), tc = this.P(...c.tail[1]);
     gl.uniform1f(U.t, t); gl.uniform1f(U.br, br); gl.uniform1f(U.blink, blink); gl.uniform1i(U.blinkEye, blinkEye); gl.uniform1f(U.full, mood === 'sleep' && this._real ? 1 : 0); gl.uniform1f(U.hd, hd * (c.hs || 1)); gl.uniform1f(U.tl, tl * (c.ts || 1));
     gl.uniform1f(U.bounce, bounce); gl.uniform1f(U.sq, sq); gl.uniform1f(U.m, .05); gl.uniform1f(U.dim, dim);
@@ -182,51 +185,6 @@ function compArt(k, cls = '') {
 function compMoodTxt(k) {
   if (k.st < 0) return k.ready ? T('Il est prêt à éclore : choisis ton compagnon!', 'It\'s ready to hatch: choose your companion!') : k.L >= HATCH_LV - 1 ? T('Il bouge… il va bientôt éclore!', 'It\'s moving… it will hatch soon!') : T('Chaque séance le réchauffe.', 'Every workout warms it up.');
   return {happy: T('Content : tu t\'es entraîné aujourd\'hui!', 'Happy: you trained today!'), sleep: T('Il se repose avec toi.', 'Resting with you.'), idle: T('Il a hâte de retourner à l\'entraînement.', 'Eager to get back to training.'), sad: T(`Il s'ennuie de toi… ${k.gap} jours sans séance.`, `Misses you… ${k.gap} days without a workout.`)}[k.mood];
-}
-function compCard() {
-  if (!compOn() || !GAME() || !S.history.length) return '';
-  bondRest(); const k = compOf(), bl = k.st >= 0 ? bondLv(k.h) : -1, nx = k.st >= 0 && k.st < 3 ? STAGE_H[k.st + 1] : 0, egg = k.st >= 0 && compReady(k.L);
-  const sub = k.st < 0 ? (k.ready ? `<b style="color:var(--accent)">${T('Touche pour choisir ton compagnon', 'Tap to choose your companion')}</b>` : T(`Éclot au niveau ${HATCH_LV}`, `Hatches at level ${HATCH_LV}`)) : egg ? `<b style="color:var(--accent)">${T('Un nouvel œuf t\'attend', 'A new egg is waiting')}</b>` : nx ? T(`Grandit à ${nx} cœurs`, `Grows at ${nx} hearts`) : '';
-  const pd = k.st >= 0 ? bondPend() : 0;
-  return `<button class="compc${bl >= 4 ? ' best' : ''}${pd ? ' cppend' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="--cc:${k.col}">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${bl >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[bl][1][0], BOND[bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span>${pd ? `<br><b class="small" style="color:var(--cc)">${ic('heart', 13)} ${T(`${pd} cœur${pd > 1 ? 's' : ''} à lui donner : touche pour le caresser`, `${pd} heart${pd > 1 ? 's' : ''} to give: tap to pet`)}</b>` : sub ? `<br><span class="small" style="color:var(--accent)">${sub}</span>` : ''}</span></button>`;
-}
-function compEvolutionTrack(k, species) {
-  return `<section><div class="cpfhead"><h3>${T('Évolution', 'Evolution')}</h3>
-    ${ib(T('Comment il grandit', 'How it grows'), T('Ton familier gagne de l’XP avec toutes tes activités. Au niveau 10 puis 20, il attend son rituel d’éveil au Refuge du Village pour changer de forme. Au niveau 30, il prend sa forme dorée et un nouvel œuf apparaît.', 'Your familiar earns XP from all your activities. At level 10 then 20, it waits for its awakening ritual at the Village Refuge to change form. At level 30, it takes its golden form and a new egg appears.'))}</div>
-    <ol class="cpfstages">${[1, 10, 20, 30].map((hearts, i) => {
-      const unlocked = i <= k.st, current = i === k.st;
-      const name = i === 3 ? T('Doré', 'Golden') : T(...species.n[i]);
-      return `<li data-lv="${hearts}" class="${current ? 'current' : ''}"${current ? ' aria-current="step"' : ''}>
-        <span class="cpfstageart" title="${esc(unlocked ? name : T('Forme verrouillée', 'Locked form'))}">${unlocked
-          ? `<img src="${compPic(k.sp, i)}" alt="${esc(name)}"${i === 3 ? ' style="filter:sepia(.9) saturate(2.4) brightness(1.08)"' : ''}>`
-          : ic('lock', 17)}</span>
-        <b class="cpfstagepoints" aria-label="${T(`niveau ${hearts}`, `level ${hearts}`)}">${T('niv.', 'lv.')} ${hearts}</b></li>`;
-    }).join('')}</ol></section>`;
-}
-function compInfo() {
-  const k = compOf(); if (k.st < 0) { if (k.ready) compChoose(); else modal(`<h2>${esc(k.name)}</h2><div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted" style="text-align:center">${esc(compMoodTxt(k))}</p><p class="small muted">${T(`Ton œuf éclot au niveau ${HATCH_LV}. Tu choisiras alors ton compagnon parmi toutes les créatures.`, `Your egg hatches at level ${HATCH_LV}. You will then choose your companion among all the creatures, your class's one is suggested.`)}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>`); return; }
-  bondRest(); const c = compSt(), D = COMP[k.sp], me = c.own[k.sp];
-  const others = Object.keys(c.own).filter(s => s !== k.sp && COMP[s]);
-  const element = {feu: 'feu', foudre: 'fou', terre: 'ter', glace: 'gla', vent: 'ven', lumiere: 'lum'}[RaidFamiliars.species[k.sp]?.[0]];
-  const hue = EL[element]?.[2] || k.col;
-  const mood = {happy: T('Content', 'Happy'), sleep: T('Au repos', 'Resting'), idle: T('Impatient', 'Eager'), sad: T('Triste', 'Sad')}[k.mood];
-  const pending = bondPend();
-  modal(`<div class="cpfscroll" style="--cc:${hue}"><div class="cpfhero">
-    <button class="btn sm cpfclose" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 19)}</button>
-    <div class="cpbig">${compArt(k)}</div>
-    <h2 class="cpfname">${esc(k.name)}</h2>
-    <p class="cpfkind">${esc(T(...D.s))}</p>${(() => { try { const F = FamVoice.fiche(k.sp); return F ? `<p class="cpftrait">${esc(T(...F.trait))}</p>${loreBtn('lore-f', k.sp, T('Lire sa légende', 'Read its legend'))}` : ''; } catch (e) { return ''; } })()}
-    <span class="cpfmood" title="${esc(compMoodTxt(k))}">${mood}</span>
-    </div><div class="cpfbody">
-    ${compEvolutionTrack(k, D)}
-    ${bondHtml(k.h, bondDay().n, k)}
-    ${(() => { try { const tx = famPuits(k.sp); return tx ? `<section><div class="cpfhead"><h3>${T('Au Donjon et au raid', 'In the Dungeon and the raid')}</h3></div><p class="small" style="margin:4px 0 0">${esc(tx)}</p></section>` : ''; } catch (e) { return ''; } })()}
-    ${compReady(k.L) ? `<button class="btn block chbtn" style="--cc:#eab308;margin-bottom:12px" data-act="comp-choose">${T('Un œuf t\'attend : choisis ton familier', 'An egg is waiting: choose your familiar')}</button>` : ''}
-    ${others.length ? `<label class="small muted">${T('Mes compagnons', 'My companions')}</label><div class="cpown">${others.map(s => { const o = compOfSp(s); return `<div class="cpo" style="--cc:${o.col}"><img src="${o.img}" alt=""><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><span class="small muted">${ic('heart', 11)} ${esc(T(BOND[bondLv(o.h)][1][0], BOND[bondLv(o.h)][1][1]))} · ${o.h}</span></span><button class="btn sm" data-act="comp-act" data-k="${s}">${T('Le prendre', 'Take along')}</button></div>`; }).join('')}</div>
-      <p class="small muted" style="margin:6px 0 12px">${T('Seul ton compagnon actif gagne des cœurs. Chacun garde les siens quand tu changes.', 'Only your active companion earns hearts. Each one keeps its own when you switch.')}</p>` : ''}
-    <button class="btn block" data-act="comp-ren" data-k="${k.sp}">${ic('pencil', 15)} ${T('Changer son nom', 'Change its name')}</button>
-    </div></div><footer class="cpfactions"><button class="btn primary block" data-act="comp-pet">
-      ${ic('heart', 18)} ${T('Caresser', 'Pet companion')}${pending ? ` · +${pending} ${pending === 1 ? T('cœur', 'heart') : T('cœurs', 'hearts')}` : ''}</button></footer>`, {id: 'cpinfo'});
 }
 /* 12.190.0 : le nom d'un familier se change quand on veut (Autel d'éveil, fiche) ; vide = son nom d'origine */
 const famNameOk = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -279,7 +237,7 @@ function labOpen() {
   const k = compFake(labSel.sp, labSel.bl, labSel.mood), chip = (a, v, l, on) => `<button class="btn sm${on ? ' primary' : ''}" data-act="lab-set" data-k="${a}" data-v="${v}">${l}</button>`;
   const speciesChip = sp => chip('sp', sp, `${esc(T(...COMP[sp].s))}${compPreviewReady(sp) ? '' : ` <span class="small" style="opacity:.7">· ${T('à venir', 'coming')}</span>`}`, labSel.sp === sp);
   const secrets = labSecretCompanions();
-  const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai compagnon est dans Guilde, onglet Aujourd\'hui.', 'Nothing here changes your progress: it\'s just a preview. Your real companion is in Guild, Today tab.')}</p>
+  const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai familier est au Refuge du Village.', 'Nothing here changes your progress: it\'s just a preview. Your real familiar is at the Village Refuge.')}</p>
     ${GHOST_ART ? `<button class="btn primary block" data-act="lab-ghost" style="margin:4px 0 10px">${T('Tester la rencontre de la méduse', 'Test the jellyfish encounter')}</button>` : ''}
     ${secrets.length ? `<h3 class="small">${T('Créatures secrètes', 'Secret creatures')}</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${secrets.map(speciesChip).join('')}</div>` : ''}
     <button class="btn block" data-act="lab-choose" style="margin:4px 0 10px">${T('Voir l\'écran de choix', 'See the choice screen')}</button>
@@ -288,7 +246,7 @@ function labOpen() {
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${[['happy', T('Content', 'Happy')], ['sleep', T('Repos', 'Resting')], ['idle', T('Impatient', 'Eager')], ['sad', T('Triste', 'Sad')]].map(([v, l]) => chip('mood', v, l, labSel.mood === v)).join('')}</div>
     <div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted small" style="text-align:center;margin:0 0 10px">${esc(compMoodTxt(k))}</p>
     <div class="compc${k.st >= 3 ? ' best' : ''}" style="--cc:${k.col};cursor:default">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${k.st >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[labSel.bl][1][0], BOND[labSel.bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span></span></div>
-    ${k.st >= 0 ? `<div style="--cc:${k.col}">${bondHtml(k.h + (BOND[labSel.bl + 1] ? Math.round((BOND[labSel.bl + 1][0] - k.h) * .4) : 20), 6, k)}</div>
+    ${k.st >= 0 ? `<div style="--cc:${k.col}">${encForms(k, COMP[k.sp])}</div>
       <div class="small muted" style="margin:12px 0 6px">${T('Fin de séance', 'End of workout')}</div>
       <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend!', 'A new egg is waiting!')}</b>` : ''}</span></div>
       ${labSel.bl >= 1 ? `<div class="small muted" style="margin:12px 0 6px">${T('Pendant le repos', 'During rest')}</div><div class="labrest"><span id="tcompx"><img src="${k.img}" alt=""></span><span style="flex:1">${T('Repos', 'Rest')} <b>1:24</b></span><span class="small muted">« ${esc((l => T(l[0], l[1]))(compVoice('gen', k.sp)))} »</span></div>` : ''}` : ''}

@@ -287,3 +287,15 @@ Chut fini! | Shh over!
 C'était calme. Je n'ai rien grignoté. Je suis très fière de moi. | That was calm. I didn't nibble a thing. I'm very proud of myself.
 Ton esprit sent bon, aussi. C'est nouveau. | Your mind smells good too. That's new.
 Je suis restée accrochée, en silence. On est bien, comme ça. | I stayed holding on, in silence. This is nice.
+
+[pet]
+Hmm. Ta main sent bon. Je ne mords pas. Presque pas. | Mmm. Your hand smells good. I don't bite. Hardly.
+Encore! Je m'accroche! | More! I'm hanging on!
+Je suis sortie de l'œuf pour ça, je crois. | I think I hatched for this.
+Je colle un peu. C'est de l'amour. | I'm a bit sticky. That's love.
+Juste une petite bouchée d'ombre de ton pouce. | Just a tiny bite of your thumb's shadow.
+
+[pet_ami]
+Si un jour tu n'as plus d'XP, je t'en rendrai. Promis. Un peu. | If you ever run out of XP, I'll give you some back. Promise. A little.
+Les autres trouvent que je fais peur. Toi, tu m'as donné un nom. | Others find me scary. You gave me a name.
+J'ai mis un bout de ma coquille d'œuf sous ton lit. C'est romantique, non? | I put a bit of my eggshell under your bed. Sweet, right?

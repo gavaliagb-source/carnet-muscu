@@ -287,3 +287,15 @@ Doux… doux. | Soft… soft.
 La forêt était calme. Toi aussi. | The forest was calm. So were you.
 Je n'ai perdu aucune feuille. Tu m'as rendu calme. | I didn't lose a single leaf. You calmed me.
 Tes racines sont plus profondes maintenant. Ça ne se voit pas. Ça se sent. | Your roots are deeper now. You can't see it. You can feel it.
+
+[pet]
+Oh… pardon… c'est… c'est gentil. | Oh… sorry… that's… that's kind.
+Une petite feuille vient de pousser. Regarde. | A little leaf just grew. Look.
+Tu peux… continuer. Si tu veux. Pardon. | You can… keep going. If you want. Sorry.
+Mes racines se réchauffent. | My roots are warming up.
+Je ne tremble plus. Merci. | I'm not shaking anymore. Thank you.
+
+[pet_ami]
+Je… je t'ai gardé une place. Sous mes branches. | I… I saved you a spot. Under my branches.
+La forêt demande de tes nouvelles. Je dis toujours du bien. | The forest asks about you. I always say good things.
+Avec toi, j'ai moins besoin de dire pardon. | With you, I don't need to say sorry as much.

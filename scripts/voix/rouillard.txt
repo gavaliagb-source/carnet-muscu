@@ -287,3 +287,15 @@ Chut fini. | Shh over.
 Silence. J'aime. | Silence. I like it.
 Personne n'est entré. Toi, tu es revenu. | No one came in. You came back.
 Calme comme un champ après la bataille. | Calm like a field after battle.
+
+[pet]
+Hm. | Hm.
+Clac. | Clack.
+Pas mal. | Not bad.
+Reste. | Stay.
+Encore. Une fois. | Again. Once.
+
+[pet_ami]
+Tu es là. Bien. | You're here. Good.
+Je te garde. Toujours. | I guard you. Always.
+Je ne dis pas ça souvent. Merci. | I don't say this often. Thanks.
