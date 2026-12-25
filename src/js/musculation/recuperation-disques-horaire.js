@@ -71,6 +71,7 @@ function cycSeq(n) {
 function weekPlan() {
   const di = dayIdx(new Date()), out = [];
   try { const tp = coachTmpOn(); if (tp) return days().map((d, i) => ({r: S.routines.find(x => x.id === tp.s[i]), rest: tp.s[i] === 'rest', tmp: 1})); } catch (e) {} /* 12.136.0 : horaire temporaire du coach */
+  try { const pw = pgWeekPlan(); if (pw) return pw; } catch (e) {} /* programme du coach (programme-objectif.js) */
   if (!cycleOn()) return days().map((d, i) => ({r: S.routines.find(x => x.id === S.schedule[i]), rest: S.schedule[i] === 'rest'}));
   const seq = cycSeq(7 - di);
   for (let i = 0; i < 7; i++) {

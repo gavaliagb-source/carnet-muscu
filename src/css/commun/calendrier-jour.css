@@ -1,0 +1,16 @@
+/* Calendrier de planning dans Jour (calendrier-jour.js) */
+.jcstrip{padding:10px 10px 6px}
+.jcrow,.jcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.jcc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;border-radius:10px;background:transparent;color:var(--text);min-height:58px;font:inherit}
+.jcc small{font-size:11px;color:var(--muted)}.jcc b{font-size:15px;font-variant-numeric:tabular-nums}
+.jcc.today{background:color-mix(in srgb,var(--accent) 18%,transparent)}.jcc.today b{color:var(--accent)}.jcc.out{opacity:.35}
+.jcdots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:8px;max-width:44px}
+.jcd{width:7px;height:7px;border-radius:50%;display:inline-block;--c:var(--accent)}
+.jcd.jc-mu{--c:var(--accent)}.jcd.jc-cd{--c:#f87171}.jcd.jc-st{--c:#4ade80}.jcd.jc-med{--c:#a78bfa}
+.jcd.on{background:var(--c)}.jcd.plan{border:1.5px solid var(--c)}.jcd.miss{border:1.5px solid var(--c);opacity:.45;background:linear-gradient(135deg,transparent 42%,var(--c) 42%,var(--c) 58%,transparent 58%)}
+.jcd.jcw{border-radius:2px;background:var(--muted)}
+.jcg{color:var(--accent);line-height:0}
+.jcfoot{margin-top:4px;align-items:center}.jcfoot .btn{padding-left:6px;padding-right:6px}
+.jchead{margin-bottom:2px}.jchead small{text-align:center;color:var(--muted);font-size:11px}
+#jcmsheet .jcc{min-height:54px;background:var(--card2)}#jcmsheet .jcc.today{background:color-mix(in srgb,var(--accent) 22%,var(--card2))}
+.jcleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.jcleg span{display:inline-flex;align-items:center;gap:5px}

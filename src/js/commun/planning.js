@@ -10,6 +10,7 @@ function plItems(k) {
 const plOf = k => { S.plan = S.plan || {}; return S.plan[k] || (S.plan[k] = {cyc: false, week: ['', '', '', '', '', '', ''], order: [], days: [true, true, true, true, true, true, true], i: 0}); };
 const plName = (k, id) => { const x = plItems(k).find(y => y.id === id); return x ? x.n : ''; };
 function plToday(k) {
+  try { const x = pgToday(k); if (x !== null) return x; } catch (e) {} /* programme du coach (programme-objectif.js) */
   const p = S.plan && S.plan[k]; if (!p) return '';
   const di = dayIdx(new Date()), ok = id => !!id && plItems(k).some(x => x.id === id);
   if (!p.cyc) return ok(p.week[di]) ? p.week[di] : '';

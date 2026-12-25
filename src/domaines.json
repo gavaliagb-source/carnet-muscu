@@ -43,6 +43,7 @@
   "nom": "Coach IA, programmes, import vidéo",
   "racine": [
    "coach.js",
+   "coach-prog.js",
    "pose.js"
   ]
  },

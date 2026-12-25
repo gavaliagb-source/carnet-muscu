@@ -51,6 +51,8 @@ function onClickAct0(e) {
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
   if (b.closest('#daypv') && ['start', 'st-go', 'cdp-go', 'md-day', 'open-routine'].includes(act)) closeAll(); /* 12.133.0 : aperçu de Jour */
   if (act && act.startsWith('fd-') && fdAct(act, b)) return;
+  if (act && act.startsWith('pg-') && pgAct(act, b)) return; /* programmes du coach */
+  if (act && act.startsWith('jc-') && jcAct(act, b)) return; /* calendrier de Jour */
   if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
   if (act && act.startsWith('gem-') && gemAct(act, b)) return;

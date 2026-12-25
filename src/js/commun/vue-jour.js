@@ -2,7 +2,8 @@
 function vDay() {
   const now = new Date(), tk = dkey(now), di = dayIdx(now), wp = weekPlan(), mr = wp[di] && wp[di].r && wp[di].r.id ? wp[di].r : null;
   const done = {mu: S.history.some(x => dkey(x.date) === tk && !(x.routineName === 'Cardio')), st: (S.stretchLog || []).some(x => dkey(x.date) === tk), cd: S.history.some(x => dkey(x.date) === tk && x.routineName === 'Cardio'), med: (S.medLog || []).some(x => dkey(x.date) === tk)};
-  const muSet = cycleOn() || (S.schedule || []).some(x => x === 'rest' || S.routines.some(r => r.id === x));
+  const pgOn = (() => { try { return !!progOn() && (pgHas('mu') || pgHas('cd') || pgHas('st')); } catch (e) { return false; } })(); /* programme du coach */
+  const muSet = pgOn || cycleOn() || (S.schedule || []).some(x => x === 'rest' || S.routines.some(r => r.id === x));
   const hid = S.settings.dayHide || [], edit = !!dayEdit;
   const row = (key, icn, lab, what, isDone, go, plan, pid) => {
     if (hid.includes(key) && !edit) return '';
@@ -23,6 +24,7 @@ function vDay() {
   const any = muSet || PL_KINDS_SET();
   /* 12.127.0 : rien de planifié = une seule carte « Planifie ta semaine » au lieu de 4 cartes vides */
   if (!any && !edit) rows.splice(0, rows.length, `<div class="card sh-card dyplan"><b>${T('Planifie ta semaine', 'Plan your week')}</b><p class="muted small" style="margin:4px 0 10px">${T('Choisis quoi faire chaque jour : cette page te le rappellera.', 'Pick what to do each day: this page will remind you.')}</p><div class="dyplb"><button class="btn sm" data-act="sched-edit">${ic('dumbbell', 15)} ${T('Musculation', 'Lifting')}</button>${['st', 'cd', 'med'].map(k => `<button class="btn sm" data-act="pl-open" data-k="${k}">${ic({st: 'yoga', cd: 'heartp', med: 'moon'}[k], 15)} ${T(...PL_NAME[k])}</button>`).join('')}</div></div>`);
+  if (!edit && (any || pgOn)) try { rows.unshift(jcStrip()); } catch (e) {} /* calendrier de planning (calendrier-jour.js) */
   if (!edit) { try { const wk = coachWkCard(); if (wk) rows.unshift(wk); const fu = coachFuCards(); if (fu) rows.unshift(fu); const md = mdrDay(); if (md) rows.unshift(md); const br = brDay(); if (br) rows.unshift(br); } catch (e) {} } /* 12.136.0 : suivis et conseils du coach */ /* 12.135.0 : bilan de la semaine (coach.js) */
   if (!hid.includes('food') || edit) rows.push(edit ? row('food', 'apple', T('Alimentation', 'Food'), T('Journal alimentaire', 'Food diary'), false, '', '') : foodDayCard());
   if (!edit && GAME()) try { rows.push(guildStrip()); } catch (e) {} /* 12.127.0 : carte Guilde (quête, défi, épreuve) venue de Muscu */

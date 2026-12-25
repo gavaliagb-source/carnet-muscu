@@ -10,6 +10,7 @@ Code : `src/js/commun/`, `src/css/commun/`. Audit, dépannage : `.claude/audits/
 - `evenements.js` : `onClickAct`, un `case` par bouton `data-act`. Mettre l'aiguillage ici, le travail dans le fichier du domaine.
 - `rendu.js`, `ecran-deplie.js` : `render()`, grand écran (Fold), `morphTo`.
 - `sons.js`, `icones.js`, `videos.js`, `glisser.js`, `iphone.js`, `planning.js`, `vue-jour.js`, `semaine.js`.
+- `calendrier-jour.js` (25 déc. 2026) : bande de la semaine en haut de Jour et mois complet (`jcStrip`, `jcMonth`, `jcDay`, actions `jc-…`) : prévu, fait, manqué, pesées, objectif ; lit le programme du coach (`pgDay`).
 - `nouveautes-liste.js` : écrit par `scripts/publier.js`, jamais à la main.
 
 Règles communes (saisie, touchers rapides, calendrier, photos, barres de séance…) : `.claude/ponts.md`.
