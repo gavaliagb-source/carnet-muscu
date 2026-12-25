@@ -144,7 +144,7 @@ const Interiors = (() => {
   const badge = (id, k) => { const n = bdgN(id, k); return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
   const todo = id => (POSTS[id] || []).reduce((t, p) => t + (bdgN(id, p[0]) || 0), 0); /* pour la carte du Village */
   /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
-  try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
+  try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint' || (typeof VUE_SCENE !== 'undefined' && VUE_SCENE[cur().v] && !modals.length)) render(); /* les écrans du jeu qui portent une scène l'attendaient aussi */ } }).catch(() => {}); } catch (e) {}
   /* 12.48.0 : une porte « Sortir » dans les 6 pièces qui en ont une : retour au Village */
   const EXIT = ['door', 'back', ['Sortir', 'Exit'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }];
   /* 12.63.1 : aussi chez Barnabé (l'ouverture de la tente) et au Monument (l'arche à la fenêtre, à droite) ; ajoutée en premier pour rester sous les autres zones */

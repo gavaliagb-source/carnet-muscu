@@ -28,5 +28,13 @@
 #vlst.parch .vlsk{padding:14px 4px;background:#0004;border-color:#c9a86a66;color:#d9c39a}
 .pogear{display:flex;gap:5px;margin-top:3px}
 #vlst.parch .bfl li,#vlst.parch .bfm{padding:11px 12px;border-radius:14px;border:1px solid #c9a86a40;background:linear-gradient(#33241a,#1f150d)}#vlst.parch .bfm{margin-bottom:9px}#vlst.parch .bfl b,#vlst.parch .bfm b{font-size:14.5px;color:#fbeed3}
+/* Écrans plein écran du jeu ouverts depuis un poste (vueDecor, decor.js) : la scène bord à bord, puis les mêmes cartes que les postes */
+.vsc{margin:-16px -16px 14px}.vsc .ensc.poste{border-bottom:1px solid #c9a86a55}
+.pomoi{filter:drop-shadow(0 0 22px #ffcf7a66) drop-shadow(0 10px 8px #000)!important}
+body.gmskin #app .vparch .card.sysw{border:1px solid #c9a86a55;border-radius:16px;background:linear-gradient(#33241a,#1f150d);box-shadow:inset 0 1px 0 #ffe2a61c,0 3px 8px #0006}
+body.gmskin #app .vparch .card.sysw::after{display:none}
+body.gmskin #app .vparch .sysh::before,body.gmskin #app .vparch .sysh::after{display:none}
+body.gmskin #app .vparch .sysh{display:block;text-align:left;font:700 17px/1.2 Georgia,'Times New Roman',serif;letter-spacing:0;text-transform:lowercase;color:#ffe9bd;text-shadow:none}
+body.gmskin #app .vparch .sysh::first-letter{text-transform:uppercase} /* « STATUT » devient « Statut », comme les titres des postes */
 @media (min-width:600px){.ensc.poste{--ar:2.35}.poste .pobg{background-size:auto var(--zl);background-position:var(--pl)}.vlbl{grid-template-columns:repeat(3,minmax(0,1fr))}.vlbl>div:last-child:nth-child(odd){grid-column:auto}}
 @media (prefers-reduced-motion:reduce){.pohero *,.poorb{animation:none!important}}

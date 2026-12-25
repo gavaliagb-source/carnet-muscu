@@ -24,10 +24,20 @@ const POSTE_HERO = {
   'monument.altar': () => { const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), dn = st && RaidDice.done(st); return poImg(`<img class="poboss${dn ? ' ko' : ''}" src="boss/rc${bi}.webp" alt=""><b class="ponm">${esc(T(...RAID_BOSS[bi]))}</b>`, 'boss'); },
   'sanctuary.stones': () => poImg(`<span class="pogem">${ic('gem', 44)}<b>${matN('soulStone')}</b></span>`, 'pose'),
   'sanctuary.blessings': () => { const L = RuneliftV2.blessAll(S); return poImg(L.length ? L.map(x => `<span class="poorb b-${x.id}">${ic(BLESS_IC[x.id], 26)}<small>${Math.max(1, Math.round((x.until - Date.now()) / 36e5))} h</small></span>`).join('') : `<span class="poorb vide">${ic('sparkles', 24)}<small>${T('Aucune', 'None')}</small></span>`, 'orbs'); },
+  'house.mirror': () => poImg(`<img class="poboss pomoi" src="hero/b/${pclArt(clsCur() || 'g')}.webp" alt="" decoding="async" draggable="false"><b class="ponm">${esc((S.settings.name || '').trim().split(/\s+/)[0] || T('Ton héros', 'Your hero'))}</b>`, 'boss'),
   'house.gear': () => { const k = clsCur() || 'g', sl = (s, i) => { const x = Gear.worn(s); return `<button data-act="gr-open" data-slot="${s}" aria-label="${T('Changer', 'Change')}">${x ? Gear.art(x.it, 58) : `<span class="poslot">${ic(i, 26)}</span>`}</button>`; }; const f = compOn() && compOf().sp ? compOf() : null;
     return `<div class="podoll"><div>${sl('weapon', 'sword')}${sl('ring', 'ring')}</div><img class="pohr" src="hero/b/${pclArt(k)}.webp" alt=""><div>${sl('armor', 'shield')}${f ? `<button data-act="in-st" data-b="refuge" data-k="familiars" aria-label="${esc(f.name)}"><span class="poslot"><img src="${f.img}" alt=""></span></button>` : ''}</div></div>`; }
 };
 const BLESS_IC = {forge: 'hammer', seve: 'leaf', lien: 'paw', garde: 'shield', fortune: 'coins'};
+/* ---------- Écrans plein écran du jeu ouverts depuis un poste (demande du propriétaire, 25 déc. 2026 : « tout aussi beau ») ----------
+   Le Mur des trophées, le Miroir, le Grimoire et les Classements s'ouvrent en plein écran, pas dans la fenêtre du poste : ils n'avaient ni scène ni
+   cartes en parchemin. vueDecor (appelée par render, ecran-deplie.js) pose en tête la scène du poste d'où on vient, puis le contenu dans « vparch »
+   (mêmes cartes que les postes, decor.css). Le Passe de saison a sa propre scène (passe-saison.js). Le chat et le raid restent nus : ce sont des écrans où on joue. */
+const VUE_SCENE = {trophies: 'house.trophies', medals: 'house.trophies', shadows: 'house.trophies', bestiary: 'house.trophies', garmory: 'house.trophies',
+  ghero: 'house.mirror', grim: 'house.journal', ranks: 'monument.war', gleague: 'monument.war', gseason: 'monument.war', world: 'monument.war'};
+function vueDecor(v, body) {
+  try { const s = VUE_SCENE[v]; if (!s || !body || !GAME()) return body; const [id, k] = s.split('.'), sc = posteScene(id, k); return sc ? `<div class="vparch"><div class="vsc">${sc}</div>${body}</div>` : body; } catch (e) { return body; }
+}
 /* Onglets : les postes du même bâtiment qui s'ouvrent dans cette fenêtre */
 function posteTabs(id, k) {
   try { const L = Interiors.posts(id).filter(p => !p.fn && p.k !== 'door'); if (L.length < 2) return '';

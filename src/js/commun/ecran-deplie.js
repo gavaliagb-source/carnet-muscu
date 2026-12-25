@@ -116,7 +116,7 @@ function render() {
   applyLang();
   renderChrome();
   if (!VIEWS[cur().v]) setRoot('train');
-  let html = mdrBan() && MDR_SOC.includes(cur().v) ? mdrCard() : VIEWS[cur().v][1](); /* 12.151.0 */ setTimeout(() => { try { a11yFix(document.getElementById('app')); } catch (e) {} }, 0);
+  let html = mdrBan() && MDR_SOC.includes(cur().v) ? mdrCard() : vueDecor(cur().v, VIEWS[cur().v][1]()); /* 12.151.0 ; vueDecor : scène du poste en tête des écrans du jeu (src/js/village/decor.js) */ setTimeout(() => { try { a11yFix(document.getElementById('app')); } catch (e) {} }, 0);
   const c = cur();
   const fold2 = foldActive(); document.body.classList.toggle('fold', fold2);
   if (fold2) html = `<div class="foldwrap"><div class="foldmain">${html}</div><aside class="foldside" id="foldside">${foldSide()}</aside></div>`;

@@ -33,7 +33,7 @@ function tabSnap() {
 function tabPre(v) {
   if (!VIEWS[v]) return;
   const st0 = stack, sT = window.setTimeout; let html = '';
-  try { stack = [{v}]; window.setTimeout = () => 0; html = VIEWS[v][1](); } catch (e) { html = ''; }
+  try { stack = [{v}]; window.setTimeout = () => 0; html = vueDecor(v, VIEWS[v][1]()); } catch (e) { html = ''; }
   finally { window.setTimeout = sT; stack = st0; RC = {}; }
   if (!html) return;
   const d = document.createElement('div'); d.innerHTML = html;
