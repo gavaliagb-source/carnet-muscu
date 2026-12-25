@@ -7,21 +7,38 @@ function usrBlock(u, n) {
   u = sUid(u); if (!u || isBlk(u)) return; const fr = FRS(), c = 'fb:' + u;
   BLK().push({u, n: String(n || '').slice(0, 40), t: new Date().toISOString()});
   fr.list = fr.list.filter(x => x.c !== c); fr.re = (fr.re || []).filter(x => x.to !== c); fr.reqIn = (fr.reqIn || []).filter(x => x.uid !== u); fr.reqOut = (fr.reqOut || []).filter(x => x.uid !== u); delete frData[c];
-  try { ptBlocked(u); } catch (e) {} try { frSaveCache(); } catch (e) {} save(); fbAllowSync(); fbWatch(); if (frOn()) frQueue(false); lgData = null; lbData = null;
+  try { ptBlocked(u); } catch (e) {} try { frSaveCache(); } catch (e) {} save(); fbAllowSync(); fbWatch(); blkSync(); if (frOn()) frQueue(false); lgData = null; lbData = null;
   toast(T(`${n || 'Cette personne'} est bloquée`, `${n || 'This person'} is blocked`));
 }
-function usrUnblock(u) { FRS().block = BLK().filter(x => x.u !== u); save(); lgData = null; lbData = null; toast(T('Débloqué', 'Unblocked')); }
+function usrUnblock(u) { FRS().block = BLK().filter(x => x.u !== u); save(); blkSync(); lgData = null; lbData = null; toast(T('Débloqué', 'Unblocked')); }
+/* Audit du 2026-12-25 (S6) : la liste de blocage est aussi gardée en ligne (blk/{moi}, lisible par moi seul). Les règles s'en servent pour refuser
+   tout message d'une personne bloquée, même si son appli est modifiée. Écrite seulement quand elle change (fr.blkS), jamais pour une liste vide jamais envoyée. */
+let blkT = 0;
+function blkSync() {
+  if (blkT) return; /* déjà prévu : la liste est relue au moment d'écrire (fbWatch appelle souvent, il ne doit pas repousser l'envoi) */
+  blkT = setTimeout(async () => {
+    blkT = 0; const u = fbMe(), fr = FRS(); if (!u || !fr.fb) return;
+    const ids = BLK().map(x => x.u).filter(Boolean).slice(-200), sig = ids.join(','); if ((fr.blkS || '') === sig) return;
+    try { await fbDb().collection('blk').doc(u.uid).set({u: ids}); fr.blkS = sig; saveLocal(); } catch (e) { fbErr(e, 'blocage'); }
+  }, 800);
+}
 /* Audit du 2026-12-25 (S9) : un signalement avait un identifiant au hasard, donc aucune limite : un compte pouvait en écrire des milliers et noyer la modération.
    Comme pour les tickets, l'identifiant est imposé : <compte>_<minuit UTC en ms>_<0 à max-1>. Les règles refusent une place déjà prise (update: if false) :
    on essaie la suivante. Rend faux quand la limite du jour est atteinte. */
 async function fsDaily(col, uid, max, data) {
-  const day = Math.floor(Date.now() / 864e5) * 864e5;
-  for (let k = 0; k < max; k++) {
-    try { await fbDb().collection(col).doc(uid + '_' + day + '_' + k).set(data); return true; }
+  const now = Date.now(), day0 = Math.floor(now / 864e5) * 864e5, K = 'rl-fsd';
+  let M = {}; try { M = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
+  const mem = Array.isArray(M[col]) && M[col][0] === day0 && M[col][2] === uid ? +M[col][1] || 0 : 0, keep = n => { M[col] = [day0, n, uid]; try { localStorage.setItem(K, JSON.stringify(M)); } catch (e) {} };
+  /* la place suivante est retenue sur l'appareil : pas de refus en série ; près de minuit UTC, l'horloge de l'appareil peut être d'un jour à côté */
+  const days = [day0]; if (now - day0 < 6e5) days.push(day0 - 864e5); else if (day0 + 864e5 - now < 6e5) days.push(day0 + 864e5);
+  for (const day of days) for (let k = day === day0 ? mem : 0; k < max; k++) {
+    try { await fbDb().collection(col).doc(uid + '_' + day + '_' + k).set(data); if (day === day0) keep(k + 1); return true; }
     catch (e) { if (e.code !== 'permission-denied') throw e; } /* place déjà prise aujourd'hui : la suivante */
   }
-  return false;
+  keep(max); return false;
 }
+/* Empreinte courte d'un identifiant de compte (16 caractères) : sert d'identifiant aux rapports d'erreur automatiques, sans y écrire le compte en clair */
+async function uidPrint(uid) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(uid))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); }
 const REP_MAX = 10;
 const repFull = () => toast(T('Tu as atteint la limite de signalements pour aujourd’hui. Pour une urgence, écris à runelift.app@gmail.com', 'You reached today’s report limit. For something urgent, write to runelift.app@gmail.com'));
 const REP_WHY = [['harc', 'Harcèlement ou insultes', 'Harassment or insults'], ['sex', 'Contenu sexuel ou choquant', 'Sexual or shocking content'], ['mineur', 'Mise en danger d’une personne mineure', 'Child endangerment'], ['nom', 'Nom ou photo inapproprié', 'Inappropriate name or photo'], ['triche', 'Triche', 'Cheating'], ['spam', 'Spam ou arnaque', 'Spam or scam'], ['autre', 'Autre', 'Other']];

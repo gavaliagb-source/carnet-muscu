@@ -1,6 +1,6 @@
 /* ===================== Signalement automatique des bugs =====================
    Une erreur dans l'appli est envoyée (sans tes séances ni tes données) pour que les bugs soient corrigés sans avoir à les décrire. */
-const BUG = {n: 0, seen: new Set(), q: [], t: null, log: []};
+const BUG = {n: 0, seen: new Set(), q: [], t: null, log: []}, BUG_DAY = 20;
 function bugCatch(msg, line, col, err) {
   try {
     const m = String(msg || (err && err.message) || '').slice(0, 300); if (!m) return;
@@ -37,7 +37,10 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; bu
 async function bugSend() {
   if (!BUG.q.length || !navigator.onLine || S.settings.bugOff || typeof firebase === 'undefined') return;
   let u = null; try { u = firebase.auth().currentUser; } catch (e) {} if (!u) return;
-  for (const x of BUG.q.splice(0, 10)) { try { await fbDb().collection('bugs').add({...x, u: u.uid.slice(0, 6)}); } catch (e) { break; } }
+  /* Audit du 2026-12-25 (S9) : 20 rapports par jour au plus par joueur (identifiant imposé : empreinte du compte, jour, numéro). L'empreinte évite d'écrire
+     l'identifiant du compte en clair dans un rapport automatique. */
+  let key = ''; try { key = await uidPrint(u.uid); } catch (e) { return; }
+  for (const x of BUG.q.splice(0, 10)) { try { if (!await fsDaily('bugs', key, BUG_DAY, {...x, u: u.uid.slice(0, 6)})) break; } catch (e) { break; } }
 }
 async function bugList() {
   modal(`<h2>${T('Rapports de bugs', 'Bug reports')}</h2><div id="buglist" class="small muted">${T('Chargement…', 'Loading…')}</div>`);

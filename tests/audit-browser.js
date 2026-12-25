@@ -58,7 +58,7 @@ const {APP_VERSION} = require('../runelift-config');
   assert.deepEqual(hp, [1, 2]);
 
   /* 4 bis. Signalements : identifiant imposé, 10 par jour au plus (une place prise est refusée par les règles : on prend la suivante) */
-  const rep = await page.evaluate(async () => { panne = (op, p) => op === 'set' && p.startsWith('reports/') && DB.has(p) ? 'permission-denied' : ''; const o = []; for (let i = 0; i < 11; i++) o.push(await fsDaily('reports', 'moi', REP_MAX, {by: 'moi', who: 'x', why: 'harc', txt: 't' + i})); panne = null;
+  const rep = await page.evaluate(async () => { const jour = Math.floor(Date.now() / 864e5) * 864e5; panne = (op, p) => op === 'set' && p.startsWith('reports/') && (DB.has(p) || !p.includes('_' + jour + '_')) ? 'permission-denied' : ''; /* comme les règles : place prise ou autre jour = refus */ const o = []; for (let i = 0; i < 11; i++) o.push(await fsDaily('reports', 'moi', REP_MAX, {by: 'moi', who: 'x', why: 'harc', txt: 't' + i})); panne = null;
     const day = Math.floor(Date.now() / 864e5) * 864e5; return [o.filter(Boolean).length, o[10], [...DB.keys()].filter(k => k.startsWith('reports/')).sort().join(',') === Array.from({length: 10}, (_, k) => 'reports/moi_' + day + '_' + k).join(','), DB.get('reports/moi_' + day + '_3').txt]; });
   assert.deepEqual(rep, [10, false, true, 't3']);
 
@@ -76,5 +76,35 @@ const {APP_VERSION} = require('../runelift-config');
     return {bl: sent[0] && sent[0].bl, fr: sent[0] && sent[0].fr, rm, off: sent[1], n: sent.length}; });
   assert.deepEqual(bg.bl, ['vilain'], 'la liste de blocage part vers l’appli Android'); assert.deepEqual(bg.fr, [['ami', 'Ami']]);
   assert.deepEqual(bg.rm, [['vilain', ''], ['ami', 'Ami']], 'membre bloqué : pas de nom'); assert.deepEqual(bg.off, {on: false}, 'déconnexion : les nouvelles en arrière-plan sont coupées, le jeton part'); assert.equal(bg.n, 2);
-  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé');
+  /* 7. Séance en direct : écrite dans la petite fiche x/live (plus dans la carte d'ami), tout de suite au début et à la fin, une fois par minute au plus entre les deux,
+     jamais à l'ouverture quand il n'y a pas de séance ; côté lecture, la plus récente des deux sources (petite fiche, ancien champ des vieilles versions) */
+  const live = await page.evaluate(async () => { const o = {}, n = () => W.filter(p => p === 'users/moi/x/live').length; FRS().fb = 1; FRS().on = 1; let st = null; liveState = () => st;
+    W.length = 0; localStorage.setItem('rl-live', 'null'); liveLast = 'null'; liveAt = 0; await liveSync(false); o.repos = W.length;
+    st = {r: 'Push', st: 'x', s: 0, e: 0, n: 3}; await liveSync(false); o.debut = [n(), W.length]; W.length = 0;
+    st = {...st, s: 1}; await liveSync(false); o.vite = W.length;
+    liveAt = Date.now() - 61000; await liveSync(false); o.minute = [n(), DB.get('users/moi/x/live').v.s]; W.length = 0;
+    liveAt = Date.now() - 100000; await liveSync(false); o.pareil = W.length;
+    liveAt = Date.now() - 241000; await liveSync(false); o.battement = n(); W.length = 0;
+    st = null; await liveSync(false); o.fin = [n(), DB.get('users/moi/x/live').v, localStorage.getItem('rl-live')]; o.carte = W.includes('users/moi');
+    const up = new Date().toISOString(), vieux = new Date(Date.now() - 20 * 60000).toISOString();
+    frData['fb:ami'] = {d: {}, live: {r: 'Vieux', up: vieux}}; frLiveX['fb:ami'] = liveIn({v: {r: 'Jambes', st: up, s: 2, e: 1, n: 4}, up}); o.lu = [frLive('fb:ami').r, frLive('fb:ami').s];
+    frLiveX['fb:ami'] = liveIn({v: null, up}); o.fini = frLive('fb:ami'); frData['fb:ami'].live = {r: 'Ancienne version', up}; o.ancien = frLive('fb:ami').r; delete frData['fb:ami']; delete frLiveX['fb:ami']; return o; });
+  assert.deepEqual(live, {repos: 0, debut: [1, 1], vite: 0, minute: [1, 1], pareil: 0, battement: 1, fin: [1, null, 'null'], carte: false, lu: ['Jambes', 2], fini: null, ancien: 'Ancienne version'});
+
+  /* 8. Liste de blocage gardée aussi en ligne (les règles refusent tout message d'une personne bloquée) : écrite seulement quand elle change */
+  const blk = await page.evaluate(async () => { const o = {}, attends = ms => new Promise(r => setTimeout(r, ms)), n = () => W.filter(p => p === 'blk/moi').length; W.length = 0; FRS().block = []; delete FRS().blkS;
+    blkSync(); await attends(1000); o.vide = [n(), DB.has('blk/moi')];
+    usrBlock('nuisible', 'Nuisible'); await attends(1100); o.bloque = [n(), DB.get('blk/moi')]; blkSync(); await attends(1000); o.pareil = n();
+    usrUnblock('nuisible'); await attends(1100); o.debloque = [n(), DB.get('blk/moi')]; closeAll(); return o; });
+  assert.deepEqual(blk, {vide: [0, false], bloque: [1, {u: ['nuisible']}], pareil: 1, debloque: [2, {u: []}]});
+
+  /* 9. Rapports d'erreur automatiques : 20 par jour au plus, sous une empreinte du compte (jamais l'identifiant en clair), sans refus en série */
+  const bugs = await page.evaluate(async () => { const jour = Math.floor(Date.now() / 864e5) * 864e5, cle = await uidPrint('moi'), liste = () => [...DB.keys()].filter(k => k.startsWith('bugs/')).sort();
+    const un = m => ({m, s: '', l: '1:1', v: '1', w: '', a: 0, p: 'web', ua: 'x', t: 'x'}); clearTimeout(BUG.t); BUG.q.length = 0; liste().forEach(k => DB.delete(k)); localStorage.removeItem('rl-fsd'); S.settings.bugOff = false;
+    panne = (op, p) => op === 'set' && p.startsWith('bugs/') && (DB.has(p) || !p.includes('_' + jour + '_')) ? 'permission-denied' : '';
+    BUG.q.push(un('a'), un('b'), un('c')); await bugSend(); const ids = liste(), u = DB.get(ids[0]).u;
+    clearTimeout(BUG.t); BUG.q.length = 0; localStorage.setItem('rl-fsd', JSON.stringify({bugs: [jour, 19, cle]})); BUG.q.push(un('d'), un('e'), un('f')); await bugSend(); panne = null;
+    return {cle, ids, attendu: [0, 1, 2].map(k => 'bugs/' + cle + '_' + jour + '_' + k), u, total: liste().length, reste: JSON.parse(localStorage.getItem('rl-fsd')).bugs[1]}; });
+  assert.match(bugs.cle, /^[0-9a-f]{16}$/); assert.ok(!bugs.cle.includes('moi')); assert.deepEqual(bugs.ids, bugs.attendu); assert.equal(bugs.u, 'moi'); assert.equal(bugs.total, 4, 'le 20e du jour part, les suivants non'); assert.equal(bugs.reste, 20);
+  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé, séance en direct dans sa petite fiche, liste de blocage en ligne, rapports d’erreur limités par jour');
 })().catch(e => { console.error(e); process.exit(1); });

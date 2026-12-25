@@ -22,7 +22,7 @@ async function main() {
     await page.evaluate(() => { obClose(); closeAll(); window.frLoad = () => {};
       S.settings.goShare = true; S.settings.fr = {on: true, file: 'me1', fb: true, code: 'K7Q2', list: [{c: 'fb:alissa', n: 'Alissa'}]};
       window.__sent = []; window.__live = [];
-      window.firebase = {apps: [1], auth: () => ({currentUser: {uid: 'me1'}}), firestore: () => ({collection: () => ({doc: () => ({set: async o => { __live.push(o.live); }})})})};
+      window.firebase = {apps: [1], auth: () => ({currentUser: {uid: 'me1'}}), firestore: () => ({collection: () => ({doc: () => ({set: async () => {}, collection: () => ({doc: () => ({set: async o => { __live.push(o.v); }})})})})})}; /* séance en direct : petite fiche users/{moi}/x/live (audit du 2026-12-25) */
       inboxAdd = async (to, o) => { __sent.push([to, o.type]); };
     });
     const run = async () => page.evaluate(async () => { __sent.length = 0; __live.length = 0; frGo.k = 0; await frGo(); liveLast = ''; await liveSync(true);

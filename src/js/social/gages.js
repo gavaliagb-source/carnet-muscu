@@ -103,7 +103,10 @@ function chLeadCheck() {
 }
 /* 12.127.0 : message de boîte de réception à identifiant imposé par les règles : <expéditeur>_<minuit UTC en ms>_<0 à 9>
    (10 messages par jour d'un joueur à un autre). Un numéro déjà pris (autre appareil) est refusé : on essaie le suivant. */
+const INBOX_OPEN = ['req', 'add', 'acc', 'pt']; /* les seuls messages qu'un joueur peut recevoir de quelqu'un qui n'est pas dans sa liste d'amis (règles, audit du 2026-12-25) */
 async function inboxAdd(to, data) {
+  /* Tout le reste exige d'être dans la liste d'amis du destinataire. S'il ne m'a pas encore ajouté, sa fiche m'est refusée (f.err) : pas dix essais pour dix refus. */
+  if (!INBOX_OPEN.includes(data.type)) { const f = (FRS().list || []).find(x => x.c === 'fb:' + to); if (f && f.err === 'permission-denied') throw new Error('inbox-not-friend'); }
   const me = data.from, now = Date.now(), day0 = Math.floor(now / 864e5) * 864e5, k = 'rl-inb', key = to + '_' + day0;
   let M = {}; try { M = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
   for (const x of Object.keys(M)) if (!x.endsWith('_' + day0)) delete M[x];

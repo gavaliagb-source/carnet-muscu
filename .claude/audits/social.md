@@ -6,7 +6,8 @@ Comment c'est fait : `.claude/domaines/social.md`.
 ## Fragile (à lire avant de toucher)
 - Loi 25 art. 9.1 : aucun partage avec d'autres joueurs ne doit être actif sans geste du joueur (pas de valeur par défaut « oui »). Ne jamais appeler `save()` au chargement d'un fichier : `S` n'est peut-être pas encore chargé et la sauvegarde serait écrasée (passer par `migrate`).
 - Mode invisible : tout nouvel endroit qui montre aux amis la séance EN COURS doit tester `invisNow()` (aujourd'hui `frGo`, `liveState`, `frSocial` `o.lw`). `tests/invisible-browser.js` le vérifie.
-- Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence.
+- Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence. Depuis le 25 déc. 2026, un nouveau TYPE de message qui doit pouvoir venir d'un inconnu doit aussi être ajouté à la liste de la règle et à `INBOX_OPEN` : tous les autres exigent d'être dans la liste d'amis du destinataire (champ `fr` de sa fiche), et une personne bloquée (`blk/{uid}`, `blkSync`) ne peut plus rien envoyer.
+- Séance en direct : écrite dans la petite fiche `x/live`, jamais dans la carte d'ami (chaque ami à l'écoute retéléchargeait la carte entière à chaque série). Tout nouvel état « en ce moment » va dans cette fiche, pas dans `users/{uid}`.
 - Tout texte venu d'un autre joueur est échappé (`esc`) et filtré.
 - Signaler, bloquer, règles de la communauté : exigés par Google Play.
 - Toute écriture nouvelle passe par `ugcGate`.
@@ -17,6 +18,8 @@ Comment c'est fait : `.claude/domaines/social.md`.
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
+| « En direct » absent chez un ami, ou resté affiché | `liveSync`, `liveIn`, `frLive`, `frLiveX` (`en-direct.js`), écoute de `x` dans `fbWatch` ; l'ami a-t-il une version d'avant le 25 déc. 2026 (ancien champ) ? | `tests/audit-browser.js` (étape 7), `tests/invisible-browser.js` |
+| Message jamais reçu (défi, encouragement, partage) | Le destinataire a-t-il l'expéditeur dans ses amis (`fr` de sa fiche) ? L'a-t-il bloqué (`blk`) ? `inboxAdd`, `INBOX_OPEN` | `tests/rules-emulator.mjs` (boîte de réception) |
 | Course : compte perdu, mauvais gagnant, jamais finie | `crMine`, `crScore`, `crEnd`, `crKeep`, `raceMerge`, `chFinal` (`src/js/social/course.js`, `defis.js`) | `tests/course-browser.js` |
 | Emblème absent ou figé | `emScan`, `rgScan`, `emblemOf`, `src/css/social/emblemes.css` | `tests/emblemes-browser.js` |
 | Victoire absente, saccadée ou qui reste affichée | `viPlay` (baisse la définition si le téléphone est lent), `confetti` (`seance.js`), `src/css/social/victoires.css` | `tests/victoires-browser.js` |

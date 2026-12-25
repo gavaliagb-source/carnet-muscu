@@ -80,12 +80,16 @@ function fbWatch() {
       delete fbSubs[c]; clearTimeout(fbWatch.retry); fbWatch.retry = setTimeout(fbWatch, 30000);
     });
   });
-  Object.keys(fbSocSubs).forEach(c => { if (!want.includes(c)) { fbSocSubs[c](); delete fbSocSubs[c]; delete frSocPend[c]; } });
+  Object.keys(fbSocSubs).forEach(c => { if (!want.includes(c)) { fbSocSubs[c](); delete fbSocSubs[c]; delete frSocPend[c]; delete frLiveX[c]; } });
+  blkSync();
   want.forEach(c => {
     if (fbSocSubs[c]) return;
-    fbSocSubs[c] = fbDb().collection('users').doc(c.slice(3)).collection('x').doc('soc').onSnapshot(doc => {
-      if (!doc.exists) return; const j = String(doc.data().j || ''); if (frSocPend[c] && frSocPend[c]._j === j) return;
-      const o = frSocIn(c, j); if (!o) return; Object.defineProperty(o, '_j', {value: j, enumerable: false}); frSocPend[c] = o; frSocMerge(c); fbRerender();
+    /* une seule écoute pour les deux petites fiches de l'ami : « soc » (défis, réactions) et « live » (séance en cours, audit du 2026-12-25) */
+    fbSocSubs[c] = fbDb().collection('users').doc(c.slice(3)).collection('x').onSnapshot(qs => {
+      qs.docChanges().forEach(ch => { const doc = ch.doc;
+        if (doc.id === 'live') { const L = ch.type === 'removed' ? null : liveIn(doc.data()); if (JSON.stringify(L) === JSON.stringify(frLiveX[c] || null)) return; frLiveX[c] = L; fbRerender(); return; }
+        if (doc.id !== 'soc' || ch.type === 'removed') return; const j = String(doc.data().j || ''); if (frSocPend[c] && frSocPend[c]._j === j) return;
+        const o = frSocIn(c, j); if (!o) return; Object.defineProperty(o, '_j', {value: j, enumerable: false}); frSocPend[c] = o; frSocMerge(c); fbRerender(); });
     }, () => { delete fbSocSubs[c]; }); // coupée : recréée au prochain fbWatch
   });
   if (!fbInbox) fbInbox = fbDb().collection('inbox').doc(u.uid).collection('m').onSnapshot(qs => {
@@ -99,8 +103,8 @@ function fbWatch() {
 async function fbUnshare(uid) {
   const fr = FRS(), me = fbDb().collection('users').doc(uid), ok = p => p.catch(() => {});
   await me.set({card: '', live: null, last: null}, {merge: true});
-  await Promise.all([ok(me.collection('x').doc('soc').delete()), ...Object.keys(fr.phSlot || {}).map(pid => ok(me.collection('ph').doc(pid).delete()))]);
-  delete fr.phSlot; delete fr.socJ; delete fr.cardJ; delete fr.lastId; fr.socOk = 0; liveLast = '';
+  await Promise.all([ok(me.collection('x').doc('soc').delete()), ok(me.collection('x').doc('live').delete()), ...Object.keys(fr.phSlot || {}).map(pid => ok(me.collection('ph').doc(pid).delete()))]);
+  delete fr.phSlot; delete fr.socJ; delete fr.cardJ; delete fr.lastId; fr.socOk = 0; liveLast = ''; try { localStorage.removeItem(LIVE_KEY); } catch (e) {}
 }
 /* Activer (ou passer à) l'amitié Firebase */
 /* Ancienne carte Drive : supprimée 30 jours après le passage au nouveau système (le temps que les amis suivent le lien) */

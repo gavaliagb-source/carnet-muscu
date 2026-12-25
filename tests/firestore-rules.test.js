@@ -75,7 +75,7 @@ test('12.252.0 : plus aucun champ libre dans ce que tout joueur peut écrire (bo
   const bg = block('match /bugs/{id}'), bk = keysOf(bg);
   const pushes = code.match(/BUG\.q\.push\(\{[\s\S]*?\}\);/g); assert.equal(pushes.length, 2);
   for (const p of pushes) for (const k of p.replace(/\?[^,]*:[^,]*,/g, ',').match(/(?:\{|, |\n\s*)([a-z]+)(?=[:,])/g).map(x => x.replace(/[^a-z]/g, ''))) assert.ok(bk.includes(k), 'champ de rapport permis : ' + k);
-  assert.match(code, /collection\('bugs'\)\.add\(\{\.\.\.x, u: u\.uid\.slice\(0, 6\)\}\)/); assert.ok(bk.includes('u'));
+  assert.match(code, /fsDaily\('bugs', key, BUG_DAY, \{\.\.\.x, u: u\.uid\.slice\(0, 6\)\}\)/, 'rapport automatique : limité par jour, jamais l’identifiant complet dans la fiche'); assert.ok(bk.includes('u'));
   assert.match(code, /\.stack\) \|\| ''\)\.slice\(0, 1500\)/); assert.match(bg, /optStr\('s', 1600\)/); assert.match(bg, /optStr\('ua', 200\)/);
   /* Signalements et pseudos */
   const rp = block('match /reports/{id}'); for (const k of ['why', 'ctx', 'n', 't', 'v']) assert.match(rp, new RegExp("optStr\\('" + k + "', \\d+\\)"), k);

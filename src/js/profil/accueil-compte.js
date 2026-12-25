@@ -107,6 +107,7 @@ async function delAccount(btn) {
     try { if (S.gReq && S.gReq.id) await del(db.collection('guilds').doc(S.gReq.id).collection('req').doc(id)); } catch (e) {}
     try { const L = LV(); if (L) await L.bg({on: false}); } catch (e) {}
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
+    await del(db.collection('users').doc(id).collection('x').doc('live')); await del(db.collection('blk').doc(id)); // séance en direct, liste de blocage (audit du 2026-12-25)
     await del(db.collection('private').doc(id)); await del(db.collection('lb').doc(id)); await del(db.collection('users').doc(id));
     /* Une panne de réseau ne doit pas laisser des restes que plus personne n'aurait le droit d'effacer : le compte est gardé, le joueur réessaie */
     if (errs.some(c => /unavailable|deadline|exhausted|aborted|network|offline|failed to fetch/i.test(String(c)))) {
