@@ -4,6 +4,7 @@ Le familier : œuf, éveil, affection, voix, animation.
 Comment c'est fait : `.claude/domaines/compagnon.md`.
 
 ## Fragile (à lire avant de toucher)
+- Le décor de l'Expédition (`encVillage`) redessine la carte du Village en petit : il dépend de ce que `village.js` expose (`theme`, `THEMES`, `ORDER`, `BOX`, `MAN`, `lv`). Si la carte change de forme (calques, cadres), ce décor change avec elle : `tests/batiments-browser.js` vérifie la saison, un calque par bâtiment et que la carte couvre toute la scène.
 - `S.familiars` garde l'XP et l'éveil (les mêmes pour tous, `famSync`), `S.comp` garde l'espèce, le nom, l'amitié et la forme choisie : ne pas mélanger.
 - La force au combat se lit avec `famForce`, jamais avec `compOf().st` (c'est l'apparence, que le joueur peut choisir).
 - Zones `[data-pet]` : `touch-action: none`, sinon le doigt fait défiler la page au lieu de caresser.

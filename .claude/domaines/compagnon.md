@@ -4,6 +4,7 @@ Code : `src/js/compagnon/`, `src/css/compagnon/` et les fichiers JS listés dans
 
 ## État : Bêta, Phase 4 faite
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- 25 déc. 2026 : le décor de l'Expédition suit la saison (remarque du propriétaire). `encVillage` (`src/js/compagnon/expedition.js`) compose le Village du joueur avec les images de la carte : fond du thème (`Village.theme`, `Village.THEMES`), puis un calque par bâtiment construit, à son niveau (`Village.ORDER`, `Village.lv`, `Village.BOX`, `Village.MAN`). Cadrage en CSS (`envm`, `--ex`, `--ey`, `enclos.css`) : le Refuge au départ, la Forge quand le familier est parti. L'ancienne image fixe de l'accueil ne sert plus que de secours.
 - 12.256.0 : au combat le familier est la Parade, qui rend des PV selon son éveil (`famPuits`)
 - 12.208.0 : voix des familiers (`fam-voice.js`, phrases dans `fam/voix/`, source `scripts/voix/*.txt` + `node scripts/build_voix.js`) : 13 caractères, ~196 phrases chacun par moment et stade, anti-répétition (`rl-fv`), voix tapée propre à chacun, légende sur la fiche et au choix ; Donjon, raid et Refuge = version 2 à faire
 - 12.106.0 : remise à zéro des familiers normaux pour tous (une fois, `S.comp.rz` ; secrets gardés ; le suivant reprend niveau, éveil et cœurs du meilleur, `S.comp.carry`), œuf mystère = 4 préférés puis un au hasard (`compChoose`, `compHatch`), aussi pour les nouveaux joueurs
