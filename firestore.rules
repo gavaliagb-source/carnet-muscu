@@ -310,7 +310,7 @@ service cloud.firestore {
       // Audit du 2026-12-25 (S9) : 20 rapports par jour et par joueur au plus. Identifiant imposé : <16 premiers caractères de l'empreinte SHA-256 du compte>_<minuit UTC en ms>_<0 à 19>
       // (l'empreinte évite d'écrire l'identifiant du compte en clair dans un rapport automatique). L'appli le fait depuis la 12.329.1 (bugSend, uidPrint).
       allow create: if signedIn() && d().keys().hasOnly(['m','s','l','v','w','a','p','ua','t','u']) && str(d().m, 300)
-        && id.matches(hashing.sha256(request.auth.uid).toHexString()[0:16] + '_' + string(request.time.date().toMillis()) + '_1?[0-9]')
+        && id.matches(hashing.sha256(request.auth.uid).toHexString().lower()[0:16] + '_' + string(request.time.date().toMillis()) + '_1?[0-9]')
         && optStr('s', 1600) && optStr('l', 30) && optStr('v', 20) && optStr('w', 40) && optStr('p', 20)
         && optStr('ua', 200) && optStr('t', 40) && optStr('u', 10) && (!('a' in d()) || num(d().a));
     }
