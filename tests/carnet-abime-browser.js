@@ -29,5 +29,8 @@ const EX = [{name: 'Squat (Barre)', sets: [{w: 100, r: 5}]}], ok = () => ({setti
 
   const o = ok(); o.history.push(null, 5, {id: 'x'}, {date: 'pas une date', exercises: [null, {name: 'Pompes', sets: [null, {w: '', r: 10}]}]}); o.routines.push(null, {id: 'r2'}); o.body.push(-1, {w: 3}); o.medLog = 'x'; o.stretches = 5; o.attr = 'x'; o.timers.push(null, {id: 't2', n: 'Vide', blocks: [null]}); o.settings.fr.list.push(null, {}); o.food.log['2026-12-02'] = 'x'; o.food.log['2026-12-03'] = [null, {n: 'Sans numéro', k: 5}]; o.history[0].id = 7; o.gold = -4; o.active = {exercises: 'x'};
   page = await run(o); assert.deepEqual(await page.evaluate(() => [S.history.length, S.history.flatMap(h => h.exercises).filter(e => e.name === 'Pompes')[0].sets.length, S.routines.map(r => r.name), S.body.length, S.timers.length, FRS().list.length, S.active, S.gold >= 0, rpN > 10, S.food.log['2026-12-03'].length, S.history.some(h => h.id === '7'), JSON.parse(localStorage.getItem(KEY_AVANT)).history.length]), [3, 1, ['Jour A', 'Routine 2'], 1, 1, 1, null, true, true, 1, true, 5]);
+  /* routine dont les séries sont une liste : nombre de séries et liste sl, plus jamais « [object Object] » */
+  { const o2 = ok(); o2.routines = [{id: 'rl', name: 'Liste', exercises: [{name: 'Squat (Barre)', sets: [{w: 100, r: 5}, {w: 100, r: 5}, {w: 60, r: 8, t: 'W'}]}]}];
+    const p2 = await run(o2); assert.deepEqual(await p2.evaluate(() => { const e = S.routines.find(r => r.id === 'rl').exercises[0]; return [e.sets, e.sl.length, e.reps]; }), [2, 3, '5']); await p2.close(); }
   await browser.close(); console.log('Carnet abîmé : l’appli s’ouvre, tous les écrans marchent ; carnet normal intact ; séance terminée gardée une seule fois');
 })().catch(e => { console.error(e); process.exit(1); });
