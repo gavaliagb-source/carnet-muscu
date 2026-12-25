@@ -1,0 +1,211 @@
+écran 454 454 Physical density: 320
+Performing Streamed Install
+Success
+
+appli prête après 0 s
+appli prête après 0 s
+capture accueil_aujourdhui
+capture aujourdhui_carte2
+capture aujourdhui_carte3
+toucher 'Ordre des pages'
+appli prête après 0 s
+capture ordre_des_pages
+toucher 'Retour'
+appli prête après 0 s
+capture accueil_entrainement
+capture accueil_entrainement_bas
+capture accueil_recup
+capture accueil_recup_milieu
+capture accueil_recup_bas
+toucher '1 min'
+appli prête après 0 s
+capture respiration
+capture respiration_expire
+toucher 'Arrêter'
+appli prête après 0 s
+capture nutrition_calories
+capture anneau_ajout_rapide
+toucher 'Retour'
+appli prête après 0 s
+capture nutrition_eau
+toucher '+ 1 verre'
+appli prête après 0 s
+capture nutrition_eau_plus
+capture nutrition_souvent
+toucher 'Gruau'
+appli prête après 0 s
+capture nutrition_ajoute
+capture nutrition_ajout_rapide
+toucher 'Ajouter'
+appli prête après 0 s
+capture ajout_rapide
+capture ajout_clavier
+capture ajout_250
+toucher 'Ajouter'
+appli prête après 0 s
+capture ajout_fini
+capture accueil_retour_debut
+bord gauche balayé, appli encore devant : True
+toucher 'Lower A'
+appli prête après 0 s
+toucher 'Commencer'
+appli prête après 0 s
+capture uni_cote1
+toucher 'Valider'
+appli prête après 0 s
+capture uni_repos_court
+toucher 'Passer'
+appli prête après 0 s
+capture uni_cote2
+toucher 'Valider'
+appli prête après 0 s
+toucher 'Passer'
+appli prête après 0 s
+capture uni_serie_suivante
+toucher 'Options'
+appli prête après 0 s
+toucher 'Abandonner'
+appli prête après 0 s
+toucher 'Oui'
+appli prête après 0 s
+toucher 'Épaule bras'
+appli prête après 0 s
+capture detail_routine
+capture detail_bas
+toucher 'Commencer'
+appli prête après 0 s
+capture serie
+capture glisse_charge
+capture glisse_reps
+toucher 'Valider'
+appli prête après 0 s
+capture repos
+toucher '+15'
+appli prête après 0 s
+capture repos_plus15
+toucher 'Préparer la série suivante'
+appli prête après 0 s
+capture repos_serie_preparee
+toucher 'Copier la dernière fois'
+appli prête après 0 s
+capture precedent_copie
+toucher 'Retour au repos'
+appli prête après 0 s
+capture repos_retour
+toucher 'Passer'
+appli prête après 0 s
+capture serie_2
+superset, exercice suivant affiché : True
+capture roue_charge_lent
+capture roue_charge_coup_fort
+capture roue_reps_baisse
+lunette : Unknown command: rotaryencoder
+capture lunette
+toucher 'Série suivante'
+appli prête après 0 s
+capture fleche_suivante
+toucher 'Série précédente'
+appli prête après 0 s
+capture fleche_precedente
+toucher 'Exos'
+appli prête après 0 s
+capture liste_exos
+capture liste_exos_bas
+toucher 'Options'
+appli prête après 0 s
+capture options
+capture options_bas
+toucher 'Écran allumé'
+appli prête après 0 s
+capture options_ecran_allume
+toucher 'Remplacer'
+appli prête après 0 s
+capture remplacer
+capture remplacer_bas
+capture retour_options
+toucher 'Type'
+appli prête après 0 s
+capture type_change
+toucher 'Ajouter une série'
+appli prête après 0 s
+toucher 'Abandonner'
+appli prête après 0 s
+capture confirmer_abandon
+toucher 'Non'
+appli prête après 0 s
+capture apres_non
+fluidité Total frames rendered: 257
+fluidité Janky frames: 120 (46.69%)
+fluidité Janky frames (legacy): 1 (0.39%)
+fluidité 50th percentile: 16ms
+fluidité 90th percentile: 16ms
+fluidité 95th percentile: 16ms
+fluidité 99th percentile: 17ms
+fluidité Number Slow UI thread: 0
+fluidité Number Slow bitmap uploads: 0
+fluidité Number Slow issue draw commands: 119
+fluidité Number Frame deadline missed: 120
+fluidité Number Frame deadline missed (legacy): 1
+fluidité 50th gpu percentile: 15ms
+fluidité 90th gpu percentile: 16ms
+fluidité 95th gpu percentile: 17ms
+fluidité 99th gpu percentile: 17ms
+appli prête après 0 s
+capture serie_texte_grand
+capture liste_texte_grand
+capture reprise_apres_relance
+appli prête après 0 s
+capture suivi_st
+toucher 'Arrêter'
+appli prête après 0 s
+capture suivi_arreter
+toucher 'Continuer'
+appli prête après 0 s
+appli prête après 0 s
+capture suivi_pz
+appli prête après 0 s
+capture suivi_tm
+appli prête après 0 s
+capture suivi_ch
+écran (délai naturel) : mWakefulness=Awake
+capture suivi_ecran_tamise
+séance suivie, après 60 s écran éteint tout seul, Runelift devant : True
+capture suivi_apres_reveil
+icône en cours : True
+capture suivi_direct
+lien montre : Starting: Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=runelift://montre/... } Status: ok LaunchState: COLD Activity: app
+appli prête après 0 s
+capture lien_ouvre_la_montre
+appli prête après 0 s
+capture cardio_tapis
+Broadcasting: Intent { act=whs.synthetic.user.START_WALKING flg=0x400000 pkg=com.google.android.wearable.healthservices 
+capture cardio_tapis_25s
+avant extinction, devant : mCurrentFocus=Window{de37fcf u0 app.runelift/app.runelift.wear.WatchActivity}
+réglages AOD : ambient_enabled=1
+ambient_force_when_docked=0
+ambient_low_bit_enabled=0
+ambient_low_bit_enabled_dev=0
+ambient_plugged_timeout_min=-1
+ambient_tilt_to_bright=0
+ambient_tilt_to_wake=1
+ambient_touch_to_wake=1
+écran : mWakefulness=Dozing
+capture ecran_tamise
+après le réveil, Runelift encore devant : False
+capture apres_reveil
+PAS : envois 45 · écran éteint 7 · messages ['  : dbg exercice montre démarré']
+réveil exact refusé pour l'essai : ok
+appli prête après 0 s
+appli prête après 0 s
+toucher 'Épaule bras'
+appli prête après 0 s
+toucher 'Commencer'
+appli prête après 0 s
+toucher 'Valider'
+appli prête après 0 s
+capture repos_sans_reveil_exact
+repos : : repos armé : fin dans 44999 ms
+écran pendant le repos : mWakefulness=Dozing
+capture apres_repos_ecran_eteint
+FIN DU REPOS écran éteint, sans réveil exact : [': fin du repos : écart -199 ms, réveil exact false']
+PLANTAGES : aucun
