@@ -1,6 +1,0 @@
-type: correctif
-fr: Une personne que tu as bloquée ne peut plus rien t’envoyer, et seuls tes amis peuvent t’envoyer un défi, un encouragement ou un partage.
-en: Someone you blocked can no longer send you anything, and only your friends can send you a challenge, a cheer or a share.
-fr: « En direct » consomme beaucoup moins de données : tes amis voient ta séance commencer et finir tout de suite, et ton avancée une fois par minute.
-en: “Live” uses far less data: your friends see your workout start and end right away, and your progress once a minute.
-journal: Audit du 25 déc. 2026, lot 2 (première partie). Règles : `users/{uid}/x/live`, `blk/{uid}`, boîte de réception réservée aux amis hors `req`, `add`, `acc`, `pt`. Appli : `liveSync` écrit `x/live` (plus le champ `live` de la carte), `fbWatch` écoute la collection `x` de chaque ami (`frLiveX`, `liveIn`, `frLive`), `blkSync`, `INBOX_OPEN` dans `inboxAdd`, `fsDaily` avec mémoire de la place (`rl-fsd`), rapports d'erreur sous empreinte (`uidPrint`, `BUG_DAY` = 20). `delAccount` et `fbUnshare` effacent `x/live`, `delAccount` efface `blk`. Confidentialité : liste de blocage en ligne, empreinte dans les rapports d'erreur. Tests : `tests/audit-browser.js` étapes 7 à 9, `tests/rules-emulator.mjs`.
