@@ -18,10 +18,12 @@ Comment c'est fait : `.claude/domaines/synchro.md`.
 | « Conflit de synchronisation » à répétition | `conflictPaths`, `accountConflicts` : quel champ ? | L'ajouter à `CB_AUTO` ou `CB_LIST_KEYS` ; `tests/sync-conflict.test.js` |
 | Un joueur dit avoir tout perdu | Clé `carnet-muscu-v1-secours` du téléphone, sauvegarde en ligne | Ne rien effacer : une version qui sait lire le carnet le remet toute seule |
 | Données qui reculent | `mergeData`, `reconcileAccount` | ARRÊTER : retour en arrière, puis `tests/data-integrity.js` |
+| Données effacées ou différentes entre deux onglets | `tabReady`, `tabMerge`, `tabWrote` (`src/js/synchro/onglets.js`) | `tests/onglets-browser.js` |
 | Rien ne se sauvegarde | `cbPush`, règles Firestore, quota Spark | Console Firebase > Utilisation |
 | Vieilles séances disparues à l'ouverture | `carBoot`, `KEY_LITE`, base IndexedDB `runelift-carnet` | `tests/stockage-browser.js` |
 
 ## Trouvé par les audits
+- 24 déc. 2026 : dans un navigateur, deux onglets ouverts gardaient chacun leur propre carnet ; le premier enregistrement de l'onglet resté derrière effaçait la séance faite dans l'autre. Toute écriture du carnet passe maintenant par `saveLocalNow`, qui réunit d'abord ce que l'autre onglet a écrit. Ne jamais écrire KEY dans localStorage par un autre chemin sans `tabWrote`.
 - 22 déc. 2026 (12.288.0) : les cinq fichiers de `src/js/synchro/` relus en entier. Corrigé :
   - vieil onglet ou appli fermée au mauvais moment : le repère commun (IndexedDB) était plus récent que le carnet, et les séances de l'autre étaient effacées du téléphone ET du cloud. Le carnet retient maintenant son repère (`S.cb.br`). Test : `staleTab` de `tests/data-integrity.js`.
   - carnet local illisible : remplacé par un carnet vide au premier enregistrement. Il est maintenant mis de côté (`carnet-muscu-v1-secours`) et revient tout seul (`load`).

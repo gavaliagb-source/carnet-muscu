@@ -1,5 +1,7 @@
 'use strict';
 const KEY = 'carnet-muscu-v1';
+const KEY_TAB = KEY + '-onglet'; /* marque du dernier onglet qui a écrit (synchro/onglets.js), lue AVANT le carnet */
+let tabLast = null, tabBase = null; try { tabLast = localStorage.getItem(KEY_TAB); tabBase = localStorage.getItem(KEY); } catch (e) {}
 /* La liste des exercices (const EXOS) est dans exos.js, chargé juste avant ce script : un seul fichier, mis en cache, qu'on ne retélécharge pas à chaque mise à jour de l'appli. */
 /* Instructions des exercices (même ordre que EXOS) : dans des fichiers à part (exos-fr.json / exos-en.json),
    chargés seulement au besoin et gardés hors ligne par le service worker. Ça rend l'appli 3 fois plus légère. */

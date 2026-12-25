@@ -41,16 +41,16 @@ function carSave(json) {
   const t = Date.now();
   let lite = null; try { lite = localStorage.getItem(KEY_LITE); } catch (e) {}
   if (!carReady) { /* relecture du démarrage pas finie : on n'écrase jamais le carnet complet avec l'allégé */
-    if (!lite) try { localStorage.setItem(KEY, json); } catch (e) {}
+    if (!lite) try { localStorage.setItem(KEY, json); tabWrote(json); } catch (e) {}
     carWait = true; return;
   }
-  let ok = false; try { localStorage.setItem(KEY, json); ok = true; } catch (e) {}
+  let ok = false; try { localStorage.setItem(KEY, json); ok = true; tabWrote(json); } catch (e) {}
   if (ok) {
     if (lite) try { localStorage.removeItem(KEY_LITE); } catch (e) {}
-    carJ = json; if (carT) return; const run = () => { carT = 0; carLast = Date.now(); const j = carJ; carJ = null; carIdb(j, Date.now()).catch(() => {}); };
+    carJ = json; if (carT) return; const run = () => { carT = 0; carLast = Date.now(); const j = carJ; carJ = null; if (tabStale()) return; /* un autre onglet a écrit depuis : il garde sa propre copie */ carIdb(j, Date.now()).catch(() => {}); };
     const wait = 5000 - (Date.now() - carLast); if (wait <= 0) run(); else carT = setTimeout(run, wait); return;
   }
-  carIdb(json, t).then(() => { try { localStorage.setItem(KEY, JSON.stringify(carLite(S))); localStorage.setItem(KEY_LITE, String(t)); } catch (e) {} },
+  carIdb(json, t).then(() => { try { const l = JSON.stringify(carLite(S)); localStorage.setItem(KEY, l); tabWrote(l); localStorage.setItem(KEY_LITE, String(t)); } catch (e) {} },
     () => notice(T('Sauvegarde impossible : la mémoire du téléphone est pleine. Exporte tes données dans Réglages.', 'Could not save: phone storage is full. Export your data in Settings.'), false));
 }
 /* À l'ouverture : demande un stockage permanent, puis relit le carnet complet si localStorage n'a que l'allégé */

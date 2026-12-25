@@ -1,0 +1,29 @@
+name: Firefox et Safari
+# Les essais d'une séance et de deux onglets sur les moteurs de Firefox et de Safari. Ne bloque pas la publication (verif.yml ne joue que Chrome).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'travail/**']
+    paths: ['src/js/musculation/**', 'src/js/synchro/**', 'src/js/commun/**', 'tests/onglets-browser.js', 'tests/seance-chaos-browser.js', '.github/workflows/navigateurs.yml']
+concurrency: {group: 'navigateurs-${{ github.ref }}', cancel-in-progress: true}
+permissions: {contents: read}
+jobs:
+  essai:
+    name: ${{ matrix.nav }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {nav: [firefox, webkit]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node scripts/build.js && npm i --no-save playwright@1.48.2 >/dev/null && npx playwright install --with-deps ${{ matrix.nav }} >/dev/null
+      - name: Séance et deux onglets
+        env: {NAVIGATEUR: '${{ matrix.nav }}'}
+        run: |
+          (python3 -m http.server 8770 >/dev/null 2>&1 &)
+          sleep 2; bad=0
+          for t in seance-chaos onglets; do
+            if ! out=$(node tests/$t-browser.js http://localhost:8770/ 2>&1); then bad=1; d=$(printf '%s\n' "$out" | tail -30); d=${d//'%'/'%25'}; d=${d//$'\n'/'%0A'}; printf '::error title=%s::%s\n' "$t" "$d"; fi
+            printf '%s\n' "$out"
+          done; exit $bad
