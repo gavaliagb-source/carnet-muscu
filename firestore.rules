@@ -389,12 +389,12 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit <= 12;
       // Audit du 2026-12-25 (S7) : la modération peut retirer une fiche ou la remettre en service (signalements à zéro) ; valeurs et mots bornés ;
-      // 20 signalements au plus par fiche. Étape 1 (ici) : l'auteur qui réenregistre sa fiche peut garder les signalements (ce que fait l'appli à jour)
-      // ou les vider (versions d'avant). Étape 2 : ils ne se videront que si les valeurs changent.
+      // 20 signalements au plus par fiche. L'auteur qui réenregistre sa fiche garde les signalements ; ils ne repartent à zéro que si les valeurs changent
+      // (l'appli le fait depuis la 12.332.1 : restoShPut).
       allow delete: if admin();
       allow create: if free() && restoOk() && d().rp.size() == 0;
       allow update: if (free() && (
-          (old().by == request.auth.uid && restoOk() && (d().rp.size() == 0 || d().rp == old().rp))
+          (old().by == request.auth.uid && restoOk() && (d().rp == old().rp || (d().rp.size() == 0 && d().per != old().per)))
           || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && d().rp.size() <= 20
               && request.auth.uid in d().rp && !(request.auth.uid in old().rp))))
         || (admin() && d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == 0);
@@ -463,12 +463,12 @@ service cloud.firestore {
       // 12.274.0 : recherche par nom (champ q = mots), 10 fiches au plus par demande ; produits sans code-barres : identifiant nb…
       allow list: if signedIn() && request.query.limit <= 10;
       // Audit du 2026-12-25 (S7) : la modération peut retirer une fiche ou la remettre en service (signalements à zéro) ; 20 signalements au plus par fiche.
-      // Étape 1 (ici) : l'auteur qui réenregistre sa fiche peut garder les signalements (ce que fait l'appli à jour) ou les vider (versions d'avant).
-      // Étape 2 : ils ne se videront que si les valeurs changent. Une correction confirmée par un autre joueur (agreeOk) repart sans signalement.
+      // L'auteur qui réenregistre sa fiche garde les signalements ; ils ne repartent à zéro que si les valeurs changent (l'appli le fait depuis la
+      // 12.332.1 : fdShPut). Une correction confirmée par un autre joueur (agreeOk) repart sans signalement.
       allow delete: if admin();
       allow create: if free() && (code.matches('^[0-9]{6,14}$') || code.matches('^nb[a-z0-9]{8,24}$')) && foodOk() && d().rp.size() == 0;
       allow update: if (free() && (
-          (old().by == request.auth.uid && foodOk() && (d().rp.size() == 0 || d().rp == old().rp))
+          (old().by == request.auth.uid && foodOk() && (d().rp == old().rp || (d().rp.size() == 0 && (d().per != old().per || d().g != old().g))))
           || altOk() || (agreeOk() && d().rp.size() == 0)
           || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && d().rp.size() <= 20
               && request.auth.uid in d().rp && !(request.auth.uid in old().rp))))
