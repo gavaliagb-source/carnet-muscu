@@ -1,0 +1,32 @@
+/* Postes des bâtiments en scènes (src/js/village/decor.js) */
+.podec{margin:-10px -16px 14px}
+.potabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}.potabs button.off{opacity:.55}.potabs span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.ensc.poste{--ar:1.62;height:auto;min-height:0;aspect-ratio:var(--ar);max-height:none}
+.poste .pobg{position:absolute;inset:0;z-index:-2;background-repeat:no-repeat;background-size:auto var(--z);background-position:var(--p)}
+.poste.avec .pobg{filter:brightness(.72) saturate(.95)}
+.pod{position:absolute;left:16px;right:16px;bottom:9px;margin:0;text-align:center;font-size:12.5px;line-height:1.35;color:#f1e0bd;text-shadow:0 1px 4px #000,0 0 10px #000}
+.pohero{position:absolute;inset:0 0 26px;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}
+.pohero.pose>*{animation:poFl 3.6s ease-in-out infinite;box-shadow:0 0 34px color-mix(in srgb,var(--rc,#ffcf7a) 55%,transparent),0 12px 22px #000a}
+@keyframes poFl{50%{transform:translateY(-6px)}}
+.pogem{display:grid;place-items:center;align-content:center;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#8fd8ff,#29508e 70%);color:#eaf8ff;border:2px solid #bfe8ff}.pogem b{font:800 24px/1 Georgia,serif}
+.poorb{display:grid;place-items:center;align-content:center;gap:2px;width:84px;height:84px;border-radius:50%;--oc:#ffcf7a;color:#fff;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--oc) 85%,#fff),color-mix(in srgb,var(--oc) 45%,#120c06) 72%);border:2px solid color-mix(in srgb,var(--oc) 70%,#fff);box-shadow:0 0 34px color-mix(in srgb,var(--oc) 70%,transparent);animation:poFl 3.6s ease-in-out infinite}.poorb:nth-child(2){animation-delay:-1.8s}.poorb small{font:700 12.5px system-ui}
+.b-forge{--oc:#ff8a3d}.b-seve{--oc:#6fcf5f}.b-lien{--oc:#ff7f9f}.b-garde{--oc:#6fb4ff}.b-fortune{--oc:#ffc93d}.poorb.vide{background:#0008;border:2px dashed #d9c39a88;box-shadow:none;color:#d9c39a}
+.pohero.boss{flex-direction:column;gap:0;inset:4px 0 26px}.poboss{height:86%;min-height:0;object-fit:contain;filter:drop-shadow(0 0 24px #ff6a2f88) drop-shadow(0 10px 8px #000);animation:poFl 4s ease-in-out infinite}.poboss.ko{filter:grayscale(1) brightness(.5);animation:none}.ponm{font:700 18px/1.1 Georgia,serif;color:#ffe9bd;text-shadow:0 2px 0 #000a,0 0 12px #000}
+.podoll{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}.podoll>div{display:grid;gap:14px;z-index:1}.podoll button{padding:0;border:0;background:none;filter:drop-shadow(0 5px 8px #000c)}.podoll button:active{transform:scale(.94)}.pohr{height:100%;max-width:52%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 22px #ffcf7a55) drop-shadow(0 8px 8px #000)}
+.poslot{display:grid;place-items:center;width:58px;height:58px;border-radius:13px;background:#140d07cc;border:2px dashed #c9a86a88;color:#c9a86a}.poslot img{width:50px;height:50px;object-fit:contain}
+/* Cartes et titres : comme au Refuge */
+#vlst.parch .vlin .vlsec{background:none;border:0;padding:0;margin-top:16px;border-radius:0}
+#vlst.parch .vlh3{font:700 17px Georgia,'Times New Roman',serif;color:#ffe9bd;margin:0 0 9px}#vlst.parch .vlh3 .ico{color:#e9c37b}#vlst.parch .vlh4{font:700 14.5px Georgia,serif;text-transform:none;letter-spacing:0;color:#e9c37b;margin:14px 0 8px}
+#vlst.parch .vlrow{gap:12px;padding:11px 12px;margin-bottom:9px;border-radius:14px;border:1px solid #c9a86a40;background:linear-gradient(#33241a,#1f150d);box-shadow:inset 0 1px 0 #ffe2a61c,0 3px 8px #0006}
+#vlst.parch .vlrow.sel{border-color:#f0b45a;box-shadow:0 0 14px #ffb35c44}
+#vlst.parch .vlrow>.grart,#vlst.parch .vlrow>.vlart{width:54px!important;height:54px!important}#vlst.parch .vlrow>.vlart{border-radius:50%;background:radial-gradient(circle at 35% 28%,#5a4026,#1d130b);border:2px solid #8a6535;color:#f2c878}#vlst.parch .vlrow>.vlart .ico{width:26px;height:26px}
+#vlst.parch .vlrow.wrap>.vlrt{flex:1 1 calc(100% - 70px)}#vlst.parch .vlrow.wrap{row-gap:9px}#vlst.parch .vlrow.wrap>.btn{width:100%;justify-content:center}
+#vlst.parch .vlrt b{font-size:14.5px;color:#fbeed3}#vlst.parch .vlrt small{color:#cdb894;font-size:12.5px}
+.vlbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vlbl>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 9px 11px;text-align:center;border-radius:15px;border:1px solid #c9a86a40;background:radial-gradient(ellipse at 50% 18%,color-mix(in srgb,var(--oc) 26%,transparent),transparent 62%),linear-gradient(#33241a,#1f150d);box-shadow:inset 0 1px 0 #ffe2a61c,0 3px 8px #0006}
+.vlbl>div:last-child:nth-child(odd){grid-column:1/-1}.vlbl i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;color:#fff;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--oc) 80%,#fff),color-mix(in srgb,var(--oc) 45%,#120c06) 72%);border:2px solid color-mix(in srgb,var(--oc) 65%,#fff)}
+.vlbl b{font-size:14px;color:#fbeed3;line-height:1.2}.vlbl small{flex:1;font-size:12.5px;line-height:1.35;color:#cdb894}.vlbl .off{filter:saturate(.25);opacity:.65}.vlbl .act{border:2px solid var(--oc);box-shadow:0 0 18px color-mix(in srgb,var(--oc) 45%,transparent)}.vlbl .btn{width:100%;justify-content:center;gap:5px;white-space:nowrap}.vlbl .vlon{font-size:12.5px;color:color-mix(in srgb,var(--oc) 60%,#fff)}
+#vlst.parch .vlsk{padding:14px 4px;background:#0004;border-color:#c9a86a66;color:#d9c39a}
+.pogear{display:flex;gap:5px;margin-top:3px}
+#vlst.parch .bfl li,#vlst.parch .bfm{padding:11px 12px;border-radius:14px;border:1px solid #c9a86a40;background:linear-gradient(#33241a,#1f150d)}#vlst.parch .bfm{margin-bottom:9px}#vlst.parch .bfl b,#vlst.parch .bfm b{font-size:14.5px;color:#fbeed3}
+@media (min-width:600px){.ensc.poste{--ar:2.35}.poste .pobg{background-size:auto var(--zl);background-position:var(--pl)}.vlbl{grid-template-columns:repeat(3,minmax(0,1fr))}.vlbl>div:last-child:nth-child(odd){grid-column:auto}}
+@media (prefers-reduced-motion:reduce){.pohero *,.poorb{animation:none!important}}

@@ -20,7 +20,7 @@ const {APP_VERSION} = require('../runelift-config');
     const kids = p => [...db.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));
     const doc = p => ({path: p, collection: n => col(p + '/' + n), get: async () => { fail('get', p); return snap(p); }, delete: async () => { fail('delete', p); db.delete(p); },
       set: async (v, o) => { fail('set', p); W.push(p); db.set(p, JSON.parse(JSON.stringify(o && (o.merge || o.mergeFields) ? {...db.get(p), ...v} : v))); }, update: async v => { fail('set', p); W.push(p); db.set(p, {...db.get(p), ...v}); }, onSnapshot: () => () => {}});
-    const col = p => { const q = {doc: i => doc(p + '/' + i), where: () => q, limit: () => q, orderBy: () => q, get: async () => { fail('list', p); return {docs: kids(p).map(snap)}; }, onSnapshot: () => () => {}}; return q; };
+    const col = p => { const q = {doc: i => doc(p + '/' + i), where: () => q, limit: () => q, orderBy: () => q, get: async () => { fail('list', p); const docs = kids(p).map(snap); return {docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f)}; }, onSnapshot: () => () => {}}; return q; };
     const f = {collection: col, runTransaction: async fn => { fail('tx', ''); return fn({get: r => r.get(), set: (r, v, o) => r.set(v, o)}); }};
     window.firebase = {apps: [1], auth: () => ({currentUser: {uid: 'moi'}}), firestore: Object.assign(() => f, {FieldValue: {serverTimestamp: () => new Date().toISOString(), delete: () => null}})};
     fbSignIn = async () => ({uid: 'moi'}); fbReady = async () => ({uid: 'moi'}); });
@@ -141,5 +141,29 @@ const {APP_VERSION} = require('../runelift-config');
     o.autre = [DB.get('lg/' + lid).n, S.lg.g, W.filter(p => p.startsWith('lg/')).length]; return o; });
   const wkNow = await page.evaluate(() => calendarWeekKey(new Date()));
   assert.deepEqual(lg2, {premier: [31, 31, 1, true, [wkNow + '_0'], 2], vieille: false, autre: [75, 1, 0]});
-  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé, séance en direct dans sa petite fiche, liste de blocage en ligne, rapports d’erreur limités par jour, accord pour les rapports et les statistiques, guildes sur demande, code d’ami en une écriture, ligue comptée une fois');
+  /* 14. Aliments et restos partagés (S7, P7) : cachés pour tous à 2 signalements, tout de suite pour celui qui signale ; l'auteur ne vide plus les signalements
+     en réenregistrant les mêmes valeurs ; le même mot cherché deux fois ne relit rien pendant 24 h ; la source d'un resto n'est montrée que si c'est un nom de site */
+  const al = await page.evaluate(async () => { const o = {}, lus = []; S.settings.fdOpt = {...(S.settings.fdOpt || {}), share: true}; window.panne = (op, p) => { if (op === 'list') lus.push(p); return null; };
+    try { localStorage.removeItem('rl-fdq'); localStorage.removeItem('rl-rsq'); } catch (e) {}
+    const F = (rp, by = 'autre', per = {k: 59, p: 10, c: 3.6, f: 0.4}) => ({n: 'Yogourt grec', b: 'Marque', l: '1 portion', g: 175, u: 'g', per, q: ['yogourt'], by, rp, ts: 'x'});
+    o.vu = [[], ['a'], ['a', 'b'], ['moi'], ['a', 'moi']].map(rp => !!fdShMap('0055872001234', F(rp))).join();
+    /* recherche : une lecture, puis plus aucune pour le même mot, même après un redémarrage (mémoire vidée) */
+    DB.set('foods/0055872001234', F([])); DB.set('foods/0055872005678', F(['a', 'b']));
+    await fdShSearch('yogourt'); o.trouve = fdShQC.yogourt.map(f => f.code).join(); Object.keys(fdShQC).forEach(w => delete fdShQC[w]); await fdShSearch('yogourt'); o.lectures = lus.filter(p => p === 'foods').length; o.garde = fdShQC.yogourt.length;
+    /* je signale : la fiche sort de mes résultats, la mémoire de 24 h est vidée */
+    const up0 = firebase.firestore.FieldValue; firebase.firestore.FieldValue = {...up0, arrayUnion: u => ({__au: u})}; const col0 = fbDb().collection('foods').doc('0055872001234');
+    await fdShFlag('0055872001234'); firebase.firestore.FieldValue = up0; DB.set('foods/0055872001234', F(['moi'])); await fdShSearch('yogourt'); o.apres = [fdShQC.yogourt.length, lus.filter(p => p === 'foods').length];
+    /* l'auteur réenregistre : mêmes valeurs = signalements gardés ; valeurs corrigées = remis à zéro */
+    const mine = per => ({code: '0055872009999', n: 'Barre tendre', b: 'Marque', per, srv: [{l: '1 barre', g: 35}]});
+    DB.set('foods/0055872009999', {...F(['a'], 'moi', {k: 400, p: 8, c: 60, f: 12}), g: 35}); await fdShPut(mine({k: 400, p: 8, c: 60, f: 12}), '1 barre'); o.memes = DB.get('foods/0055872009999').rp.join();
+    await fdShPut(mine({k: 450, p: 8, c: 60, f: 12}), '1 barre'); o.corrige = DB.get('foods/0055872009999').rp.length;
+    /* restos : seuil, mémoire de 24 h, source ramenée à un nom de site, chiffres d'un autre joueur ramenés à des nombres */
+    const R = (id, rp, s, per = {k: 730, p: 20, c: 80, f: 30}) => DB.set('resto/' + id, {n: 'Poutine ' + id, ch: 'mcd', s, per, q: ['poutine'], by: 'autre', rp, ts: 'x'});
+    R('a', [], 'mcdonalds.com'); R('b', ['x'], 'Va voir www.exemple.com/arnaque'); R('c', ['x', 'y'], 'mcdonalds.com'); R('d', ['moi'], 'mcdonalds.com'); R('e', [], 'texte libre', {k: 500, p: 'beaucoup', c: -3, f: 9});
+    const rows = await restoShFor('poutine'); o.restos = rows.map(r => r[8] + ':' + r[7] + ':' + [r[4], r[5], r[6]].join('/')).join(' ');
+    Object.keys(restoShC).forEach(w => delete restoShC[w]); await restoShFor('poutine'); o.restoLu = lus.filter(p => p === 'resto').length;
+    window.panne = null; return o; });
+  assert.deepEqual(al, {vu: 'true,true,false,false,false', trouve: '0055872001234', lectures: 1, garde: 1, apres: [0, 2], memes: 'a', corrige: 0,
+    restos: 'a:mcdonalds.com:20/80/30 b::20/80/30 e::0/0/9', restoLu: 1});
+  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé, séance en direct dans sa petite fiche, liste de blocage en ligne, rapports d’erreur limités par jour, accord pour les rapports et les statistiques, guildes sur demande, code d’ami en une écriture, ligue comptée une fois, aliments partagés (2 signalements, mémoire de 24 h)');
 })().catch(e => { console.error(e); process.exit(1); });

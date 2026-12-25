@@ -46,7 +46,10 @@ test('aliments : consensus, personne n’écrase seul la fiche d’un autre (M6)
   assert.doesNotMatch(f, /rp\.size\(\) >= 3/);
   assert.match(f, /function altOk\(\)/); assert.match(f, /function agreeOk\(\)/);
   assert.match(f, /a\.by != request\.auth\.uid/);
-  assert.match(code, /\(x\.rp \|\| \[\]\)\.length >= 1\) return null;/);
+  /* audit du 2026-12-25 (S7) : cachée pour tous à 2 signalements de joueurs différents, et tout de suite pour celui qui signale ; la modération arbitre */
+  assert.match(code, /SH_RP_HIDE = 2/); assert.match(code, /\|\| shHidden\(x\)\) return null;/); assert.match(code, /rp\.length >= SH_RP_HIDE \|\| !!\(me && rp\.includes\(me\.uid\)\)/);
+  assert.match(f, /allow delete: if admin\(\);/); assert.match(f, /admin\(\) && d\(\)\.diff\(old\(\)\)\.affectedKeys\(\)\.hasOnly\(\['rp'\]\) && d\(\)\.rp\.size\(\) == 0/);
+  assert.match(f, /function perOk\(p\)/); assert.match(f, /words10\(d\(\)\.q\)/);
 });
 
 test('fiche joueur : champs connus, lecture par les amis (M7)', () => {

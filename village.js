@@ -382,7 +382,7 @@ const Village = (() => {
     return {rare: sec(T('Pièce rare de la semaine', 'This week’s rare find'), `<p class="small muted vlp0">${T('« Trouvé au bout du monde, garanti Rare ou mieux. Un seul exemplaire, et je repars lundi. »', '“Found at the end of the world, Rare or better guaranteed. Only one, and I leave on Monday.”')}</p>${it}`, 'sparkles')};
   }
   const BUILD_FN = {house, forge, alchemy, runes, sanctuary, refuge, monument, barnabe};
-  const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return o[k] || ''; };
+  const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return typeof posteDecor === 'function' ? posteDecor(id, k, o[k] || '') : o[k] || ''; };
   function open(id) {
     if (busy.id || (!V2.VB[id] && id !== 'barnabe')) return;
     /* 12.104.0 : un bâtiment pas encore construit ne se visite pas : on propose de le construire (le mode test garde l'entrée libre) */
@@ -430,11 +430,11 @@ const Village = (() => {
     const slots = Array.from({length: F.presets}, (_, i) => {
       const p = P['p' + (i + 1)];
       const sum = p ? [Gear.nameOfId(p.w), Gear.nameOfId(p.a), Gear.nameOfId(p.r), p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
-      return row(art('package', 36), T(`Équipement ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
+      return row(art('package', 36), T(`Équipement ${i + 1}`, `Build ${i + 1}`), (sum ? `<span class="pogear">${[p.w, p.a, p.r].map(id => V2.itemsOf(S).find(x => x.id === id)).filter(Boolean).map(x => gArt(x.it, 30)).join('')}</span>` : '') + (sum ? esc(sum) : T('Vide', 'Empty')), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
     }).join('');
-    const n = V2.itemsOf(S).length;
+    const n = V2.itemsOf(S).length, MH = maisonHtml();
     return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armor'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
-      + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${(() => { try { const sp = Gear.space(); return T(`Tout l’équipement · Coffre ${sp.used}/${sp.cap}`, `All gear · Chest ${sp.used}/${sp.cap}`); } catch (e) { return T('Tout l’équipement', 'All gear'); } })()}</button>`, 'user')
+      + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${(() => { try { const sp = Gear.space(); return T(`Tout l’équipement · Coffre ${sp.used}/${sp.cap}`, `All gear · Chest ${sp.used}/${sp.cap}`); } catch (e) { return T('Tout l’équipement', 'All gear'); } })()}</button>`, 'user') + sec(T('Avantages de la Maison', 'House perks'), MH.eff, 'home') + sec(T('Trophée exposé', 'Displayed trophy'), MH.tro, 'trophy')
       , builds: sec(T('Équipements enregistrés', 'Builds'), `<p class="small muted vlp0">${T('Un équipement enregistré garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un seul toucher.', 'A build keeps your weapon, armor, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
       , storage: Gear.chest()}; /* 12.123.0 : tout l'inventaire en grille (gear.js) */
   }
@@ -541,8 +541,8 @@ const Village = (() => {
   /* 12.256.0 : dans le Puits, une Gemme sertie monte la puissance de la carte d'arme (Commune +1, Rare ou mieux +2, 3 au plus), quelle que soit sa sorte */
   /* 12.258.0 : chaque sorte de Gemme fait aussi copier une chose (RF.GEMS) */
   const runeFxText = k => { const G = k && RF.GEMS && RF.GEMS[k];
-    return (G ? T(`Sertie sur ton arme : dans le Puits, la carte qui porte ton arme copie ${G.n[0]} sur la carte jouée à sa droite, le temps de la Frappe. `, `Set on your weapon: in the Well, the card carrying your weapon copies ${G.n[1]} from the card played to its right, for that Strike. `) : '') +
-      T('Elle ajoute aussi 1 à la puissance de ta carte d’arme (2 si la Gemme est Rare ou mieux, 3 au plus).', 'It also adds 1 power to your weapon card (2 if the Gem is Rare or better, 3 at most).'); };
+    return G ? T(`La carte de ton arme copie ${G.n[0]} sur la carte jouée à sa droite.`, `Your weapon’s card copies ${G.n[1]} from the card played to its right.`) : ''; };
+  const gemRule = () => T('Sertie sur ton arme, une Gemme monte la puissance de sa carte dans le Puits : +1, ou +2 si elle est Rare ou mieux (3 au plus).', 'Set on your weapon, a Gem raises the power of its card in the Well: +1, or +2 if it is Rare or better (3 at most).');
   const runeFxTextOld = (k, p) => { const runeOf = () => null; const R = runeOf(k), nb = (() => { try { return Gear.fxText(V2.RUNE_FX[k](p)).join(', '); } catch (e) { return ''; } })();
     return R ? T(`Rune ${R.n} au départ de chaque descente (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', et ' + nb : ''}.`, `${R.n} Rune at the start of each run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', and ' + nb : ''}.`) : nb; };
   /* Gemmes en stock : [{k, r, n}] (Commune d'abord) */
@@ -574,7 +574,7 @@ const Village = (() => {
     }).join('');
     return {shop: sec(T('Vitrine de la semaine', 'This week’s display'), `<p class="small muted vlp0">${T('Anneaux et Gemmes, nouveau choix chaque lundi. Chaque article s’achète une fois.', 'Rings and Gems, new picks every Monday. Each one can be bought once.')}</p>${shopRows}`, 'store'),
       sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets + `<h4 class="vlh4">${T('Tes Gemmes', 'Your Gems')}</h4>` + stock, 'sword'),
-      cut: sec(T('Tailler', 'Cut'), `<p class="small muted vlp0">${T(`Gemmes Communes dès le niveau 1, Rares dès le niveau ${V2.GEM_RARE_LV}. Épiques et Légendaires : butin du Donjon et du raid, ou fusion.`, `Common Gems from level 1, Rare from level ${V2.GEM_RARE_LV}. Epic and Legendary: Dungeon and raid loot, or fusion.`)}</p>${cutRows}`, 'gem'),
+      cut: sec(T('Tailler', 'Cut'), `<p class="small muted vlp0">${T(`Gemmes Communes dès le niveau 1, Rares dès le niveau ${V2.GEM_RARE_LV}. Épiques et Légendaires : butin du Donjon et du raid, ou fusion. ${gemRule()}`, `Common Gems from level 1, Rare from level ${V2.GEM_RARE_LV}. Epic and Legendary: Dungeon and raid loot, or fusion. ${gemRule()}`)}</p>${cutRows}`, 'gem'),
       fuse: sec(T('Fusion', 'Fusion'), fuse, 'sparkles')};
   }
   /* Retrait d'une Gemme sertie : fenêtre avec le coût, le risque, l'Huile, puis le dé */
@@ -591,14 +591,14 @@ const Village = (() => {
 
   /* Sanctuaire : Pierres d'âme et bénédictions */
   function sanctuary() {
-    const L = lv('sanctuary'), on = V2.blessOn(S), st = matN('soulStone'), spent = attrSpent();
+    const L = lv('sanctuary'), act0 = V2.blessAll(S), F = V2.fx(S), st = matN('soulStone'), spent = attrSpent();
     const stone = row(art('gem'), T(`Pierres d’âme : ${st}`, `Soul stones: ${st}`), T('Une Pierre replace tous tes points d’attributs, ou en déplace d’une classe à une autre. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points, or moves some from one class to another. You earn one for each raid won.'),
       `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Replacer', 'Respec')}</button>`) + `<button class="btn block" data-act="at-tx" ${txCan() ? '' : 'disabled'}>${T('Transférer des points entre mes classes', 'Transfer points between my classes')}</button>` + (st > 0 && !spent ? `<p class="small muted vlp0">${T('Tu n’as encore placé aucun point : rien à replacer.', 'You haven’t placed any point yet: nothing to respec.')}</p>` : '');
     const rows = Object.entries(V2.BLESS).map(([k, b]) => {
-      const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
-      const left = act ? Math.max(0, +S.bless.until - Date.now()) : 0, hl = Math.floor(left / 3600e3), ml = Math.ceil(left % 3600e3 / 60e3);
+      const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, A0 = act0.find(x => x.id === k), act = !!A0;
+      const left = act ? Math.max(0, A0.until - Date.now()) : 0, mt = Math.ceil(left / 60e3), hl = Math.floor(mt / 60), ml = mt % 60;
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${costTxt({herb: b.herb, gold: b.gold})}</button>`;
-      return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24&nbsp;h</small></div>${btn}</div>`;
+      return `<div class="b-${k}${open ? '' : ' off'}${act ? ' act' : ''}"><i>${ic(BLESS_IC[k], 26)}</i><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))}</small>${btn}</div>`;
     }).join('');
     /* Phase 3.2 : Cercle rituel. Purification (niv. 1) d'un objet Maudit ; rituel (niv. 2) : un enchantement Maudit au hasard */
     const own = V2.itemsOf(S).filter(x => x.it && (x.slot === 'weapon' ? x.it.t : true)), cur = own.filter(x => V2.curseOf(x.it)), can = own.filter(x => V2.cursable(x.it));
@@ -611,7 +611,7 @@ const Village = (() => {
       : can.map(x => row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-curse" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>${cc.soulStone} ${ic('gem', 12)} ${cc.herb} ${ic('leaf', 12)}</button>`)).join('')
       || `<p class="small muted vlp0">${T('Aucun objet Peu commun ou mieux sans malédiction.', 'No Uncommon or better item without a curse.')}</p>`;
     const ritual = `<p class="small muted vlp0">${T('Une arme ou une armure Maudite donne +2 à la puissance de sa carte dans le Puits, contre un vrai malus pendant toute la descente (une carte de moins en main, une carte qui vaut la moitié, moins de PV…). Le rituel en tire une au hasard ; la purification retire le bonus et le malus.', 'A Cursed weapon or armor gives +2 power to its card in the Well, against a real drawback for the whole run (one fewer card in hand, a card worth half, less HP…). The ritual draws one at random; purification removes both the bonus and the drawback.')}</p><h4 class="vlh4">${T('Purifier', 'Purify')}</h4>${pur}<h4 class="vlh4">${T('Rituel', 'Ritual')}</h4>${rit}`;
-    return {ritual: sec(T('Cercle rituel', 'Ritual circle'), ritual, 'flame'), stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles')};
+    return {ritual: sec(T('Cercle rituel', 'Ritual circle'), ritual, 'flame'), stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${`${F.blessN > 1 ? T(`Deux à la fois, pendant ${F.blessMs / 36e5} h.`, `Two at once, for ${F.blessMs / 36e5} hours.`) : T(`Une seule à la fois, pendant ${F.blessMs / 36e5} h.`, `One at a time, for ${F.blessMs / 36e5} hours.`)}${F.blessMs < 1e8 ? ' ' + T('48 h au niveau 3.', '48 hours at level 3.') : ''}${F.blessN < 2 ? ' ' + T('Deux à la fois au niveau 5.', 'Two at once at level 5.') : ''}`}</p><div class="vlbl">${rows}</div>`, 'sparkles')};
   }
 
   /* Refuge : familiers, progression, familier actif */
@@ -626,11 +626,11 @@ const Village = (() => {
   /* Les trois scènes (Enclos, Couvoir, Autel) sont dans src/js/compagnon/enclos.js */
   function refuge() {
     const H = {price: eggCost, myst: EGG_MYST, dupGold: DUP_GOLD, dupXp: DUP_XP, cost: costTxt, afford, have, resName: m => cap(resName(m))};
-    return {familiars: encView('familiars', H), hatch: encView('hatch', H), ritual: encView('ritual', H)};
+    return {familiars: encView('familiars', H), hatch: encView('hatch', H), ritual: encView('ritual', H), trip: encView('trip', H)};
   }
   function refugeTab(k) {
     const st = document.getElementById('vlst'), box = st && st.querySelector('[data-vlin="refuge"]'); if (!box) { if (typeof Interiors === 'object') Interiors.station('refuge', k === 'ritual' ? 'ritual' : 'familiars'); return; }
-    box.dataset.st = k; box.innerHTML = station('refuge', k); try { iconize(box); } catch (e) {} st.scrollTop = 0; { const h = st.querySelector('.vlhd h2'); if (h) h.textContent = {familiars: T('Enclos', 'Pen'), hatch: T('Couvoir', 'Hatchery'), ritual: T('Autel d’éveil', 'Awakening altar')}[k]; }
+    box.dataset.st = k; box.innerHTML = station('refuge', k); try { iconize(box); } catch (e) {} st.scrollTop = 0; { const h = st.querySelector('.vlhd h2'); if (h) h.textContent = {familiars: T('Enclos', 'Pen'), hatch: T('Couvoir', 'Hatchery'), ritual: T('Autel d’éveil', 'Awakening altar'), trip: T('Expédition', 'Expedition')}[k]; }
   }
   /* Cérémonie d'éveil : ancienne forme, lumière, nouvelle forme et compétence renforcée */
   function evoCeremony(k, before) {
@@ -654,7 +654,7 @@ const Village = (() => {
     const has = !!(G && G.id), noG = typeof gldBody === 'function' ? gldBody() : guild;
     const altar = typeof raid11On === 'function' && raid11On() ? `<div class="raidbox">${raid11Card()}</div>` : (typeof gRaidSum === 'function' ? gRaidSum() : '') || `<p class="small muted vlp0">${T('Pas de raid cette semaine.', 'No raid this week.')}</p>`;
     const rules = `<button class="btn sm block" style="margin-top:8px" data-act="r11-rules">${ic('book', 14)} ${T('Règles du raid', 'Raid rules')}</button>`;
-    return {altar: sec(T('Raid de la semaine', 'Raid of the week'), altar + rules, 'swords'),
+    return {altar: sec(T('Raid de la semaine', 'Raid of the week'), altar + rules, 'swords') + sec(T('Ta semaine de raid', 'Your raid week'), monHtml(), 'castle'),
       war: `<button class="btn primary block" style="margin-bottom:10px" data-act="gox" data-v="ranks">${ic('trophy', 16)} ${T('Classements : ligue, saison, guildes', 'Rankings: league, season, guilds')}</button>` /* 12.127.0 */
         + (has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') : sec(T('Ta guilde', 'Your guild'), noG, 'users')),
       supply: sec(T('Ravitaillement', 'Supplies'), cores, 'diamond') + (has ? gldBody('supply') : `<p class="small muted vlp0">${T('Les paliers du Monument de guilde s’ouvrent avec une guilde.', 'The guild Monument tiers open once you have a guild.')}</p>`),
@@ -792,9 +792,9 @@ const Village = (() => {
       }
       case 'vl-bless': {
         const B = V2.BLESS[id]; if (!B || lv('sanctuary') < B.lv) break; const p = {gold: B.gold, herb: B.herb}; if (!afford(p)) break;
-        const on = V2.blessOn(S);
-        if (on && on !== id && !ask(T(`Remplacer ${T(...V2.BLESS[on].n)}?`, `Replace ${T(...V2.BLESS[on].n)}?`))) break;
-        pay(p); S.bless = {id, until: Date.now() + V2.BLESS_MS}; try { sfx('bless'); } catch (e) {} confetti(40); refresh('sanctuary'); toast(T(`${T(...B.n)} active pendant 24 h`, `${T(...B.n)} active for 24 hours`)); break;
+        const out = V2.blessOut(S, id), h = F.blessMs / 36e5;
+        if (out && !ask(T(`Remplacer ${T(...V2.BLESS[out].n)}?`, `Replace ${T(...V2.BLESS[out].n)}?`))) break;
+        pay(p); V2.blessSet(S, id); try { sfx('bless'); } catch (e) {} confetti(40); refresh('sanctuary'); toast(T(`${T(...B.n)} active pendant ${h} h`, `${T(...B.n)} active for ${h} hours`)); break;
       }
       case 'vl-evo': {
         const E = V2.evolveCheck(S, k); if (!E || !E.ready || !E.cost || !afford(E.cost)) break;
@@ -806,7 +806,7 @@ const Village = (() => {
         c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(s); break; }
       case 'vl-dupsell': { const d = S.famDup; if (!d) break; delete S.famDup; S.gold = goldN() + DUP_GOLD; save(); rePanel('refuge'); toast(T(`+${DUP_GOLD} Or`, `+${DUP_GOLD} Gold`)); break; }
       case 'vl-dupfeed': { const d = S.famDup; if (!d) break; delete S.famDup; feedFam(d, DUP_XP); save(); rePanel('refuge'); toast(T(`+${DUP_XP} XP pour tous tes familiers`, `+${DUP_XP} XP for all your familiars`)); break; }
-      case 'vl-fam': { const c = compSt(); if (!c.own[k] || c.act === k) break; c.act = k; encHop = 1; try { haptic(12); } catch (e) {} refresh('refuge'); { const st = document.getElementById('vlst'); if (st) st.scrollTo({top: 0, behavior: 'smooth'}); } toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
+      case 'vl-fam': { const c = compSt(); if (!encSwap(k)) break; encHop = 1; try { haptic(12); } catch (e) {} refresh('refuge'); { const st = document.getElementById('vlst'); if (st) st.scrollTo({top: 0, behavior: 'smooth'}); } toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
       case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;
       case 'vl-raid': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid'); break;
     }

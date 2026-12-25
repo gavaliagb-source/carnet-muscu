@@ -46,6 +46,8 @@ css/village/peau-du-jeu.css
 css/guilde/chronique.css
 css/heros/miroir.css
 css/village/barres-messages.css
+css/village/effets.css
+css/village/decor.css
 page/corps.html
 js/commun/demarrage.js
 js/profil/langue.js
@@ -112,6 +114,7 @@ js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/compagnon/familier-noel.js
 js/compagnon/enclos.js
+js/compagnon/expedition.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/passe-saison.js
@@ -209,6 +212,8 @@ js/social/emblemes.js
 js/social/cosmetiques.js
 js/social/armurerie.js
 js/village/aventure.js
+js/village/effets.js
+js/village/decor.js
 js/social/ensembles-cartes.js
 js/jeu-hebdo/boss-legendes.js
 js/progres/calendrier.js

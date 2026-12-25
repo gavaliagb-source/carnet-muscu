@@ -55,7 +55,7 @@ const Interiors = (() => {
     sanctuary: [
       ['stones', 'gem', ['Autel des âmes', 'Altar of souls'], ['Pierres d’âme : replacer tes points', 'Soul stones: respec your points'], 1],
       ['ritual', 'flame', ['Cercle rituel', 'Ritual circle'], ['Purifier ou maudire un objet', 'Purify or curse an item'], 1],
-      ['blessings', 'sparkles', ['Bassin des bénédictions', 'Blessing pool'], ['Une bénédiction de 24 h', 'A 24-hour blessing'], 1]
+      ['blessings', 'sparkles', ['Bassin des bénédictions', 'Blessing pool'], ['Un bonus pour un ou deux jours', 'A bonus for a day or two'], 1]
     ],
     refuge: [
       ['familiars', 'paw', ['Enclos', 'Pen'], ['Tes familiers et le familier actif', 'Your familiars and the active one'], 1],
@@ -63,7 +63,7 @@ const Interiors = (() => {
     ],
     /* 12.41.0 : la Guilde dans le Monument (5 postes, ouverts même avant de le construire) ; positions de l'illustration dans assets/village/interiors/manifest.json */
     monument: [
-      ['altar', 'flame', ['Brasier du Boss', 'Boss brazier'], ['Raid aux 5 dés, Posture et relais', '5-dice raid, Posture and relays'], 0],
+      ['altar', 'flame', ['Brasier du Boss', 'Boss brazier'], ['Raid de la semaine, Posture et relais', 'This week’s raid, Posture and relays'], 0],
       ['quests', 'clip', ['Tableau des quêtes', 'Quest board'], ['Quêtes du jour, de la semaine et du mois', 'Daily, weekly and monthly quests'], 0, () => { closeAll(); go('gquests'); }], /* 12.127.0 */
       ['war', 'users', ['Table de guerre', 'War table'], ['Membres, rôles et classements : ligue, saison, guildes', 'Members, roles and rankings: league, season, guilds'], 0],
       ['supply', 'package', ['Caisses et chariots', 'Crates and carts'], ['Ravitaillement et paliers du Monument', 'Supplies and Monument tiers'], 0],
@@ -132,7 +132,7 @@ const Interiors = (() => {
       quests: () => { try { const q = dailyQuest(); return q && !q.rest && !q.done ? 1 : 0; } catch (e) { return 0; } }}, /* 12.127.0 : quête du jour à faire */
     forge: {shop: () => fresh('forge.shop')}, runes: {shop: () => fresh('runes.shop')},
     barnabe: {rare: () => fresh('barnabe.rare'), stall: () => { try { return S.shopSeen !== shopWeek().wk ? 1 : 0; } catch (e) { return 0; } }},
-    refuge: {ritual: () => { try { return Object.keys((compSt() || {}).own || {}).some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 1 : 0; } catch (e) { return 0; } }}};
+    refuge: {familiars: () => encTripDot() ? 1 : 0, ritual: () => { try { return Object.keys((compSt() || {}).own || {}).some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 1 : 0; } catch (e) { return 0; } }}};
   /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
   const GLOW = {
     /* autel : brisé > énergie disponible (vif) > boss debout (braise) */
@@ -252,11 +252,15 @@ const Interiors = (() => {
     return `<div class="intw" data-b="${id}" data-s="${s}">${Village.resBar()}${head}${up}<div class="intiles">${tiles}</div></div>`;
   }
   /* Panneau du bas d'un poste */
+  /* Pastille « nouveau stock » retirée dès que le poste est vu */
+  function seen(id, k) {
+    if (WEEKLY.includes(id + '.' + k) && fresh(id + '.' + k)) { S.seenWk = S.seenWk || {}; S.seenWk[id + '.' + k] = wkKey(new Date()); save(); const pn = document.querySelector(`#app .inpin[data-k="${k}"] .inbdg, #app .intile[data-k="${k}"] .inbdg`); if (pn) pn.remove(); }
+  }
   function station(id, k) {
     const p = posts(id).find(x => x.k === k); if (!p) return;
     /* 12.61.0 : un poste fermé ouvre une fiche (à quoi il sert, ce qu'il faut, le coût, le bouton) au lieu d'un message ou d'un panneau vide */
     const body = !p.fn ? Village.station(id, k) : '', shut = !open(id, k) && !(S.settings && S.settings.lab && (p.fn || body));
-    if (!shut && WEEKLY.includes(id + '.' + k) && fresh(id + '.' + k)) { S.seenWk = S.seenWk || {}; S.seenWk[id + '.' + k] = wkKey(new Date()); save(); const pn = document.querySelector(`#app .inpin[data-k="${k}"] .inbdg, #app .intile[data-k="${k}"] .inbdg`); if (pn) pn.remove(); }
+    if (!shut) seen(id, k);
     if (p.fn && !shut) { p.fn(); return; }
     Village.css(); css(); closeAll();
     const hd = `<div class="instk"><div class="vlhd">${ic(shut ? 'lock' : p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>${Village.resBar()}</div>`;
@@ -336,5 +340,5 @@ html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin
 @media (prefers-reduced-motion:reduce){.innest,.intrap,.intw.infade{animation:none!important}}`;
     document.head.appendChild(st);
   }
-  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css, todo, atticFound};
+  return {POSTS, ART, stateOf, view, title, station, seen, act, open, posts, css, todo, atticFound};
 })();

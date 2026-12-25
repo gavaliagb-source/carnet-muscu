@@ -566,6 +566,14 @@ break; }
     case 'noel-egg': noelPrendre(); break;
     case 'comp-info': compInfo(); break;
     case 'comp-pet': { const z = document.querySelector('#cpinfo [data-pet]'); if (z) { const sc = z.closest('.cpfscroll'); if (sc) sc.scrollTop = 0; petAuto(z); } break; }
+    case 'enc-sup': encSupSet(b.dataset.k); break;
+    case 'enc-who': encTripWho = b.dataset.k; Village.refugeTab('trip'); break;
+    case 'enc-go': encTripGo(b.dataset.k); break;
+    case 'enc-take': encTripTake(); break;
+    case 'bf-tro': trfSet(b.dataset.n); break;
+    case 'bf-goal': monTake('g'); break;
+    case 'bf-chest': monTake('c'); break;
+    case 'po-tab': posteTab(b.dataset.b, b.dataset.k); break;
     case 'enc-form': encFormPick(b.dataset.k, +b.dataset.i); break;
     case 'enc-tab': Village.refugeTab(b.dataset.k); break;
     case 'upd-go': if (UPD.ready) updWoGo(); else updApply(); break;

@@ -4,6 +4,7 @@ Journal alimentaire, recherche d'aliments, scan, restos, import, plan nutrition,
 Comment c'est fait : `.claude/domaines/nutrition.md`.
 
 ## Fragile (à lire avant de toucher)
+- Base commune (`foods`, `resto`, audit du 25 déc. 2026) : tout ce qui vient d'un autre joueur passe par `fdShMap` ou `restoShFor`, qui ramènent chaque valeur à son type et cachent les fiches signalées (`shHidden`). Ne jamais afficher une fiche lue sans passer par là. Les règles refusent une valeur qui n'est pas un nombre entre 0 et 100 000 et un mot de recherche de plus de 40 caractères : `fdShPut` et `restoShPut` coupent avant d'envoyer. La mémoire de 24 h (`shqGet`) garde des fiches déjà filtrées : la vider (`shqClear`) après tout envoi ou signalement.
 - Open Food Facts refuse souvent la recherche par nom (503) : l'appli doit rester utilisable avec Santé Canada, les restos et Mes aliments.
 - `foods-ca.json` et `restos.js` : valeurs officielles, jamais arrondies ni modifiées à la main.
 - Une étiquette ou un repas lu par l'IA est une estimation : l'écran doit toujours laisser corriger.

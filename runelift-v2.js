@@ -303,21 +303,48 @@
       forgeCap: FORGE_CAP[L('forge')], forgeDisc: L('forge') >= 5 ? .2 : 0, recycle: L('forge') >= 2 ? (L('forge') >= 4 ? .75 : .5) : 0, shopSize: SHOP_SIZE[L('forge')],
       alchemy: L('alchemy'), alchDisc: L('alchemy') >= 5 ? .2 : 0,
       runeSlots: RUNE_SLOTS[L('runes')], runePow: RUNE_POW[L('runes')],
-      bless: L('sanctuary'),
+      bless: L('sanctuary'), blessMs: L('sanctuary') >= 3 ? 2 * BLESS_MS : BLESS_MS, blessN: L('sanctuary') >= 5 ? 2 : 1,
+      startGold: L('house') >= 3 ? 5 : 0, trophy: L('house') >= 4, weekKey: L('house') >= 5, raidGoal: L('monument') >= 1, raidDmg: L('monument') >= 3 ? .1 : 0, raidChest: L('monument') >= 5,
+      expe: L('refuge') >= 2, expeUp: L('refuge') >= 4, sup: L('refuge') >= 3 ? .5 : 0, first: L('refuge') >= 5,
       famMul: L('refuge') ? 1 + .1 * (L('refuge') - 1) : 1,
       coreBonus: CORE_BONUS[L('monument')]
     };
   };
   /* Textes des bénéfices par niveau [fr, en] */
   const BEN = {
-    house: [null, ['Coffre de 10 cases, équipement et 1 équipement enregistré', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 équipements enregistrés, le sous-sol s’ouvre', '20-slot Chest, 2 build slots, the cellar opens'], ['Coffre de 30 cases, 3 équipements enregistrés, coffres du sous-sol niv. 3', '30-slot Chest, 3 build slots, cellar chests lv. 3'], ['Coffre de 40 cases, 4 équipements enregistrés, coffres du sous-sol niv. 4', '40-slot Chest, 4 build slots, cellar chests lv. 4'], ['Coffre de 50 cases, 5 équipements enregistrés, coffres du sous-sol niv. 5', '50-slot Chest, 5 build slots, cellar chests lv. 5']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) ; 12.138.0 : sous-sol (CELLAR) */
+    house: [null, ['Coffre de 10 cases, équipement et 1 équipement enregistré', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 équipements enregistrés, le sous-sol s’ouvre', '20-slot Chest, 2 build slots, the cellar opens'], ['Coffre de 30 cases, 3 équipements enregistrés, coffres du sous-sol niv. 3, +5 Or à ta 1re descente après une séance', '30-slot Chest, 3 build slots, cellar chests lv. 3, +5 Gold on your first run after a workout'], ['Coffre de 40 cases, 4 équipements enregistrés, coffres du sous-sol niv. 4, 1 trophée exposé (PV max)', '40-slot Chest, 4 build slots, cellar chests lv. 4, 1 trophy on display (max HP)'], ['Coffre de 50 cases, 5 équipements enregistrés, coffres du sous-sol niv. 5, 1 Clé par semaine si tu atteins ton objectif de séances', '50-slot Chest, 5 build slots, cellar chests lv. 5, 1 Key a week when you reach your workout goal']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) ; 12.138.0 : sous-sol (CELLAR) */
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), boutique de 3 objets, meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), 3-item shop, better rarities'], ['Améliorations jusqu’à +8, meilleures raretés', 'Upgrades up to +8, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
-    alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Fusion Élixir du gardien', 'Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
+alchemy: [null, ['Potion de soin et Potion de second souffle', 'Healing potion and Second wind potion'], ['Potion de main large, Encens de la forge, Huile de sertissage', 'Wide hand potion, Forge incense, Setting oil'], ['Potion de fortune', 'Fortune potion'], ['Potion de fureur', 'Fury potion'], ['Potion de pureté, et tout l’Alambic 20 % moins cher', 'Purity potion, and a 20% cheaper Alembic']],
     runes: [null, ['1 Gemme sertie sur ton arme', '1 Gem set in your weapon'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), safer removal']],
-    sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge', 'Soul stones, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
-    refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
-    monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Le Monument de ta guilde monte (moyenne des membres)', 'Your guild’s Monument rises (members’ average)'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won'], ['Le Monument de ta guilde au plus haut', 'Your guild’s Monument at its highest']] /* 12.134.0 : textes alignés sur CORE_BONUS (niv. 2 et 4) */
+    sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge', 'Soul stones, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien ; tes bénédictions durent 48 h', 'Bond blessing; your blessings last 48 hours'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune ; 2 bénédictions à la fois', 'Fortune blessing; 2 blessings at once']],
+    refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['Une expédition par jour après une séance, +10 % d’XP de familier', 'One expedition a day after a workout, +10% familiar XP'], ['Un 2e familier en soutien au Donjon (à 50 %), +20 % d’XP de familier', 'A 2nd familiar supports you in the Dungeon (at 50%), +20% familiar XP'], ['Meilleur butin d’expédition, +30 % d’XP de familier', 'Better expedition loot, +30% familiar XP'], ['Tes familiers bloquent le 1er coup de chaque descente, +40 % d’XP de familier', 'Your familiars block the 1st hit of each run, +40% familiar XP']],
+    monument: [null, ['Un objectif de raid chaque semaine', 'A raid goal every week'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['+10 % de dégâts au raid', '+10% raid damage'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won'], ['Un coffre chaque semaine où tu participes au raid', 'A chest every week you take part in the raid']] /* 12.134.0 : CORE_BONUS (niv. 2 et 4) ; objectif, dégâts et coffre : src/js/village/effets.js */
   };
+
+  /* ----- Expédition du Refuge (niveau 2) : un familier part 4 h chercher un matériau, une fois par jour, seulement après une séance ou un cardio du jour.
+     s.expe = {d: jour du départ, sp, to, at: départ (ms), l: niveau du Refuge au départ} ; après la récolte : {d, ok: 1}. ----- */
+  const EXPE_MS = 4 * 3600e3;
+  const EXPE = {
+    wood: {n: ['Bois d’Ambre', 'Amber Woods'], m: {wood: 8}, up: {wood: 12, ore: 3, herb: 3}},
+    ore: {n: ['Vieille Carrière', 'Old Quarry'], m: {ore: 14}, up: {ore: 20, wood: 3, herb: 3}},
+    herb: {n: ['Prés de Brume', 'Misty Meadows'], m: {herb: 8}, up: {herb: 12, ore: 3, wood: 3}}
+  };
+  const expeLoot = (to, lvl) => EXPE[to] ? (int(lvl) >= 4 ? EXPE[to].up : EXPE[to].m) : null;
+  /* why : lv (Refuge trop bas), out (en route), done (déjà faite aujourd'hui), train (pas encore d'entraînement), '' = on peut partir */
+  function expeState(s, day, trained, now = Date.now()) {
+    const e = obj(s.expe) ? s.expe : {}, L = lvOf(s, 'refuge'), run = !e.ok && !!EXPE[e.to], at = Math.min(+e.at || 0, now);
+    const left = run ? Math.max(0, at + EXPE_MS - now) : 0;
+    return {lvl: L, run, back: run && !left, left, pct: run ? Math.min(1, (now - at) / EXPE_MS) : 0, sp: run ? e.sp : '', to: run ? e.to : '', loot: run ? expeLoot(e.to, e.l) : null,
+      why: run ? 'out' : L < 2 ? 'lv' : e.d === day ? 'done' : !trained ? 'train' : ''};
+  }
+  function expeGo(s, to, sp, day, trained, now = Date.now()) {
+    if (!EXPE[to] || !(obj(s.comp) && obj(s.comp.own) && s.comp.own[sp]) || expeState(s, day, trained, now).why) return false;
+    s.expe = {d: day, sp, to, at: now, l: lvOf(s, 'refuge')}; return true;
+  }
+  function expeTake(s, now = Date.now()) { /* rend les matériaux à verser, une seule fois */
+    const E = expeState(s, '', true, now); if (!E.back) return null;
+    s.expe = {d: s.expe.d, ok: 1}; return {sp: E.sp, to: E.to, mats: {...E.loot}};
+  }
 
   /* ----- Équipement : armures (PV max au Donjon) et anneaux (critique ou Or de fin de run) ----- */
   const GEAR = {
@@ -386,7 +413,7 @@
   const rollGem = (rng, w) => { const ks = Object.keys(RUNES); return {k: ks[Math.floor(rng() * ks.length)], r: GEM_R[pickW(rng, w)]}; };
   const gemCount = (s, k, r) => int(obj(s && s.inv) ? s.inv['rune_' + gemKey(k, r)] : 0);
   const runeCost = (k, lvl) => { const r = RUNES[k], d = lvl >= 4 ? .3 : lvl >= 2 ? .15 : 0; return {ore: Math.round(r.ore * (1 - d)), herb: Math.round(r.herb * (1 - d)), gold: Math.round(r.gold * (1 - d))}; };
-  /* ----- Bénédictions du Sanctuaire (24 h, une à la fois) ----- */
+  /* ----- Bénédictions du Sanctuaire (24 h, 48 h au niv. 3 ; une à la fois, deux au niv. 5). s.bless = {id, until, id2, until2} ; un appareil pas à jour ne lit que la première ----- */
   const BLESS = {
     forge: {lv: 1, n: ['Bénédiction de la Forge', 'Forge blessing'], d: ['+50 % d’éclats de forge gagnés par tes activités', '+50% forge shards from your activities'], gold: 60, herb: 8},
     seve: {lv: 2, n: ['Bénédiction de la Sève', 'Sap blessing'], d: ['+50 % de bois et d’herbes gagnés par tes activités', '+50% wood and herbs from your activities'], gold: 80, herb: 10},
@@ -395,11 +422,19 @@
     fortune: {lv: 5, n: ['Bénédiction de Fortune', 'Fortune blessing'], d: ['+25 % d’Or en fin de descente au Donjon', '+25% Gold at the end of a Dungeon run'], gold: 200, herb: 30}
   };
   const BLESS_MS = 24 * 3600e3;
-  const blessOn = (s, now = Date.now()) => obj(s.bless) && BLESS[s.bless.id] && +s.bless.until > now ? s.bless.id : '';
+  const blessAll = (s, now = Date.now()) => { const b = obj(s.bless) ? s.bless : {}, L = []; if (BLESS[b.id] && +b.until > now) L.push({id: b.id, until: +b.until}); if (BLESS[b.id2] && +b.until2 > now && b.id2 !== b.id) L.push({id: b.id2, until: +b.until2}); return L; };
+  const blessHas = (s, id, now = Date.now()) => blessAll(s, now).some(x => x.id === id);
+  const blessOn = (s, now = Date.now()) => (blessAll(s, now)[0] || {id: ''}).id;
+  /* Celle que la nouvelle remplacera (la plus proche de sa fin), '' s'il reste une place */
+  const blessOut = (s, id, now = Date.now()) => { const L = blessAll(s, now); return L.some(x => x.id === id) || L.length < fx(s).blessN ? '' : L.slice().sort((a, b) => a.until - b.until)[0].id; };
+  function blessSet(s, id, now = Date.now()) {
+    if (!BLESS[id]) return false; const out = blessOut(s, id, now), L = blessAll(s, now).filter(x => x.id !== id && x.id !== out); L.unshift({id, until: now + fx(s).blessMs});
+    s.bless = {id: L[0].id, until: L[0].until, ...(L[1] ? {id2: L[1].id, until2: L[1].until} : {})}; return true;
+  }
   /* Multiplicateurs des récompenses d'activité (Refuge + bénédiction) */
   function actBoost(s, now = Date.now()) {
-    const b = blessOn(s, now), F = fx(s);
-    return {ore: b === 'forge' ? 1.5 : 1, wood: b === 'seve' ? 1.5 : 1, herb: b === 'seve' ? 1.5 : 1, fam: F.famMul * (b === 'lien' ? 1.5 : 1)};
+    const b = k => blessHas(s, k, now), F = fx(s);
+    return {ore: b('forge') ? 1.5 : 1, wood: b('seve') ? 1.5 : 1, herb: b('seve') ? 1.5 : 1, fam: F.famMul * (b('lien') ? 1.5 : 1)};
   }
   /* Emplacements de Gemme utilisables sur l'arme : ceux de l'objet (1 à 3 selon la rareté), plafonnés par l'Atelier */
   const gemSlots = (s, w) => Math.min(fx(s).runeSlots, Math.max(1, int(w && w.gs) || 1));
@@ -416,9 +451,8 @@
     if (w && w.t) add(itemFx(w));
     const p = fx(s).runePow;
     if (w && Array.isArray(w.runes) && p) for (const e of w.runes.slice(0, gemSlots(s, w))) { const g = gemParse(e); if (g) for (const [k, v] of Object.entries(RUNE_FX[g.k](p * GEM_M[g.r]))) out[k] += v; }
-    const b = blessOn(s, now);
-    if (b === 'garde') out.hp += .1;
-    if (b === 'fortune') out.pay += .25;
+    if (blessHas(s, 'garde', now)) out.hp += .1;
+    if (blessHas(s, 'fortune', now)) out.pay += .25;
     out.first = out.first ? 1 : 0; out.bleed = Math.round(out.bleed); out.poison = Math.round(out.poison);
     out.roll1 = Math.max(-1, Math.min(2, Math.round(out.roll1))); out.cdm = out.cdm ? 1 : 0; out.shield0 = Math.max(0, Math.min(.3, out.shield0));
     for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1000) / 1000;
@@ -861,10 +895,10 @@
   const MIXES = [];
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
-  return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
+  return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, EXPE, EXPE_MS, expeLoot, expeState, expeGo, expeTake, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, RING_MAT_P, ringMat, heavyOf, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
+    sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, blessAll, blessHas, blessOut, blessSet, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

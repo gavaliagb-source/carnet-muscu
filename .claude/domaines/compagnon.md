@@ -89,3 +89,4 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - **Force ≠ apparence** : `famForce(sp)` (0 à 3, niveau 30 = 3) sert à la Parade ; `famForm(sp)` (forme affichée). Au niveau maximal, le joueur choisit la forme (`own[k].f`, `famFormSet`). Les cadeaux et potions suivent le niveau (`famHearts`).
 - **Écrans** : `src/js/compagnon/enclos.js` et `src/css/compagnon/enclos.css` : `encView('familiars' | 'hatch' | 'ritual')`, fiche `compInfo`, caresse au doigt (`[data-pet]`, `petStart/Move/End`, `petAuto` pour bouton, clavier et simple toucher). Prix et achats restent dans village.js (`refuge`, `refugeTab`).
 - Test : `tests/refuge-browser.js`.
+- Expédition et soutien : `src/js/compagnon/expedition.js` (onglet « Expédition » du Refuge), règles dans la fiche `village`.

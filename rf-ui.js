@@ -87,7 +87,7 @@ const RFUI = (() => {
     if (!run || run.free) return;
     const k = 1 + PAY.tier * (run.stake || 0), full = !!run.mw || run.over === 'win' || !!run.endless;
     if (!run.paid && (run.over || full)) {
-      const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), fort = (tryDo(() => RuneliftV2.blessOn(S) === 'fortune') ? 1.25 : 1) * (1 + Math.min(.3, +tryDo(() => ctB('pay')) || 0)) /* bénédiction de Fortune (+25 %) et talents « Or de fin de run » */, gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k * fort), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
+      const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), fort = (tryDo(() => RuneliftV2.blessHas(S, 'fortune')) ? 1.25 : 1) * (1 + Math.min(.3, +tryDo(() => ctB('pay')) || 0)) /* bénédiction de Fortune (+25 %) et talents « Or de fin de run » */, gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k * fort), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
       run.paid = {gold, mats, ess: full ? 1 : 0, loot: [], wins};
       tryDo(() => ['ore', 'wood', 'herb'].forEach(m => (typeof matGain === 'function' ? matGain : matAdd)(m, mats))); if (full) tryDo(() => matAdd('bossEss', 1));
       tryDo(() => { run.paid.loot = Gear.dungeon({tier: (run.stake || 0) + 1, bossDown: full, stats: {wins: w10}, infWins: 0}).map(x => ({it: x.it, sold: x.sold || 0, wait: x.wait || 0})); });
@@ -188,7 +188,7 @@ const RFUI = (() => {
   const armPick = () => meta().arm ? armWorn() : null;
   const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), r = ringUp(), cu = curseKey(it), hv = RuneliftV2.heavyOf(it) ? 1 : 0; return {p: Math.min(8, b + r + hv + (cu ? 2 : 0)), b, g: 0, r, ...(cu ? {cu} : {})}; } catch (x) { return null; } };
   /* Ce que le héros de l'appli apporte à cette descente, en une ligne (rien si tout est à zéro) */
-  const heroLine = h => { if (!h) return ''; const L = []; if (h.hp > 0) L.push(t(`PV max +${Math.round(h.hp * 100)} %`, `Max HP +${Math.round(h.hp * 100)}%`)); if (h.ch > 0) L.push(t(`+${h.ch} point${h.ch > 1 ? 's' : ''} par carte comptée`, `+${h.ch} chip${h.ch > 1 ? 's' : ''} per scored card`)); if (h.dodge > 0) L.push(t(`Esquive ${String(Math.round(h.dodge * 1000) / 10).replace('.', ',')} %`, `Dodge ${Math.round(h.dodge * 1000) / 10}%`)); if (h.ph > 0) L.push(t(`la Parade rend ${h.ph} PV`, `Parry restores ${h.ph} HP`)); if (h.def > 0) L.push(t(`coups de l’ennemi −${Math.round(h.def * 100)} %`, `enemy hits −${Math.round(h.def * 100)}%`)); if (h.gold > 0) L.push(t(`+${h.gold} Or par combat gagné`, `+${h.gold} Gold per fight won`)); return L.length ? `<p>${ico('dumbbell', 13)} <b>${t('Ton héros', 'Your hero')}</b> · ${L.join(' · ')}</p>` : ''; };
+  const heroLine = h => { if (!h) return ''; const L = []; if (h.hp > 0) L.push(t(`PV max +${Math.round(h.hp * 100)} %`, `Max HP +${Math.round(h.hp * 100)}%`)); if (h.ch > 0) L.push(t(`+${h.ch} point${h.ch > 1 ? 's' : ''} par carte comptée`, `+${h.ch} chip${h.ch > 1 ? 's' : ''} per scored card`)); if (h.dodge > 0) L.push(t(`Esquive ${String(Math.round(h.dodge * 1000) / 10).replace('.', ',')} %`, `Dodge ${Math.round(h.dodge * 1000) / 10}%`)); if (h.ph > 0) L.push(t(`la Parade rend ${h.ph} PV`, `Parry restores ${h.ph} HP`)); if (h.pv > 0) L.push(t(`+${h.pv} PV de ton trophée exposé`, `+${h.pv} HP from your displayed trophy`)); if (h.first) L.push(t('premier coup de la descente bloqué', 'first hit of the run blocked')); if (h.def > 0) L.push(t(`coups de l’ennemi −${Math.round(h.def * 100)} %`, `enemy hits −${Math.round(h.def * 100)}%`)); if (h.gold > 0) L.push(t(`+${h.gold} Or par combat gagné`, `+${h.gold} Gold per fight won`)); return L.length ? `<p>${ico('dumbbell', 13)} <b>${t('Ton héros', 'Your hero')}</b> · ${L.join(' · ')}</p>` : ''; };
   const heroPick = () => { try { return typeof puitsHero === 'function' ? puitsHero() : null; } catch (x) { return null; } };
   const armorPick = () => meta().arm ? armorWorn() : null;
   const isAr = w => w === 'armor';
@@ -1225,8 +1225,9 @@ const RFUI = (() => {
     if (st.t === 'flee') { note(t('À bout de souffle : il te frappe dans le dos', 'Out of breath: it hits you in the back'), 'rf-l-x', 1300); await W8(450); }
     kickCls(art, 'rf-lunge', 520); sfx('enemy'); await W8(250);
     await FX.shoot(fa.cx, fa.cy + 22, hero.cx, hero.cy, ['#ef4444', '#fca5a5', '#7f1d1d'], st.t === 'atk' ? 210 : 270); if (!el) return;
-    if (st.arm && !st.parade && !st.rip) elLab(hero.cx, hero.y - 34, `${t('Armure', 'Armor')} −${st.arm} %`, '#93c5fd');
+    if (st.arm && !st.parade && !st.rip && !st.first) elLab(hero.cx, hero.y - 34, `${t('Armure', 'Armor')} −${st.arm} %`, '#93c5fd');
     if (st.rip) { V.rip = 0; elLab(hero.cx, hero.y - 16, t('Riposte!', 'Riposte!'), '#fbbf24'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#fbbf24'], {spread: 170}); sfx('clang'); await FX.shoot(hero.cx, hero.cy, fa.cx, fa.cy, ['#fbbf24', '#fff', '#f97316'], 210); if (!el) return; V.fhp = Math.max(0, V.fhp - st.rip); FX.label(fa.cx + 60, fa.cy, '−' + fmtB(st.rip), 'rf-l-dm', {ms: 900, dy: -38}); kickCls(art, 'rf-hit', 430); sfx('impact'); }
+    else if (st.first) { elLab(hero.cx, hero.y - 16, t('Tes familiers bloquent!', 'Your familiars block it!'), '#fde68a'); FX.burst(hero.cx, hero.cy, 26, ['#fff', '#fde68a'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
     else if (st.dodge) { elLab(hero.cx, hero.y - 16, t('Esquivé!', 'Dodged!'), '#a7f3d0'); FX.burst(hero.cx, hero.cy, 18, ['#fff', '#a7f3d0'], {spread: 150}); sfx('slide'); }
     else if (st.parade) { V.parade = 0; V.pUsed = 1; if (st.heal > 0) { V.hp = Math.min(run.hpMax, V.hp + st.heal); FX.label(hero.cx + 40, hero.y - 34, `+${st.heal} ${t('PV', 'HP')}`, 'rf-l-hl'); } elLab(hero.cx, hero.y - 16, t('Paré!', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
     else {
@@ -1322,9 +1323,10 @@ const RFUI = (() => {
   }
   function newRun(free) {
     if (!free) { if (keysN() < 1) { note(t('Plus de Clé : une séance t’en donne une.', 'No Key left: a workout earns you one.'), 'rf-l-big', 1900); return; } tryDo(() => { RogueUI._state().keys = keysN() - 1; RogueUI._state().runs = (+RogueUI._state().runs || 0) + 1; }); }
-    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick(), load: loadPick(), potion: free ? '' : potTake()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
+    const or0 = free ? 0 : +tryDo(() => maisonOr()) || 0; if (or0) tryDo(() => maisonOrPris());
+    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: or0 ? {...(heroPick() || {}), or0} : heroPick(), curse: cursePick(), load: loadPick(), potion: free ? '' : potTake()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
     if (run.potion) run.potK = potKey;
-    run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
+    run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); if (or0) setTimeout(() => { if (el) note(t(`Bien reposé : +${or0} Or au départ`, `Well rested: +${or0} Gold to start`), 'rf-l-big', 1900); }, 900); }
   function resume() {
     run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
     if (run.phase === 'shop' && !run.shop) run.shop = RF.newShop(run);
