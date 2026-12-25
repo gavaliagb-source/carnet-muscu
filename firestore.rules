@@ -75,15 +75,33 @@ service cloud.firestore {
     }
 
     // ---------- Sauvegarde privée (cloud) : moi seul ----------
+    // Audit du 2026-12-25 : avant, « private » acceptait n'importe quelle fiche, de n'importe quelle taille, à n'importe quelle profondeur.
+    // Lecture et effacement : tout ce qui est à moi. Écriture : seulement ce que l'appli écrit, borné : la fiche de tête
+    // (n, t, size, h, sess, rout, phs = photos, lv = appareils ouverts), les morceaux b/0 à b/99, les photos b/ph-… et les programmes ptr.
+    function privKeys() { return ['n', 't', 'size', 'h', 'sess', 'rout', 'phs', 'lv']; }
     match /private/{uid} {
-      allow read, write: if isMe(uid);
-      match /{sub=**} { allow read, write: if isMe(uid); }
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && (resource == null ? d().keys().hasOnly(privKeys()) : d().diff(old()).affectedKeys().hasOnly(privKeys()))
+        && (!('phs' in d()) || (d().phs is list && d().phs.size() <= 700))
+        && (!('lv' in d()) || (d().lv is map && d().lv.size() <= 20));
+      match /b/{id} {
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid) && (id.matches('^[0-9]{1,2}$') || id.matches('^ph-.{1,120}$'))
+          && d().keys().hasOnly(['d', 'n']) && (!('d' in d()) || (d().d is string && d().d.size() <= 720000))
+          && (!('n' in d()) || (d().n is int && d().n >= 0 && d().n <= 60));
+      }
+      match /ptr/{cid} {
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid) && d().keys().hasOnly(['j', 'ts']) && d().j is string && d().j.size() <= 200000;
+      }
+      match /{sub=**} { allow read, delete: if isMe(uid); }
     }
 
     // ---------- Codes ami et pseudos ----------
     match /codes/{code} {
       allow get: if signedIn();
-      allow create: if free() && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid;
+      allow create: if free() && code.matches('^[A-Z]{3}-[0-9]{4,5}$') && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid; // audit du 2026-12-25 : format imposé
       allow update: if false;
       allow delete: if signedIn() && old().uid == request.auth.uid; // suppression du compte (Google Play)
     }
@@ -111,6 +129,9 @@ service cloud.firestore {
         && capMax('xp', 5000000) && capRise('xp', 30000)          // XP totale : +30 000 au plus par écriture
         && capMax('lx', 12000) && capMax('px', 12000)             // XP de ligue de la semaine
         && (!('gs' in d()) || (d().gs is int && d().gs % 100000000 <= 20000000)) // score de guilde du mois
+        // Audit du 2026-12-25 : le classement est lu par tous les joueurs connectés, donc plus aucun champ libre
+        && optStr('rk', 4) && optStr('f', 40) && optStr('e', 40) && optStr('t', 40) && optStr('lk', 40) && optStr('pk', 40)
+        && optStr('gid', 12) && optStr('gn', 40) && optStr('ge', 40) && capMax('lt', 9) && capMax('gl', 9999) && capMax('gc', 99)
         && freshTs(60);                                           // une écriture par minute au plus
       allow delete: if isMe(uid) || admin();
     }
@@ -132,8 +153,13 @@ service cloud.firestore {
     // Champs du document de guilde : name, emb, bn, owner, on, c, ban (exclus), of (officiers), op (ouverte, vrai par défaut),
     // acc (demandes acceptées, 20 au plus), pin (message épinglé {x, t, by}).
     function memPath(gid, uid) { return /databases/$(database)/documents/guilds/$(gid)/m/$(uid); }
+    // pid (audit du 2026-12-25) : identifiant public tiré au hasard, publié dans le classement à la place du code d'invitation
+    function guildKeys() { return ['name', 'emb', 'bn', 'owner', 'on', 'c', 'ban', 'of', 'op', 'acc', 'pin', 'pid']; }
     function guildShape(g) {
-      return str(g.name, 30)
+      return str(g.name, 30) && g.owner is string
+        // la fiche de guilde est lisible par tout joueur connecté, donc chaque champ est borné
+        && (!('emb' in g) || str(g.emb, 40)) && (!('bn' in g) || str(g.bn, 40)) && (!('on' in g) || str(g.on, 60))
+        && (!('c' in g) || str(g.c, 60) || g.c is timestamp) && (!('pid' in g) || str(g.pid, 16))
         && (!('ban' in g) || (g.ban is list && g.ban.size() <= 60))
         && (!('of' in g) || (g.of is list && g.of.size() <= 2))
         && (!('op' in g) || g.op is bool)
@@ -148,15 +174,16 @@ service cloud.firestore {
     }
     // Passation : le Chef n'a plus écrit sa fiche depuis 14 jours (ou l'a quittée) ; le nouveau Chef est un membre de la guilde
     function heirEdit(gid) {
-      return exists(memPath(gid, request.auth.uid)) && onlyChanged(['owner', 'of'])
+      return isGuildMember(gid) && onlyChanged(['owner', 'of'])
         && exists(memPath(gid, d().owner)) && d().owner != old().owner
         && (!exists(memPath(gid, old().owner)) || get(memPath(gid, old().owner)).data.get('ts', timestamp.value(0)) < request.time - duration.value(14, 'd'));
     }
     match /guilds/{gid} {
       allow get: if signedIn();
-      allow list: if signedIn() && request.query.limit <= 20; // l'appli ouvre toujours une guilde par son code
-      allow create: if free() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0;
+      allow list: if false; // audit du 2026-12-25 : l'appli ouvre toujours une guilde par son code ; une liste laissait trouver tous les codes
+      allow create: if free() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0 && d().keys().hasOnly(guildKeys());
       allow update: if signedIn() && (d().owner != request.auth.uid || free()) && guildShape(d()) && !(d().owner in d().get('of', []))
+        && d().diff(old()).affectedKeys().hasOnly(guildKeys())
         && (old().owner == request.auth.uid || (free() && (officerEdit() || heirEdit(gid))));
       allow delete: if signedIn() && old().owner == request.auth.uid;
 
@@ -225,6 +252,9 @@ service cloud.firestore {
           && (!('dj' in d()) || (d().dj is map && d().dj.keys().hasOnly(['d', 'f', 'h', 'w'])
             && d().dj.d is string && d().dj.d.size() == 10 && d().dj.f is int && d().dj.f >= 0 && d().dj.f <= 200
             && d().dj.h is number && d().dj.h >= 0 && d().dj.w is int && d().dj.w >= 0 && d().dj.w <= 1))
+          // audit du 2026-12-25 : champs simples bornés (avant : n'importe quel type, n'importe quelle taille)
+          && optStr('n', 40) && optStr('r', 4) && optStr('f', 40) && optStr('wkk', 12) && optStr('rk', 12) && optStr('qk', 12)
+          && optStr('t', 40) && optStr('cl', 20) && optStr('lk', 8)
           && capMax('xp', 5000000) && capRise('xp', 30000)
           && capMax('wk', 200000) && capMax('rp', 200000) && capMax('qp', 200000)
           && (!('cm' in d()) || (d().cm is list && d().cm.size() <= 15))
@@ -266,7 +296,7 @@ service cloud.firestore {
 
     // 12.290.0 : bug écrit par un joueur, avec 3 captures au plus. 5 par jour (identifiant imposé) ; lu par son auteur et l'administrateur.
     match /tickets/{id} {
-      allow get, list: if admin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow get, list: if (signedIn() && resource.data.by == request.auth.uid) || admin();
       allow create: if free() && d().by == request.auth.uid
         && id.matches(request.auth.uid + '_' + string(request.time.date().toMillis()) + '_[0-4]')
         && d().keys().hasOnly(['by','txt','w','v','p','ua','log','ni','st','ts'])
@@ -323,21 +353,21 @@ service cloud.firestore {
           && d().by == request.auth.uid && d().ts == request.time;
       }
       allow get: if true;
-      allow list: if false;
+      allow list: if signedIn() && resource.data.by == request.auth.uid && request.query.limit <= 100; // audit du 2026-12-25 : seulement mes propres partages (pour les effacer avec mon compte)
       allow create: if free() && shareOk();
       allow update: if false;
-      allow delete: if signedIn() && old().by == request.auth.uid;
+      allow delete: if (signedIn() && old().by == request.auth.uid) || admin(); // la modération peut retirer un partage
     }
     // Photo d'exercice prise par un joueur et jointe à un partage (12.225.0) : JPEG réduit par l'appli, nommé par son empreinte
     // (la même photo partagée plusieurs fois n'est rangée qu'une fois). Lecture sans compte, comme le partage ; jamais de liste ni de modification.
     match /shimg/{id} {
       allow get: if true;
-      allow list: if false;
+      allow list: if signedIn() && resource.data.by == request.auth.uid && request.query.limit <= 100;
       allow create: if free() && id.matches('^[A-Za-z0-9_-]{22}$') && d().keys().hasOnly(['d','by','ts'])
         && str(d().d, 400000) && d().d.size() > 100 && d().d[0:23] == 'data:image/jpeg;base64,'
         && d().by == request.auth.uid && d().ts == request.time;
       allow update: if false;
-      allow delete: if signedIn() && old().by == request.auth.uid;
+      allow delete: if (signedIn() && old().by == request.auth.uid) || admin();
     }
 
     match /foods/{code} {

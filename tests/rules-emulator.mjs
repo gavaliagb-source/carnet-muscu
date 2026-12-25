@@ -1,4 +1,4 @@
-/* 12.150.0 : règles des exercices partagés, jouées dans l'émulateur Firestore (GitHub Actions seulement : .github/workflows/rules-test.yml) */
+/* 12.150.0 : règles des exercices partagés, jouées dans l'émulateur Firestore (GitHub Actions seulement : .github/workflows/rules.yml) */
 import {initializeTestEnvironment, assertSucceeds as ok, assertFails as no} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'node:fs';
 import {doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, arrayUnion, collection, query, where, limit, getDocs} from 'firebase/firestore';
@@ -148,5 +148,41 @@ await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('da
   await t('client : revenir', ok(setDoc(c(C1), L()))); await t('entraîneur : retirer le client', ok(deleteDoc(c(P)))); await t('entraîneur : le refuser', ok(setDoc(b(P), {ts: now()}))); await t('refus : un refusé ne revient pas', no(setDoc(c(C1), L()))); await t('refus : il lève lui-même le refus', no(deleteDoc(b(C1)))); await t('refus : un autre voit les refusés', no(getDoc(b(C1)))); await t('entraîneur : ses refusés', ok(getDocs(query(collection(P, 'coachs', 'pro', 'b'), limit(100))))); await t('entraîneur : lever le refus', ok(deleteDoc(b(P)))); await t('client : accepté de nouveau', ok(setDoc(c(C1), L())));
   await env.withSecurityRulesDisabled(z => setDoc(doc(z.firestore(), 'mod', 'pro'), {ban: true, n: 1, why: 'harc'}));
   await t('entraîneur banni : ne lit plus', no(getDoc(c(P)))); await t('entraîneur banni : plus de liste', no(getDocs(query(collection(P, 'coachs', 'pro', 'c'), limit(100))))); await t('entraîneur banni : plus de mot', no(setDoc(m(P), M()))); await t('client d’un banni : peut couper', ok(deleteDoc(c(C1)))); await t('modération : retirer l’entraîneur', ok(deleteDoc(co(C))));
+}
+/* Audit du 2026-12-25 : fiches lues par tout le monde bornées, sauvegarde privée bornée, liste des guildes fermée, partages retirables.
+   Les « refus » étaient acceptés par les règles d'avant ; les autres lignes vérifient que l'appli continue de marcher. */
+{ const H = env.authenticatedContext('hugo').firestore(), N = env.authenticatedContext('ines').firestore(), gros = 'x'.repeat(5000), iso = new Date().toISOString();
+  const G = (o = {}) => ({name: 'Test', emb: 'swords', bn: 'system', owner: 'hugo', on: 'Hugo', c: iso, ban: [], pid: 'k3v9x2m7q', ...o}), gd = db => doc(db, 'guilds', 'HUGO01'), gm = db => doc(db, 'guilds', 'HUGO01', 'm', 'hugo');
+  await t('refus : liste des guildes, même 20 à la fois', no(getDocs(query(collection(H, 'guilds'), limit(20)))));
+  await t('refus guilde : champ inconnu', no(setDoc(gd(H), G({z: gros})))); await t('refus guilde : emblème énorme', no(setDoc(gd(H), G({emb: gros}))));
+  await t('guilde : création par l’appli', ok(setDoc(gd(H), G()))); await t('guilde : réglages par le Chef', ok(setDoc(gd(H), {name: 'Test 2', emb: 'tower', bn: 'gwar'}, {merge: true})));
+  await t('refus guilde : champ inconnu ajouté après', no(setDoc(gd(H), {z: gros}, {merge: true}))); await t('refus guilde : identifiant public énorme', no(setDoc(gd(H), {pid: gros}, {merge: true})));
+  const M = (o = {}) => ({n: 'Hugo', l: 3, r: 'E', f: '', x0: 0, xp: 5, wk: 1, wkk: '2026-12-21', rp: 0, rk: '2026-12-21', qp: 0, qk: '2026-12-14', t: iso, ts: serverTimestamp(), cl: 'g', lk: 'm', cv: 0, ...o});
+  await t('membre : fiche écrite par l’appli', ok(setDoc(gm(H), M()))); await t('membre : message de chat', ok(setDoc(gm(H), {cm: [{t: iso, x: 'salut'}]}, {merge: true})));
+  await t('refus membre : nom énorme', no(setDoc(gm(H), {n: gros}, {merge: true}))); await t('refus membre : cadre énorme', no(setDoc(gm(H), {f: gros}, {merge: true}))); await t('refus membre : semaine énorme', no(setDoc(gm(H), {rk: gros}, {merge: true})));
+  const L = (o = {}) => ({n: 'Hugo', l: 3, p: 0, rk: 'E', xp: 10, w: 2, f: '', e: '', t: iso, ts: serverTimestamp(), lk: '2026-12-21:0', lx: 300, lt: 0, gid: 'k3v9x2m7q', gn: 'Test', ge: 'swords', gl: 1, gc: 1, gs: 24323 * 100000000 + 50, ...o});
+  await t('classement : fiche écrite par l’appli', ok(setDoc(doc(H, 'lb', 'hugo'), L()))); await t('classement : ancienne appli (code de guilde)', ok(setDoc(doc(N, 'lb', 'ines'), L({n: 'Ines', gid: 'HUGO01'}))));
+  await t('refus classement : nom de guilde énorme', no(setDoc(doc(N, 'lb', 'ines'), L({n: 'Ines', gn: gros})))); await t('refus classement : cadre énorme', no(setDoc(doc(N, 'lb', 'ines'), L({n: 'Ines', f: gros})))); await t('refus classement : date énorme', no(setDoc(doc(N, 'lb', 'ines'), L({n: 'Ines', t: gros}))));
+  const P = (...p) => doc(H, 'private', 'hugo', ...p);
+  await t('sauvegarde : morceaux et tête', ok((() => { const b = writeBatch(H); b.set(P('b', '0'), {d: 'x'.repeat(1000)}); b.set(P('b', '1'), {d: 'y'.repeat(1000)}); b.set(P(), {n: 2, t: iso, size: 2000, h: '2000:1', sess: 0, rout: 0}, {merge: true}); return b.commit(); })()));
+  await t('sauvegarde : photo et liste des photos', ok((() => { const b = writeBatch(H); b.set(P('b', 'ph-phabc123'), {d: 'data:image/jpeg;base64,AAAA'}); b.set(P(), {phs: arrayUnion('phabc123')}, {merge: true}); return b.commit(); })()));
+  await t('sauvegarde : photo en plusieurs morceaux', ok((() => { const b = writeBatch(H); b.set(P('b', 'ph-heabc-0'), {d: 'A'.repeat(650000)}); b.set(P('b', 'ph-heabc'), {n: 2}); return b.commit(); })()));
+  await t('sauvegarde : appareil ouvert (synchro en direct)', ok(setDoc(P(), {lv: {ab12cd: Date.now()}}, {merge: true}))); await t('refus sauvegarde : présence qui n’est pas une liste d’appareils', no(setDoc(P(), {lv: gros}, {merge: true})));
+  await t('sauvegarde : programme d’un client', ok(setDoc(P('ptr', 'cli'), {j: '{}', ts: serverTimestamp()})));
+  await t('refus sauvegarde : fiche inventée', no(setDoc(P('zzz', 'a'), {d: gros}))); await t('refus sauvegarde : fiche inventée plus profonde', no(setDoc(P('b', '0', 'x', 'y'), {d: gros})));
+  await t('refus sauvegarde : nom de morceau inventé', no(setDoc(P('b', 'nimportequoi'), {d: 'x'}))); await t('refus sauvegarde : morceau trop gros', no(setDoc(P('b', '2'), {d: 'x'.repeat(720001)})));
+  await t('refus sauvegarde : champ en trop', no(setDoc(P('b', '2'), {d: 'x', z: gros}))); await t('refus sauvegarde : tête gonflée', no(setDoc(P(), {z: gros}, {merge: true})));
+  await t('refus sauvegarde : celle d’un autre', no(setDoc(doc(N, 'private', 'hugo', 'b', '0'), {d: 'x'}))); await t('refus sauvegarde : lire celle d’un autre', no(getDoc(doc(N, 'private', 'hugo', 'b', '0'))));
+  await t('sauvegarde : relire puis effacer', ok((async () => { await getDoc(P('b', '0')); await getDoc(P()); await getDocs(collection(H, 'private', 'hugo', 'b')); await deleteDoc(P('b', '0')); await deleteDoc(P('b', 'ph-phabc123')); })()));
+  await t('refus : code ami au mauvais format', no(setDoc(doc(H, 'codes', 'n-importe-quoi-de-tres-long'), {uid: 'hugo'}))); await t('refus : code ami en minuscules', no(setDoc(doc(H, 'codes', 'hug-4321'), {uid: 'hugo'})));
+  await t('code ami créé par l’appli', ok(setDoc(doc(H, 'codes', 'HUG-4321'), {uid: 'hugo'}))); await t('code ami à 5 chiffres', ok(setDoc(doc(N, 'codes', 'INE-54321'), {uid: 'ines'})));
+  await t('carte : écrite par l’appli (non-régression)', ok(setDoc(doc(H, 'users', 'hugo'), {card: '{}', name: 'Hugo', code: 'HUG-4321', up: iso, fr: ['ines'], live: {r: 'Push', st: iso, s: 3, e: 1, n: 5, up: iso}, last: {id: 'a1', n: 'Push', d: iso}}, {merge: true})));
+  await t('carte : arrêt du partage', ok(setDoc(doc(H, 'users', 'hugo'), {card: '', live: null, last: null}, {merge: true})));
+  const sh = id => ({k: 's', from: 'Hugo', z: 'z' + 'A'.repeat(1800), by: 'hugo', ts: serverTimestamp()});
+  await t('modération : retirer un partage', ok((async () => { await setDoc(doc(H, 'shares', 'Hugo1234'), sh()); await deleteDoc(doc(C, 'shares', 'Hugo1234')); })()));
+  await t('refus : un autre joueur retire le partage', no((async () => { await setDoc(doc(H, 'shares', 'Hugo5678'), sh()); await deleteDoc(doc(N, 'shares', 'Hugo5678')); })()));
+  await t('mes partages : j’en fais la liste', ok(getDocs(query(collection(H, 'shares'), where('by', '==', 'hugo'), limit(100)))));
+  await t('refus : liste des partages d’un autre', no(getDocs(query(collection(N, 'shares'), where('by', '==', 'hugo'), limit(100))))); await t('refus : liste de tous les partages', no(getDocs(query(collection(N, 'shares'), limit(5)))));
+  await t('mes photos de partage : j’en fais la liste', ok(getDocs(query(collection(H, 'shimg'), where('by', '==', 'hugo'), limit(100)))));
 }
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();
