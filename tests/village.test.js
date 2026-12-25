@@ -225,3 +225,23 @@ test('12.138.0 : sous-sol de la Maison (4 coffres, Or + bois, niveau du coffre �
   assert.deepEqual(cost, {gold: 3850, wood: 195}, 'un coffre au maximum');
   assert.deepEqual(V2.cellarOf({cellar: {c: [9, -2, 'x']}}), [5, 0, 0, 0], 'données abîmées bornées');
 });
+
+test('Refuge : expédition après un entraînement, une fois par jour, butin pris une seule fois', () => {
+  const s = {village: {refuge: 1}, comp: {own: {panda: {}}, act: 'panda'}}, t = 1e12, H = 36e5;
+  assert.equal(V2.expeState(s, 'j1', true, t).why, 'lv'); s.village.refuge = 2;
+  assert.equal(V2.expeState(s, 'j1', false, t).why, 'train'); assert.equal(V2.expeGo(s, 'ore', 'panda', 'j1', false, t), false); assert.equal(V2.expeGo(s, 'ore', 'inconnu', 'j1', true, t), false);
+  assert.equal(V2.expeGo(s, 'ore', 'panda', 'j1', true, t), true); assert.equal(V2.expeGo(s, 'wood', 'panda', 'j1', true, t), false);
+  assert.equal(V2.expeTake(s, t + 3 * H), null); assert.equal(V2.expeState(s, 'j2', true, t + 5 * H).back, true);
+  assert.deepEqual(V2.expeTake(s, t + 4 * H).mats, {ore: 14}); assert.equal(V2.expeTake(s, t + 9 * H), null);
+  assert.equal(V2.expeState(s, 'j1', true, t + 9 * H).why, 'done'); assert.equal(V2.expeState(s, 'j2', true, t + 20 * H).why, '');
+  s.village.refuge = 4; V2.expeGo(s, 'wood', 'panda', 'j2', true, t + 20 * H); assert.deepEqual(V2.expeTake(s, t + 24 * H).mats, {wood: 12, ore: 3, herb: 3});
+  V2.expeGo(s, 'wood', 'panda', 'j3', true, t + 99 * H); assert.ok(V2.expeState(s, 'j3', true, t).left <= 4 * H, 'horloge reculée : jamais plus de 4 h');
+});
+test('Sanctuaire : 48 h au niveau 3, deux bénédictions au niveau 5, ancienne sauvegarde lue', () => {
+  const s = {village: {sanctuary: 1}, bless: {id: 'forge', until: 1e12 + 1000}}, t = 1e12;
+  assert.deepEqual(V2.blessAll(s, t).map(x => x.id), ['forge']); assert.equal(V2.blessOut(s, 'seve', t), 'forge');
+  V2.blessSet(s, 'seve', t); assert.deepEqual(V2.blessAll(s, t), [{id: 'seve', until: t + 24 * 36e5}]);
+  s.village.sanctuary = 5; assert.equal(V2.blessOut(s, 'garde', t), ''); V2.blessSet(s, 'garde', t); assert.deepEqual([V2.blessHas(s, 'seve', t), V2.blessHas(s, 'garde', t), V2.actBoost(s, t).wood, V2.gearFx({...s, inv: {}}, t).hp], [true, true, 1.5, .1]);
+  assert.equal(V2.blessOut(s, 'lien', t), 'seve', 'la plus proche de sa fin'); V2.blessSet(s, 'lien', t); assert.deepEqual(V2.blessAll(s, t).map(x => [x.id, x.until - t]), [['lien', 48 * 36e5], ['garde', 48 * 36e5]]);
+  V2.blessSet(s, 'garde', t + 5); assert.equal(V2.blessAll(s, t).length, 2, 'renouveler ne double pas');
+});

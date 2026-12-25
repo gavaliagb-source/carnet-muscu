@@ -522,9 +522,10 @@ const RF = (() => {
     run.forme = Math.max(0, Math.min(15, forme | 0)); run.curse = cursesOf(curse); if (LOADS[load]) run.load = load;
     if (POTIONS[potion]) { run.potion = potion; if (potion === 'pure') { run.curse = []; delete run.load; } }
     /* 12.256.0 : le héros de l'appli dans le Puits, bornes fixées ici : hp = part de PV max en plus (Endurance, bénédiction de la Garde), ch = points en plus par carte comptée (Force),
-       dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, Esprit) */
-    { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 16)), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
-    run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme) * (1 + run.hero.hp) * (cursed(run, 'sang') ? .85 : 1)); run.hp = run.hpMax; run.hurt = 0;
+       dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, familier en soutien, Esprit), first = le premier coup de la descente est bloqué (Refuge niv. 5) ; run.fst = déjà servi */
+    { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 24)), ...(h.first ? {first: 1} : {}), ...(h.pv > 0 ? {pv: Math.floor(b(h.pv, 6))} : {}), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
+    run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme + (run.hero.pv || 0)) * (1 + run.hero.hp) * (cursed(run, 'sang') ? .85 : 1)); run.hp = run.hpMax; run.hurt = 0;
+    if (hero && hero.or0 > 0) run.gold += Math.min(5, Math.floor(hero.or0));   /* or0 = Or de départ offert par la Maison (niv. 3) */
     if (run.cls === 'gm') gain(run, 'fureur');
     if (run.cls === 'gr') { run.hl.paire.lv++; run.hl.brelan.lv++; }
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
@@ -671,13 +672,14 @@ const RF = (() => {
   const mitig = (run, f, d) => { live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; if (run.cls === 'g') d *= .9; const ap = armorPct(f); if (ap) d *= 1 - ap / 100; if (run.hero && run.hero.def > 0) d *= 1 - run.hero.def; return Math.max(0, Math.round(d)); };
   const rawOf = (foe, it, run) => Math.round(it === 'flee' ? Math.max(foe.atk * TUNE.flee, run ? run.hpMax * (TUNE.fleeHp[run.kind] || 0) : 0) : foe.atk * (it === 'big' ? TUNE.big : 1));
   /* Ce que l'ennemi fera après la prochaine Frappe s'il est encore debout (annoncé à l'écran). Dernière Frappe : le coup dans le dos. */
+  const firstOn = run => !!(run.hero && run.hero.first && !run.fst);
   const ripOf = (run, f, raw) => Math.max(1, Math.round(f.foe.max * Math.min(.5, raw / Math.max(1, run.hpMax) * RIPK * f.rip.k)));
   function intent(run, f) {
     const foe = f.foe, it = f.hands <= 1 ? 'flee' : foe.plan[foe.pi % foe.plan.length];
     if (it === 'guard') return {t: it, v: Math.round(foe.max * TUNE.armor)};
     if (it === 'charge') return {t: it, v: mitig(run, f, rawOf(foe, 'big'))};
     if (it === 'rage') return {t: it, v: Math.round(foe.atk * TUNE.rage)};
-    const raw = rawOf(foe, it, run); return {t: it, raw, ...(f.rip ? {rip: ripOf(run, f, raw)} : {}), v: f.rip || f.parade ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
+    const raw = rawOf(foe, it, run); return {t: it, raw, ...(f.rip ? {rip: ripOf(run, f, raw)} : {}), v: f.rip || f.parade || firstOn(run) ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
   }
   /* La Parade (ton familier) : une fois par Profondeur (12.283.0, choix du propriétaire : avant, une fois par combat), elle bloque en entier la prochaine attaque. On peut la reprendre tant qu'elle n'a pas servi ; elle ne compte comme utilisée que quand elle bloque vraiment (`run.pAnte`). */
   function parade(run, f) { if (!f || f.over) return false; if (f.parade) { f.parade = 0; f.pUsed = 0; return true; } if (f.pUsed) return false; f.parade = 1; f.pUsed = 1; return true; }
@@ -693,6 +695,7 @@ const RF = (() => {
       const raw = rawOf(foe, it, run), step = {t: it, raw}; let d = raw;
       if (f.rip) { step.rip = ripOf(run, f, raw); f.rip = null; d = 0; foe.hp = Math.max(0, foe.hp - step.rip); }
       else if (f.parade) { f.parade = 0; run.pAnte = run.ante; step.parade = 1; d = 0; if (run.hero && run.hero.ph > 0) step.heal = heal(run, run.hero.ph); }
+      else if (raw > 0 && firstOn(run)) { run.fst = 1; step.first = 1; d = 0; }
       else if (run.hero && run.hero.dodge > 0 && raw > 0 && R(run) < run.hero.dodge) { step.dodge = 1; d = 0; }
       else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); const ap = armorPct(f); if (ap && raw > 0) step.arm = ap; }
       step.v = d; run.hp -= d; run.hurt = (run.hurt | 0) + d; if (d > 0) f.hits++;

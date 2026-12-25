@@ -429,7 +429,7 @@ test('raid : échelle des dégâts, boss cible, fin de l’expédition, relais',
 test('héros : PV max, points par carte, Esquive, Parade qui soigne, bornes', () => {
   const a = RF.newRun({seed: 4, cls: 'g'}), b = RF.newRun({seed: 4, cls: 'g', hero: {hp: .2, ch: 3, dodge: 0, ph: 6}});
   assert.deepEqual(a.hero, {hp: 0, ch: 0, dodge: 0, ph: 0, def: 0, gold: 0}); assert.equal(b.hpMax, Math.round(a.hpMax * 1.2));
-  assert.deepEqual(RF.newRun({seed: 1, hero: {hp: 9, ch: 99, dodge: 9, ph: 999, def: 9, gold: 99}}).hero, {hp: .3, ch: 8, dodge: .1, ph: 16, def: .12, gold: 4}, 'bornes');
+  assert.deepEqual(RF.newRun({seed: 1, hero: {hp: 9, ch: 99, dodge: 9, ph: 999, def: 9, gold: 99}}).hero, {hp: .3, ch: 8, dodge: .1, ph: 24, def: .12, gold: 4}, 'bornes');
   assert.deepEqual(RF.newRun({seed: 1, hero: {hp: -1, ch: 'x', dodge: NaN}}).hero, {hp: 0, ch: 0, dodge: 0, ph: 0, def: 0, gold: 0});
   /* même main : +3 points par carte comptée */
   const fa = RF.startFight(a), fb = RF.startFight(b); fb.hand = fa.hand.slice(); fb.pile = fa.pile.slice(); const sel = fa.hand.slice(0, 1);
@@ -463,4 +463,11 @@ test('Parade : une seule fois par Profondeur, comptée seulement quand elle bloq
   RF.parade(run, f); f.sel = f.hand.slice(0, 1); RF.play(run, f); assert.equal(run.pAnte, run.ante, 'elle a bloqué');
   run.kind = 1; f = RF.startFight(run); assert.equal(f.pUsed, 1); assert.equal(RF.parade(run, f), false, 'pas deux fois dans la Profondeur');
   run.ante++; run.kind = 0; f = RF.startFight(run); assert.equal(f.pUsed, 0); assert.equal(RF.parade(run, f), true, 'de retour à la Profondeur suivante');
+});
+
+test('bâtiments : premier coup de la descente bloqué une fois, PV du trophée, Or de départ, bornes', () => {
+  const a = RF.newRun({seed: 5}), b = RF.newRun({seed: 5, hero: {first: 1, pv: 99, or0: 99}});
+  assert.deepEqual([b.hpMax - a.hpMax, b.gold - a.gold, b.hero.first], [6, 5, 1]);
+  const hit = () => { const f = RF.startFight(b); f.foe.plan = ['atk']; f.foe.pi = 0; const v = RF.intent(b, f).v, st = RF.retreat(b, f).foe.steps.find(x => x.raw > 0); b.over = null; b.phase = 'select'; return [v, !!st.first, st.v]; };
+  const x = hit(); assert.deepEqual(x, [0, true, 0], 'annoncé à 0 et bloqué'); assert.equal(b.hp, b.hpMax); const y = hit(); assert.ok(!y[1] && y[2] > 0 && y[0] > 0, 'le deuxième fait mal');
 });

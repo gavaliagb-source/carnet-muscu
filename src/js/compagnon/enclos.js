@@ -13,7 +13,7 @@ function encScene(k, sc, o = {}) {
     <div class="enpet cpbig${lv >= 2 ? ' aura' : ''}${o.hop ? ' hop' : ''}" data-pet="${k.sp}" role="button" tabindex="0" aria-label="${esc(T(`Caresser ${k.name}`, `Pet ${k.name}`))}">${compArt(k)}</div>
     <q class="enq" aria-live="polite"></q>${o.foot || ''}</div>`;
 }
-const encTabs = on => `<div class="entabs" role="tablist">${[['familiars', 'paw', T('Enclos', 'Pen')], ['hatch', 'egg', T('Couvoir', 'Hatchery')], ['ritual', 'sparkles', T('Autel', 'Altar')]].map(([k, i, n]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? 'on' : ''}" data-act="enc-tab" data-k="${k}">${ic(i, 17)}<span>${n}</span>${k === 'ritual' && encReady() ? '<b class="endot"></b>' : ''}</button>`).join('')}</div>`;
+const encTabs = on => `<div class="entabs" role="tablist">${[['familiars', 'paw', T('Enclos', 'Pen')], ['hatch', 'egg', T('Couvoir', 'Hatchery')], ['ritual', 'sparkles', T('Autel', 'Altar')], ['trip', 'compass', T('Expédition', 'Expedition')]].map(([k, i, n]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? 'on' : ''}" data-act="enc-tab" data-k="${k}">${ic(i, 17)}<span>${n}</span>${(k === 'ritual' && encReady()) || (k === 'trip' && encTripDot()) ? '<b class="endot"></b>' : ''}</button>`).join('')}</div>`;
 const encReady = () => { try { const f = RuneliftV2.famOf(S); return !!(f && f.ready); } catch (e) { return false; } };
 /* Niveau commun à tous les familiers */
 function encLevel(btn = true) {
@@ -28,7 +28,7 @@ function encPen(hop) {
   const tile = s => { const o = compOfSp(s), on = s === c.act; return `<button class="entl${on ? ' on' : ''}${o.st === 3 ? ' gold' : ''}" style="--cc:${o.col}" data-act="vl-fam" data-k="${s}" aria-pressed="${on}"><img src="${o.img}" alt="" loading="lazy"><b>${esc(o.name)}</b>${encHearts(s)}${on ? `<em>${T('Avec toi', 'With you')}</em>` : ''}</button>`; };
   const lock = s => `<button class="entl no" data-act="enc-tab" data-k="hatch" aria-label="${esc(T(`${COMP[s].s[0]}, pas encore trouvé`, `${COMP[s].s[1]}, not found yet`))}"><img src="${compPic(s, 0)}" alt="" loading="lazy"><b>${esc(T(COMP[s].s[0], COMP[s].s[1]))}</b></button>`;
   const sec = Object.keys(COMP).some(s => COMP[s].egg && !c.own[s]) ? `<div class="entl sec"><span>?</span><b>${T('Secret', 'Secret')}</b></div>` : '';
-  return encScene(k, 'pen', {top, foot, hop}) + encLevel()
+  return encScene(k, 'pen', {top, foot, hop}) + encLevel() + encSup()
     + `<h4 class="enh">${T('Ta bande', 'Your crew')}<small>${T('Change quand tu veux : ils partagent le même niveau', 'Switch anytime: they share the same level')}</small></h4><div class="engrid">${own.map(tile).join('')}${miss.map(lock).join('')}${sec}</div>`
     + `<p class="enpw">${ic('shield', 16)} <span>${esc(famPuits(k.sp))}</span></p>`;
 }
@@ -60,7 +60,7 @@ function encView(tab, H) {
   try { FamVoice.warm(); } catch (e) {}
   const hop = encHop; encHop = 0;
   const wait = compReady(compOf().L) ? `<button class="btn primary block encta" data-act="comp-choose">${T('Un œuf t’attend : choisis ton familier', 'An egg is waiting: choose your familiar')}</button>` : '';
-  return `<div class="enx">${encTabs(tab)}${wait}${tab === 'hatch' ? encHatch(H) : tab === 'ritual' ? encAltar(H) : encPen(hop)}</div>`;
+  return `<div class="enx">${encTabs(tab)}${wait}${tab === 'hatch' ? encHatch(H) : tab === 'ritual' ? encAltar(H) : tab === 'trip' ? encTrip(H) : encPen(hop)}</div>`;
 }
 /* Fiche du familier : la même scène en grand, son amitié et ses formes */
 function compInfo() {
