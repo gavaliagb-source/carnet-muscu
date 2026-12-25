@@ -13,7 +13,7 @@ const tabVec = m => String(m || '').split('|').filter(Boolean).map(x => x.split(
 function tabSeen(mark) { if (!tabN) return true; const v = tabVec(mark), e = v.find(x => x[0] === TAB_ID); return e ? +e[1] >= tabN : v.length >= 8; }
 /* Après chaque écriture réussie dans localStorage (stockage.js) */
 function tabWrote(json) {
-  tabPrev = tabBase; tabBase = json; const v = tabVec(tabLast).filter(x => x[0] !== TAB_ID).slice(0, 7);
+  tabPrev = tabBase; tabBase = json; const v = [...tabExtra, ...tabVec(tabLast).filter(x => !tabExtra.some(y => y[0] === x[0]))].filter(x => x[0] !== TAB_ID).slice(0, 7); tabExtra = [];
   tabLast = [[TAB_ID, ++tabN], ...v].map(x => x.join('.')).join('|');
   try { localStorage.setItem(KEY_TAB, tabLast); } catch (e) { tabLast = tabMark(); }
 }
@@ -43,7 +43,16 @@ function tabMerge(raw) {
 }
 /* Onglet affiché : suit l'autre tout de suite. Onglet caché : attend d'être rouvert (ou d'écrire). */
 function tabPull() { if (!document.hidden && !tabGone && tabStale()) tabReady(); }
-window.addEventListener('storage', e => { if (e.key === KEY_TAB || e.key === null) setTimeout(tabPull, 30); });
+/* J'ai écrit par-dessus l'autre onglet au même instant, et il s'est peut-être fermé depuis : son message contient encore sa version, je la réunis à la mienne. */
+let tabTheirs = null, tabExtra = [];
+function tabCrossed(mark) {
+  const a = tabVec(mark)[0], raw = tabTheirs; tabTheirs = null;
+  if (!raw || !a || a[0] === TAB_ID || tabGone || tabStale() || tabVec(tabLast).some(x => x[0] === a[0] && +x[1] >= +a[1])) return;
+  const mine = tabBase; if (!tabSeen(mark) && tabPrev) tabBase = tabPrev;
+  try { tabMerge(raw); } catch (e) { console.warn('onglets', e); }
+  tabBase = mine; tabExtra.push(a); saveLocal(true);
+}
+window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) tabTheirs = e.newValue; if (e.key === KEY_TAB && e.newValue) try { tabCrossed(e.newValue); } catch (x) {} if (e.key === KEY_TAB || e.key === null) setTimeout(tabPull, 30); });
 document.addEventListener('visibilitychange', tabPull);
 window.addEventListener('focus', tabPull); window.addEventListener('pageshow', tabPull);
 window.addEventListener('blur', () => { if (saveT) saveLocalNow(); }); /* on passe à l'autre fenêtre : elle doit déjà tout avoir */
