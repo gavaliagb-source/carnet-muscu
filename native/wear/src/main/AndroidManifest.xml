@@ -6,16 +6,20 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Vibrer à la seconde où une étape finit (étirements, minuteur d'intervalles), montre éteinte comprise. -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Vibrer à la seconde où une étape finit (étirements, minuteur d'intervalles), montre éteinte comprise.
+         Audit du 2026-12-25 (B8) : plus de USE_EXACT_ALARM, que Google Play réserve aux réveils et aux agendas. SCHEDULE_EXACT_ALARM est accordée d'office
+         jusqu'à Wear OS 4 ; à partir de Wear OS 5 c'est le joueur qui l'accorde (Options de la montre), et sans elle l'appli compte elle-même (WS.restArm). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <queries>
         <package android:name="com.google.android.wearable.healthservices" />
+        <!-- savoir si la montre a l'écran « Alarmes et rappels » avant de le proposer dans les Options -->
+        <intent>
+            <action android:name="android.settings.REQUEST_SCHEDULE_EXACT_ALARM" />
+        </intent>
     </queries>
 
     <application

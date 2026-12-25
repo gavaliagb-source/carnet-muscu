@@ -1093,6 +1093,8 @@ class WatchActivity : androidx.activity.ComponentActivity() {
         add(pill(if (armed("fin")) WS.t("Confirmer : terminer", "Confirm: finish") else WS.t("Terminer l'entraînement", "Finish workout"), ACC, ON_ACC, 13f, 10f) { confirmOr("fin") { WS.finish(this) } }, 14f)
         if (WS.phoneMode()) add(pill(WS.t("Chrono sur le téléphone : ", "Timer on phone: ") + if (WS.bigTap()) WS.t("oui", "yes") else WS.t("non", "no"), CARD, Color.WHITE, 13f, 9f) { WS.bigTapTog() }, 14f)
         add(pill(WS.t("Écran allumé : ", "Screen on: ") + if (WS.awake()) WS.t("oui", "yes") else WS.t("non", "no"), CARD, Color.WHITE, 13f, 9f) { WS.awakeTog() }, 14f)
+        /* Wear OS 5 et plus : c'est le joueur qui permet les réveils exacts (écran « Alarmes et rappels » de la montre). Sans eux, la vibration peut tarder quand Runelift est fermée. */
+        if (WS.exactAsk(this)) add(pill(WS.t("Vibrer à la seconde : autoriser", "Vibrate on the second: allow"), CARD, Color.WHITE, 13f, 9f) { WS.exactOpen(this) }, 14f)
         add(danger(WS.t("Abandonner", "Discard"), 13f, 9f) { askAb = true; top() }, 6f)
     }
 }

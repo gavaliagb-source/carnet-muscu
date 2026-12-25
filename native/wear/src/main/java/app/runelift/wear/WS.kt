@@ -557,23 +557,58 @@ object WS {
         changed()
     }
 
-    /* Fin du repos de muscu : un réveil exact est posé à l'heure de fin (RestAlarm), pour vibrer à la seconde près
-       même écran éteint ; avant, la vibration attendait que la montre se réveille (vérification toutes les 5 s, retardée en veille). */
-    private var restArmed = -1L
-    private fun restArm(ctx: Context) {
-        val e = if (restEnd > System.currentTimeMillis() && !buzzed()) restEnd else 0L
-        if (e == restArmed) return
-        restArmed = e
+    /* ---------- Vibrer à l'heure, sans la permission USE_EXACT_ALARM (audit du 2026-12-25, B8) ----------
+       Trois voies pour la fin d'un repos ou d'une étape, et jamais deux vibrations pour la même fin :
+       1) un rappel posé dans l'appli à l'heure exacte (restRun, rbRun) : à la seconde tant que la montre est éveillée. Pendant la muscu, le service
+          de la séance (HrService) la garde éveillée ; sinon un verrou court (Wake) le fait jusqu'à l'échéance, quand Runelift est à l'écran ;
+       2) le tour d'horloge du service de la séance (checkRest chaque seconde à l'approche de la fin) ;
+       3) un réveil du système (RestAlarm, RbAlarm) pour le cas où l'appli dort : exact si la montre le permet (jusqu'à Wear OS 4, ou « Alarmes et
+          rappels » accordé par le joueur dans les Options), sinon approximatif : il peut tarder. */
+    fun exactOk(ctx: Context): Boolean = try { Build.VERSION.SDK_INT < 31 || ctx.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() } catch (x: Exception) { false }
+    private fun exactIntent(ctx: Context) = android.content.Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", android.net.Uri.parse("package:" + ctx.packageName))
+    /* Options : la ligne « Vibrer à la seconde » ne paraît que si la montre refuse les réveils exacts et qu'elle a l'écran pour les accorder. */
+    fun exactAsk(ctx: Context): Boolean = try { Build.VERSION.SDK_INT >= 31 && !exactOk(ctx) && exactIntent(ctx).resolveActivity(ctx.packageManager) != null } catch (x: Exception) { false }
+    fun exactOpen(ctx: Context) { try { ctx.startActivity(exactIntent(ctx).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (x: Exception) {} }
+    /* at = 0 : le réveil est retiré */
+    private fun alarm(ctx: Context, code: Int, cls: Class<*>, at: Long) {
         try {
             val am = ctx.getSystemService(android.app.AlarmManager::class.java)
-            val pi = android.app.PendingIntent.getBroadcast(ctx, 10, android.content.Intent(ctx, RestAlarm::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val pi = android.app.PendingIntent.getBroadcast(ctx, code, android.content.Intent(ctx, cls), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
             am.cancel(pi)
-            if (e > 0L) {
-                val exact = try { Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms() } catch (x: Exception) { false }
-                try { if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
-                catch (x: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
+            if (at > 0L) {
+                try { if (exactOk(ctx)) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi) }
+                catch (x: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi) }
             }
         } catch (x: Exception) {}
+    }
+    /* Montre gardée éveillée jusqu'à une échéance proche (10 min au plus), pour que le rappel posé dans l'appli tombe à la seconde.
+       Seulement quand Runelift est à l'écran, allumé ou tamisé : fermée, l'appli est mise en pause par le système et le verrou ne servirait à rien.
+       Inutile quand le réveil exact est permis ou que le service de la séance tient déjà la montre éveillée. */
+    private class Wake(val tag: String) {
+        private var wl: android.os.PowerManager.WakeLock? = null
+        fun hold(ctx: Context, ms: Long) {
+            try {
+                wl?.let { if (it.isHeld) it.release() }
+                if (ms <= 0L || ms > 10 * 60_000L || !WatchActivity.visible || HrService.running || WS.exactOk(ctx)) return
+                val w = wl ?: (ctx.applicationContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, tag).also { it.setReferenceCounted(false); wl = it }
+                w.acquire(ms + 3000L)
+            } catch (x: Exception) {}
+        }
+    }
+    private val restWake = Wake("runelift:rest"); private val stepWake = Wake("runelift:step")
+
+    /* Fin du repos de muscu */
+    private val restRun = Runnable { app?.let { checkRest(it) } }
+    private var restArmed = -1L
+    private fun restArm(ctx: Context) {
+        val now = System.currentTimeMillis()
+        val e = if (restEnd > now && !buzzed()) restEnd else 0L
+        if (e == restArmed) return
+        restArmed = e
+        main.removeCallbacks(restRun)
+        if (e > 0L) main.postDelayed(restRun, maxOf(0L, e - now - 200L))
+        restWake.hold(ctx, if (e > 0L) e - now else 0L)
+        alarm(ctx, 10, RestAlarm::class.java, e)
     }
 
     /* Le même repos peut revenir décalé de quelques millisecondes : jamais deux vibrations pour lui. */
@@ -607,27 +642,27 @@ object WS {
         try {
             val ok = rbKeyOf(old); val nk = rbKeyOf(o); val p = prefs()
             if (ok.isNotEmpty() && nk.isNotEmpty() && ok != nk && local == null) {
-                if (p.getString("rbdone", "") != ok) buzz(ctx, longArrayOf(0, 180, 120, 180), true)
+                if ((p.getString("rbdone", "") ?: "").substringBeforeLast('@') != ok) buzz(ctx, longArrayOf(0, 180, 120, 180), true)
             }
             if (ok != nk) p.edit().remove("rbdone").apply()
             val r = if (nk.isEmpty() || local != null) null else o.optJSONObject("rb")
             val e = if (r != null && r.optInt("p", 0) == 0) ptime(r.optLong("e", 0L)) else 0L
-            val am = ctx.getSystemService(android.app.AlarmManager::class.java)
-            val pi = android.app.PendingIntent.getBroadcast(ctx, 9, android.content.Intent(ctx, RbAlarm::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-            am.cancel(pi)
-            if (e > System.currentTimeMillis() + 300) {
-                val exact = try { Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms() } catch (x: Exception) { false }
-                try { if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
-                catch (x: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
-            }
+            val left = e - System.currentTimeMillis()
+            main.removeCallbacks(rbRun)
+            if (left > 300) main.postDelayed(rbRun, left - 200L)
+            stepWake.hold(ctx, if (left > 300) left else 0L)
+            alarm(ctx, 9, RbAlarm::class.java, if (left > 300) e else 0L)
         } catch (x: Exception) {}
     }
+    private val rbRun = Runnable { app?.let { rbAlarm(it) } }
     /* Appelé par le réveil : l'étape en cours vient de finir. */
     fun rbAlarm(ctx: Context) {
         init(ctx)
         val r = rb() ?: return
         if (r.optInt("p", 0) == 1 || kotlin.math.abs(ptime(r.optLong("e", 0L)) - System.currentTimeMillis()) > 20000) return
-        try { prefs().edit().putString("rbdone", rbKeyOf(phone)).apply() } catch (x: Exception) {}
+        /* le rappel de l'appli et le réveil du système visent la même fin : une seule vibration (l'étape et son heure de fin font la clé) */
+        val k = rbKeyOf(phone) + "@" + r.optLong("e", 0L)
+        try { if (prefs().getString("rbdone", "") == k) return; prefs().edit().putString("rbdone", k).apply() } catch (x: Exception) {}
         buzz(ctx, longArrayOf(0, 180, 120, 180), true)
     }
     fun sts(): JSONArray? = phone?.optJSONArray("sts")

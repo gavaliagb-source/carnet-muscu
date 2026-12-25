@@ -67,6 +67,12 @@ def man(s):
     # notifications push : petite icône Runelift et couleur (sans effet si le module de notifications n'est pas inclus)
     act += '        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_rl" />\n'
     act += '        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@android:color/holo_green_light" />\n'
+    # Audit du 2026-12-25 (S12) : l'appli garde un jeton de connexion (préférences rl_live et mémoire de la page). Il ne part ni dans la sauvegarde
+    # Google du téléphone (allowBackup) ni dans un transfert d'appareil (Android 12 et plus : native/res/xml/rl_data_rules.xml).
+    # Le carnet n'y perd rien : il revient du compte à la connexion. android.yml vérifie le manifeste final.
+    s = _re.sub(r'\s+android:(allowBackup|fullBackupContent|dataExtractionRules)="[^"]*"', '', s)
+    s = s.replace('<application', '<application\n        android:allowBackup="false"\n        android:dataExtractionRules="@xml/rl_data_rules"', 1)
+    assert s.count('android:allowBackup="false"') == 1 and 'android:allowBackup="true"' not in s
     return s.replace('    </application>', act + '    </application>', 1)
 rw(f'{A}/app/src/main/AndroidManifest.xml', man)
 d = f'{A}/app/src/main/java/app/runelift/'

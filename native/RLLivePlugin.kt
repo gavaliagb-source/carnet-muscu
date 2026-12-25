@@ -144,7 +144,7 @@ class RLLivePlugin : Plugin() {
     }
 
     override fun load() { instance = this; fg = true; channels(context) }
-    override fun handleOnResume() { fg = true; NotificationManagerCompat.from(context).let { it.cancel(RLBgWorker.NID_BASE); it.cancel(RLBgWorker.NID_BASE + 1); it.cancel(RLBgWorker.NID_BASE + 20) } }
+    override fun handleOnResume() { fg = true; try { prefs(context).edit().putLong("bgOpen", System.currentTimeMillis()).apply() } catch (e: Exception) {} /* dernière ouverture : RLBgWorker s'arrête après 7 jours sans */; NotificationManagerCompat.from(context).let { it.cancel(RLBgWorker.NID_BASE); it.cancel(RLBgWorker.NID_BASE + 1); it.cancel(RLBgWorker.NID_BASE + 20) } }
     override fun handleOnPause() { fg = false }
     override fun handleOnDestroy() { if (instance === this) instance = null }
 
@@ -254,7 +254,8 @@ class RLLivePlugin : Plugin() {
             val old = RLBgWorker.cfg(context)
             if (old == null || old.optString("uid") != d.optString("uid")) p.putBoolean("bgInit", false) // nouveau compte : on repart sans notifier l'existant
             p.putString("bg", d.toString()).putString("lang", d.optString("lang", "fr")).remove("bgRt")
-        } else p.remove("bg")
+        } else p.remove("bg").remove("bgRt") // audit du 2026-12-25 (S12) : notifications coupées, déconnexion ou compte supprimé : le jeton gardé part aussi
+        p.putLong("bgOpen", System.currentTimeMillis())
         p.apply()
         schedule(context)
         call.resolve()

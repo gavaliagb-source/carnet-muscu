@@ -39,6 +39,12 @@ import java.time.Instant
 import java.time.ZoneId
 
 /* Pont Runelift <-> Health Connect : envoie les séances (et leurs calories) et lit le poids. */
+/* Audit du 2026-12-25 (B6) : une date mal formée refuse l'appel au lieu de fermer l'appli (Capacitor relance en erreur fatale toute exception d'un plugin). */
+private fun PluginCall.instant(key: String): Instant? {
+    val s = getString(key) ?: run { reject(key); return null }
+    return try { Instant.parse(s) } catch (e: Exception) { reject("$key: date invalide"); null }
+}
+
 @CapacitorPlugin(name = "RLHealth")
 class RLHealthPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -122,8 +128,8 @@ class RLHealthPlugin : Plugin() {
     fun saveWorkout(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
         val id = call.getString("id") ?: run { call.reject("id"); return }
-        val start = Instant.parse(call.getString("start") ?: run { call.reject("start"); return })
-        var end = Instant.parse(call.getString("end") ?: run { call.reject("end"); return })
+        val start = call.instant("start") ?: return
+        var end = call.instant("end") ?: return
         if (!end.isAfter(start)) end = start.plusSeconds(60)
         val title = call.getString("title")
         val kcal = call.getDouble("kcal") ?: 0.0
@@ -225,8 +231,8 @@ class RLHealthPlugin : Plugin() {
     @PluginMethod
     fun readHeartRate(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
-        val start = Instant.parse(call.getString("start") ?: run { call.reject("start"); return })
-        val end = Instant.parse(call.getString("end") ?: run { call.reject("end"); return })
+        val start = call.instant("start") ?: return
+        val end = call.instant("end") ?: return
         call.safe {
             val c = client()
             if (pHr !in c.permissionController.getGrantedPermissions()) { reject("no_permission"); return@safe }
@@ -248,8 +254,8 @@ class RLHealthPlugin : Plugin() {
     @PluginMethod
     fun readSteps(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
-        val start = Instant.parse(call.getString("start") ?: run { call.reject("start"); return })
-        val end = Instant.parse(call.getString("end") ?: run { call.reject("end"); return })
+        val start = call.instant("start") ?: return
+        val end = call.instant("end") ?: return
         call.safe {
             val c = client()
             if (pSteps !in c.permissionController.getGrantedPermissions()) { reject("no_permission"); return@safe }
@@ -262,8 +268,8 @@ class RLHealthPlugin : Plugin() {
     @PluginMethod
     fun readRecovery(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
-        val start = Instant.parse(call.getString("start") ?: run { call.reject("start"); return })
-        val end = Instant.parse(call.getString("end") ?: run { call.reject("end"); return })
+        val start = call.instant("start") ?: return
+        val end = call.instant("end") ?: return
         call.safe {
             val c = client(); val g = c.permissionController.getGrantedPermissions(); val tr = TimeRangeFilter.between(start, end)
             val sl = JSArray(); val rh = JSArray(); val hv = JSArray()
@@ -281,8 +287,8 @@ class RLHealthPlugin : Plugin() {
     @PluginMethod
     fun readExercise(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
-        val start = Instant.parse(call.getString("start") ?: run { call.reject("start"); return })
-        val end = Instant.parse(call.getString("end") ?: run { call.reject("end"); return })
+        val start = call.instant("start") ?: return
+        val end = call.instant("end") ?: return
         call.safe {
             val c = client(); val g = c.permissionController.getGrantedPermissions()
             if (pExR !in g) { reject("no_permission"); return@safe }

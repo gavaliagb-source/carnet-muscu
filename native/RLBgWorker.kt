@@ -127,7 +127,13 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             // Quota Firebase (plan gratuit, 50 000 lectures par jour pour toute l'appli) : au plus une vérification réseau toutes les 2 h,
             // même si une ancienne planification à 15 min tourne encore sur ce téléphone.
             val nowNet = System.currentTimeMillis()
-            if (p.getBoolean("bgInit", false) && nowNet - p.getLong("bgNetT", 0L) < 110 * 60_000L) return Result.success()
+            // Audit du 2026-12-25 (P6) : un téléphone où l'appli n'est plus ouverte n'interroge plus la base pour rien.
+            // Après 2 jours sans ouverture : toutes les 6 h. Après 7 jours : plus rien, jusqu'à la prochaine ouverture (bgOpen, écrit par RLLivePlugin).
+            var open = p.getLong("bgOpen", 0L); if (open == 0L) { open = nowNet; p.edit().putLong("bgOpen", nowNet).apply() }
+            val idle = nowNet - open
+            if (idle > 7 * 86_400_000L) return Result.success()
+            val gap = if (idle > 2 * 86_400_000L) 350 * 60_000L else 110 * 60_000L
+            if (p.getBoolean("bgInit", false) && nowNet - p.getLong("bgNetT", 0L) < gap) return Result.success()
             p.edit().putLong("bgNetT", nowNet).apply()
             val key = c.optString("key"); val pid = c.optString("pid"); val uid = c.optString("uid")
             var rt = p.getString("bgRt", null) ?: c.optString("rt")
@@ -142,6 +148,15 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             val notes = ArrayList<Pair<String, String>>()
             val ptNotes = ArrayList<String>(); var ptGo = "" // entraîneur et clients : jamais le contenu, seulement « X t'a écrit »
             val goFrom = HashSet<String>() // amis qui ont commencé une séance depuis la dernière vérification (message « go »)
+
+            // Audit du 2026-12-25 (S6) : la liste d'amis et la liste de blocage d'abord. Une notification ne vient que d'un ami (ou d'une demande d'ami),
+            // jamais d'une personne bloquée, et le nom affiché n'est jamais un texte choisi par un inconnu.
+            val friends = c.optJSONArray("fr") ?: JSONArray()
+            val frIds = HashSet<String>(); val frName = HashMap<String, String>()
+            for (i in 0 until friends.length()) friends.optJSONArray(i)?.let { a -> a.optString(0).takeIf { it.isNotEmpty() }?.let { frIds.add(it); frName[it] = a.optString(1) } }
+            val blocked = HashSet<String>(); c.optJSONArray("bl")?.let { b -> for (i in 0 until b.length()) blocked.add(b.optString(i)) }
+            fun clean(x: String) = x.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '\'' || it == '.' || it == '_' }.trim().take(24)
+            fun txt(x: String) = x.filter { !it.isISOControl() }.trim().take(40)   // texte libre d'un ami (nom de routine) : une ligne, 40 caractères
 
             // 1) Messages reçus
             val seen = try { JSONArray(p.getString("bgSeen", "[]")) } catch (e: Exception) { JSONArray() }
@@ -163,23 +178,29 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                     val d = docs.optJSONObject(i) ?: continue; val id = d.optString("name").substringAfterLast('/')
                     if (id.isEmpty() || seenSet.contains(id)) continue
                     seenSet.add(id); seen.put(id)
-                    val f = d.optJSONObject("fields"); val n = str(f, "name").ifEmpty { if (fr) "Un ami" else "A friend" }
-                    if (str(f, "type") == "go") str(f, "from").takeIf { it.isNotEmpty() }?.let { goFrom.add(it) }
-                    if (str(f, "type") == "pt") {
+                    val f = d.optJSONObject("fields"); val from = str(f, "from"); val type = str(f, "type")
+                    if (from.isEmpty() || blocked.contains(from)) continue                 // bloqué : aucune notification
+                    val known = frIds.contains(from)
+                    if (!known && type != "req" && type != "pt") continue                 // un inconnu ne peut envoyer qu'une demande d'ami
+                    // le nom affiché vient de MA liste d'amis ; sinon un texte neutre, jamais le texte que l'autre a choisi
+                    val n = (if (known) clean(frName[from].orEmpty()) else "").ifEmpty { if (known) (if (fr) "Un ami" else "A friend") else (if (fr) "Un joueur" else "A player") }
+                    if (type == "go") goFrom.add(from)
+                    if (type == "pt") {
                         // Mon entraîneur : seulement celui à qui j'ai donné accès. Mes clients : seulement si je suis entraîneur (l'appli vérifie la fiche à l'ouverture)
-                        val w = n.take(40); val k = str(f, "k"); val coach = c.optString("pt", "")
+                        val k = str(f, "k"); val coach = c.optString("pt", ""); val mine = coach.isNotEmpty() && from == coach
+                        val w = if (known) n else if (mine) (if (fr) "Ton entraîneur" else "Your trainer") else (if (fr) "Un client" else "A client")
                         val tx = when {
-                            coach.isNotEmpty() && str(f, "from") == coach && k == "m" -> if (fr) "$w t'a écrit" else "$w wrote to you"
-                            coach.isNotEmpty() && str(f, "from") == coach && k == "p" -> if (fr) "$w t'envoie quelque chose" else "$w sent you something"
+                            mine && k == "m" -> if (fr) "$w t'a écrit" else "$w wrote to you"
+                            mine && k == "p" -> if (fr) "$w t'envoie quelque chose" else "$w sent you something"
                             c.optInt("pc") == 1 && k == "r" -> if (fr) "$w t'a répondu" else "$w replied to you"
                             c.optInt("pc") == 1 && k == "b" -> if (fr) "$w a envoyé son bilan" else "$w sent their check-in"
-                            c.optInt("pc") == 1 && k == "n" -> if (fr) "$w est maintenant ton client" else "$w is now your client"
+                            c.optInt("pc") == 1 && k == "n" -> if (known) (if (fr) "$w est maintenant ton client" else "$w is now your client") else (if (fr) "Tu as un nouveau client" else "You have a new client")
                             else -> null
                         }
                         if (tx != null && !ptNotes.contains(tx)) { ptNotes.add(tx); ptGo = if (k == "m" || k == "p") "mycoach" else "clients" }
                         continue
                     }
-                    val msg = when (str(f, "type")) {
+                    val msg = when (type) {
                         "req" -> (if (fr) "Demande d'ami" else "Friend request") to (if (fr) "$n veut être ton ami" else "$n wants to be your friend")
                         "acc" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n a accepté ta demande" else "$n accepted your request")
                         "add" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n t'a ajouté en ami" else "$n added you as a friend")
@@ -189,7 +210,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                         "go" -> {
                             // un ami commence sa séance : seulement si c'est récent (moins de 3 h)
                             val t = try { java.time.Instant.parse(str(f, "t")).toEpochMilli() } catch (e: Exception) { 0L }
-                            val rn = str(f, "rn").take(40)
+                            val rn = txt(str(f, "rn"))
                             if (System.currentTimeMillis() - t > 3 * 3600_000L) null
                             else (if (fr) "Séance commencée" else "Workout started") to (if (fr) (if (rn.isEmpty()) "$n commence sa séance" else "$n commence sa séance : $rn") else (if (rn.isEmpty()) "$n is starting a workout" else "$n is starting a workout: $rn"))
                         }
@@ -203,16 +224,14 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
 
             // 2) Dernière séance de chaque ami (petit champ « last » de sa fiche)
             val last = try { JSONObject(p.getString("bgLast2", "{}")) } catch (e: Exception) { JSONObject() }
-            val friends = c.optJSONArray("fr") ?: JSONArray()
             // Raid de la semaine (résumé laissé par l'appli) et la dernière attaque d'un coéquipier
             val ra = c.optJSONObject("ra"); val raWk = ra?.optString("wk") ?: ""
             var hitN = ""; var hitT = 0L
+            /* nm : le nom que J'AI pour cette personne (liste d'amis, liste de la guilde) ; vide = « Un coéquipier » */
             fun rhSeen(f: JSONObject?, nm: String) {
                 val rh = f?.optJSONObject("rh")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: return
-                val t = num(rh, "t"); if (raWk.isNotEmpty() && str(rh, "wk") == raWk && t > hitT) { hitT = t; hitN = str(f, "name").ifEmpty { nm } }
+                val t = num(rh, "t"); if (raWk.isNotEmpty() && str(rh, "wk") == raWk && t > hitT) { hitT = t; hitN = clean(nm) }
             }
-            val frIds = HashSet<String>(); val frName = HashMap<String, String>()
-            for (i in 0 until friends.length()) friends.optJSONArray(i)?.let { a -> a.optString(0).takeIf { it.isNotEmpty() }?.let { frIds.add(it); frName[it] = a.optString(1) } }
             // Fiches des amis : seulement celles des amis qui ont commencé une séance (leur « dernière séance » a pu changer),
             // 10 au plus, en une seule requête groupée. Un ami reste en attente 6 h, le temps de finir sa séance.
             val nowMs = System.currentTimeMillis()
@@ -229,14 +248,15 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                     for (k in 0 until arr.length()) {
                         val d = arr.optJSONObject(k)?.optJSONObject("found") ?: continue
                         val fu = d.optString("name").substringAfterLast('/'); val f = d.optJSONObject("fields") ?: continue
+                        if (blocked.contains(fu)) continue
                         rhSeen(f, frName[fu] ?: "")
                         val lf = f.optJSONObject("last")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: continue
                         val sid = str(lf, "id"); if (sid.isEmpty() || last.optString(fu) == sid) continue
                         last.put(fu, sid); pend.remove(fu) // séance terminée : plus besoin de relire cet ami
                         val dd = str(lf, "d"); val tms = try { java.time.Instant.parse(dd).toEpochMilli() } catch (e: Exception) { 0L }
                         if (nowMs - tms > 36 * 3600_000L) continue
-                        val name = str(f, "name").ifEmpty { frName[fu]?.takeIf { it.isNotEmpty() } ?: if (fr) "Un ami" else "A friend" }
-                        val rn = str(lf, "n")
+                        val name = clean(frName[fu].orEmpty()).ifEmpty { clean(str(f, "name")) }.ifEmpty { if (fr) "Un ami" else "A friend" }
+                        val rn = txt(str(lf, "n"))
                         notes.add((if (fr) "Séance terminée" else "Workout done") to (if (fr) "$name a terminé $rn" else "$name finished $rn"))
                     }
                 }
@@ -248,8 +268,8 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                 p.edit().putLong("bgRmT", System.currentTimeMillis()).apply()
                 for (i in 0 until minOf(rm.length(), 10)) {
                     val a = rm.optJSONArray(i) ?: continue; val mu = a.optString(0); if (mu.isEmpty() || mu == uid || frIds.contains(mu)) continue
-                    val (mc, mt) = http("$base/users/$mu?mask.fieldPaths=rh&mask.fieldPaths=name", token = tok)
-                    if (mc == 200) rhSeen(JSONObject(mt).optJSONObject("fields"), a.optString(1))
+                    val (mc, mt) = http("$base/users/$mu?mask.fieldPaths=rh", token = tok)
+                    if (mc == 200) rhSeen(JSONObject(mt).optJSONObject("fields"), if (blocked.contains(mu)) "" else a.optString(1))   // bloqué : son attaque compte, son nom ne s'affiche pas
                 }
             }
             var raNote: Pair<String, String>? = null; var raKey = ""

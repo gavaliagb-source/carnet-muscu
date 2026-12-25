@@ -65,6 +65,8 @@ class HrService : Service(), SensorEventListener {
     private val tick = object : Runnable {
         override fun run() {
             WS.checkRest(this@HrService)
+            // Le verrou d'éveil expire après 3 h : repris tant que le service tourne (il s'arrête seul après 30 min sans série), sinon la fin du repos tarderait
+            try { if (wl?.isHeld == false) wl?.acquire(3 * 60 * 60 * 1000L) } catch (e: Exception) {}
             // Écran éteint, la montre garde les pas en réserve : on les réclame toutes les 5 s.
             fl++
             if (WS.cl() != null && fl % 5 == 0) try { sm?.flush(this@HrService) } catch (e: Exception) {}

@@ -35,7 +35,7 @@ class RLGpsPlugin : Plugin() {
 
     private fun go(call: PluginCall) {
         try {
-            if (call.getBoolean("keep", false) != true) RLGpsService.reset()
+            if (call.getBoolean("keep", false) != true) RLGpsService.reset(context) else RLGpsService.load(context)
             ContextCompat.startForegroundService(context, Intent(context, RLGpsService::class.java))
             call.resolve(JSObject().put("ok", true).put("ver", 1))
         } catch (e: Exception) { call.resolve(JSObject().put("ok", false).put("err", e.message ?: "start")) }
@@ -44,11 +44,13 @@ class RLGpsPlugin : Plugin() {
     @PluginMethod
     fun stop(call: PluginCall) {
         try { context.stopService(Intent(context, RLGpsService::class.java)) } catch (e: Exception) {}
+        RLGpsService.done(context)   // cardio fini : le tracé écrit sur le téléphone est effacé (la page prend le reste en mémoire)
         call.resolve(JSObject().put("ok", true))
     }
 
     @PluginMethod
     fun pull(call: PluginCall) {
+        RLGpsService.load(context)
         val r = RLGpsService.pull(call.getInt("from", 0) ?: 0)
         val arr = JSArray()
         for (p in r.second) {

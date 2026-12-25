@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audit du 2026-12-25 (S12). L'appli garde un jeton de connexion (préférences rl_live, et la mémoire de la page).
+     android:allowBackup="false" l'écarte déjà de la sauvegarde Google du téléphone ; depuis Android 12, il faut aussi ce fichier
+     pour qu'il ne parte pas dans un transfert d'un téléphone à l'autre. Rien n'est perdu : le carnet revient du compte à la connexion. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

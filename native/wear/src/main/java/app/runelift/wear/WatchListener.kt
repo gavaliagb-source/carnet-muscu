@@ -69,15 +69,16 @@ class WatchListener : WearableListenerService() {
     private fun notifyStart() {
         try {
             val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel("rl_start", "Runelift", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel("rl_start", "Runelift", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
             val pi = PendingIntent.getActivity(this, 1, Intent(this, WatchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = NotificationCompat.Builder(this, "rl_start")
                 .setSmallIcon(R.drawable.ic_ongoing)
                 .setContentTitle("Runelift")
                 .setContentText(WS.t("Séance lancée · touche pour ouvrir", "Session started · tap to open"))
                 .setContentIntent(pi)
-                .setFullScreenIntent(pi, true) // ouvre l'appli tout seule, comme Hevy (sinon : la notification)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
+                // Audit du 2026-12-25 (B8) : plus d'ouverture plein écran ni de catégorie « appel », réservées par Google Play aux appels et aux réveils.
+                // L'appli s'ouvre toujours toute seule par le lien envoyé du téléphone (RemoteActivityHelper) et par openNow() ; sinon cette notification vibre et un toucher l'ouvre.
+                .setCategory(NotificationCompat.CATEGORY_WORKOUT)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .build()
