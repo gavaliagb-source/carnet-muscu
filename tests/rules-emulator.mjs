@@ -76,12 +76,20 @@ await t('effacer sa photo', ok(deleteDoc(I(A, 'm_retour-ok')))); await t('refus 
   await t('refus message : nom trop long', no(setDoc(to(6), {from: 'dave', type: 'req', name: 'N'.repeat(61), t: iso})));
   await t('refus message : texte à la place d’une date énorme', no(setDoc(to(6), {from: 'dave', type: 'req', name: 'Dave', t: big})));
   const bug = (o = {}) => ({m: 'TypeError: x is undefined', s: 'at f (index.html:1:2)', l: '12:34', v: '12.252.0', w: 'train', a: 0, p: 'web', ua: 'Mozilla/5.0', t: iso, u: 'dave12', ...o});
-  await t('rapport de bug', ok(setDoc(doc(D, 'bugs', 'b1'), bug()))); await t('rapport de bug : pile longue (1 500)', ok(setDoc(doc(D, 'bugs', 'b2'), bug({s: 's'.repeat(1500), ua: 'u'.repeat(160), m: 'm'.repeat(300)}))));
-  await t('refus bug : pile énorme', no(setDoc(doc(D, 'bugs', 'b3'), bug({s: big})))); await t('refus bug : champ inconnu', no(setDoc(doc(D, 'bugs', 'b3'), bug({z: big}))));
-  await t('refus bug : navigateur énorme', no(setDoc(doc(D, 'bugs', 'b3'), bug({ua: big})))); await t('refus bug : sans compte', no(setDoc(doc(Z, 'bugs', 'b3'), bug())));
+  /* audit du 2026-12-25 (S9) : identifiant imposé = empreinte du compte (16 caractères), jour, numéro de 0 à 19 */
+  const {createHash} = await import('node:crypto'), fp = u => createHash('sha256').update(u).digest('hex').slice(0, 16), bid = (k, u = 'dave', j = day2) => fp(u) + '_' + j + '_' + k;
+  await t('rapport de bug', ok(setDoc(doc(D, 'bugs', bid(0)), bug()))); await t('rapport de bug : pile longue (1 500)', ok(setDoc(doc(D, 'bugs', bid(1)), bug({s: 's'.repeat(1500), ua: 'u'.repeat(160), m: 'm'.repeat(300)}))));
+  await t('rapport de bug : le 20e du jour', ok(setDoc(doc(D, 'bugs', bid(19)), bug())));
+  await t('refus bug : identifiant libre, 21e du jour, autre jour, empreinte d’un autre, compte en clair', Promise.all([no(setDoc(doc(D, 'bugs', 'b1'), bug())), no(setDoc(doc(D, 'bugs', bid(20)), bug())), no(setDoc(doc(D, 'bugs', bid(2, 'dave', day2 - 864e5)), bug())), no(setDoc(doc(D, 'bugs', bid(2, 'bob')), bug())), no(setDoc(doc(D, 'bugs', 'dave_' + day2 + '_2'), bug()))]));
+  await t('refus bug : place déjà prise', no(setDoc(doc(D, 'bugs', bid(0)), bug({m: 'autre'}))));
+  await t('refus bug : pile énorme', no(setDoc(doc(D, 'bugs', bid(3)), bug({s: big})))); await t('refus bug : champ inconnu', no(setDoc(doc(D, 'bugs', bid(3)), bug({z: big}))));
+  await t('refus bug : navigateur énorme', no(setDoc(doc(D, 'bugs', bid(3)), bug({ua: big})))); await t('refus bug : sans compte', no(setDoc(doc(Z, 'bugs', bid(3)), bug())));
   const rp = (o = {}) => ({by: 'dave', who: 'bob', why: 'harc', ctx: 'chat', txt: 'un message', n: 'Bo', t: iso, v: '12.252.0', ...o});
-  await t('signalement d’un joueur', ok(setDoc(doc(D, 'reports', 'r1'), rp()))); await t('signalement d’une réponse de l’IA', ok(setDoc(doc(D, 'reports', 'r2'), rp({who: 'ia', why: 'ia_autre', ctx: 'coach', n: 'Réponse de l’IA'}))));
-  await t('refus signalement : contexte énorme', no(setDoc(doc(D, 'reports', 'r3'), rp({ctx: big})))); await t('refus signalement : nom énorme', no(setDoc(doc(D, 'reports', 'r3'), rp({n: big}))));
+  const rid = (k, j = day2) => 'dave_' + j + '_' + k; /* audit du 2026-12-25 (S9) : identifiant imposé, 10 par jour */
+  await t('signalement d’un joueur', ok(setDoc(doc(D, 'reports', rid(0)), rp()))); await t('signalement d’une réponse de l’IA', ok(setDoc(doc(D, 'reports', rid(1)), rp({who: 'ia', why: 'ia_autre', ctx: 'coach', n: 'Réponse de l’IA'}))));
+  await t('signalement : le 10e du jour', ok(setDoc(doc(D, 'reports', rid(9)), rp())));
+  await t('refus signalement : identifiant libre, 11e du jour, autre jour, place d’un autre, place déjà prise', Promise.all([no(setDoc(doc(D, 'reports', 'r1'), rp())), no(setDoc(doc(D, 'reports', rid(10)), rp())), no(setDoc(doc(D, 'reports', rid(2, day2 + 864e5)), rp())), no(setDoc(doc(D, 'reports', 'bob_' + day2 + '_2'), rp())), no(setDoc(doc(D, 'reports', rid(0)), rp()))]));
+  await t('refus signalement : contexte énorme', no(setDoc(doc(D, 'reports', rid(3)), rp({ctx: big})))); await t('refus signalement : nom énorme', no(setDoc(doc(D, 'reports', rid(3)), rp({n: big}))));
   { const J = Math.floor(Date.now() / 864e5) * 864e5, T = (db, n, u = 'dave') => doc(db, 'tickets', u + '_' + J + '_' + n), tk = (o = {}) => ({by: 'dave', txt: 'Le bouton ne marche pas', w: 'train', v: '12.290.0', p: 'web', ua: 'M', log: '', ni: 1, st: 'new', ts: serverTimestamp(), ...o}), im = (o = {}) => ({d: 'data:image/jpeg;base64,' + 'A'.repeat(200000), by: 'dave', ...o});
     const send = (db, n, x, ims, u) => { const b = writeBatch(db); b.set(T(db, n, u), x); ims.forEach(([k, i]) => b.set(doc(T(db, n, u), 'i', k), i)); return b.commit(); };
     await t('bug avec 3 captures', ok(send(D, 0, tk({ni: 3}), [['0', im()], ['1', im()], ['2', im()]]))); await t('bug sans capture', ok(send(D, 1, tk({ni: 0}), [])));
