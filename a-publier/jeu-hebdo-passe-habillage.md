@@ -1,4 +1,0 @@
-type: nouveau
-fr: Passe de saison : nouvel habillage, comme les salles du Village. Le boss du mois est dans la scène, et chaque récompense a son dessin.
-en: Season pass: a new look, like the Village rooms. The boss of the month stands in the scene, and each reward has its own art.
-journal: Demande du propriétaire du 25 déc. 2026 (« aussi beau que les autres places »). `src/js/jeu-hebdo/passe-saison.js` : `psScene` (scène du Monument cadrée sur le Tableau des quêtes avec `posteCadre`, boss du mois, secours `PS_SC`), `psArt` (vrais dessins : `goldIc`, `keyIc`, `chestSvg`), anneau du niveau, piste en médaillons. `src/css/jeu-hebdo/passe-saison.css` refait. Règles et récompenses inchangées. Test : `tests/passe-saison-browser.js` (scène, dessins chargés, 320 px ; écriture avant rechargement à cause de l'horloge simulée).
