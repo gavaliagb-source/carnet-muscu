@@ -1,0 +1,103 @@
+name: Appli iPhone
+# Fabriquée sur un Mac de GitHub : pas besoin de Mac.
+# 1. « Vérifier » : à chaque changement sur la branche ios, construit l'appli pour le simulateur, sans signature (prouve que tout compile).
+# 2. « TestFlight » : seulement quand les secrets du compte Apple existent (voir LISEZMOI.md) : signe l'appli et l'envoie sur TestFlight / App Store Connect.
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Numéro de build lu par l'appli (RuneliftIOS/<build> dans l'agent utilisateur)
+        run: |
+          python3 -c "import json;p='capacitor.config.json';d=json.load(open(p));d.setdefault('ios',{})['appendUserAgent']='RuneliftIOS/${{ github.run_number }}';json.dump(d,open(p,'w'),indent=2)"
+      - run: npx cap add ios
+      - name: Préparer le projet (modules natifs, Apple Santé, autorisations, icône)
+        env:
+          IOS_GOOGLE_CLIENT: ${{ secrets.IOS_GOOGLE_CLIENT }}
+        run: |
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          ruby ios-native/patch_ios.rb ${{ github.run_number }}
+      - run: npx cap sync ios
+      - name: Construire pour le simulateur (sans signature)
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: Vérifier l'appli fabriquée
+        run: |
+          P=ios/App/build/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+          for k in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSLocationWhenInUseUsageDescription NSCameraUsageDescription WKAppBoundDomains; do
+            /usr/libexec/PlistBuddy -c "Print :$k" "$P" >/dev/null || { echo "::error::$k manque dans Info.plist"; exit 1; }
+          done
+          echo "Info.plist complet"
+      - name: Garder l'appli du simulateur
+        run: cd ios/App/build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/runelift-simulateur.zip" App.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runelift-simulateur
+          path: runelift-simulateur.zip
+          retention-days: 14
+
+  testflight:
+    needs: verifier
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Compte Apple prêt?
+        id: pret
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_B64" ] && [ -n "$APPLE_TEAM_ID" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Pas encore de compte Apple (secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_B64, APPLE_TEAM_ID) : l'envoi sur TestFlight est sauté. Voir LISEZMOI.md."; fi
+      - if: steps.pret.outputs.ok == '1'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: steps.pret.outputs.ok == '1'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - if: steps.pret.outputs.ok == '1'
+        name: Préparer le projet
+        env:
+          IOS_GOOGLE_CLIENT: ${{ secrets.IOS_GOOGLE_CLIENT }}
+          GSI: ${{ secrets.GOOGLE_SERVICE_INFO_B64 }}
+        run: |
+          npm ci
+          if [ -n "$GSI" ]; then npm install --no-save @capacitor-firebase/messaging@8.6.0 firebase@12.19.0; echo "FCM=1" >> "$GITHUB_ENV"; export FCM=1; fi
+          python3 -c "import json;p='capacitor.config.json';d=json.load(open(p));d.setdefault('ios',{})['appendUserAgent']='RuneliftIOS/${{ github.run_number }}';json.dump(d,open(p,'w'),indent=2)"
+          npx cap add ios
+          if [ -n "$GSI" ]; then printf '%s' "$GSI" | tr -d ' \r\n\t' | base64 -d > ios/App/App/GoogleService-Info.plist; fi
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          ruby ios-native/patch_ios.rb ${{ github.run_number }}
+          npx cap sync ios
+      - if: steps.pret.outputs.ok == '1'
+        name: Signer et envoyer sur TestFlight
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          K=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          printf '%s' "$ASC_KEY_P8_B64" | tr -d ' \r\n\t' | base64 -d > "$K"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/Runelift.xcarchive \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic $AUTH archive | tail -40
+          sed "s/EQUIPE/$APPLE_TEAM_ID/" "$GITHUB_WORKSPACE/ios-native/ExportOptions.plist" > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/Runelift.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export $AUTH | tail -40
+          rm -f "$K"
+          echo "Envoyé sur App Store Connect : la version apparaît dans TestFlight après le traitement d'Apple (10 à 30 minutes)."

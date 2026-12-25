@@ -1,0 +1,31 @@
+{
+  "appId": "app.runelift",
+  "appName": "Runelift",
+  "webDir": "www",
+  "backgroundColor": "#0d0f12",
+  "server": {
+    "url": "https://gavaliagb-source.github.io/carnet-muscu/",
+    "allowNavigation": [
+      "gavaliagb-source.github.io"
+    ]
+  },
+  "ios": {
+    "backgroundColor": "#0d0f12",
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": true,
+    "preferredContentMode": "mobile",
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": true,
+        "facebook": false,
+        "twitter": false
+      }
+    }
+  },
+  "loggingBehavior": "none"
+}

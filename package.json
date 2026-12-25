@@ -1,0 +1,14 @@
+{
+  "name": "runelift-ios",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Coquille iPhone de Runelift (Capacitor). Le contenu de l'appli vient du site, comme sur Android.",
+  "dependencies": {
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2",
+    "@capgo/capacitor-social-login": "^8.7.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2"
+  }
+}
