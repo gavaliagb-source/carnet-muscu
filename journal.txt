@@ -1,0 +1,58 @@
+installation : Performing Streamed Install
+Success
+capture lancement
+page : https://gavaliagb-source.github.io/carnet-muscu/
+erreurs au démarrage : ["error: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')\n    at <anonymous>:2:28"]
+version : 12.328.0 | natif : True | Health Connect : True | montre : False
+extensions : SystemBars, RLHealth, RLLive, RLGps, SocialLogin, CapacitorCookies, WebView, RLWear, CapacitorHttp
+Health Connect status : {"available":true,"ver":7,"reason":"ok","granted":["workout","calories","weight","heart","heartw","tcal","steps","sleep","rhr","hrv","exr","dist","nut"]}
+Montre status : {"nodes":0,"err":"17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}"}
+GPS status : {"on":false,"perm":true,"ver":1}
+GPS départ : {"ok":true,"ver":1}
+GPS positions (10 envoyées, dont 5 écran éteint) : {"n":16,"on":true,"debut":[[45.5,-73.6997,1798181180216,5,0]],"fin":[[45.5,-73.69729833333334,1798181200238,5,0]]}
+service GPS dans le système : True
+GPS arrêt : {"ok":true}
+capture accueil
+capture ecran_train
+capture ecran_stretch
+capture ecran_cardio
+capture ecran_timers
+capture ecran_guild
+capture ecran_profile
+capture ecran_settings
+capture ecran_stats
+capture ecran_history
+capture ecran_friends
+capture reglages_sante
+séance : Upper A
+capture seance
+capture serie_cochee
+capture fin_seance
+séances dans l'historique : 1
+notification séance : ['Upper A', 'Développé couché · set 1/2']
+notification repos : ['Rest · Upper A', 'Next: Développé couché · set 1/2'] | reste 57 s
+capture notification_repos
+après « +30 s » (appui à l'écran) : reste 37 s, avant 11 s (attendu environ +27)
+widget déclaré : True
+état téléphone : {"notif":true,"bg":false,"bgErr":"","bgLast":0,"widgets":0}
+vérification des amis (faux compte, doit échouer proprement) : {"notif":true,"bg":true,"bgErr":"token 403","bgLast":0,"widgets":0}
+ouvert depuis le widget → séance : Upper A (attendu Lower A )
+erreurs dans la page : aucune
+plantages : aucun []
+toujours en vie : True
+fin du processus / erreurs Android : 12-25 06:47:24.848  6239  6239 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 06:47:24.905  6239  6239 I AndroidRuntime: Using default boot image
+12-25 06:47:24.905  6239  6239 I AndroidRuntime: Leaving lock profiling enabled
+12-25 06:47:25.667  6239  6239 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 06:47:36.074  6239  6239 D AndroidRuntime: Shutting down VM
+12-25 06:47:39.242  6353  6353 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 06:47:39.256  6353  6353 I AndroidRuntime: Using default boot image
+12-25 06:47:39.256  6353  6353 I AndroidRuntime: Leaving lock profiling enabled
+12-25 06:47:39.754  6353  6353 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 06:47:50.187  6353  6353 D AndroidRuntime: Shutting down VM
+12-25 06:47:53.467  6382  6382 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 06:47:53.480  6382  6382 I AndroidRuntime: Using default boot image
+12-25 06:47:53.480  6382  6382 I AndroidRuntime: Leaving lock profiling enabled
+12-25 06:47:53.708  6382  6382 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 06:48:04.324  6382  6382 D AndroidRuntime: Shutting down VM
+console (erreurs) : aucune
