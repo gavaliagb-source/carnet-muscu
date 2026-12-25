@@ -267,7 +267,11 @@ function onClickAct0(e) {
     case 'lore-world': modal(`<div class="row between"><h2 style="margin:0">${T('Le monde d\'Aldrun', 'The world of Aldrun')}</h2><button class="btn sm" data-act="close">✕</button></div><p style="line-height:1.55">${T(LORE_WORLD[0], LORE_WORLD[1])}</p><p class="small muted">${T('Touche une classe pour lire son histoire.', 'Tap a class to read its story.')}</p>`, {id: 'lore'}); break;
     case 'gldl-ok': (async () => { const c = b.dataset.c; try { closeAll(); if (S.guild && S.guild.id !== c && typeof gldLeave === 'function') await gldLeave(true); await gldJoin(c); setRoot('guild'); render(); toast(T('Bienvenue dans la guilde!', 'Welcome to the guild!')); } catch (e) { toast(e.message || String(e)); } })(); break;
     case 'gld-invs': closeModal && closeModal(); gldInviteShare(); break;
-    case 'gld-invf': { const g = S.guild; if (g) { chSend(b.dataset.c, {type: 'gi', gid: g.id, gn: g.name}); b.disabled = true; b.textContent = '✓'; toast(T('Invitation envoyée', 'Invite sent')); } break; }
+    case 'gld-invf': { const g = S.guild; if (g) { gldPreAccept(b.dataset.c); chSend(b.dataset.c, {type: 'gi', gid: g.id, gn: g.name}); b.disabled = true; b.textContent = '✓'; toast(T('Invitation envoyée', 'Invite sent')); } break; }
+    case 'diag-yes': diagAnswer(true); closeModal(); toast(T('Merci!', 'Thank you!')); break;
+    case 'diag-no': diagAnswer(false); closeModal(); break;
+    case 'gld-op-yes': gldOpAnswer(true); break;
+    case 'gld-op-no': gldOpAnswer(false); break;
     case 'gi-ok': giAnswer(b.dataset.id, true); break;
     case 'gi-no': giAnswer(b.dataset.id, false); break;
     case 'gld-edit': gldEdit(); break;
@@ -1265,8 +1269,9 @@ document.addEventListener('input', e => {
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }
     if (t.dataset.set === 'stagOn') S.settings.stagOff = !t.checked;
     else if (t.dataset.set === 'shakeOn') { shkSet(t.checked); return; }
-    else if (t.dataset.set === 'bugOn') S.settings.bugOff = !t.checked;
-    else if (t.dataset.set === 'useStats') S.settings.useStats = t.checked; // mesure d'usage anonyme (9.193)
+    /* un réglage touché avant d'avoir répondu à la question vaut réponse : l'autre réglage reste éteint (accord-diagnostic.js) */
+    else if (t.dataset.set === 'bugOn') { if (!diagSet()) { S.settings.diag = {a: t.checked ? 1 : 0, t: new Date().toISOString()}; S.settings.useStats = false; } S.settings.bugOff = !t.checked; }
+    else if (t.dataset.set === 'useStats') { if (!diagSet()) { S.settings.diag = {a: t.checked ? 1 : 0, t: new Date().toISOString()}; S.settings.bugOff = true; } S.settings.useStats = t.checked; } // mesure d'usage anonyme (9.193)
     else if (t.dataset.set === 'notif') { if (t.checked) { askNotif().then(ok => { S.settings.notif = ok; save(); render(); if (ok) toast(T('⌚ Notifications activées', '⌚ Notifications on')); }); return; } S.settings.notif = false; save(); render(); return; }
     else if (t.type === 'checkbox') { S.settings[t.dataset.set] = t.checked; if (t.dataset.set === 'wake') syncWake(); }
     else if (t.dataset.set === 'inc') { const v = parseFloat(t.value.replace(',', '.')); if (v > 0) S.settings.inc = v; else delete S.settings.inc; }

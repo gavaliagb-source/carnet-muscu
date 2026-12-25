@@ -167,6 +167,7 @@ js/android/montre.js
 js/android/montre-file.js
 js/android/telephone.js
 js/infra/bugs.js
+js/infra/accord-diagnostic.js
 js/infra/signaler-bug.js
 js/cardio/recuperation-matin.js
 js/android/seances-montre.js

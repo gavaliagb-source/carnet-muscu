@@ -45,7 +45,7 @@ function ptJoinHtml() {
 /* Consentement : rien n'est coché d'avance pour les données sensibles (Loi 25 : geste clair, pour chaque sorte) */
 let ptAskO = null;
 async function ptFindGo() {
-  const m = String(($('#ptcode') || {}).value || '').trim().toUpperCase().match(/^([A-Z]{2,4})[\s-]?(\d{4})$/); if (!m) { toast(T('Le code ressemble à ABC-1234', 'The code looks like ABC-1234')); return; } if (!ptAllowed()) return; const code = m[1] + '-' + m[2], u = await ptNeedUser(); if (!u) return;
+  const m = String(($('#ptcode') || {}).value || '').trim().toUpperCase().match(/^([A-Z]{2,4})[\s-]?(\d{4,5})$/); if (!m) { toast(T('Le code ressemble à ABC-1234', 'The code looks like ABC-1234')); return; } if (!ptAllowed()) return; const code = m[1] + '-' + m[2], u = await ptNeedUser(); if (!u) return;
   if (!await ugcGate()) return; let co = null; try { co = await ptFind(code); } catch (e) { toast(ptErr(e)); return; }
   if (!co) { toast(T('Aucun entraîneur avec ce code', 'No coach with this code')); return; } if (co.u === u.uid) { toast(T('C’est ton propre code', 'That’s your own code')); return; } if (isBlk(co.u)) { toast(T('Tu as bloqué cette personne', 'You blocked this person')); return; }
   ptAskO = {co, sh: {f: 0, w: 0, h: 0, g: 0}, ok: 0}; ptAsk();

@@ -359,7 +359,7 @@ async function gldSync(force) {
     /* Demandes pour rejoindre (guilde sur demande) : lues seulement par le Chef et les Officiers, à la synchro */
     try { if (GuildRules.isStaff(g, u.uid) && !g.op && !window.gldNoReq) { const rq = await ref.collection('req').limit(20).get(); g.req = rq.docs.map(x => ({uid: x.id, n: String((x.data() || {}).n || '?').slice(0, 24)})); } else g.req = []; } catch (e) { window.gldNoReq = 1; g.req = []; }
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
-    save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) render(); raNotif();
+    save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) render(); raNotif(); gldOpAsk();
   } catch (e) { fbErr(e, 'gldSync'); if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {
@@ -369,11 +369,35 @@ async function gldCreate(name) {
   for (let i = 0; i < 6; i++) {
     const id = gldCode(), ref = fbDb().collection('guilds').doc(id), ex = await ref.get(); if (ex.exists) continue;
     const pid = gldPid();
-    await ref.set({name, emb: 'swords', bn: 'system', owner: u.uid, on: myNm().slice(0, 24), c: new Date().toISOString(), ban: [], pid});
+    /* Audit du 2026-12-25 (L4) et décision du propriétaire : une nouvelle guilde est « sur demande » (op: false). Le Chef ou un Officier accepte chaque arrivée ;
+       un ami qu'ils invitent eux-mêmes est accepté d'avance (gldPreAccept). Le Chef peut l'ouvrir dans les réglages de la guilde. */
+    await ref.set({name, emb: 'swords', bn: 'system', owner: u.uid, on: myNm().slice(0, 24), c: new Date().toISOString(), ban: [], pid, op: false}); S.settings.gOpAsk = 1;
     S.guild = {id, pid, name, emb: 'swords', bn: 'system', owner: u.uid, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; S.gpeak = Math.max(+S.gpeak || 0, 1); save();
     await gldSync(true); return;
   }
   throw new Error(T('Réessaie dans un instant.', 'Try again in a moment.'));
+}
+/* Guilde sur demande : un ami invité par le Chef ou un Officier entre directement avec le code, sans attendre d'être accepté */
+async function gldPreAccept(c) {
+  const g = S.guild, u = firebase.auth().currentUser, uid = String(c || '').replace(/^fb:/, '');
+  if (!g || !u || !uid || g.op || !GuildRules.isStaff(g, u.uid) || (g.acc || []).includes(uid)) return;
+  const acc = [...(g.acc || []), uid].slice(-GuildRules.ACC_MAX); g.acc = acc; /* noté tout de suite : deux invitations coup sur coup ne s'écrasent pas l'une l'autre */
+  try { await fbDb().collection('guilds').doc(g.id).update({acc}); } catch (e) { g.acc = (g.acc || []).filter(x => x !== uid); fbErr(e, 'guilde'); }
+}
+/* Guildes créées avant le 25 déc. 2026 : elles étaient ouvertes et leur code a pu être vu dans le classement. On propose une fois au Chef de passer « sur demande ». */
+let gldOpT = 0;
+function gldOpAsk() {
+  clearTimeout(gldOpT); const g = S.guild, u = fbMe();
+  if (!g || !u || g.owner !== u.uid || !g.op || S.settings.gOpAsk || $('#gldop') || (navigator.webdriver && !window.gldOpTest)) return;
+  if (S.active || modals.length || $('#ob') || !hlthDone() || !diagSet()) { gldOpT = setTimeout(gldOpAsk, 40000); return; }
+  modal(`${shHead(T('Ta guilde est ouverte', 'Your guild is open'))}<div class="sbd"><p style="margin:0 0 8px">${T('Toute personne qui a le code peut entrer. Avant, ce code pouvait être vu dans le classement des guildes : ce n’est plus le cas, mais il a pu circuler.', 'Anyone with the code can join. This code used to be visible in the guild ranking: it no longer is, but it may have been passed around.')}</p>
+    <p class="small muted" style="margin:0">${T('« Sur demande » : toi ou un Officier acceptez chaque arrivée. Les amis que vous invitez entrent directement. Tu peux changer ce choix dans les réglages de la guilde.', '“By request”: you or an Officer accept each newcomer. Friends you invite join right away. You can change this in the guild settings.')}</p></div>
+    <div class="sft"><button class="btn primary block" data-act="gld-op-yes">${T('Passer sur demande', 'Switch to by request')}</button><button class="btn block" data-act="gld-op-no" style="margin-top:8px">${T('Garder ouverte', 'Keep it open')}</button></div>`, {id: 'gldop'});
+}
+async function gldOpAnswer(yes) {
+  const g = S.guild; S.settings.gOpAsk = 1; save(); closeModal();
+  if (!yes || !g || !g.op) return;
+  try { await fbDb().collection('guilds').doc(g.id).update({op: false}); g.op = false; g.req = []; toast(T('Guilde sur demande', 'Guild by request')); gldSync(true); } catch (e) { fbErr(e, 'guilde'); toast(T('Réessaie dans un instant.', 'Try again in a moment.')); }
 }
 async function gldJoin(code) {
   if (mdrBan()) { toast(T('Tes fonctions en ligne sont retirées', 'Your online features are removed')); return; }

@@ -4,7 +4,7 @@ const FB_CFG = {apiKey: 'AIzaSyBHzpyNNMHcGFwMlkfNFYos60YNOXx7PXo', authDomain: '
 const FB_V = '10.12.2';
 let fbLastErr = null, fbP = null, fbReadyP = null, fbSubs = {}, fbInbox = null, fbRT = null;
 const fbIs = c => typeof c === 'string' && c.startsWith('fb:');
-const FBCODE = /\b([A-Za-z]{2,4}-\d{4})\b/;
+const FBCODE = /\b([A-Za-z]{2,4}-\d{4,5})\b/; /* 5 chiffres quand un préfixe est presque plein (audit du 2026-12-25, S8) */
 function fbLoad() {
   if (fbP) return fbP;
   const one = src => new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ko(new Error(T('Connexion Internet requise', 'Internet connection required'))); document.head.appendChild(sc); });
@@ -47,11 +47,14 @@ async function fbEnsureCode(uid) {
   const db = fbDb(), me = await db.collection('users').doc(uid).get();
   if (me.exists && me.data().code) return me.data().code;
   const nm = norm((S.settings.name || '').trim()).replace(/[^a-z]/g, '').toUpperCase(), base = (nm + 'AMI').slice(0, 3);
-  for (let i = 0; i < 12; i++) {
-    const code = base + '-' + String(1000 + Math.floor(Math.random() * 9000));
+  /* Audit du 2026-12-25 (S8) et décision du propriétaire. Le code et ma fiche sont écrits ensemble : plus de code pris pour rien si la seconde écriture échouait.
+     Après 8 essais ratés (préfixe presque plein, 9 000 codes à 4 chiffres), on passe à 5 chiffres : 90 000 codes de plus. */
+  const meRef = db.collection('users').doc(uid);
+  for (let i = 0; i < 16; i++) {
+    const wide = i >= 8, code = base + '-' + String(wide ? 10000 + Math.floor(Math.random() * 90000) : 1000 + Math.floor(Math.random() * 9000));
     try {
-      await db.runTransaction(async t => { const r = db.collection('codes').doc(code), d = await t.get(r); if (d.exists) throw new Error('taken'); t.set(r, {uid}); });
-      await db.collection('users').doc(uid).set({code}, {merge: true}); return code;
+      await db.runTransaction(async t => { const r = db.collection('codes').doc(code), d = await t.get(r); if (d.exists) throw new Error('taken'); t.set(r, {uid}); t.set(meRef, {code}, {merge: true}); });
+      return code;
     } catch (e) { if (e.message !== 'taken') throw e; }
   }
   throw new Error(T('Impossible de créer ton code', 'Could not create your code'));
@@ -72,7 +75,7 @@ async function fbPublish(touch) {
     if (body.length > 900000) { const o = JSON.parse(body); o.p = (o.p || []).slice(-3); body = JSON.stringify(o); if (body.length > 900000) { o.p = []; (o.s || []).forEach(x => delete x.img); body = JSON.stringify(o); } }
     const sig = frSig();
     if (fbPubW) { throw new Error(T('envoi précédent pas encore arrivé', 'previous send not arrived yet')); }
-    const w = fbPubW = fbDb().collection('users').doc(u.uid).set({card: body, name: (S.settings.name || '').trim(), code: fr.code || '', up: new Date().toISOString()}, {merge: true});
+    const w = fbPubW = fbDb().collection('users').doc(u.uid).set({card: body, name: (S.settings.name || '').trim(), ...(fr.code ? {code: fr.code} : {}), up: new Date().toISOString()}, {merge: true}); /* le code n'est jamais remplacé par du vide : une fois posé, il ne change plus */
     w.then(() => { if (fbPubW === w) fbPubW = null; if (FRS().pending) frQueue(false); }, () => { if (fbPubW === w) fbPubW = null; });
     await Promise.race([w, new Promise((_, no) => setTimeout(() => no(new Error(T('connexion trop lente', 'connection too slow'))), 25000))]);
     fr.pending = false; fr.err = ''; fr.last = new Date().toISOString(); fr.sig = sig; fr.pubName = (S.settings.name || '').trim(); fr.cardJ = body.replace(/"up":"[^"]*"/, '');

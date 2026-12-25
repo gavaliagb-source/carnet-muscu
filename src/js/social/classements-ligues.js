@@ -57,9 +57,18 @@ async function lgJoin() {
   if (!S.settings.lbOn || !GAME() || lgJoining) return; const L = lgS(), wk = calendarWeekKey(new Date()); if (L.wk !== wk || L.gw === wk) return;
   const u = await fbSignIn(false).catch(() => null); if (!u) return; lgJoining = true;
   try {
-    const ref = fbDb().collection('lg').doc(wk + '_' + L.t);
-    const n = await fbDb().runTransaction(async tx => { const d = await tx.get(ref), v = (d.exists ? +d.data().n || 0 : 0) + 1; tx.set(ref, {n: v}); return v; });
+    /* Audit du 2026-12-25 (S5) : un joueur ne compte qu'une fois par semaine et par ligue. Une fiche témoin (lg/{semaine_ligue}/j/{moi}) est écrite avec le
+       compteur dans la même opération et garde mon rang d'arrivée : sur un autre appareil, je retrouve le même groupe sans faire monter le compteur.
+       Les règles finiront par refuser un compteur qui monte sans elle. L.j retient mes fiches témoins, pour les effacer avec le compte. */
+    const lid = wk + '_' + L.t, ref = fbDb().collection('lg').doc(lid), mark = ref.collection('j').doc(u.uid);
+    const n = await fbDb().runTransaction(async tx => {
+      const m = await tx.get(mark); if (m.exists) return +m.data().n || 1;
+      const d = await tx.get(ref), v = (d.exists ? +d.data().n || 0 : 0) + 1; tx.set(ref, {n: v}); tx.set(mark, {t: fsNow(), n: v}); return v; });
     if (L.wk !== wk || L.gw === wk) return;
+    L.j = [...(L.j || []).filter(x => x !== lid), lid].slice(-12);
+    /* mes fiches témoins des semaines bien finies (lundi d'il y a plus de 3 semaines) : je les efface, les règles le permettent après 14 jours */
+    const fini = dkey(new Date(Date.now() - 22 * 864e5));
+    L.j.filter(x => String(x).slice(0, 10) < fini).forEach(x => fbDb().collection('lg').doc(x).collection('j').doc(u.uid).delete().then(() => { L.j = (L.j || []).filter(y => y !== x); saveLocal(); }).catch(() => {}));
     L.g = Math.floor((n - 1) / LG_SIZE); L.gw = wk; save(); lgData = null; try { localStorage.removeItem('cm-lg'); } catch (e) {} lbPush();
   } catch (e) { /* refus des règles (compteur pas permis) : groupe 0. Toute autre erreur (réseau, quota) : on réessaiera plus tard, sans ranger le joueur au hasard */
     if (fbErr(e, 'lgJoin') === 'permission-denied' && L.wk === wk && L.gw !== wk) { L.g = 0; L.gw = wk; save(); } }

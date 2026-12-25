@@ -35,7 +35,8 @@ console.warn = function () {
 window.addEventListener('error', e => { if (e && e.message) bugCatch(e.message, e.lineno, e.colno, e.error); });
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; bugCatch(r && r.message || String(r || ''), 0, 0, r instanceof Error ? r : null); });
 async function bugSend() {
-  if (!BUG.q.length || !navigator.onLine || S.settings.bugOff || typeof firebase === 'undefined') return;
+  if (!bugAuto()) { BUG.q.length = 0; return; } /* pas d'accord du joueur (accord-diagnostic.js) : rien ne part, rien n'attend */
+  if (!BUG.q.length || !navigator.onLine || typeof firebase === 'undefined') return;
   let u = null; try { u = firebase.auth().currentUser; } catch (e) {} if (!u) return;
   /* Audit du 2026-12-25 (S9) : 20 rapports par jour au plus par joueur (identifiant imposé : empreinte du compte, jour, numéro). L'empreinte évite d'écrire
      l'identifiant du compte en clair dans un rapport automatique. */

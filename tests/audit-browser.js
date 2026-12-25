@@ -100,11 +100,46 @@ const {APP_VERSION} = require('../runelift-config');
 
   /* 9. Rapports d'erreur automatiques : 20 par jour au plus, sous une empreinte du compte (jamais l'identifiant en clair), sans refus en série */
   const bugs = await page.evaluate(async () => { const jour = Math.floor(Date.now() / 864e5) * 864e5, cle = await uidPrint('moi'), liste = () => [...DB.keys()].filter(k => k.startsWith('bugs/')).sort();
-    const un = m => ({m, s: '', l: '1:1', v: '1', w: '', a: 0, p: 'web', ua: 'x', t: 'x'}); clearTimeout(BUG.t); BUG.q.length = 0; liste().forEach(k => DB.delete(k)); localStorage.removeItem('rl-fsd'); S.settings.bugOff = false;
+    const un = m => ({m, s: '', l: '1:1', v: '1', w: '', a: 0, p: 'web', ua: 'x', t: 'x'}); clearTimeout(BUG.t); BUG.q.length = 0; liste().forEach(k => DB.delete(k)); localStorage.removeItem('rl-fsd'); diagAnswer(true);
     panne = (op, p) => op === 'set' && p.startsWith('bugs/') && (DB.has(p) || !p.includes('_' + jour + '_')) ? 'permission-denied' : '';
     BUG.q.push(un('a'), un('b'), un('c')); await bugSend(); const ids = liste(), u = DB.get(ids[0]).u;
     clearTimeout(BUG.t); BUG.q.length = 0; localStorage.setItem('rl-fsd', JSON.stringify({bugs: [jour, 19, cle]})); BUG.q.push(un('d'), un('e'), un('f')); await bugSend(); panne = null;
     return {cle, ids, attendu: [0, 1, 2].map(k => 'bugs/' + cle + '_' + jour + '_' + k), u, total: liste().length, reste: JSON.parse(localStorage.getItem('rl-fsd')).bugs[1]}; });
   assert.match(bugs.cle, /^[0-9a-f]{16}$/); assert.ok(!bugs.cle.includes('moi')); assert.deepEqual(bugs.ids, bugs.attendu); assert.equal(bugs.u, 'moi'); assert.equal(bugs.total, 4, 'le 20e du jour part, les suivants non'); assert.equal(bugs.reste, 20);
-  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé, séance en direct dans sa petite fiche, liste de blocage en ligne, rapports d’erreur limités par jour');
+  /* 10. Rapports d'erreur automatiques et statistiques d'usage : rien ne part tant que le joueur n'a pas répondu ; la question est posée une fois, un refus est gardé,
+     une fenêtre fermée sans réponse vaut refus, et un réglage touché avant de répondre vaut réponse */
+  const diag = await page.evaluate(async () => { const o = {}, un = m => ({m, s: '', l: '1:1', v: '1', w: '', a: 0, p: 'web', ua: 'x', t: 'x'}), nb = () => [...DB.keys()].filter(k => k.startsWith('bugs/')).length, clic = a => document.querySelector(`[data-act="${a}"]`).click();
+    window.diagTest = 1; closeAll(); delete S.settings.diag; S.settings.bugOff = false; delete S.settings.useStats; S.settings.hlth = {v: HLTH_V, t: 'x'}; const avant = nb();
+    o.sans = [diagSet(), bugAuto(), useAgreed()]; clearTimeout(BUG.t); BUG.q.length = 0; BUG.q.push(un('avant accord')); await bugSend(); o.rien = [nb() - avant, BUG.q.length];
+    diagAsk(); o.fenetre = !!document.querySelector('#diagq'); clic('diag-no'); o.non = [S.settings.diag.a, S.settings.bugOff, S.settings.useStats, bugAuto(), !!document.querySelector('#diagq')]; diagAsk(); o.plusDemande = !document.querySelector('#diagq');
+    delete S.settings.diag; diagAsk(); clic('diag-yes'); o.oui = [S.settings.diag.a, bugAuto(), useAgreed()]; closeAll();
+    delete S.settings.diag; diagAsk(); closeModal(); o.fermee = [diagSet(), S.settings.diag && S.settings.diag.a, bugAuto()];
+    delete S.settings.diag; S.settings.bugOff = false; delete S.settings.useStats; const t = document.createElement('input'); t.type = 'checkbox'; t.checked = true; t.dataset.set = 'bugOn'; document.body.appendChild(t); t.dispatchEvent(new Event('input', {bubbles: true})); t.remove();
+    o.reglage = [diagSet(), bugAuto(), useAgreed()]; window.diagTest = 0; diagAnswer(true); closeAll(); return o; });
+  assert.deepEqual(diag, {sans: [false, false, false], rien: [0, 0], fenetre: true, non: [0, true, false, false, false], plusDemande: true, oui: [1, true, true], fermee: [true, 0, false], reglage: [true, true, false]});
+
+  /* 11. Guildes : une nouvelle guilde est « sur demande » ; un ami invité par le Chef est accepté d'avance ; le Chef d'une guilde ouverte d'avant reçoit la question une seule fois */
+  const gop = await page.evaluate(async () => { const o = {}; closeAll(); DB.delete('guilds/CODE42'); S.guild = null; S.settings.gOpAsk = 0; await gldCreate('Les Prudents'); const id = S.guild.id, doc = () => DB.get('guilds/' + id);
+    o.cree = [doc().op, S.guild.op, S.settings.gOpAsk]; await gldPreAccept('fb:ami'); o.invite = doc().acc; await gldPreAccept('fb:ami'); o.uneFois = doc().acc.length; await Promise.all([gldPreAccept('fb:b1'), gldPreAccept('fb:b2')]); o.deux = doc().acc.join(); /* deux invitations coup sur coup : les deux restent */
+    window.gldOpTest = 1; DB.set('guilds/' + id, {...doc(), op: true}); S.guild.op = true; S.settings.gOpAsk = 0; gldOpAsk(); o.question = !!document.querySelector('#gldop');
+    document.querySelector('[data-act="gld-op-yes"]').click(); await new Promise(r => setTimeout(r, 300)); o.passe = [doc().op, S.settings.gOpAsk, !!document.querySelector('#gldop')];
+    DB.set('guilds/' + id, {...doc(), op: true}); S.guild.op = true; gldOpAsk(); o.plus = !document.querySelector('#gldop'); window.gldOpTest = 0; closeAll(); return o; });
+  assert.deepEqual(gop, {cree: [false, false, 1], invite: ['ami'], uneFois: 1, deux: 'ami,b1,b2', question: true, passe: [false, 1, false], plus: true});
+  /* 12. Code d'ami : le code et la fiche du joueur sont écrits ensemble ; préfixe presque plein : 5 chiffres ; un code à 5 chiffres est reconnu partout où on en tape un */
+  const code = await page.evaluate(async () => { const o = {}; [...DB.keys()].filter(k => k.startsWith('codes/')).forEach(k => DB.delete(k)); DB.set('users/moi', {name: 'Moi'}); S.settings.name = 'Moi'; W.length = 0;
+    const c1 = await fbEnsureCode('moi'); o.c1 = [/^MOI-\d{4}$/.test(c1), (DB.get('codes/' + c1) || {}).uid, DB.get('users/moi').code === c1, DB.get('users/moi').name, W.filter(p => p === 'codes/' + c1 || p === 'users/moi').length];
+    W.length = 0; o.deja = [await fbEnsureCode('moi') === c1, W.length];
+    const has0 = DB.has.bind(DB); DB.has = k => /^codes\/MOI-\d{4}$/.test(k) || has0(k); DB.set('users/moi', {name: 'Moi'}); const c2 = await fbEnsureCode('moi'); DB.has = has0;
+    o.c2 = [/^MOI-\d{5}$/.test(c2), DB.get('users/moi').code === c2, frCodeOf(c2) === c2, frCodeOf('Code ami : ' + c2) === c2, FBCODE.test(c2), frCodeOf('MOI-123456')]; return o; });
+  assert.deepEqual(code, {c1: [true, 'moi', true, 'Moi', 2], deja: [true, 0], c2: [true, true, true, true, true, '']});
+  /* 13. Ligue : un joueur ne compte qu'une fois par semaine. La fiche témoin est écrite avec le compteur ; sur un autre appareil (même compte), on retrouve
+     le même rang sans faire monter le compteur ; la fiche est retenue pour être effacée avec le compte */
+  const lg2 = await page.evaluate(async () => { const o = {}, wk = calendarWeekKey(new Date()), lid = wk + '_0'; [...DB.keys()].filter(k => k.startsWith('lg/')).forEach(k => DB.delete(k)); S.settings.lbOn = true;
+    DB.set('lg/' + lid, {n: 30}); DB.set('lg/2026-11-02_0/j/moi', {n: 4}); S.lg = {t: 0, wk, best: 0, h: [], j: ['2026-11-02_0']}; W.length = 0; await lgJoin(); await new Promise(r => setTimeout(r, 100));
+    o.premier = [DB.get('lg/' + lid).n, (DB.get('lg/' + lid + '/j/moi') || {}).n, S.lg.g, S.lg.gw === wk, S.lg.j, W.filter(p => p.startsWith('lg/')).length]; o.vieille = DB.has('lg/2026-11-02_0/j/moi');
+    DB.set('lg/' + lid, {n: 75}); S.lg = {t: 0, wk, best: 0, h: []}; W.length = 0; await lgJoin(); /* autre appareil du même compte : déjà compté */
+    o.autre = [DB.get('lg/' + lid).n, S.lg.g, W.filter(p => p.startsWith('lg/')).length]; return o; });
+  const wkNow = await page.evaluate(() => calendarWeekKey(new Date()));
+  assert.deepEqual(lg2, {premier: [31, 31, 1, true, [wkNow + '_0'], 2], vieille: false, autre: [75, 1, 0]});
+  assert.deepEqual(errors, []); await browser.close(); console.log('Audit du 25 déc. : code de guilde jamais publié, bloqué muet dans le chat, données des membres filtrées, fiche réécrite seulement si elle change, erreurs en ligne visibles, ligue, pseudo, plan nutrition protégé, séance en direct dans sa petite fiche, liste de blocage en ligne, rapports d’erreur limités par jour, accord pour les rapports et les statistiques, guildes sur demande, code d’ami en une écriture, ligue comptée une fois');
 })().catch(e => { console.error(e); process.exit(1); });

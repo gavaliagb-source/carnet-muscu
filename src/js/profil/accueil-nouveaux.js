@@ -127,6 +127,7 @@ function obRender() {
       <div class="sgrp" style="margin-top:14px">${rs.map(r => sInfo(esc(r.name), sc.map((v, i) => v === r.id ? OB_DAY3()[i] : '').filter(Boolean).join(' · ') || T('en alternance', 'rotating'), r.exercises.length + ' ' + T('exercices', 'exercises'))).join('')}</div>
       <p class="snote">${days} ${T('séances par semaine · tu peux changer ton horaire dans l\'onglet ' + (d.game ? 'Muscu' : 'Entraînement') + '.', 'workouts per week · you can change your schedule in the Training tab.')}</p>` : ''}
     ${d.game ? `<div class="ob-note">${ic('swords', 16)}<span>${T('Ta première séance rapporte de l’XP, de l’Or et un coffre pour ton héros.', 'Your first workout earns XP, Gold and a chest for your hero.')}</span></div>` : ''}
+    ${obSt.mode === 'new' ? `<label class="srow ob-tog" style="margin-top:14px"><span class="stx"><b>${T('Aider à améliorer Runelift', 'Help improve Runelift')}</b><small>${diagWhat()}</small></span><input type="checkbox" class="tgl" id="ob_diag" ${d.diag ? 'checked' : ''}></label>` : ''}
     ${quick && rs ? `<div class="ob-bot"><button class="btn primary block ob-big" data-act="ob-end" data-go="wo">${ic('play', 18)} ${T('Faire ma première séance', 'Start my first workout')}</button>
       <div class="ob-two">${d.game ? `<button class="btn" data-act="ob-end" data-go="village">${T('Visiter le Village', 'Visit the Village')}</button>` : ''}<button class="btn" data-act="ob-end">${T('Plus tard', 'Later')}</button></div></div>` : nextBtn(T('Commencer', 'Let\'s go'))}`; }
   clearInterval(obCarT);
@@ -144,6 +145,7 @@ function obCollect() {
   const w = v('ob_w'); if (w != null) d.w = +w > 0 ? +w : '';
   const hi = document.getElementById('hin'); if (hi) d.h = hNorm(hi.value);
   const hr = document.getElementById('ob_h2r'); if (hr) d.h2r = hr.checked;
+  const dg = document.getElementById('ob_diag'); if (dg) d.diag = dg.checked; /* la case « Aider à améliorer Runelift » reste comme le joueur l'a laissée s'il revient en arrière */
 }
 /* Objectif de calories montré à la fin de l'inscription : mêmes calculs que nutriPlan, sur une copie (rien n'est enregistré) */
 function obKcal() {
