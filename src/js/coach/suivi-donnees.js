@@ -137,7 +137,7 @@ function ojWeek(g, wk) {
   return W;
 }
 /* Le bilan de cette semaine est-il à faire? (jamais la semaine où l'objectif commence) */
-function ojDue() { const s = ojS(); if (!ojOn() || !ojP()) return false; const wk = coachWkKey(); return s.a < wk && !ojCis().some(c => c.w === wk); }
+function ojDue() { const s = ojS(), o = ojOn() ? ojP() : null; if (!o || o.P.hit || o.P.st === 'fini') return false; const wk = coachWkKey(); return s.a < wk && !ojCis().some(c => c.w === wk); } /* atteint ou date passée : on fête ou on fait le point d'abord */
 const ojCiOf = wk => ojCis().find(c => c.w === wk) || null;
 /* Faits pour les jalons */
 function ojFacts(g) {
@@ -183,7 +183,10 @@ function ojTick() {
     if (!w) { ojClose('stop'); return; }
     if (Math.abs(w.v - ojCv(s.v, s.u)) > .05) { /* poids visé changé dans Profil : le suivi repart de maintenant */
       const cur = ojCurW() || w.from; s.v = w.v; s.u = U(); s.v0 = cur; s.a = ojToday(); delete s.la; delete s.lv; delete s.pz;
-      s.d = S.settings.wGoal.d && S.settings.wGoal.d > s.a ? S.settings.wGoal.d : fdShift(s.a, 7 * ojWeeksFor(cur, w.v).weeks); ['p25', 'p50', 'p75'].forEach(k => delete ojAu().ms[k]); delete ojAu().fin; ch = true; }
+      s.d = S.settings.wGoal.d && S.settings.wGoal.d > s.a ? S.settings.wGoal.d : fdShift(s.a, 7 * ojWeeksFor(cur, w.v).weeks); S.settings.wGoal.d = s.d; s.pc = S.settings.wGoal.p ?? 1; ['p25', 'p50', 'p75'].forEach(k => delete ojAu().ms[k]); delete ojAu().hit; ch = true; }
+    else if (s.pc != null && (S.settings.wGoal.p ?? 1) !== s.pc && !S.coachProg) { /* rythme changé dans Profil : la ligne prévue repart d'ici avec la nouvelle date, le chemin fait reste */
+      const cur = ojCurW() || ojCv(s.v0, s.u); s.pc = S.settings.wGoal.p ?? 1; RC.oj = undefined; if (ojP()) { ojReline(fdShift(ojToday(), 7 * ojWeeksFor(cur, w.v).weeks)); ch = true; } }
+    else if (s.pc == null) { s.pc = S.settings.wGoal.p ?? 1; ch = true; }
   }
   if (s.k === 'plan' && !ojG()) { ojClose('stop'); return; }
   RC.oj = undefined; let o = ojP(); if (!o) { if (ch) save(); return; }
@@ -226,13 +229,14 @@ function ojPtSum(sh) {
 function ojNotifs() {
   if (!ojOn()) return []; const s = ojS(), o = ojP(); if (!o) return [];
   const wk = coachWkKey(), wn = bodySeries('w').filter(x => x.d >= wk).length;
-  const L = SuiviRules.notifs({lv: ojRl(), today: ojToday(), wk, due: ojDue(), k: s.k, wn, ses: ojSesN(wk), sesP: ojPlanN(wk), d: o.g.d, hit: o.P.hit});
+  const L = SuiviRules.notifs({lv: ojRl(), today: ojToday(), wk, due: ojDue(), k: s.k, wn, ses: ojSesN(wk), sesP: ojPlanN(wk), d: o.g.d, hit: o.P.hit, over: o.P.st === 'fini'});
   const TX = {
     bilan: () => [T('Ton bilan de la semaine est prêt', 'Your weekly check-in is ready'), T('Deux minutes pour faire le point avec ton coach.', 'Two minutes to check in with your coach.')],
     peser: x => [T('Pesée de la semaine', 'Weekly weigh-in'), x.n ? T('Une seule pesée cette semaine. Pèse-toi demain matin pour un bilan fiable.', 'Only one weigh-in this week. Weigh yourself tomorrow morning for a reliable check-in.') : T('Pas encore de pesée cette semaine. Pèse-toi demain matin : ton coach en a besoin pour t’aider.', 'No weigh-in yet this week. Weigh yourself tomorrow morning: your coach needs it to help you.')],
     peser1: () => [T('Nouvelle semaine', 'New week'), T('Pèse-toi demain matin, avant de manger.', 'Weigh yourself tomorrow morning, before eating.')],
     seances: x => [T('Mi-semaine', 'Midweek'), T(`Il te reste ${x.n} ${x.n > 1 ? 'jours' : 'jour'} d’entraînement cette semaine. Lequel aujourd’hui?`, `You have ${x.n} training ${x.n > 1 ? 'days' : 'day'} left this week. Which one today?`)],
     seances2: x => [T('Fin de semaine', 'End of the week'), x.n === 1 ? T('Plus qu’un entraînement pour finir ta semaine.', 'One more workout to finish your week.') : T(`Encore ${x.n} entraînements prévus cette semaine. Même un court compte.`, `${x.n} workouts still planned this week. Even a short one counts.`)],
+    fin: () => [T('La date de ton objectif est arrivée', 'Your goal date is here'), T('Ouvre Runelift : on regarde le chemin fait et on choisit la suite.', 'Open Runelift: we look at how far you’ve come and choose what’s next.')],
     bientot: () => [T('Plus qu’une semaine', 'One week to go'), T(`Ton objectif arrive le ${ojD(o.g.d)}. Ouvre ton suivi pour voir où tu en es.`, `Your goal date is ${ojD(o.g.d)}. Open your follow-up to see where you stand.`)]
   };
   return L.map(x => { const tx = TX[x.code] ? TX[x.code](x) : null; return tx ? {id: x.id, d: x.d, t: tx[0], b: tx[1]} : null; }).filter(Boolean);

@@ -9,6 +9,8 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 - `foods-ca.json` et `restos.js` : valeurs officielles, jamais arrondies ni modifiées à la main.
 - Une étiquette ou un repas lu par l'IA est une estimation : l'écran doit toujours laisser corriger.
 
+- 25 déc. 2026, suivi d'objectif par le coach (`src/js/coach/suivi-*.js`) : `nutriPlan` met le déficit en pause pendant une semaine de maintien (`ojPause`), `nAdjust` ne bouge plus seul pendant un suivi de poids, `fdTarget` remonte un objectif entré à la main pendant cette semaine-là, et `wGoalCard` laisse le conseil au bilan. Ces crochets sont dans des `try` : sans le suivi, rien ne change. Ne pas les retirer sans lire `.claude/audits/coach.md`.
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|

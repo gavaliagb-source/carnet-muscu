@@ -4,6 +4,7 @@ Des données de santé montrées à une autre personne : la panne la plus grave 
 Comment c'est fait : `.claude/domaines/entraineur.md`.
 
 ## Fragile (à lire avant de toucher)
+- 25 déc. 2026 : `ptSnap` porte `g` (objectif suivi, `ojPtSum` dans `src/js/coach/suivi-donnees.js`) : titre, % du chemin, état, date ; le titre d'un objectif de poids n'a le poids visé que si `sh.w`. Annoncé dans `vMyCoach`, `ptAsk` et `privacy.html`, contrôlé dans `ptSafe`, montré par `ptGoalHtml`. Le bilan du suivi arrive dans `c.ci` (mêmes champs 1 à 5, `ojPtSend`) : la douleur n'y est écrite que si `sh.h`.
 - Tout nouveau champ de `ptSnap` doit : être annoncé dans `ptAsk` et `privacy.html`, dépendre d'un choix s'il est sensible, être contrôlé dans `ptSafe`. Le test cherche les fuites par leur texte.
 - La mise à jour utilise un « update », jamais un « set » : une fiche effacée (accès coupé, client retiré) ne doit jamais revenir toute seule.
 - Les données des clients restent dans `PTD` (mémoire). Ne jamais les mettre dans la sauvegarde, le stockage du téléphone ni les notifications.

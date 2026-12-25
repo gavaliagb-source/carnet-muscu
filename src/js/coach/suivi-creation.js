@@ -156,7 +156,8 @@ function ojStart(def, o = {}) {
   if (def.k === 'poids') {
     const cur = ojCurW() || def.v0; s.v0 = keep ? ojCv(old.v0, old.u) : def.v0; s.v = def.v; s.u = U();
     if (!def.prog) { S.settings.obj = def.obj || S.settings.obj || 'fat'; S.settings.wGoal = {v: def.v, u: U(), p: def.pace ?? 1, from: keep ? ojCv(old.v0, old.u) : cur, d: def.d}; delete S.settings.nck; }
-    if (keep) { s.la = t; s.lv = cur; ['p25', 'p50', 'p75'].forEach(k => { if ((s.v - s.v0) * (cur - s.v0) <= 0) delete s.au.ms[k]; }); }
+    s.pc = def.prog ? (S.settings.wGoal || {}).p ?? 1 : def.pace ?? 1;
+    if (keep) { s.la = t; s.lv = cur; ['p25', 'p50', 'p75'].forEach(k => { if ((s.v - s.v0) * (cur - s.v0) <= 0) delete s.au.ms[k]; }); delete s.au.hit; }
   } else if (def.k === 'maint') { s.v = def.v; s.u = def.u || U(); s.w = def.w || 4; s.d = fdShift(s.a, s.w * 7); }
   else if (def.k === 'force') { s.ex = def.ex; s.r = def.r; s.bw = def.bw ? 1 : 0; s.v = def.bw ? 0 : def.v; s.u = def.bw ? '' : U(); s.v0 = keep && old.ex === def.ex ? (old.bw ? +old.v0 || 0 : ojCv(old.v0, old.u)) : def.v0 || 0; if (keep && old.ex === def.ex) { s.la = t; s.lv = Math.max(ojExNow(def.ex).best, s.v0); } else if (keep) { s.a = t; s.ci = []; s.au = {ms: {}}; } }
   else if (def.k === 'course') { s.v = def.v; s.ak = def.ak || 'run'; s.v0 = keep && old.ak === s.ak ? +old.v0 || 0 : def.v0 || 0; if (keep && old.ak === s.ak) { s.la = t; s.lv = Math.max(ojRuns(s.ak, s.a).reduce((x, y) => Math.max(x, y.km), 0), s.v0); } else if (keep) { s.a = t; s.ci = []; s.au = {ms: {}}; } }

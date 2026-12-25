@@ -116,10 +116,10 @@ async function main() {
     await p.click('#ojci [data-act="oj-ci-redo"]'); await p.waitForSelector('#ojci .ojq'); await answer(p, {e: 2, s: 2, f: 2}); await p.click('#ojci [data-act="oj-ci-go"]'); await p.waitForSelector('#ojci .ojadj');
     t = await p.locator('#ojci').innerText(); assert.match(t, /Ton corps demande une pause/); assert.match(t, /Je ne coupe rien/); assert.match(t, /semaine de maintien/);
     const k0 = await p.evaluate(() => ({kc: fdTarget().kcal, td: nutriPlan().tdee, pz: S.suivi.pz || null})); assert.equal(k0.pz, null, 'rien n’a changé avant le oui'); assert.ok(k0.kc < k0.td);
-    await p.evaluate(() => closeAll()); assert.match(await p.locator('.ojcard').innerText(), /proposé un ajustement/); await p.click('.ojcard [data-act="oj-ci"]'); await p.waitForSelector('#ojci .ojadj');
+    await p.evaluate(() => closeAll()); await p.locator('.ojcard', {hasText: 'proposé un ajustement'}).waitFor(); await p.click('.ojcard [data-act="oj-ci"]'); await p.waitForSelector('#ojci .ojadj');
     await p.click('#ojci [data-act="oj-adj"][data-v="1"]'); await p.waitForSelector('#ojci .ojadj.done');
     const k1 = await p.evaluate(() => ({kc: fdTarget().kcal, td: nutriPlan().tdee, pz: S.suivi.pz, ok: S.suivi.ci[0].ok, np: nutriPlan().kcal})); assert.deepEqual(k1.pz, {a: '2026-12-08', b: '2026-12-14'}); assert.equal(k1.ok, 1); assert.equal(k1.kc, k1.td, 'calories au maintien pendant la semaine de maintien'); assert.equal(k1.np, k1.td);
-    await p.evaluate(() => closeAll()); assert.match(await p.locator('.ojcard').innerText(), /Semaine de maintien jusqu’au 14 décembre/);
+    await p.evaluate(() => closeAll()); await p.locator('.ojcard', {hasText: 'Semaine de maintien jusqu’au 14 décembre'}).waitFor();
     /* refaire le bilan la même semaine ne propose pas un deuxième ajustement */
     await p.evaluate(() => { ojCiOpen(); ojCiO.step = 1; ojCiDraw(); }); await answer(p, {e: 2, s: 2}); await p.click('#ojci [data-act="oj-ci-go"]'); await p.waitForSelector('#ojci .ojadj.done'); assert.equal(await p.locator('#ojci [data-act="oj-adj"]').count(), 0);
     /* une semaine plus tard : le déficit reprend tout seul, et on ne juge pas la balance de la semaine de maintien */
@@ -223,6 +223,9 @@ async function main() {
     /* poids visé changé dans le Profil : le suivi repart de maintenant ; poids visé retiré : le suivi s'arrête sans bruit */
     await p.evaluate(() => { closeAll(); S.settings.wGoal.v = 185; ojTickSig = ''; RC = {}; render(); }); st = await p.evaluate(() => S.suivi); assert.equal(st.v, 185); assert.equal(st.a, '2026-12-08'); assert.ok(st.d > '2026-12-20');
     await p.evaluate(() => { delete S.settings.wGoal; ojTickSig = ''; RC = {}; render(); }); assert.equal(await p.evaluate(() => ojOn()), false); assert.deepEqual(await p.evaluate(() => [S.suivi.h[0].r, S.suivi.h[0].t]), ['stop', 'Get down to 185 lb'], 'l’historique garde le titre');
+    /* un nom d'exercice écrit par le joueur n'est jamais lu comme du code */
+    await p.evaluate(() => { S.history.push({id: 'hx', date: '2026-12-07T12:00:00.000Z', routineName: 'Test', duration: 20, exercises: [{name: 'Mon exo <b id="pirate">x</b>', sets: [{w: 50, r: 5, done: true}]}]}); ojStart({k: 'force', ex: 'Mon exo <b id="pirate">x</b>', v: 80, r: 5, bw: 0, v0: 58, a: '2026-12-01', d: '2027-03-01'}); render(); ojOpen(); }); await p.waitForSelector('#ojhub');
+    assert.equal(await p.evaluate(() => { const a = !!document.getElementById('pirate'); closeAll(); ojCiOpen(); const b = !!document.getElementById('pirate'); closeAll(); ojEnd(true); const c = !!document.getElementById('pirate'); closeAll(); return a || b || c || !!document.querySelector('.ojcard #pirate'); }), false);
     await p.evaluate(() => { delete S.suivi.no; ojNew(); }); await p.waitForSelector('#ojnew .ojopt'); t = await p.locator('#ojnew').innerText(); assert.match(t, /Lose weight/); assert.doesNotMatch(t, /poids|objectif/i); assert.ok(await p.fits('#ojnew .sbd'));
     assert.deepEqual(p.errs, []); await p.close();
     console.log('Suivi d’objectif : choix vérifié, carte et page, bilan et ajustements sur un oui, réussite et fin honnête, entraîneur, synchro, anglais à 320 px : OK');

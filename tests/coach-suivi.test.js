@@ -270,6 +270,7 @@ test('rappels selon le niveau choisi', () => {
   assert.deepEqual(o({lv: 3}), ['peser1@2026-12-08', 'peser@2026-12-10', 'seances@2026-12-10', 'seances2@2026-12-12', 'peser@2026-12-12', 'bilan@2026-12-14', 'bientot@2027-01-25']);
   assert.deepEqual(o({lv: 3, k: 'regul', d: ''}), ['seances@2026-12-10', 'seances2@2026-12-12', 'bilan@2026-12-14']);
   assert.deepEqual(o({lv: 3, hit: 1}), [], 'objectif atteint : plus de relance');
+  assert.deepEqual(o({lv: 3, over: 1, d: '2026-12-06'}), ['fin@2026-12-08'], 'date passée : un seul mot pour faire le point');
   const L = R.notifs({lv: 3, today: '2026-12-08', wk: '2026-12-07', due: 1, k: 'poids', wn: 0, ses: 0, sesP: 3, d: '2027-02-01'});
   assert.equal(new Set(L.map(x => x.id)).size, L.length, 'chaque rappel a son identifiant');
   assert.ok(L.every(x => /^oj/.test(x.id)));

@@ -239,10 +239,11 @@
   }
 
   /* Rappels selon le niveau choisi : 1 doux (le bilan seulement), 2 normal (plus un point à mi-semaine), 3 serré (plus la fin de semaine et les pesées).
-     o : {lv, today, wk (premier jour de la semaine en cours), due (bilan pas encore fait), k, wn, ses, sesP, d (date visée), hit}
+     o : {lv, today, wk (premier jour de la semaine en cours), due (bilan pas encore fait), k, wn, ses, sesP, d (date visée), hit, over (date passée sans y être)}
      Chaque texte doit rester vrai tant que la personne ne fait rien de plus : la liste est refaite à chaque ouverture de l'appli. */
   function notifs(o) {
     const out = [], add = (id, d, code, v) => out.push({id, d, code, ...(v || {})}); if (!o || !(o.lv > 0) || o.hit) return out;
+    if (o.over) { add('ojf' + (o.d || o.wk), o.today, 'fin'); return out; } /* la date est passée : un seul mot, pour faire le point */
     const next = addD(o.wk, 7), w = o.k === 'poids' || o.k === 'maint', left = Math.max(0, (+o.sesP || 0) - (+o.ses || 0));
     if (o.due) add('ojb' + o.wk, o.today, 'bilan'); else add('ojb' + next, next, 'bilan');
     if (o.lv >= 2) {
