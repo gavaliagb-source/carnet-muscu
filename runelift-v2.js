@@ -77,7 +77,8 @@
     pegase: {n: ['Poudre de cendre', 'Ash dust'], kind: 'heal', fx: {shield0: .015, heal: .01}},
     fantome: {n: ['Filaments de braise', 'Ember tendrils'], kind: 'damage', fx: {bleed: 1.5}},
     parasite: {n: ['Drain de rouille', 'Rust drain'], kind: 'heal', fx: {poison: 1.5}},
-    lutin: {n: ['Poussière d’étoiles', 'Stardust'], kind: 'heal', fx: {heal: .03}}
+    lutin: {n: ['Poussière d’étoiles', 'Stardust'], kind: 'heal', fx: {heal: .03}},
+    globelin: {n: ['Lueur du phare', 'Lighthouse glow'], kind: 'heal', fx: {heal: .02}}
   };
   const famStageOf = f => !f ? 0 : f.golden ? 3 : f.ev;
   function famSkill(id, f) {

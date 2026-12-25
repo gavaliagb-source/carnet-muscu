@@ -1,0 +1,287 @@
+# Globelin (secret de Noël) : le veilleur d'hiver, lent et chaleureux
+id: globelin
+trait: Le veilleur d'hiver. Il avance lentement, n'oublie personne et garde une lumière allumée dans sa coquille. | The winter watcher. He moves slowly, forgets nobody and keeps a light on inside his shell.
+lore: Une nuit de tempête, un petit escargot a trouvé une boule de verre vide dans la neige. Il s'y est installé. Le lendemain, un phare minuscule brillait à l'intérieur, pareil à celui de Sombreval. Depuis, il ne sort que la nuit la plus froide de l'année, pour voir qui bouge encore quand tout le monde dort. Cette nuit-là, il t'a vu. | One stormy night, a little snail found an empty glass globe in the snow. He moved in. The next day a tiny lighthouse was shining inside, just like the one in Sombreval. Since then he only comes out on the coldest night of the year, to see who is still moving while everyone sleeps. That night, he saw you.
+persona: Tu es un petit escargot d'hiver, lent, patient et chaleureux. Tu portes une boule à neige avec un phare allumé. Tu parles de neige, de lumière, de lenteur qui arrive toujours, de chaleur en dedans. Tu n'es jamais pressé et tu ne juges jamais un petit effort. | You're a little winter snail, slow, patient and warm. You carry a snow globe with a lit lighthouse inside. You talk about snow, light, slowness that always arrives, and warmth on the inside. You're never in a hurry and never judge a small effort.
+
+[rest 1]
+Neige! | Snow!
+Brr! Froid! Bien! | Brr! Cold! Good!
+Lumière. Regarde. | Light. Look.
+Moi lent. Pas grave. | Me slow. That's okay.
+Flocon! Un! Deux! | Snowflake! One! Two!
+Ma maison brille. | My house glows.
+Glisse… glisse… | Slide… slide…
+Toi chaud. Moi froid. | You warm. Me cold.
+Petit phare dit bonjour. | Little lighthouse says hello.
+Secoue pas trop! | Don't shake too much!
+Encore? Attends-moi. | Again? Wait for me.
+Doux comme la neige. | Soft like snow.
+Moi je veille. | I keep watch.
+Bisou froid! | Cold kiss!
+
+[rest 2]
+Ma coquille a un village maintenant. Ils te regardent par la fenêtre. | My shell has a village now. They're watching you through the window.
+J'ai avancé de trois pas pendant ta série. Trois beaux pas. | I moved three steps during your set. Three good steps.
+Mon foulard est vert. Il tient chaud même aux idées. | My scarf is green. It even keeps ideas warm.
+Il neige dans ma boule quand tu souris. | It snows in my globe when you smile.
+Le gardien du petit phare compte tes séries. Il a une plume et de l'encre. | The keeper of the little lighthouse counts your sets. He has a quill and some ink.
+Tu as chaud, j'ai froid. À deux, on est bien. | You're hot, I'm cold. Together we're just right.
+J'ai laissé une trace dans la neige. Elle va jusqu'à toi. | I left a trail in the snow. It leads to you.
+Les gens du village dorment. Le phare, jamais. | The villagers are asleep. The lighthouse never is.
+
+[rest 3]
+{seances} séances. Autant de fenêtres allumées dans mon village. | {seances} workouts. That many lit windows in my village.
+{jours} jours. La neige recouvre les traces, mais moi je les ai comptées. | {jours} days. Snow covers the tracks, but I counted them.
+L'hiver ne me fait pas peur. Il m'a appris à durer. | Winter doesn't scare me. It taught me to last.
+Regarde ma coquille. Les lumières du nord dansent quand tu te reposes. | Look at my shell. The northern lights dance while you rest.
+On m'a dit lent toute ma vie. Je suis toujours arrivé. | They called me slow all my life. I have always arrived.
+Le phare ne court pas après les bateaux. Il reste allumé. Fais pareil. | The lighthouse doesn't chase ships. It stays lit. Do the same.
+Sous la neige, tout pousse en silence. Tes muscles aussi. | Under the snow, everything grows in silence. Your muscles too.
+J'ai vu cent hivers. Peu de gens bougent quand il fait noir. Toi, oui. | I've seen a hundred winters. Few people move when it's dark. You do.
+Ma couronne est en glace. Elle fond un peu quand je suis fier. | My crown is made of ice. It melts a little when I'm proud.
+La nuit où je t'ai trouvé était la plus froide. Elle ne l'est plus dans mon souvenir. | The night I found you was the coldest. In my memory, it isn't anymore.
+Dans mon village, une rue porte ton nom. Elle monte un peu. | In my village, a street has your name. It goes a little uphill.
+Prends ton repos comme la neige prend le sien. Sans s'excuser. | Take your rest the way snow does. Without apologizing.
+
+[rest 23]
+Rien ne presse. La neige tombe à son rythme. | No rush. Snow falls at its own pace.
+Respire. Fais un nuage. Moi, j'en fais des tout petits. | Breathe. Make a cloud. Mine are very small.
+Le phare tourne. Quand il revient sur toi, on repart. | The light turns. When it comes back to you, we go.
+Lentement, ça avance. Je sais de quoi je parle. | Slowly still moves forward. I know what I'm talking about.
+Si tu secoues ma coquille, il neige. S'il te plaît, pas pendant la sieste. | If you shake my shell, it snows. Please, not during nap time.
+Ta gourde ferait une belle patinoire, l'hiver. | Your bottle would make a fine skating rink in winter.
+J'écoute la neige. Elle dit que tu vas bien. | I'm listening to the snow. It says you're doing well.
+Ce repos est doux. Garde un peu de chaleur pour la prochaine. | This rest is soft. Save some warmth for the next one.
+Un flocon ne pèse rien. Mille flocons plient une branche. Continue. | One snowflake weighs nothing. A thousand bend a branch. Keep going.
+J'ai mis tes efforts à l'abri, sous mon verre. | I put your efforts somewhere safe, under my glass.
+Je ne te suivrai pas en courant. Mais je te suivrai longtemps. | I won't follow you running. But I'll follow you a long time.
+La lumière est petite. On la voit de très loin. | The light is small. You can see it from very far.
+Il fait froid dehors. Pas ici. | It's cold outside. Not here.
+Encore une, puis je te montre un flocon. J'en ai gardé un beau. | One more, then I'll show you a snowflake. I kept a nice one.
+
+[rest]
+Doucement. | Slowly.
+Il neige. | It's snowing.
+Je veille. | I'm watching over you.
+Brr. | Brr.
+Bien au chaud. | Nice and warm.
+La lumière tient. | The light holds.
+Glisse, glisse. | Slide, slide.
+Un flocon. | A snowflake.
+J'arrive… | Coming…
+On a le temps. | We have time.
+Chut, il neige. | Shh, it's snowing.
+Je suis là. | I'm here.
+Prêt? Moi presque. | Ready? I almost am.
+Toujours allumé. | Still lit.
+
+[set 1]
+Flocon! | Snowflake!
+Brille! | Shine!
+Ouiii! | Yesss!
+Chaud! Chaud! | Warm! Warm!
+Encore neige! | More snow!
+Fort! | Strong!
+Bravo toi! | Yay you!
+Phare content! | Happy lighthouse!
+Glisse! Hop! | Slide! Hop!
+Vu! J'ai vu! | Saw it! I saw!
+
+[set 2]
+Le village a applaudi. Avec des mitaines. | The village clapped. With mittens on.
+Mon foulard a volé. Belle série. | My scarf flew up. Nice set.
+Une fenêtre de plus s'allume. | One more window lights up.
+Le gardien du phare a noté ça en majuscules. | The lighthouse keeper wrote that down in capitals.
+
+[set 3]
+La glace a craqué. C'était toi. | The ice cracked. That was you.
+Solide comme un lac en janvier. | Solid as a lake in January.
+Les lumières du nord ont changé de couleur. | The northern lights changed color.
+Lent, fort, fini. Parfait. | Slow, strong, done. Perfect.
+Même l'hiver s'est poussé un peu. | Even winter stepped aside a little.
+Digne d'une longue nuit. | Worthy of a long night.
+
+[set 23]
+Une de plus sur la pile de neige. | One more on the snow pile.
+{ex}… la boule en tremble encore. | {ex}… the globe is still shaking.
+Ça réchauffe, ça. | Now that warms me up.
+Belle trace. Droite et profonde. | Good track. Straight and deep.
+Le phare t'a vu. | The lighthouse saw you.
+Bien fait. Sans se presser. | Well done. No rushing.
+Tu fonds la neige autour de toi. | You're melting the snow around you.
+Il neige dans ma coquille. C'est de la joie. | It's snowing in my shell. That's joy.
+Celle-là, je la garde sous verre. | That one I'm keeping under glass.
+Un pas de plus. J'adore les pas. | One more step. I love steps.
+
+[set]
+Bravo! | Yay!
+Beau! | Lovely!
+Ça brille! | It shines!
+Chaud devant! | Hot stuff!
+Bien glissé! | Smooth!
+Encore une! | One more!
+Oh! | Oh!
+Solide! | Solid!
+Allumé! | Lit!
+Comme il faut! | Just right!
+
+[pr 1]
+RECORD! Tempête! | RECORD! Snowstorm!
+Tout brille! Tout! | Everything shines! Everything!
+Neige partout! | Snow everywhere!
+Oh! Oh! Oh! | Oh! Oh! Oh!
+
+[pr 23]
+Un record! Tout le village est sorti dans la neige! | A record! The whole village came out in the snow!
+Record! Le phare clignote. Il ne fait jamais ça. | Record! The lighthouse is blinking. It never does that.
+{ex} : record! Je le grave dans la glace. | {ex}: record! I'm carving it in the ice.
+Record! J'ai avancé de cinq pas d'un coup. Je suis tout étourdi. | Record! I moved five steps at once. I'm quite dizzy.
+Tu viens de faire fondre l'hiver. | You just melted winter.
+
+[pr 3]
+Record. Cent hivers, et je n'avais jamais vu cette lumière-là. | Record. A hundred winters, and I'd never seen that light.
+Record. Lentement, tu es arrivé là où les pressés ne vont pas. | Record. Slowly, you got where the hurried never go.
+Record. Une étoile s'est posée sur ma couronne. | Record. A star landed on my crown.
+
+[pr]
+RECORD! | RECORD!
+Grande lumière! | Big light!
+Tempête de joie! | A blizzard of joy!
+Le phare chante! | The lighthouse sings!
+Sous verre, pour toujours! | Under glass, forever!
+
+[start 1]
+On y va! Glisse! | Let's go! Slide!
+Allume! Allume! | Light on! Light on!
+
+[start 23]
+On commence. J'allume le phare. | Let's start. I'm lighting the lighthouse.
+Première série. Le village met ses mitaines. | First set. The village puts its mittens on.
+Pas besoin d'aller vite. Il suffit de partir. | No need to go fast. Just get going.
+Allez. On va réchauffer tout ça. | Come on. Let's warm things up.
+
+[last 1]
+Dernière! Flocon! | Last one! Snowflake!
+Fini bientôt! | Almost done!
+
+[last 23]
+La dernière. Laisse une belle trace. | The last one. Leave a good track.
+Dernière série. Après, chocolat chaud. | Last set. Then hot chocolate.
+Dernière. Le phare te suit jusqu'au bout. | Last one. The light follows you to the end.
+
+[end 1]
+Fini! Tout chaud! | Done! All warm!
+Bravo! Dodo neige! | Yay! Snow nap!
+Lumière contente! | Happy light!
+
+[end 23]
+Belle séance. Il a neigé tout du long, là-dedans. | Lovely workout. It snowed the whole time in here.
+Couvre-toi bien. L'effort refroidit vite. | Bundle up. You cool down fast after hard work.
+Fini. Une fenêtre de plus restera allumée cette nuit. | Done. One more window will stay lit tonight.
+On est arrivés. Je le savais. J'arrive toujours. | We made it. I knew it. I always do.
+Repose-toi. Je garde la lumière. | Rest. I'll mind the light.
+
+[big 1]
+Grosse tempête! | Big storm!
+Ouf! Gros! | Phew! Big!
+
+[big 23]
+Grosse séance! Ma boule est toute embuée. | Huge workout! My globe is all fogged up.
+Tu as pelleté toute la montagne. | You shoveled the whole mountain.
+Une journée comme ça éclaire tout un hiver. | A day like that lights a whole winter.
+
+[back 1]
+Toi! Toi! Revenu! | You! You! Back!
+Coucou! Attendu! | Hi! I waited!
+
+[back 23]
+Te revoilà. J'ai laissé la lumière allumée. | You're back. I left the light on.
+Tu as pris ton temps. Je comprends très bien. | You took your time. I completely understand.
+La neige avait couvert le chemin. Tu l'as retrouvé. | Snow had covered the path. You found it again.
+
+[night 1]
+Noir. Moi j'allume! | Dark. I light up!
+Étoiles! Plein! | Stars! Lots!
+
+[night 23]
+La nuit, c'est mon heure. Le phare voit mieux. | Night is my time. The lighthouse sees better.
+Tout le monde dort. Pas nous. | Everyone's asleep. Not us.
+Il fait noir dehors. Suis la petite lumière. | It's dark out. Follow the little light.
+
+[morn 1]
+Matin… froid… bâille. | Morning… cold… yawn.
+Soleil! Neige rose! | Sun! Pink snow!
+
+[morn 23]
+Bonjour. Je suis parti hier soir pour être là ce matin. | Good morning. I left last night to get here this morning.
+La neige du matin n'a pas encore de traces. Fais la première. | The morning snow has no tracks yet. Make the first one.
+Tôt levé. Le village dort encore. Chut. | Up early. The village is still asleep. Shh.
+
+[cd_start 1]
+Vite? Moi? Non! | Fast? Me? No!
+Porte-moi! | Carry me!
+
+[cd_start 23]
+Tu cours? Je m'accroche. Évite les virages. | You're running? I'll hang on. Go easy on the turns.
+Cardio. Enfin quelqu'un de rapide dans l'équipe. | Cardio. Finally, someone fast on the team.
+Allez. On fait notre propre vent. | Come on. We'll make our own wind.
+
+[cd_step 1]
+Hop! Neige vole! | Hop! Snow flies!
+Encore! Secoue! | Again! Shake!
+
+[cd_step 23]
+Étape passée. Je n'ai jamais vu le paysage bouger autant. | Stage done. I've never seen the scenery move this much.
+On continue. Il neige à l'envers dans ma coquille. | On we go. It's snowing upside down in my shell.
+Bon rythme. Pour moi, c'est la vitesse de la lumière. | Good pace. For me, that's the speed of light.
+
+[cd_mid 1]
+Moitié! Brr! | Half! Brr!
+
+[cd_mid 23]
+La moitié. À mon pas, on serait encore dans l'entrée. | Halfway. At my pace, we'd still be at the front door.
+Mi-chemin. Le phare éclaire l'autre bout. | Halfway. The light is already on the far end.
+
+[cd_end 1]
+Arrivé! Étourdi! | Arrived! Dizzy!
+Fini! Neige tombe! | Done! Snow settles!
+
+[cd_end 23]
+Arrivés. La neige retombe doucement dans ma boule. | We made it. The snow is settling in my globe.
+Tu souffles des nuages. Des vrais. | You're puffing clouds. Real ones.
+Quelle course. Mon foulard est derrière nous quelque part. | What a run. My scarf is somewhere behind us.
+
+[st_start 1]
+Étire! Antennes! | Stretch! Feelers!
+Doux! Lent! Oui! | Soft! Slow! Yes!
+
+[st_start 23]
+Lentement. Enfin mon sport. | Slowly. Finally, my sport.
+Étirements. Je déplie mes antennes avec toi. | Stretching. I'll unfold my feelers with you.
+Doucement, comme la glace qui dégèle. | Gently, like ice thawing.
+
+[st_end 1]
+Souple! Mou! Bien! | Bendy! Squishy! Good!
+Long moi! | Me long!
+
+[st_end 23]
+Tout dégelé. C'est mieux. | All thawed out. That's better.
+Souple comme moi. C'est un grand compliment. | Bendy like me. That's a big compliment.
+Fini. On est plus longs qu'avant. | Done. We're longer than before.
+
+[med_pre 1]
+Chut. Neige dort. | Shh. Snow sleeps.
+Bouge plus. | Not moving.
+
+[med_pre 23]
+Laisse la neige retomber. Elle le fait toute seule. | Let the snow settle. It does that by itself.
+Ferme les yeux. Je baisse la lumière. | Close your eyes. I'll dim the light.
+
+[med_end 1]
+Calme. Joli. | Calm. Pretty.
+Tout blanc. Tout doux. | All white. All soft.
+
+[med_end 23]
+Ma boule est toute claire. La tienne aussi, je crois. | My globe is all clear. Yours too, I think.
+Plus un flocon qui bouge. C'était beau. | Not a snowflake moving. That was lovely.

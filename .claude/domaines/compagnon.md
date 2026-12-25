@@ -72,8 +72,13 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - Moments branchés : muscu `compReact(pr, ex, warm)` (`start`/`back`/`night`/`morn` à la 1re série, `set` une sur trois et 20 s au plus, `last`, `pr`), repos `compLineNow` (tirée seulement quand le grand minuteur s'ouvre, écrite dans `#btcq`), bilan de `finishWorkout` (`end`, `big` = volume 30 % au-dessus des 5 dernières, `cd_end` si tout est cardio), cardio `clStart` (`cd_start`), `clTick` (`cd_mid` à 10 min, `c.fvm`), `cdpNext` (`cd_step` une étape sur deux), `cvSave` et fin des intervalles (`cd_end`), étirements `stStart` (`st_start`, bulle en haut sans son) et `stFinish` (`st_end`), méditation `medStart` (`medp.fvp` = `med_pre` déjà écrit pendant la préparation) et `medFinish` (`med_end` sans son, après la cloche) : rien pendant la méditation.
 - Légende : `compInfo` (trait `.cpftrait` + `loreBtn('lore-f')`), `compChoose` (détail `.cpchd` du familier touché), action `lore-f` → `loreModal`.
 - Version 2 à faire : moments `dj_*`, `rd_*`, `pet`, `evo_pre`, `evo_post`, `hatch`, `rename`, `pen` (déjà acceptés par le script).
-- Tests : `tests/fam-voice.test.js` (sources à jour, 13 fiches, assez de phrases par stade, trous, anti-répétition), `tests/fam-voice-browser.js`.
+- Tests : `tests/fam-voice.test.js` (sources à jour, 14 fiches, assez de phrases par stade, trous, anti-répétition), `tests/fam-voice-browser.js`.
 
 ## Lutin des poussières (12.125.0)
 - 3e familier secret (`COMP.lutin`, `egg: 1`, `ok: 0`, images `fam/lutin-*.webp`, sans `pup` : pas de marionnette ni de clignement), trouvé au grenier de la Maison (voir `village.md`). Voix `COMP_VOICE.lutin`, pouvoir au Donjon `FAM_SKILL.lutin` (soin, +3 % de soins). Gardé par la remise à zéro comme les autres secrets.
 - **12.256.0** : au combat (Puits des Runes) le familier actif est la Parade ; elle rend (2 + 2 × stade) PV, plus l'Esprit du héros (`famPuits(sp)`, `puitsHero().ph`). Les compétences de dés (`RuneliftV2.famSkill`, `famCombat`) ne sont plus montrées ni lues.
+
+## Globelin (secret de Noël, 25 déc. 2026)
+- `COMP.globelin` (`egg: 1`, `ok: 0`, images `fam/globelin-*.webp`, voix `scripts/voix/globelin.txt`). Règle dans `src/js/compagnon/familier-noel.js` : toute activité datée d'un 25 décembre (dès 2026, `NOEL_AN`) dans `S.history`, `S.stretchLog` ou `S.medLog`, en mode Aventure. Vérifié à l'ouverture et après `actGrant`. Aucun champ gardé à part `S.comp.own.globelin`. Secret : jamais dans les Nouveautés.
+- Ses yeux fermés sont l'image éveillée avec seulement les paupières collées (pas de tremblement au clignement). L'œuf vient de sa boule à neige.
+- Test : `tests/noel-browser.js`.

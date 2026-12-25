@@ -557,6 +557,7 @@ break; }
     case 'q-tog': S.settings.qOpen = !(S.settings.qOpen === true); save(); render(); break;
     case 'mr-pick': mrSel = mrSel === b.dataset.m ? null : b.dataset.m; render(); break;
     case 'frs-login': fbSignIn(true, true).then(() => frSearch()).catch(e => toast(T('Connexion annulée', 'Sign-in cancelled'))); break;
+    case 'noel-egg': noelPrendre(); break;
     case 'comp-info': compInfo(); break;
     case 'comp-pet': { const k = compOf(); if (k.st < 0) break; const lv0 = bondLv(bondH()), e0 = compSt().eggs || 0, p = bondCollect(), a = bondAdd('pet'), tot = p + a;
       if (!tot) { toast(T(`Pas de cœurs à donner pour l'instant : termine une séance et ${k.name} en gagnera.`, `No hearts to give yet: finish a workout and ${k.name} will earn some.`)); break; } save();

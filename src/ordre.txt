@@ -106,6 +106,7 @@ js/heros/attributs.js
 js/heros/arbre.js
 js/compagnon/compagnon.js
 js/compagnon/marionnette.js
+js/compagnon/familier-noel.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/passe-saison.js

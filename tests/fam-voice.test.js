@@ -16,10 +16,10 @@ test('les sources sont valides et les fichiers faits sont à jour', () => {
   assert.ok(fs.readFileSync(path.join(ROOT, 'fam-voice.js'), 'utf8').includes(block), 'bloc FICHES pas à jour : node scripts/build_voix.js');
 });
 
-test('les 13 familiers de COMP ont leur fiche, leur fichier et leur voix', () => {
+test('les 14 familiers de COMP ont leur fiche, leur fichier et leur voix', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), comp = {};
   for (const m of html.matchAll(/^\s+(\w+): \{f: '\w+', p: '(\w+)'/gm)) comp[m[1]] = m[2];
-  assert.equal(Object.keys(comp).length, 13);
+  assert.equal(Object.keys(comp).length, 14);
   for (const [id, p] of Object.entries(comp)) {
     const F = FV.FICHES[id]; assert.ok(F, 'fiche de ' + id); assert.equal(F.p, p);
     for (const k of ['trait', 'lore', 'persona']) assert.ok(F[k][0].length > 20 && F[k][1].length > 20, `${id} ${k}`);
