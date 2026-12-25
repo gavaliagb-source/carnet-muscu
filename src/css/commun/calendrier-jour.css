@@ -7,7 +7,7 @@
 .jcdots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:8px;max-width:44px}
 .jcd{width:7px;height:7px;border-radius:50%;display:inline-block;--c:var(--accent)}
 .jcd.jc-mu{--c:var(--accent)}.jcd.jc-cd{--c:#f87171}.jcd.jc-st{--c:#4ade80}.jcd.jc-med{--c:#a78bfa}
-.jcd.on{background:var(--c)}.jcd.plan{border:1.5px solid var(--c)}.jcd.miss{border:1.5px solid var(--c);opacity:.45;background:linear-gradient(135deg,transparent 42%,var(--c) 42%,var(--c) 58%,transparent 58%)}
+.jcd.on{background:var(--c)}.jcd.cov{background:color-mix(in srgb,var(--c) 45%,transparent);border:1.5px solid var(--c)}.jcd.plan{border:1.5px solid var(--c)}.jcd.miss{border:1.5px solid var(--c);opacity:.45;background:linear-gradient(135deg,transparent 42%,var(--c) 42%,var(--c) 58%,transparent 58%)}
 .jcd.jcw{border-radius:2px;background:var(--muted)}
 .jcg{color:var(--accent);line-height:0}
 .jcfoot{margin-top:4px;align-items:center}.jcfoot .btn{padding-left:6px;padding-right:6px}

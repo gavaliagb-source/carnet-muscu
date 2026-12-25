@@ -2,6 +2,9 @@
 function vDay() {
   const now = new Date(), tk = dkey(now), di = dayIdx(now), wp = weekPlan(), mr = wp[di] && wp[di].r && wp[di].r.id ? wp[di].r : null;
   const done = {mu: S.history.some(x => dkey(x.date) === tk && !(x.routineName === 'Cardio')), st: (S.stretchLog || []).some(x => dkey(x.date) === tk), cd: S.history.some(x => dkey(x.date) === tk && x.routineName === 'Cardio'), med: (S.medLog || []).some(x => dkey(x.date) === tk)};
+  /* Séance faite un jour de repos plus tôt cette semaine : celle d'aujourd'hui est couverte (calendrier-jour.js, jcCover) */
+  const cov = {}; ['mu', 'st', 'cd', 'med'].forEach(k => { if (!done[k]) { const by = jcCovOf(tk, k); if (by) { cov[k] = by; done[k] = true; } } });
+  const covTxt = k => cov[k] ? ` <span class="small muted">· ${T(`faite d’avance ${jcWDay(cov[k])}`, `done ahead on ${jcWDay(cov[k])}`)}</span>` : '';
   const pgOn = (() => { try { return !!progOn() && (pgHas('mu') || pgHas('cd') || pgHas('st')); } catch (e) { return false; } })(); /* programme du coach */
   const muSet = pgOn || cycleOn() || (S.schedule || []).some(x => x === 'rest' || S.routines.some(r => r.id === x));
   const hid = S.settings.dayHide || [], edit = !!dayEdit;
@@ -15,11 +18,12 @@ function vDay() {
   };
   const pl = (act, k) => `<button class="btn sm" data-act="${act}"${k ? ` data-k="${k}"` : ''} aria-label="${T('Planning', 'Schedule')}">${ic('calendar', 16)}</button>`;
   const goBtn = (act, attr) => `<button class="btn primary block" data-act="${act}" ${attr}>${ic('play', 16)} ${T('Démarrer', 'Start')}</button>`;
-  const muWhat = mr ? esc(mr.name) : wp[di] && wp[di].rest ? T('Repos', 'Rest') : muSet ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
+  const muDoneX = !mr && done.mu && !cov.mu ? (S.history.filter(x => dkey(x.date) === tk && x.routineName !== 'Cardio').pop() || {}).routineName : '';
+  const muWhat = mr ? esc(mr.name) + covTxt('mu') : muDoneX ? esc(muDoneX) + ` <span class="small muted">· ${T('séance d’avance', 'extra session')}</span>` : wp[di] && wp[di].rest ? T('Repos', 'Rest') : muSet ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
   const rows = [row('mu', 'dumbbell', T('Musculation', 'Lifting'), muWhat, done.mu, mr ? ((() => { try { return coachAdBtns(mr); } catch (e) { return ''; } })() || goBtn('start', `data-rid="${mr.id}"`)) : '', pl('sched-edit'), mr ? mr.id : '')]; /* 12.144.0 : séance adaptée dans la même carte */
   [['st', 'yoga', 'st-go'], ['cd', 'heartp', 'cdp-go'], ['med', 'moon', 'md-day']].forEach(([k, icn, act]) => {
-    const id = plToday(k), what = id ? esc(plName(k, id)) : plSet(k) ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
-    rows.push(row(k, icn, T(...PL_NAME[k]), what, done[k] && (!!id || !plSet(k) || (S.plan[k].dd === tk)), id ? goBtn(act, `data-id="${esc(id)}"`) : '', pl('pl-open', k), id));
+    const id = plToday(k), what = id ? esc(plName(k, id)) + covTxt(k) : plSet(k) ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
+    rows.push(row(k, icn, T(...PL_NAME[k]), what, done[k] && (!!cov[k] || !!id || !plSet(k) || (S.plan[k].dd === tk)), id ? goBtn(act, `data-id="${esc(id)}"`) : '', pl('pl-open', k), id));
   });
   const any = muSet || PL_KINDS_SET();
   /* 12.127.0 : rien de planifié = une seule carte « Planifie ta semaine » au lieu de 4 cartes vides */

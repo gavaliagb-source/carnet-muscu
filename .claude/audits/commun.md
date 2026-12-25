@@ -4,6 +4,7 @@ Ce dont tout le monde dépend : l'état `S`, la navigation, les fenêtres, les m
 Comment c'est fait : `.claude/domaines/commun.md`.
 
 ## Fragile (à lire avant de toucher)
+- `jcCover` garde son résultat 2 s, avec une empreinte (historique, horaire, planning, programme) : une nouvelle source de séances faites ou prévues doit entrer dans cette empreinte, sinon Jour montre un état d'avant.
 - `src/js/commun/evenements.js` : un bouton = un `case`. Deux `case` du même nom : le deuxième ne marche jamais (`scripts/analyse.js` le refuse).
 - `migrate()` tourne à chaque ouverture sur les données de tous les joueurs : une erreur ici empêche l'appli de s'ouvrir. Toujours tester avec une vieille sauvegarde.
 - L'ordre de `src/ordre.txt` : un `const` lu au chargement avant sa ligne arrête tout le script (écran vide).

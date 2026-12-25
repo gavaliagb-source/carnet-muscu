@@ -42,12 +42,31 @@ function jcDone(dk) {
   (S.medLog || []).filter(on).forEach(s => out.push({k: 'med', n: s.name || T('Méditation', 'Meditation')}));
   return out;
 }
+/* Séance faite un jour où rien de cette sorte n'était prévu (choix du propriétaire, 25 déc. 2026) : elle couvre la prochaine séance prévue
+   de la même semaine (lundi à dimanche), de préférence la même routine ; s'il n'y en a plus, la dernière manquée avant (rattrapage).
+   Horaire fixe et programme du coach seulement : en rotation (cyc), l'ordre se décale déjà tout seul. Renvoie {'AAAA-MM-JJ|k': jour où elle a été faite}. */
+let jcCovC = {t: 0, m: '', v: null};
+function jcCover(dk) {
+  const mon = ProgRules.monday(dk), sig = [mon, dkey(new Date()), S.history.length, (S.history[S.history.length - 1] || {}).date, (S.stretchLog || []).length, (S.medLog || []).length, (S.schedule || []).join(), cycleOn(), JSON.stringify(S.plan || {}).length, (S.coachProg || {}).id, (S.coachProg || {}).x].join('|');
+  if (jcCovC.m === sig && Date.now() - jcCovC.t < 2000) return jcCovC.v; /* gardé le temps d'un affichage (le mois demande 42 jours), refait dès que l'historique ou l'horaire change */
+  const ds = Array.from({length: 7}, (_, i) => ProgRules.addD(mon, i)), P = ds.map(jcPlan), D = ds.map(jcDone), out = {};
+  ['mu', 'cd', 'st', 'med'].forEach(k => {
+    if (P.some(p => p.some(x => x.k === k && x.cyc))) return;
+    const open = ds.map((_, i) => i).filter(i => P[i].some(x => x.k === k) && !D[i].some(x => x.k === k));
+    ds.forEach((_, e) => { if (P[e].some(x => x.k === k) || !open.length) return; D[e].filter(x => x.k === k).forEach(dn => {
+      if (!open.length) return; const same = j => P[j].some(x => x.k === k && norm(x.n) === norm(dn.n)), after = open.filter(j => j > e), before = open.filter(j => j < e).reverse();
+      const j = after.find(same) ?? after[0] ?? before.find(same) ?? before[0]; if (j == null) return; open.splice(open.indexOf(j), 1); out[ds[j] + '|' + k] = ds[e]; }); });
+  });
+  jcCovC = {t: Date.now(), m: sig, v: out}; return out;
+}
+const jcCovOf = (dk, k) => { try { return jcCover(dk)[dk + '|' + k] || ''; } catch (e) { return ''; } };
+const jcWDay = dk => jcDate(dk).toLocaleDateString(LOC(), {weekday: 'long'});
 const jcWeights = () => { try { const m = {}; bodySeries('w').forEach(x => { m[x.d] = +x.v; }); return m; } catch (e) { return {}; } };
 function jcGoal() { const p = (() => { try { return progOn(); } catch (e) { return null; } })(); if (p && p.g && p.g.d) return {d: p.g.d, n: p.n}; const g = S.settings.wGoal; return g && g.d ? {d: g.d, n: T(`Objectif : ${DN(g.v)} ${g.u || U()}`, `Goal: ${DN(g.v)} ${g.u || U()}`)} : null; }
 /* Pastilles d'un jour : une par sorte, pleine = faite, contour = prévue, barrée = manquée (jour passé) */
 function jcDots(dk, W, G) {
   const pl = jcPlan(dk), dn = jcDone(dk), past = dk < dkey(new Date()), ks = ['mu', 'cd', 'st', 'med'].filter(k => pl.some(x => x.k === k) || dn.some(x => x.k === k));
-  const dots = ks.map(k => `<i class="jcd jc-${k} ${dn.some(x => x.k === k) ? 'on' : past ? 'miss' : 'plan'}"></i>`).join('');
+  const dots = ks.map(k => `<i class="jcd jc-${k} ${dn.some(x => x.k === k) ? 'on' : jcCovOf(dk, k) ? 'cov' : past ? 'miss' : 'plan'}"></i>`).join('');
   return `${dots}${W[dk] != null ? '<i class="jcd jcw"></i>' : ''}${G && G.d === dk ? `<span class="jcg">${ic('trophy', 11)}</span>` : ''}`;
 }
 function jcStrip() {
@@ -68,7 +87,7 @@ function jcMonthHtml() {
     return `<button class="jcc${dk === tk ? ' today' : ''}${out ? ' out' : ''}" data-act="jc-day" data-d="${dk}"><b>${d.getDate()}</b><span class="jcdots">${jcDots(dk, W, G)}</span></button>`; }).join('');
   return `<div class="row between" style="align-items:center;margin-bottom:8px"><button class="btn sm" data-act="jc-m" data-o="-1" aria-label="${T('Mois d’avant', 'Previous month')}">${ic('chevl', 16)}</button><b>${esc(first.toLocaleDateString(LOC(), {month: 'long', year: 'numeric'}))}</b><button class="btn sm" data-act="jc-m" data-o="1" aria-label="${T('Mois suivant', 'Next month')}">${ic('chevr', 16)}</button></div>
     <div class="jcgrid jchead">${dn.map(x => `<small>${esc(x.slice(0, 1).toUpperCase())}</small>`).join('')}</div><div class="jcgrid">${cells}</div>
-    <div class="jcleg small muted">${['mu', 'cd', 'st', 'med'].map(k => `<span><i class="jcd jc-${k} on"></i>${T(JC_K[k][1], JC_K[k][2])}</span>`).join('')}<span><i class="jcd jcw"></i>${T('Pesée', 'Weigh-in')}</span><span><i class="jcd jc-mu plan"></i>${T('Prévu', 'Planned')}</span><span><i class="jcd jc-mu miss"></i>${T('Manqué', 'Missed')}</span></div>`;
+    <div class="jcleg small muted">${['mu', 'cd', 'st', 'med'].map(k => `<span><i class="jcd jc-${k} on"></i>${T(JC_K[k][1], JC_K[k][2])}</span>`).join('')}<span><i class="jcd jcw"></i>${T('Pesée', 'Weigh-in')}</span><span><i class="jcd jc-mu plan"></i>${T('Prévu', 'Planned')}</span><span><i class="jcd jc-mu miss"></i>${T('Manqué', 'Missed')}</span><span><i class="jcd jc-mu cov"></i>${T('Faite un autre jour', 'Done another day')}</span></div>`;
 }
 function jcMonth() { const t = new Date(); jcYM = jcYM || [t.getFullYear(), t.getMonth()]; modal(`${shHead(T('Calendrier', 'Calendar'))}<div class="sbd" id="jcmbox">${jcMonthHtml()}</div><div class="sft"><button class="btn primary block" data-act="close">OK</button></div>`, {fs: true, id: 'jcmsheet'}); }
 /* Contenu d'une séance prévue : [résumé, liste], et l'élément à ouvrir s'il existe encore */
@@ -84,8 +103,10 @@ function jcDay(dk) {
   const pl = jcPlan(dk), dn = jcDone(dk), W = jcWeights(), G = jcGoal(), past = dk < dkey(new Date());
   const li = (x, st) => `<div class="pgday"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><div class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${T(JC_K[x.k][1], JC_K[x.k][2])}${st ? ' · ' + st : ''}</small></div></div>`;
   const plan = x => { const i = jcInfo(x); if (!i) return li(x); return `<button class="pgday jcpv" data-act="day-pv" data-k="${x.k}" data-id="${esc(i.id)}"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><span class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${esc(i.a)}</small>${i.b ? `<small class="jcex">${esc(i.b)}</small>` : ''}</span>${ic('chevr', 16)}</button>`; };
-  const miss = past ? pl.filter(x => !dn.some(y => y.k === x.k)) : [], todo = past ? [] : pl.filter(x => !dn.some(y => y.k === x.k && norm(y.n) === norm(x.n)));
-  const body = [dn.length ? `<div class="pgsec"><b>${T('Fait', 'Done')}</b>${dn.map(x => li(x)).join('')}</div>` : '', todo.length ? `<div class="pgsec"><b>${T('Prévu', 'Planned')}</b>${todo.map(plan).join('')}${todo.some(x => x.cyc) ? `<p class="muted small jccyc">${T('Selon ta rotation. Si tu sautes un jour, l’ordre se décale.', 'Based on your rotation. If you skip a day, the order shifts.')}</p>` : ''}</div>` : '', miss.length ? `<div class="pgsec"><b>${T('Manqué', 'Missed')}</b>${miss.map(x => li(x)).join('')}</div>` : '',
+  const cov = pl.filter(x => !dn.some(y => y.k === x.k) && jcCovOf(dk, x.k)), left = pl.filter(x => !cov.includes(x));
+  const miss = past ? left.filter(x => !dn.some(y => y.k === x.k)) : [], todo = past ? [] : left.filter(x => !dn.some(y => y.k === x.k && norm(y.n) === norm(x.n)));
+  const covH = cov.length ? `<div class="pgsec"><b>${T('Couvert', 'Covered')}</b>${cov.map(x => { const by = jcCovOf(dk, x.k); return li(x, by < dk ? T(`faite d’avance ${jcWDay(by)}`, `done ahead on ${jcWDay(by)}`) : T(`rattrapée ${jcWDay(by)}`, `made up on ${jcWDay(by)}`)); }).join('')}</div>` : '';
+  const body = [dn.length ? `<div class="pgsec"><b>${T('Fait', 'Done')}</b>${dn.map(x => li(x)).join('')}</div>` : '', covH, todo.length ? `<div class="pgsec"><b>${T('Prévu', 'Planned')}</b>${todo.map(plan).join('')}${todo.some(x => x.cyc) ? `<p class="muted small jccyc">${T('Selon ta rotation. Si tu sautes un jour, l’ordre se décale.', 'Based on your rotation. If you skip a day, the order shifts.')}</p>` : ''}</div>` : '', miss.length ? `<div class="pgsec"><b>${T('Manqué', 'Missed')}</b>${miss.map(x => li(x)).join('')}</div>` : '',
     W[dk] != null ? `<p class="small" style="margin:0">${ic('scale', 14)} ${T('Pesée', 'Weigh-in')} : <b>${DN(W[dk])} ${U()}</b></p>` : '', G && G.d === dk ? `<p class="small" style="margin:0;color:var(--accent)">${ic('trophy', 14)} ${esc(G.n)}</p>` : ''].filter(Boolean).join('');
   modal(`${shHead(esc((s => s.charAt(0).toUpperCase() + s.slice(1))(jcDate(dk).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}))))}<div class="sbd pgbody">${body || `<p class="muted small">${T('Rien de prévu ce jour-là.', 'Nothing planned that day.')}</p>`}</div><div class="sft"><button class="btn primary block" data-act="close">OK</button></div>`, {id: 'jcdsheet'});
 }
