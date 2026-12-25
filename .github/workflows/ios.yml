@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   verifier:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # les Mac à puce Apple de GitHub sont souvent saturés ; remettre macos-15 si celui-ci disparaît
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,7 +60,7 @@ jobs:
 
   testflight:
     needs: verifier
-    runs-on: macos-15
+    runs-on: macos-15-intel  # les Mac à puce Apple de GitHub sont souvent saturés ; remettre macos-15 si celui-ci disparaît
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
