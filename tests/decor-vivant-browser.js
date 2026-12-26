@@ -25,18 +25,20 @@ const vif = p => p.waitForFunction(() => !!document.querySelector('#app .inpan.v
   const A = await page(b), p = A.p;
   const manque = await p.evaluate(async () => {
     const out = [], vu = async u => { const r = await fetch(u); if (!r.ok) out.push(u); };
+    const taille = async u => { const i = new Image(); i.src = u; try { await i.decode(); } catch (e) { return [0, 0]; } return [i.naturalWidth, i.naturalHeight]; };
     for (const [id, C] of Object.entries(DV_LIEUX)) {
       const base = 'assets/village/lieux/vif/' + id, seul = !!LIEUX[id].img;
       await vu(base + '-m1.webp');
       for (const se of seul ? [''] : ['summer', 'autumn', 'winter', 'spring']) {
         await vu(base + (se ? '-' + se : '') + '-m2.webp');
-        for (const h of seul ? [''] : ['day', 'night']) { const n = base + (se ? '-' + se : '') + (h ? '-' + h : ''); if (C.atlas) await vu(n + '-a.webp'); if (C.ciel) await vu(n + '-c.webp'); }
+        for (const h of seul ? [''] : ['day', 'night']) { const n = base + (se ? '-' + se : '') + (h ? '-' + h : ''); if (C.atlas) await vu(n + '-a.webp'); if (C.ciel) { await vu(n + '-c.webp'); const t = await taille(n + '-c.webp'); if (t[0] !== C.ciel.l || t[1] !== C.ciel.h) out.push(n + '-c.webp : ' + t.join(' x ') + ' au lieu de ' + C.ciel.l + ' x ' + C.ciel.h); } }
       }
       const [W, H] = C.t, dans = (r, w, h) => r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= w && r[1] + r[3] <= h;
       if (C.moulin && !(dans(C.moulin.win, W, H) && dans(C.moulin.roue, ...C.atlas) && dans(C.moulin.fond, ...C.atlas))) out.push(id + ' : moulin hors cadre');
       if (C.lant && !(dans(C.lant.s, W, H) && dans(C.lant.f, W, H) && dans(C.lant.as, ...C.atlas) && dans(C.lant.af, ...C.atlas))) out.push(id + ' : lanterne hors cadre');
       if ((C.lueurs || []).length + (C.lant && C.lant.feu ? 1 : 0) > 6) out.push(id + ' : trop de lueurs');
       if (!LIEUX[id]) out.push(id + ' : lieu inconnu');
+      if (C.ciel && C.ciel.d && C.ciel.l > 2048) out.push(id + ' : bande de ciel trop large pour les vieilles puces');
     }
     return out;
   });
@@ -68,6 +70,25 @@ const vif = p => p.waitForFunction(() => !!document.querySelector('#app .inpan.v
     /* 6 bis. Les autres lieux démarrent aussi, chacun avec ce qui lui est propre */
     await ouvre(p, 'bois', 'day'); await vif(p); assert.deepEqual(await p.evaluate(() => [DVI.F.flux > 0, DVI.F.eau, !!DVI.C.ciel, DVI.F.pollen]), [true, 0, false, 1], 'bois : un ruisseau qui coule, pas de ciel qui défile');
     await ouvre(p, 'carriere', 'winter-night'); await vif(p); assert.deepEqual(await p.evaluate(() => [DVI.F.flux > 0 && DVI.F.flux < .5, DVI.F.eau, !!DVI.C.ciel, DVI.F.nuit]), [true, .3, true, 1], 'carrière en hiver : cascade et bassin presque figés');
+    /* 6 ter. Vieille Carrière : au départ le ciel est exactement celui de l'image ; plus tard les nuages ont avancé, jusque contre la grue et entre ses cordes,
+       et les cordes sont toujours là (26 déc. 2026 : un morceau de nuage restait figé autour de la grue, coupé net) */
+    await ouvre(p, 'carriere', 'day'); await vif(p); assert.equal(await p.evaluate(() => DVI.C.ciel.d), 1);
+    const zone = (x, y, l, h) => p.evaluate(([x, y, l, h]) => { const s = document.querySelector('.inscene'), q = document.querySelector('.inpan'), W = DV_LIEUX.carriere.t[0]; s.scrollLeft = 660 / W * q.getBoundingClientRect().width - s.clientWidth / 2;
+      const r = q.getBoundingClientRect(), k = r.width / W; return {x: Math.round(r.left + x * k), y: Math.round(r.top + y * k), width: Math.round(l * k), height: Math.round(h * k)}; }, [x, y, l, h]);
+    const ZONES = [[560, 30, 90, 90], [712, 170, 22, 26], [652, 160, 22, 60]];   /* du ciel libre ; le ciel sous les haubans ; les deux cordes du crochet */
+    const prise = async t => { if (t != null) await p.evaluate(t => { DVI.t = t; }, t); await zone(...ZONES[0]); await p.waitForTimeout(350); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(...z)})).toString('base64')); return o; };   /* un nouveau rendu remet le défilement à zéro : on replace la vue à chaque prise */
+    const cache = await p.addStyleTag({content: '.infx,.inpin,.lifam,#toast{visibility:hidden!important}'});   /* les poussières qui volent, les étiquettes et le message « Décor fixe » ne font pas partie du ciel */
+    const v0 = await prise(0), v1 = await prise(150);
+    await p.click('.invifb'); await p.waitForFunction(() => !document.querySelector('.invif')); const fixe = await prise(null); await p.click('.invifb'); await vif(p); await cache.evaluate(e => e.remove());
+    const mes = await p.evaluate(async ([v0, v1, fixe]) => {
+      const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return s / (A.length / 4 * 3); };
+      const sombres = async a => { const A = await lire(a); let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] * .3 + A[i + 1] * .59 + A[i + 2] * .11 < 120) n++; return n; };
+      return {depart: await ecart(v0[0], fixe[0]), departGrue: await ecart(v0[1], fixe[1]), plusTard: await ecart(v1[0], fixe[0]), plusTardGrue: await ecart(v1[1], fixe[1]), cordes: [await sombres(fixe[2]), await sombres(v1[2])]};
+    }, [v0, v1, fixe]);
+    assert.ok(mes.depart < 4 && mes.departGrue < 4, 'au départ, le ciel doit être celui de l\'image : ' + JSON.stringify(mes));
+    assert.ok(mes.plusTard > 6 && mes.plusTardGrue > 6, 'les nuages doivent avancer, y compris sous les haubans de la grue : ' + JSON.stringify(mes));
+    assert.ok(mes.cordes[0] > 20 && mes.cordes[1] > mes.cordes[0] * .7, 'les cordes de la grue doivent rester quand le ciel passe derrière : ' + JSON.stringify(mes));
     await p.evaluate(() => { closeAll(); Village.theme = () => 'day'; setRoot('village'); render(); Village.open('mine'); }); await vif(p);
     assert.deepEqual(await p.evaluate(() => [DVI.F.vent, DVI.F.eau, DVI.F.nuit, DVI.F.pollen, DVI.src]), [0, 1, 1, 0, 'assets/village/lieux/mine.webp'], 'mine : sous terre, pas de vent');
     /* 7. Quitter le lieu arrête le dessin */
@@ -89,5 +110,5 @@ const vif = p => p.waitForFunction(() => !!document.querySelector('#app .inpan.v
   const C = await page(b, {}, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
   await ouvre(C.p, 'pres', 'day'); await C.p.waitForFunction(() => DVI.mort === true); await C.p.evaluate(() => render()); await C.p.waitForTimeout(300);
   assert.deepEqual(await C.p.evaluate(() => [!!document.querySelector('.invif'), !!document.querySelector('.invifb'), document.querySelector('.inpan > img').naturalWidth > 0]), [false, false, true]); assert.deepEqual(C.errors, []);
-  await b.close(); console.log(`Décor vivant : textures de ${lieux.length} lieu(x), ${gl ? 'canvas posé, mouvement, bouton, saisons, repli quand le téléphone peine' : 'sans WebGL ici'}, image fixe sans WebGL ou avec moins d'animations : OK`);
+  await b.close(); console.log(`Décor vivant : textures de ${lieux.length} lieu(x), ${gl ? 'canvas posé, mouvement, bouton, saisons, ciel de la carrière, repli quand le téléphone peine' : 'sans WebGL ici'}, image fixe sans WebGL ou avec moins d'animations : OK`);
 })().catch(e => { console.error(e); process.exit(1); });

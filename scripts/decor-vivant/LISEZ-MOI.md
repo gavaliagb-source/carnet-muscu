@@ -14,7 +14,7 @@ RL_SOURCES=… python3 scripts/decor-vivant/prepare.py bois_cfg bois_masques    
 RL_SOURCES=… python3 scripts/decor-vivant/prepare.py carriere_cfg carriere_masques   # Vieille Carrière
 RL_SOURCES=… python3 scripts/decor-vivant/prepare.py mine_cfg mine_masques           # la mine (une seule image, nommée mine.jpg)
 ```
-Le script affiche à la fin les rectangles de l'atlas et la position de la lune : ils se recopient dans `DV_LIEUX` (`src/js/village/decor-vivant.js`).
+Le script affiche à la fin les rectangles de l'atlas, la position de la lune et la taille de la bande de ciel : ils se recopient dans `DV_LIEUX` (`src/js/village/decor-vivant.js`). Une texture refaite garde son nom : augmenter `DV_VER` dans ce même fichier, sinon les téléphones gardent l'ancienne.
 
 ## Qui fait quoi
 - `prepare.py` : enchaîne tout pour un lieu et écrit les fichiers `-m1`, `-m2`, `-a` (atlas) et `-c` (ciel).
@@ -23,6 +23,7 @@ Le script affiche à la fin les rectangles de l'atlas et la position de la lune 
 - `moulin.py`, `geo.py`, `crim.py`, `moulin-cache.png`, `moulin-large.png` : le moulin des Prés de Brume. Le cache des ailes a été fait une fois sur l'image d'été de jour (les huit images ont le même dessin) ; le décor est repeint derrière les ailes, zone par zone.
 - `lanterne.py` : découpe la lanterne suspendue et repeint derrière elle.
 - `ciel.py` : trouve le ciel visible, fabrique la bande de ciel qui défile (étoiles et lune retirées la nuit), raccordée bord à bord.
+- `ciel2.py` (Vieille Carrière, réglages `CIEL2` de `carriere_cfg.py`) : pour un lieu où des objets fins passent devant le ciel (grue, cordes, sapins). Le cache du ciel est fait pixel par pixel sur l'image d'été du jeu : tout ce qui est au-dessus de la ligne du sol tracée à la main, moins le bois et les arbres trouvés par leur couleur dans les boîtes données, plus la neige posée l'hiver (tracée à la main). La bande : le ciel de l'image du jeu à sa place (ce qui est caché est repeint par le ciel voisin, les étoiles et la lune sont retirées la nuit), puis une éclaircie qui ferme la boucle. Elle se lit avec « d: 1 » dans `DV_LIEUX` et sa largeur se recopie dans `ciel.l`. Les images du jeu (`assets/village/lieux/<lieu>-<saison>-<heure>.webp`) doivent exister avant de lancer le script.
 - `eau.py` : le masque de l'étang des Prés de Brume.
 
 Toutes les mesures sont en pixels de l'image du lieu à la taille du jeu. Chaque lieu se vérifie à l'œil après fabrication : aucun test ne juge la beauté.

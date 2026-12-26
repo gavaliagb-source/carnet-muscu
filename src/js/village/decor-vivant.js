@@ -4,6 +4,9 @@
    assets/village/lieux/vif/ (fabriqués hors du dépôt à partir des images d'origine ; voir .claude/domaines/village.md).
    Sans WebGL, avec « réduire les animations », ou si le téléphone peine : l'image fixe reste, comme avant. */
 
+/* À augmenter chaque fois qu'une texture de assets/village/lieux/vif/ est refaite : l'appli garde ses images en cache sans les revérifier,
+   seule une nouvelle adresse (?v=) fait venir la nouvelle. */
+const DV_VER = 2;
 /* Ce qui bouge dans chaque lieu. Les mesures sont en pixels de l'image du lieu (t = sa taille). */
 const DV_LIEUX = {
   pres: {
@@ -27,7 +30,7 @@ const DV_LIEUX = {
   carriere: {
     t: [1600, 900], atlas: [152, 180], vent: 1, brume: .45, sol: 560, pollen: 1,
     lant: {piv: [280.5, 343], s: [257, 342, 48, 103], f: [248, 340, 66, 114], as: [0, 0, 82, 175], af: [84, 0, 66, 114], feu: [281, 415, 11], amp: .04},
-    ciel: {h: 288, l: 1400, v: 1.5}, lune: {'winter-night': [197.9, 85.7, 35.5]},
+    ciel: {h: 288, l: 1376, v: 1.5, d: 1}, lune: {'winter-night': [197.8, 85.7, 35.5]},
     eau: {y: [690, 795], s: .6, hiver: .3, ondes: [[1405, 703, 2.7], [1425, 706, 3.5], [1300, 742, 7.6], [1385, 700, 4.3]]},
     flux: {dir: [0, 1], v: 3.2, fin: .3, f: 1.25, hiver: .2},
     lueurs: [[1005, 469, 48, 1, [.45, .75, 1], .16, 0], [1262, 264, 44, 1, [.45, .75, 1], .16, 1.7], [1330, 485, 44, 1, [.45, .75, 1], .16, 3.1]]
@@ -131,7 +134,15 @@ void main() {
     /* la nuit, les étoiles et la lune ne glissent pas avec les nuages : ce qui brille reste à sa place */
     float fixe = uNuit * smoothstep(0.58, 0.72, dot(col, vec3(0.3, 0.59, 0.11)));
     if (uLune.z > 0.0) fixe = max(fixe, 1.0 - smoothstep(uLune.z * 1.3, uLune.z * 2.8, distance(p, uLune.xy)));
-    col = mix(col, ci, m2.b * (1.0 - fixe) * vie);
+    /* w = 2 : la bande contient le vrai ciel de l'image, à sa place. On ajoute « ciel déplacé - ciel en place » : ce qui passe devant le ciel
+       (cordes, branches) garde ses bords au pixel près, au départ l'image est exactement celle qui a été peinte, et tout ce qui a été retiré
+       de la bande (étoiles, lune) reste à sa place sans autre règle : un nuage éclairé par la lune, lui, avance en entier */
+    if (uCielP.w > 1.5) {
+      vec3 c0 = texture2D(uCiel, vec2(fract(p.x / uCielP.y), p.y / uCielP.x)).rgb;
+      /* la nuit, une étoile ou la lune pâlit quand un nuage clair passe devant */
+      vec3 astre = max(col - c0, 0.0) * uNuit * 0.8 * smoothstep(0.26, 0.5, dot(ci, vec3(0.3, 0.59, 0.11)));
+      col += (ci - c0 - astre) * m2.b * vie;
+    } else col = mix(col, ci, m2.b * (1.0 - fixe) * vie);
   }
 
   /* lumière sur l'eau calme, écume qui file sur l'eau qui coule */
@@ -269,7 +280,8 @@ async function dvPrepare(C, img, lieu, se, h) {
   try { gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power'}); } catch (e) {}
   if (!gl) { DVI.mort = true; return false; }
   const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-  if (!hp || !hp.precision || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2048) { DVI.mort = true; return false; }
+  const tmax = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if (!hp || !hp.precision || tmax < 2048) { DVI.mort = true; return false; }
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
   const vs = sh(gl.VERTEX_SHADER, DV_VS), fs = sh(gl.FRAGMENT_SHADER, DV_FS), pr = gl.createProgram();
   if (!vs || !fs) { DVI.mort = true; return false; }
@@ -280,11 +292,13 @@ async function dvPrepare(C, img, lieu, se, h) {
   const aP = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
   const base = 'assets/village/lieux/vif/' + lieu, nom = base + (se ? '-' + se : ''), nomH = nom + (h ? '-' + h : '');
   try { if (!img.complete || !img.naturalWidth) await img.decode(); } catch (e) { return false; }
-  const [i1, i2, ia, ic2] = await Promise.all([dvImage(base + '-m1.webp'), dvImage(nom + '-m2.webp'), C.atlas ? dvImage(nomH + '-a.webp') : null, C.ciel ? dvImage(nomH + '-c.webp') : null]);
+  const q = '.webp?v=' + DV_VER;
+  const [i1, i2, ia, ic2] = await Promise.all([dvImage(base + '-m1' + q), dvImage(nom + '-m2' + q), C.atlas ? dvImage(nomH + '-a' + q) : null, C.ciel ? dvImage(nomH + '-c' + q) : null]);
   if (!i1 || !i2 || (C.atlas && !ia) || (C.ciel && !ic2)) return false;
   const vide = {data: new Uint8Array(4), w: 1, h: 1}, U = n => gl.getUniformLocation(pr, n);
+  const ciel = C.ciel && ic2 && ic2.width <= tmax ? C.ciel : null;   /* une bande plus large que ce que la puce accepte : le ciel reste celui de l'image */
   try {
-    dvTexture(gl, 0, img); dvTexture(gl, 1, i1); dvTexture(gl, 2, i2); dvTexture(gl, 3, ia || vide, {pre: 1}); dvTexture(gl, 4, ic2 || vide); dvTexture(gl, 5, dvBruit(), {rep: 1});
+    dvTexture(gl, 0, img); dvTexture(gl, 1, i1); dvTexture(gl, 2, i2); dvTexture(gl, 3, ia || vide, {pre: 1}); dvTexture(gl, 4, ciel ? ic2 : vide); dvTexture(gl, 5, dvBruit(), {rep: 1});
   } catch (e) { return false; }
   ['uFond', 'uM1', 'uM2', 'uVie', 'uCiel', 'uBruit'].forEach((n, i) => gl.uniform1i(U(n), i));
   const F = dvForces(C, se, h), M = C.moulin, L = C.lant, A = C.atlas || [1, 1], v4 = (n, a) => gl.uniform4f(U(n), a[0], a[1], a[2], a[3]);
@@ -295,7 +309,7 @@ async function dvPrepare(C, img, lieu, se, h) {
   const E = C.eau; v4('uEau', E ? [E.y[0], E.y[1], E.s, 0] : [0, 1, 1, 0]);
   const on = new Float32Array(12); ((E && E.ondes) || []).slice(0, 4).forEach((o, i) => on.set(o, i * 3)); gl.uniform3fv(U('uOnde[0]'), on);
   const X = C.flux; v4('uFlux', X ? [X.dir[0], X.dir[1], X.v, X.fin] : [0, 1, 0, 1]);
-  const K = C.ciel; v4('uCielP', K ? [K.h, K.l, K.v, 1] : [1, 1, 0, 0]);
+  const K = ciel; v4('uCielP', K ? [K.h, K.l, K.v, K.d ? 2 : 1] : [1, 1, 0, 0]);
   const lune = (C.lune || {})[se + '-' + h] || [0, 0, 0]; gl.uniform3f(U('uLune'), lune[0], lune[1], lune[2]);
   v4('uDivers', [C.brume || 0, F.sol, F.pollen, C.pend ? 1 : 0]); v4('uPend', C.pend ? [C.pend[0], C.pend[1], C.pend[2], 0] : [0, 1, 0, 0]); v4('uVol', C.vol || [0, 0, 0, 0]);
   /* lueurs : [x, y, rayon, type, couleur, force, phase] ; la flamme de la lanterne vient en dernier et suit son balancement */
