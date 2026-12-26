@@ -6,6 +6,7 @@ Comment c'est fait : `.claude/domaines/commun.md`.
 ## Fragile (à lire avant de toucher)
 - `jcCover` garde son résultat 2 s, avec une empreinte (historique, horaire, planning, programme) : une nouvelle source de séances faites ou prévues doit entrer dans cette empreinte, sinon Jour montre un état d'avant.
 - `src/js/commun/evenements.js` : un bouton = un `case`. Deux `case` du même nom : le deuxième ne marche jamais (`scripts/analyse.js` le refuse).
+- Vue Jour (26 déc. 2026) : les tests visent `.dyhero` (séance du jour), `.dyline`/`.dyalso`, `.dyfood`, et `.dyrow` seulement en « Modifier ». La légende de la bande utilise `.jcdl`, jamais `.jcd` : des tests comptent les `.jcd` (pastilles) dans `.jcstrip`. Une carte ajoutée à Jour par un autre domaine va dans `top`, `also` ou `low` de `vDay`, pas devant la séance du jour.
 - `migrate()` tourne à chaque ouverture sur les données de tous les joueurs : une erreur ici empêche l'appli de s'ouvrir. Toujours tester avec une vieille sauvegarde.
 - L'ordre de `src/ordre.txt` : un `const` lu au chargement avant sa ligne arrête tout le script (écran vide).
 

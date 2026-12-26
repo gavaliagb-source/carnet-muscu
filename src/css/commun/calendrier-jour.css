@@ -1,7 +1,7 @@
 /* Calendrier de planning dans Jour (calendrier-jour.js) */
-.jcstrip{padding:10px 10px 6px}
+.jcstrip{padding:6px 8px 4px}
 .jcrow,.jcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.jcc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;border-radius:10px;background:transparent;color:var(--text);min-height:58px;font:inherit}
+.jcc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:var(--text);min-height:50px;font:inherit}
 .jcc small{font-size:11px;color:var(--muted)}.jcc b{font-size:15px;font-variant-numeric:tabular-nums}
 .jcc.today{background:color-mix(in srgb,var(--accent) 18%,transparent)}.jcc.today b{color:var(--accent)}.jcc.out{opacity:.35}
 .jcdots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:8px;max-width:44px}

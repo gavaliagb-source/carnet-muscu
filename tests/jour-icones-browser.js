@@ -15,12 +15,12 @@ async function main() {
     await page.evaluate(() => { obClose(); closeAll(); const d = new Date(); d.setHours(12);
       S.routines = [{id: 'p', name: 'Push A', exercises: [{name: 'Bench Press (Barbell)', sets: 3, reps: '8-10'}]}];
       S.schedule = [0, 1, 2, 3, 4, 5, 6].map(() => 'p'); S.history = [{id: 'h1', routineId: 'p', routineName: 'Push A', date: d.toISOString(), duration: 40, exercises: [{name: 'Bench Press (Barbell)', sets: [{w: 100, r: 8, done: true}]}]}];
-      save(); setRoot('day'); render(); });
+      save(); setRoot('day'); dayEdit = true; render(); }); /* 26 déc. 2026 : les cartes à icône ronde sont dans « Modifier » ; les lignes courtes ont .dyli */
     await page.waitForSelector('.dyrow .sh-round.dyic');
     const fills = await page.$$eval('.dyrow .sh-round.dyic .ico', l => l.map(i => getComputedStyle(i).fill));
     assert.ok(fills.length >= 5, 'des icônes dans la vue Jour, Alimentation comprise : ' + fills.length);
     assert.ok(fills.every(f => f === 'none'), 'icônes en contour : ' + fills.join(', '));
-    assert.equal(await page.$$eval('.dyrow .sh-round.dyic .ico', l => l.filter(i => i.innerHTML.includes('M20 6 9 17l-5-5')).length), 1, 'crochet de la séance faite');
+    assert.equal(await page.$$eval('.dyrow .sh-round.dyic .ico', l => l.filter(i => i.innerHTML.includes('M20 6 9 17l-5-5')).length), 0, 'en « Modifier », pas de crochet'); assert.equal(await page.evaluate(() => { dayEdit = false; render(); return document.querySelectorAll('.dyhero .dydone').length; }), 1, 'séance faite : « Fait » dans la carte Séance du jour');
     const st = await page.$$eval('.sh-round:not(.dyic) .ico', l => l.map(i => getComputedStyle(i).fill));
     assert.ok(st.every(f => f !== 'none'), 'les autres ronds (triangle Démarrer des Étirements) restent pleins');
     await page.screenshot({path: '/tmp/jour-icones.png'});

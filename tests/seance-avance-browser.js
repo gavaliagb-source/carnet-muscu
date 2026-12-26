@@ -22,7 +22,7 @@ const h = (id, d, r) => ({id, date: new Date(d + 'T17:00:00-05:00').toISOString(
   const r = await p.evaluate(([a, b, c]) => { S.history = [a, b, c]; save(); RC = {}; return {sun: jcCovOf('2026-12-27', 'mu'), mon: jcCovOf('2026-12-21', 'mu')}; }, [h('a', '2026-12-21', 'rp'), h('b', '2026-12-22', 'rl'), h('c', '2026-12-25', 'rg')]);
   assert.deepEqual(r, {sun: '2026-12-25', mon: ''}, 'le Legs de vendredi couvre dimanche');
   await p.evaluate(() => { setRoot('train'); stack[0] = {v: 'day'}; render(); }); await p.waitForSelector('.jcstrip');
-  assert.match(await p.locator('.dyrow').first().innerText(), /séance d’avance/, 'Jour vendredi : séance d’avance');
+  assert.match(await p.locator('.dyhero').first().innerText(), /séance d’avance|Séance d’avance/, 'Jour vendredi : séance d’avance');
   assert.equal(await p.evaluate(() => document.querySelector('.jcstrip [data-d="2026-12-27"] .jcd.cov') !== null), true, 'pastille « faite un autre jour » dimanche');
   await p.click('.jcstrip [data-act="jc-day"][data-d="2026-12-27"]'); await p.waitForSelector('#jcdsheet');
   const sh = await p.locator('#jcdsheet').innerText(); assert.match(sh, /Couvert/); assert.match(sh, /faite d’avance vendredi/); assert.doesNotMatch(sh, /Prévu/); await p.evaluate(() => closeAll());
@@ -30,7 +30,7 @@ const h = (id, d, r) => ({id, date: new Date(d + 'T17:00:00-05:00').toISOString(
   /* Dimanche : la carte Musculation dit « faite d'avance », pas de bouton Démarrer ; lundi suivant : rien de manqué la semaine passée */
   await p.clock.setSystemTime(new Date('2026-12-27T10:00:00-05:00'));
   await p.evaluate(() => { RC = {}; render(); });
-  const sun = await p.evaluate(() => ({t: document.querySelector('.dyrow').innerText, go: !!document.querySelector('.dyrow [data-act="start"]')}));
+  const sun = await p.evaluate(() => ({t: document.querySelector('.dyhero').innerText, go: !!document.querySelector('.dyhero [data-act="start"]')}) /* 26 déc. 2026 : carte Séance du jour */);
   assert.match(sun.t, /faite d’avance vendredi/); assert.equal(sun.go, false);
   await p.clock.setSystemTime(new Date('2026-12-28T10:00:00-05:00'));
   await p.evaluate(() => { RC = {}; jcOff = -1; render(); });

@@ -53,7 +53,7 @@ async function main() {
     /* ---------- 1. Choisir son objectif ---------- */
     let p = await open(browser); await p.seed({food: 1900});
     assert.equal(await p.locator('.ojinv').count(), 1, 'sans objectif : une invitation dans Jour');
-    assert.ok(await p.evaluate(() => { const L = [...document.querySelectorAll('.dyhome > .card')]; return L.indexOf(document.querySelector('.ojinv')) > L.indexOf(document.querySelector('.dyrow.dypv, .dyrow')); }), 'l’invitation ne pousse pas la journée vers le bas');
+    assert.ok(await p.evaluate(() => { const a = document.querySelector('.dyhero, .dyalso, .dyfood'), b = document.querySelector('.ojinv'); return !!(a && b && a.compareDocumentPosition(b) & 4); /* 26 déc. 2026 : messages du coach en bas */ }), 'l’invitation ne pousse pas la journée vers le bas');
     await p.click('.ojinv [data-act="oj-new"]'); await p.waitForSelector('#ojnew .ojopt');
     assert.equal(await p.locator('#ojnew .ojopt').count(), 5);
     await p.click('#ojnew [data-act="oj-k"][data-v="perte"]'); await p.waitForSelector('#ojnv');

@@ -1,0 +1,24 @@
+/* Vue Jour, « séance en vedette » (vue-jour.js, 26 déc. 2026) */
+.dyh{margin-top:2px}.dyh h3{font-size:18px}
+.dyhero{padding:16px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 10%,var(--card)) 0%,var(--card) 70%)}
+.dyhero.rest,.dyhero.ok{border-color:var(--line);background:var(--card)}
+.dyhb{display:flex;flex-direction:column;gap:3px;cursor:pointer}.dyhero.rest .dyhb,.dyhero.ok .dyhb{cursor:default}
+.dyht{font-size:24px;line-height:1.15;display:flex;align-items:center;gap:4px}.dyht svg{color:var(--muted);flex:none}
+.dyhgo{margin-top:14px}.dygo{min-height:52px;font-size:17px}
+.dyhero .cadapt{margin-top:0}
+.dydone{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap}.dyhero .dydone{margin-top:10px}
+.dyalso{padding:10px 14px}
+.dyst{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 0 4px}
+.dyline{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.dyst+.dyline{border-top:0}
+.dyline.dypv{cursor:pointer}
+.dyli{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}.dyli .ico{fill:none}
+.dyln{flex:1;min-width:0;display:flex;flex-direction:column}.dyln b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis}
+.dyplay{flex:none;background:transparent;border:1.5px solid color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent);gap:4px}
+.dyfood{display:flex;align-items:center;gap:12px;padding:10px 14px}.dyfb{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}.dyfb svg{flex:none}
+.dyadd{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.dyguild .sysh{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.jcmini{display:flex;gap:10px;font-size:11px;color:var(--muted);align-items:center}.jcmini span{display:inline-flex;align-items:center;gap:4px}
+@media (max-width:380px){.dypl{display:none}.dyplay{width:40px;height:40px;padding:0;border-radius:50%;justify-content:center}}
+@media (max-width:360px){.dyht{font-size:21px}.jcmini{gap:7px;font-size:10.5px}}
+html .dyhome .dylow .btn.primary{background:transparent;border:1.5px solid color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent);box-shadow:none} /* en bas de Jour : un seul bouton lime plein, celui de la séance */
+.jcdl{width:7px;height:7px;border-radius:50%;display:inline-block;--c:var(--accent)}.jcdl.on{background:var(--c)}.jcdl.plan{border:1.5px solid var(--c)}.jcdl.miss{border:1.5px solid var(--c);opacity:.45;background:linear-gradient(135deg,transparent 42%,var(--c) 42%,var(--c) 58%,transparent 58%)} /* légende de la bande (pas .jcd : les tests comptent les vraies pastilles) */

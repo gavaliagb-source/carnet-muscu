@@ -651,7 +651,7 @@ async function main() {
       assert.equal(adp[0][1], 'swap', 'une variante avec haltères ou au poids du corps');
       await page.evaluate(() => { setRoot('train'); go('day'); render(); });
       await page.waitForSelector('[data-act="coach-ad"][data-v="1"]'); assert.match(await page.locator('#app').textContent(), /Le coach suggère 3 changements/, '12.144 : dans la carte Musculation');
-      assert.equal(await page.locator('.dyrow [data-act="coach-ad"]').count(), 2, '12.144 : Démarrer adaptée + Normale dans la même carte');
+      assert.equal(await page.locator('.dyhero [data-act="coach-ad"]').count(), 2, '12.144 : Démarrer adaptée + Normale dans la carte Séance du jour (26 déc. 2026)');
       const altName = await page.evaluate(() => coachAdapt(S.routines[0])[0].to);
       assert.match(altName, /press|push.?up/i, '12.144 : une poussée remplace une poussée (' + altName + ')');
       await page.evaluate(() => document.querySelector('[data-act="coach-ad"][data-v="1"]').click());

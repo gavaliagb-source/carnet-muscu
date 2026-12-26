@@ -25,6 +25,7 @@ css/coach/assistant.css
 css/coach/programme-objectif.css
 css/coach/suivi.css
 css/commun/calendrier-jour.css
+css/commun/vue-jour.css
 css/profil/couleurs-bannieres.css
 css/raid/combat.css
 css/raid/expedition.css

@@ -63,8 +63,8 @@ async function main() {
       });
       assert.ok(home.fline && home.oneLine, 'forme du jour sur une ligne');
       assert.ok(home.noCycle && home.sched, '12.93.0 : plus de grosse carte Cycle, petit calendrier dans l’en-tête Routines');
-      { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = [...document.querySelectorAll('#app .dyrow')].find(x => /Musculation/.test(x.textContent)); const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
-        assert.match(dy, /Musculation\s*(Push|Pull|Jambes) A[\s\S]*Fait/, 'la séance du jour est dans Jour'); }
+      { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = document.querySelector('#app .dyhero'); /* 26 déc. 2026 : la séance du jour en grande carte */ const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
+        assert.match(dy, /Séance du jour\s*(Push|Pull|Jambes) A[\s\S]*Fait/, 'la séance du jour est dans Jour'); }
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
       assert.ok(!home.guild, '12.127.0 : la carte Guilde est dans l’onglet Jour, plus dans Muscu');
       assert.ok(await page.evaluate(() => { setRoot('day'); render(); const ok = !!document.querySelector('#app .gstrip .qchips'); setRoot('train'); render(); return ok; }), 'carte Guilde dans Jour');
@@ -137,7 +137,7 @@ async function main() {
     }
     /* Avant la séance : carte de récupération complète et bouton Démarrer */
     { const {ctx, page, errors} = await open(browser, 360, 760, false);
-      const pre = await page.evaluate(() => ({full: !!document.querySelector('#app .recc .recring'), fline: !!document.querySelector('#app .fline'), go: (() => { setRoot('day'); render(); const g = !!document.querySelector('#app .dyrow [data-act="start"]'); setRoot('train'); render(); return g; })()})); /* 12.93.0 : Démarrer est dans Jour */
+      const pre = await page.evaluate(() => ({full: !!document.querySelector('#app .recc .recring'), fline: !!document.querySelector('#app .fline'), go: (() => { setRoot('day'); render(); const g = !!document.querySelector('#app .dyhero [data-act="start"]'); setRoot('train'); render(); return g; })()})); /* 12.93.0 : Démarrer est dans Jour */
       assert.ok(pre.full && !pre.fline, 'carte complète avant la séance'); assert.ok(pre.go);
       assert.deepEqual(errors, []); await ctx.close(); }
     console.log('Muscu : accueil, cartes, Mon horaire, Assistant IA, menus, Coller, séance générée et éditeur vérifiés (360 et 390 px).');

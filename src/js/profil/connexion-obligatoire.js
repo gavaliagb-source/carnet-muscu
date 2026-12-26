@@ -136,7 +136,7 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
     if (q === 'today') { if (S.active) openWorkout(); else { const r = schedR(dayIdx(new Date())); if (r) startWorkout(r.id); else toast(T('Rien de prévu aujourd\'hui dans ton horaire', 'Nothing planned today in your schedule')); } }
     else if (q === 'empty') startEmpty();
     else if (q === 'food') go('food', {d: dkey(new Date())});
-    else if (q === 'day') { setRoot('train'); go('day'); } /* 12.139.0 : notification du coach */
+    else if (q === 'day') { setRoot('day'); } /* 12.139.0 : notification du coach */
     else if (q === 'profile') { setRoot('profile'); render(); }
     else if (q === 'medals' || q === 'guild') { S.settings.gTab = q === 'guild' ? 'raid' : 'coll'; setRoot(GAME() ? 'guild' : 'profile'); render(); if (!GAME()) go('medals'); else if (q === 'guild') go('graid'); }
     else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); if (GAME()) go('gquests'); }
