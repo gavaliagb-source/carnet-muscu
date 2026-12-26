@@ -40,6 +40,7 @@ python3 scripts/decor-vivant/village/fabrique.py verifier   # écrit dans /tmp/d
 - `veau.py` : les contours de l'eau, tracés à la main (bassins, trois chutes, rivière), et le tri par la couleur à l'intérieur.
 - `vsol.py` : le cache du sol (rouge : eau calme ; vert : vent ; bleu : eau qui tombe) pour le fond et pour chaque calque à chaque niveau, en trois familles : l'été (six thèmes), l'hiver de jour, l'hiver de nuit. L'hiver, pas de vent.
 - `vemul.py` : refait hors du jeu ce que le jeu compose, pour la commande « verifier ».
+- `vanimaux.py` : les animaux de la ferme (calque du Refuge). Un gabarit donne la case de chaque animal, son petit trajet, la durée de son tour et son genre ; le script trouve la forme exacte de chacun sur les quinze dessins du Refuge et écrit une planche par famille (`village-ani`, `village-ani-hj`, `village-ani-hn` : une rangée par niveau ; rouge : la forme ; vert et bleu : sa place au sol, au plus juste puis plus large). Il affiche le tableau `animaux` à recopier dans `DV_CARTE`. `python3 scripts/decor-vivant/village/vanimaux.py verifier` écrit, pour chaque dessin, les formes trouvées et le sol sans les animaux. Le sol sous chaque animal n'est pas fabriqué ici : le jeu le rebouche lui-même avec les couleurs du thème affiché.
 
 Les points des cheminées, du foyer, des cristaux et des drapeaux (`DV_CARTE`) se relèvent à la main sur les images, et se vérifient sur les huit thèmes : les calques d'hiver ne sont pas les dessins de l'été. Une texture refaite garde son nom : augmenter `DV_VER`.
 

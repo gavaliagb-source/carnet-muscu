@@ -3,7 +3,7 @@ const chromium = require('playwright')[process.env.NAVIGATEUR || 'chromium']; /*
 const {APP_VERSION} = require('../runelift-config');
 /* Décor vivant de la carte du Village (26 déc. 2026, src/js/village/decor-scene.js et decor-carte.js) : un canvas WebGL transparent, posé sur le fond et les calques
    des bâtiments, ne dessine que ce qui change (ciel, eau, arbres, fumée, lueurs, drapeaux). Ce test vérifie le branchement : les textures existent pour chaque thème
-   et chaque famille de dessins ; le canvas se pose et bouge ; au départ le ciel est celui de l'image, plus tard les nuages ont avancé, même autour du château, sans
+   et chaque famille de dessins, comme les planches des animaux de la ferme ; le canvas se pose et bouge ; au départ le ciel est celui de l'image, plus tard les nuages ont avancé, même autour du château, sans
    jamais passer devant lui ; un nouveau rendu garde le même canvas ; le bouton coupe et remet ; chaque thème démarre ; un changement de niveau et un chantier
    refont les caches sans changer de canvas ; l'image fixe reste quand WebGL manque, quand le téléphone demande moins d'animations, quand il peine ou quand la puce
    dessine n'importe quoi. La beauté du mouvement ne se vérifie pas ici (voir l'audit). Sans WebGL dans le navigateur du test, seule la partie « image fixe » est jouée.
@@ -39,6 +39,20 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     for (const id of C.ciel) for (const f of ['', '-hiver']) { const l = B[id][2] * 3, h = Math.min(B[id][3], C.hs - B[id][1]) * 2; await taille(base + '-silh-' + id + f, l, h); if (l > 2048 || h > 2048) out.push(id + ' : planche de silhouettes trop grande pour le moteur de Safari'); }
     for (const f of ['', '-hj', '-hn']) { await taille(base + '-m1' + f, C.t[0] / 2, C.t[1] / 2); for (const id of Village.ORDER) { await taille(base + '-m1-' + id + f, B[id][2] / 2 * 5, B[id][3] / 2); if (B[id][2] / 2 * 5 > 2048) out.push(id + ' : planche du sol trop large pour le moteur de Safari'); } }
     for (const r of C.ruine) if (!Village.THEMES[r]) out.push('ruine : thème inconnu ' + r);
+    /* les animaux de la ferme : une planche par famille, à la taille annoncée ; à chaque niveau, dix animaux au plus, chacun dans la case du Refuge et dans sa rangée de la
+       planche, avec un petit trajet (moins de 16 pixels), un tour de 5 à 60 secondes et un genre connu */
+    for (const f of ['', '-hj', '-hn']) { const A = C.animaux[f]; if (!A) { out.push('animaux : famille ' + f + ' absente'); continue; } await taille(base + '-ani' + f, A.t[0], A.t[1]);
+      if (A.t[0] > 2048 || A.t[1] > 2048) out.push('animaux' + f + ' : planche trop grande pour le moteur de Safari');
+      for (let L = 1; L <= 5; L++) { const [y0, hr, liste] = A[L] || [0, 0, null]; if (!liste || !liste.length || liste.length > 10) { out.push('animaux' + f + ' niveau ' + L + ' : liste absente ou trop longue'); continue; }
+        if (!(y0 >= 0 && y0 + hr <= A.t[1])) out.push('animaux' + f + ' niveau ' + L + ' : rangée hors de la planche');
+        for (const a of liste) if (!(a.length === 10 && a[0] >= B.refuge[0] && a[1] >= B.refuge[1] && a[0] + a[2] <= B.refuge[0] + B.refuge[2] && a[1] + a[3] <= B.refuge[1] + B.refuge[3] && a[2] > 8 && a[3] > 8 && a[3] <= hr
+          && Math.abs(a[4]) > 0 && Math.abs(a[4]) < 16 && Math.abs(a[5]) < 16 && a[6] >= 5 && a[6] <= 60 && a[7] >= 0 && a[7] < 1 && [0, 1, 2].includes(a[8]) && a[9] >= 0 && a[9] + a[2] <= A.t[0])) out.push('animaux' + f + ' niveau ' + L + ' : animal mal décrit ' + JSON.stringify(a)); } }
+    /* le tour d'un animal (dv2Animal) : au départ il est à sa place, comme sur l'image ; il ne s'éloigne jamais plus que son trajet (plus le sautillement) ; il ne se montre en
+       miroir qu'après son demi-tour ; sa tête ne se baisse pas pendant qu'il marche, et jamais de plus du cinquième de sa hauteur */
+    for (const a of C.animaux[''][1][2]) { const z = dv2Animal(a, -a[7] * a[6], 1); if (Math.abs(z[0]) > .01 || Math.abs(z[1]) > .01 || z[3]) out.push('animal pas à sa place au départ : ' + JSON.stringify(z));
+      let loin = 0, miroirTot = false, tete = 0; for (let k = 0; k < 400; k++) { const u = k / 400, e = dv2Animal(a, (u - a[7]) * a[6], 1); loin = Math.max(loin, Math.abs(e[0]) - Math.abs(a[4]), Math.abs(e[1]) - Math.abs(a[5]) - 2.3); tete = Math.max(tete, Math.abs(e[2]) / a[3]); if (e[3] && (u < .615 || u > .99)) miroirTot = true; }
+      if (loin > .01 || miroirTot || tete > .2) out.push('tour d\'un animal : ' + JSON.stringify({a, loin, miroirTot, tete}));
+      if (dv2Animal(a, 3, 0).some(v => v !== 0)) out.push('un animal ne bouge pas tant que le décor n\'est pas arrivé'); }
     /* au plus 6 cheminées, 6 lueurs et 4 drapeaux à la fois, quels que soient les niveaux ; et tout dans la carte */
     for (const th of ['day', 'winter-day']) for (const [type, max] of [['fumee', 6], ['lueurs', 6], ['drapeaux', 4]]) {
       let n = 0;
@@ -62,7 +76,7 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     /* 3. Au départ, le ciel est celui de l'image. Plus tard les nuages ont avancé, dans le ciel du fond comme dans celui du calque du château, et la tour du château n'a
        pas changé (le ciel ne passe jamais devant). La fumée et l'eau bougent d'un instant à l'autre */
     const zone = z => p.evaluate(z => { const q = document.querySelector('.vlmap').getBoundingClientRect(), k = q.width / 1080; return {x: Math.round(q.left + z[0] * k), y: Math.round(q.top + z[1] * k), width: Math.max(2, Math.round(z[2] * k)), height: Math.max(2, Math.round(z[3] * k))}; }, z);
-    const ZONES = [[40, 40, 160, 120], [700, 60, 120, 60], [662, 230, 20, 50], [150, 780, 110, 140], [545, 745, 50, 90]];   /* ciel du fond ; ciel du calque du château ; grande tour ; fumée de la Forge ; grande cascade */
+    const ZONES = [[40, 40, 160, 120], [700, 60, 120, 60], [662, 230, 20, 50], [150, 780, 110, 140], [545, 745, 50, 90], [840, 1650, 220, 90], [600, 1560, 60, 40]];   /* ciel du fond ; ciel du calque du château ; grande tour ; fumée de la Forge ; grande cascade ; les vaches de la ferme ; l'herbe à gauche de l'enclos */
     /* on attend que le moteur ait vraiment dessiné deux images après le saut de temps (une machine lente peut mettre plus d'un tiers de seconde : le 26 déc. 2026, sur le
        moteur de Safari de GitHub, la fumée n'avait « pas bougé » parce que rien n'avait été redessiné entre deux captures) */
     const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; return DVC.n; }, t); await p.waitForFunction(n => DVC.n >= n + 2, n0); } await p.waitForTimeout(t == null ? 350 : 120); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); return o; };
@@ -72,12 +86,16 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     const mes = await p.evaluate(async ([v0, v1, v2, fixe]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
       const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
-      return {depart: await ecart(v0[0], fixe[0]), plusTard: await ecart(v1[0], fixe[0]), plusTardChateau: await ecart(v1[1], fixe[1]), tour: await ecart(v1[2], fixe[2]), fumee: await ecart(v1[3], v2[3]), cascade: await ecart(v1[4], v2[4])};
+      return {depart: await ecart(v0[0], fixe[0]), plusTard: await ecart(v1[0], fixe[0]), plusTardChateau: await ecart(v1[1], fixe[1]), tour: await ecart(v1[2], fixe[2]), fumee: await ecart(v1[3], v2[3]), cascade: await ecart(v1[4], v2[4]),
+        vaches: Math.max(await ecart(v1[5], fixe[5]), await ecart(v2[5], fixe[5]), await ecart(v1[5], v2[5])), herbe: Math.max(await ecart(v1[6], fixe[6]), await ecart(v2[6], fixe[6]))};
     }, [v0, v1, v2, fixe]);
     assert.ok(mes.depart < 4, 'au départ, le ciel doit être celui de l\'image : ' + JSON.stringify(mes));
     assert.ok(mes.plusTard > 6 && mes.plusTardChateau > 6, 'les nuages doivent avancer, y compris dans le ciel du calque du château : ' + JSON.stringify(mes));
     assert.ok(mes.tour < 3, 'le ciel ne doit jamais passer devant le château : ' + JSON.stringify(mes));
     assert.ok(mes.fumee > .4 && mes.cascade > 1, 'la fumée et la cascade doivent bouger : ' + JSON.stringify(mes));
+    /* les animaux de la ferme bougent ; l'herbe juste à côté de l'enclos, elle, reste celle de l'image */
+    assert.ok(mes.vaches > .8, 'les vaches de la ferme doivent bouger : ' + JSON.stringify(mes)); assert.ok(mes.herbe < 1, 'l\'herbe à côté de l\'enclos ne doit pas bouger : ' + JSON.stringify(mes));
+    assert.deepEqual(await p.evaluate(() => [DVC.C.animaux.length, DVC.C.solAnimaux > 0, !!DVC.an]), [5, true, true], 'été, niveau 5 : deux vaches, une poule dans l\'enclos, trois dehors (deux se touchent)');
     /* 4. Un nouveau rendu garde le même canvas (pas de nouveau contexte WebGL à chaque fois), sans nouveau fondu */
     const pose0 = await p.evaluate(() => { DVC.cv.dataset.m = 'x'; const q = DVC.pose; render(); render(); return q; }); await p.waitForTimeout(300);
     assert.deepEqual(await p.evaluate(q => { const c = document.querySelector('#app .vlmap > canvas.dv2'); return [!!c && c.dataset.m === 'x' && c === DVC.cv, document.querySelectorAll('canvas.dv2').length, DVC.pose === q]; }, pose0), [true, 1, true]);
@@ -91,6 +109,9 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     /* 6. Chaque thème démarre, avec sa famille de dessins : l'hiver n'a pas de vent, l'hiver de jour a ses propres silhouettes et une cheminée de moins à la Forge */
     for (const th of ['night', 'spring-day', 'spring-night', 'autumn-day', 'autumn-night', 'winter-day', 'winter-night']) { await carte(p, th, 5); await vif(p, th); assert.equal(await p.evaluate(() => DVC.C.nuit), th.endsWith('night'), th); }
     assert.deepEqual(await p.evaluate(() => [DVC.C.forces.vent, DVC.C.forces.eau, DVC.C.ciel.nuit, DVC.C.fumee.length, DVC.C.drapeaux.length]), [0, .7, true, 4, 3], 'hiver de nuit : pas de vent, les quatre cheminées et les trois drapeaux de l\'été');
+    /* un Refuge pas encore construit : aucun animal, et rien ne casse */
+    await p.evaluate(() => { S.village.refuge = 0; save(); render(); }); await p.waitForFunction(() => DVC.pret && !DVC.attend && DVC.cle.endsWith('0') && DVC.C && DVC.C.animaux.length === 0, null, {timeout: 15000});
+    assert.equal(await p.evaluate(() => !!DVC.an), false);
     /* 6 bis. Le thème change sous les yeux du joueur (à 20 h, à 6 h, ou par les boutons du mode test) : l'ancienne carte s'efface en fondu par-dessus la nouvelle. Le décor
        se refait avec les calques de la nouvelle carte, pas avec ceux de l'ancienne, encore à l'écran pendant le fondu (26 déc. 2026, sur le téléphone du propriétaire :
        des morceaux de la grange d'automne flottaient sur la rivière d'hiver). On compare la rivière à ce que donne un rendu direct du même thème, le temps du décor arrêté */
@@ -109,6 +130,7 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     assert.ok(ecartRiv.moyen < 1.5 && ecartRiv.forts < .5, 'après un changement de thème, le décor doit être fait avec les calques de la nouvelle carte : ' + JSON.stringify(ecartRiv));
     await cache2.evaluate(e => e.remove()); await p.click('#app .vldev [data-season="auto"]'); await p.waitForFunction(() => document.querySelector('#app .vlmap').dataset.theme === 'autumn-day'); await p.evaluate(() => { S.settings.lab = false; render(); });
     await carte(p, 'winter-day', 3); await vif(p, 'winter-day'); await p.waitForFunction(() => DVC.cle === 'winter-day|3333333');
+    assert.equal(await p.evaluate(() => DVC.C.animaux.length), 3, 'hiver de jour, niveau 3 : les deux vaches et la poule');
     assert.deepEqual(await p.evaluate(() => [DVC.C.fumee.length, DVC.C.lueurs.length, DVC.C.drapeaux.length]), [3, 2, 0], 'hiver de jour, niveau 3 : une seule cheminée à la Forge, pas de cristal au sommet de la tour');
     await carte(p, 'day', 3); await vif(p, 'day'); await p.waitForFunction(() => DVC.cle === 'day|3333333');
     assert.deepEqual(await p.evaluate(() => [DVC.C.fumee.length, DVC.C.lueurs.length, DVC.C.forces.vent > 0]), [4, 3, true]);
@@ -145,5 +167,5 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
   const C = await page(b, {}, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
   await carte(C.p, 'day'); await C.p.waitForFunction(() => DVC.mort === true); await C.p.evaluate(() => render()); await C.p.waitForTimeout(300);
   assert.deepEqual(await C.p.evaluate(() => [!!document.querySelector('canvas.dv2'), !!document.querySelector('.vlvifb'), document.querySelector('.vlmap > img.vlbg').naturalWidth > 0]), [false, false, true]); assert.deepEqual(C.errors, []);
-  await b.close(); console.log(`Décor vivant de la carte : textures des 8 thèmes et des 3 familles, ${gl ? 'canvas posé, ciel qui avance sans passer devant le château, fumée et cascade, bouton, thèmes, niveaux, chantier, repli quand le téléphone peine ou que la puce dessine mal' : 'sans WebGL ici'}, carte fixe sans WebGL ou avec moins d'animations : OK`);
+  await b.close(); console.log(`Décor vivant de la carte : textures des 8 thèmes et des 3 familles, ${gl ? 'canvas posé, ciel qui avance sans passer devant le château, fumée et cascade, animaux de la ferme, bouton, thèmes, niveaux, chantier, repli quand le téléphone peine ou que la puce dessine mal' : 'sans WebGL ici'}, carte fixe sans WebGL ou avec moins d'animations : OK`);
 })().catch(e => { console.error(e); process.exit(1); });

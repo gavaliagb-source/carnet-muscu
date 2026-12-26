@@ -11,15 +11,35 @@ uniform sampler2D uFond, uM1, uCielM, uCiel, uBruit, uAt;
 uniform vec2 uTaille, uAtT;
 uniform float uT, uNuit, uRafale, uVie, uCiel0;
 uniform vec4 uForce, uCielP, uEau, uFlux;
+/* chaque scène ne déclare que les tableaux dont elle se sert : une vieille puce n'en accepte que quelques dizaines */
+#ifdef LUEURS
 uniform vec4 uLu[6];
 uniform vec4 uLuC[6];
+#endif
+#ifdef FUMEE
 uniform vec4 uFum[6];
+#endif
+#ifdef DRAPEAUX
 uniform vec4 uDrap[4];
+#endif
+#ifdef FLAMMES
 uniform vec4 uFl[12];
+#endif
+#ifdef PENDULES
 uniform vec4 uPend[6];
 uniform vec4 uPendR[6];
 uniform vec4 uPendA[6];
+#endif
+#ifdef BASSINS
 uniform vec4 uBas[2];
+#endif
+#ifdef ANIMAUX
+uniform vec4 uAnR[10];
+uniform vec4 uAnE[10];
+uniform vec4 uAnK[10];
+uniform vec4 uAnB;
+uniform vec2 uAnO;
+#endif
 
 float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(uBruit, (i + f + 0.5) / 64.0).r; }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * bruit(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
@@ -173,6 +193,38 @@ void main() {
   if (porte > 0.5) feu = tache(ou);
 #endif
 #endif
+#ifdef ANIMAUX
+  /* les animaux de la ferme (demande du propriétaire, 26 déc. 2026) : chacun est découpé d'avance (scripts/decor-vivant/village/vanimaux.py). La planche uAt porte en haut
+     sa forme (rouge), sa place au sol au plus juste (vert) et un peu plus large (bleu), et en dessous, uAnO.x pixels plus bas, le sol rebouché à sa place (fait par
+     decor-carte.js avec les couleurs du thème affiché). uAnR : sa case sur la carte ; uAnE : son état à cet instant, calculé une fois par image hors du shader
+     (dv2Animal : où il est par rapport à sa place, sa tête baissée en pixels, 1 s'il a fait demi-tour) ; uAnK : le sens où il regarde, son genre, sa place dans la
+     planche ; uAnB : la boîte qui les contient tous (hors d'elle, rien à faire). D'abord le sol là où chacun n'est plus, puis chacun là où il est */
+  if (p.x >= uAnB.x && p.y >= uAnB.y && p.x <= uAnB.z && p.y <= uAnB.w) {
+    for (int i = 0; i < 10; i++) {
+      vec4 R = uAnR[i]; vec2 l = p - R.xy;
+      if (R.z > 0.0 && l.x >= 0.0 && l.y >= 0.0 && l.x <= R.z && l.y <= R.w) {
+        vec4 Et = uAnE[i]; float parti = smoothstep(0.5, 3.0, length(Et.xy));
+        vec2 c = vec2(uAnK[i].w + clamp(l.x, 0.5, R.z - 0.5), clamp(l.y, 0.5, R.w - 0.5)); vec3 fm = texture2D(uAt, c / uAtT).rgb;
+        /* tant qu'il est chez lui et ne bouge pas, on ne touche à rien (son ombre peinte reste) ; dès qu'il baisse la tête, le sol remplace sa forme ; quand il s'éloigne
+           ou se retourne, sa place entière, ombre comprise */
+        float ailleurs = max(parti, Et.w), a0 = max(fm.g * max(ailleurs, min(1.0, abs(Et.z) * 0.7)), fm.b * ailleurs);
+        if (a0 > 0.02) { col = mix(col, texture2D(uAt, (c + vec2(0.0, uAnO.x)) / uAtT).rgb, a0); couv = max(couv, step(0.5, a0)); }
+      }
+    }
+    for (int i = 0; i < 10; i++) {
+      vec4 R = uAnR[i], Et = uAnE[i]; vec2 l = p - Et.xy - R.xy;
+      if (R.z > 0.0 && l.x >= 0.0 && l.y >= 0.0 && l.x <= R.z && l.y <= R.w && max(length(Et.xy), max(Et.w, abs(Et.z))) > 0.01) {
+        vec4 K = uAnK[i];
+        if (Et.w > 0.5) l.x = R.z - l.x;   /* il a fait demi-tour : on le montre en miroir */
+        /* la tête se baisse : l'avant du corps descend, de plus en plus vers la tête ; les pattes ne bougent pas (sauf pour celui qui broute déjà : il mâche, à peine) */
+        float av = K.x >= 0.0 ? l.x / R.z : 1.0 - l.x / R.z;
+        l.y = clamp(l.y - Et.z * smoothstep(0.5, 0.95, av) * (K.y > 1.5 ? 1.0 : 1.0 - smoothstep(0.55, 0.85, l.y / R.w)), 0.5, R.w - 0.5);
+        float a1 = texture2D(uAt, vec2(K.w + clamp(l.x, 0.5, R.z - 0.5), l.y) / uAtT).r;
+        if (a1 > 0.02) { col = mix(col, texture2D(uFond, (R.xy + l) / uTaille).rgb, a1); couv = max(couv, step(0.5, a1)); }
+      }
+    }
+  }
+#endif
   /* une eau qui coule : sa peinture avance le long du courant. Deux passes se relaient (l'une s'efface pendant que l'autre repart de l'arrière), sinon l'image sauterait
      en revenant à son départ ; et l'on ne va jamais chercher la couleur hors de l'eau (la berge baverait) */
 #if defined(EAU) && !defined(BASSINS)
@@ -282,6 +334,16 @@ void main() {
   gl_FragColor = vec4(clamp(col - base * (1.0 - A), 0.0, A), A);
 }`;
 
+/* L'état d'un animal de la ferme à l'instant t (a : sa ligne de DV_CARTE.animaux ; vie : le fondu d'arrivée, de 0 à 1). Son tour : il attend, fait quelques pas dans le
+   sens où il regarde, attend, fait demi-tour, revient, se retourne. Rend [x, y] où il est par rapport à sa place sur l'image (il sautille en marchant), sa tête baissée
+   en pixels (un grand broute de temps en temps, un petit picore par à-coups, celui qui broutait déjà mâche ; rien pendant qu'il marche) et 1 s'il a fait demi-tour */
+function dv2Animal(a, t, vie) {
+  const lisse = (e0, e1, x) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  const u = ((t / a[6] + a[7]) % 1 + 1) % 1, petit = a[8] === 1, va = lisse(.30, .45, u), vr = lisse(.75, .90, u), marche = Math.min(1, (va * (1 - va) + vr * (1 - vr)) * 4);
+  const pic = Math.max(0, Math.sin(t * 7.3 + a[7] * 17)), h = a[3];
+  const bais = (a[8] < .5 ? .11 * h * lisse(.5, .92, Math.sin(t * .83 + a[7] * 31)) : a[8] < 1.5 ? .14 * h * pic * pic * (Math.sin(t * .9 + a[7] * 9) > .2 ? 1 : 0) : .03 * h * Math.sin(t * 3.1 + a[7] * 5)) * (1 - marche);
+  return [a[4] * (va - vr) * vie, (a[5] * (va - vr) - marche * Math.abs(Math.sin(t * (petit ? 11 : 5.5) + a[7] * 40)) * (petit ? 2.2 : 1.1)) * vie, bais * vie, u >= .62 && u < .985 && vie > .5 ? 1 : 0];
+}
 /* Un bruit doux à une dimension (entre 0 et 1), pour le vacillement des flammes */
 const dv2Bruit1 = x => { const i = Math.floor(x), f = x - i, h = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, u = f * f * (3 - 2 * f); return h(i) * (1 - u) + h(i + 1) * u; };
 function dv2Cree(nom, cadre) { return {nom, cadre, cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, charge: 0, mort: false, raf: 0, dern: 0, acc: 0, t: 0, t0: 0, q: 1, n: 0, moy: 40, repos: 0, vu: false, pose: 0}; }
@@ -329,7 +391,7 @@ function dv2Texture(E, n, src, rep) {
   if (src && src.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, src.w, src.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src.data);
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
 }
-/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, flammes, pendules, planche, bassins, forces: {eau, vent, flux}, nuit, temoins, fixes} */
+/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, flammes, pendules, planche, animaux, solAnimaux, bassins, forces: {eau, vent, flux}, nuit, temoins, fixes} */
 function dv2Regle(E, C) {
   const gl = E.gl, v4 = (n, a) => gl.uniform4f(dv2U(E, n), a[0], a[1], a[2], a[3]), F = C.forces || {};
   E.C = C;
@@ -353,6 +415,14 @@ function dv2Regle(E, C) {
   if (dv2U(E, 'uPendR[0]')) gl.uniform4fv(dv2U(E, 'uPendR[0]'), pc);
   if (dv2U(E, 'uPendA[0]')) gl.uniform4fv(dv2U(E, 'uPendA[0]'), pq);
   if (dv2U(E, 'uAtT')) gl.uniform2f(dv2U(E, 'uAtT'), (C.planche || [1, 1])[0], (C.planche || [1, 1])[1]);
+  /* un animal : [x, y, largeur, hauteur de sa case ; son trajet x, y ; la durée de son tour ; son départ ; son genre ; sa place dans la planche] */
+  E.an = null;
+  if (dv2U(E, 'uAnR[0]')) { const L = (C.animaux || []).slice(0, 10), ar = new Float32Array(40), ak = new Float32Array(40), bo = [1e9, 1e9, -1e9, -1e9];
+    L.forEach((x, i) => { ar.set([x[0], x[1], x[2], x[3]], i * 4); ak.set([x[4] >= 0 ? 1 : -1, x[8], 0, x[9]], i * 4); const m = Math.abs(x[4]) + 4, n = Math.abs(x[5]) + 4;
+      bo[0] = Math.min(bo[0], x[0] - m); bo[1] = Math.min(bo[1], x[1] - n); bo[2] = Math.max(bo[2], x[0] + x[2] + m); bo[3] = Math.max(bo[3], x[1] + x[3] + n); });
+    gl.uniform4fv(dv2U(E, 'uAnR[0]'), ar); gl.uniform4fv(dv2U(E, 'uAnK[0]'), ak); gl.uniform4fv(dv2U(E, 'uAnE[0]'), new Float32Array(40)); gl.uniform2f(dv2U(E, 'uAnO'), C.solAnimaux || 0, 0);
+    gl.uniform4f(dv2U(E, 'uAnB'), L.length ? bo[0] : 0, L.length ? bo[1] : 0, L.length ? bo[2] : -1, L.length ? bo[3] : -1);
+    if (L.length) E.an = {L, e: new Float32Array(40)}; }
   if (dv2U(E, 'uBas[0]')) gl.uniform4fv(dv2U(E, 'uBas[0]'), ba);
   if (dv2U(E, 'uFl[0]')) gl.uniform4fv(dv2U(E, 'uFl[0]'), fl);
   if (dv2U(E, 'uPend[0]')) gl.uniform4fv(dv2U(E, 'uPend[0]'), pe);
@@ -380,7 +450,7 @@ function dv2Arret(E, libere) {
   if (!libere) return;
   clearTimeout(E.repos); E.repos = 0; E.charge++;
   if (E.gl) { try { const x = E.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} }
-  Object.assign(E, {cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, dejaVu: false, attend: ''});
+  Object.assign(E, {cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, dejaVu: false, attend: '', an: null});
 }
 function dv2Tout() { DV2.forEach(E => dv2Arret(E, true)); }
 function dv2Tour(E, now) {
@@ -417,7 +487,9 @@ function dv2Tour(E, now) {
   if (E.lu && E.lu.n) { const U = E.lu, t = E.t;
     for (let i = 0; i < U.n; i++) { const ph = U.ph[i]; U.b[i * 4 + 3] = U.type[i] < 1.5 ? .2 + .28 * Math.sin(t * 1.25 + ph) + .12 * Math.sin(t * 2.9 + 1.3 + ph * 1.7) + .07 * Math.sin(t * 5.3 + ph) : .24 * (dv2Bruit1(t * 7 + ph * 9) - .5) + .05 * Math.sin(t * 17 + ph) + .04 * Math.sin(t * 11.3 + 2 + ph); }
     gl.uniform4fv(dv2U(E, 'uLuC[0]'), U.b); }
-  gl.uniform1f(dv2U(E, 'uVie'), Math.min(1, Math.max(0, (E.t - E.pose) / 1.2)));   /* le décor vivant arrive en fondu */
+  const vie = Math.min(1, Math.max(0, (E.t - E.pose) / 1.2));
+  gl.uniform1f(dv2U(E, 'uVie'), vie);   /* le décor vivant arrive en fondu */
+  if (E.an) { E.an.L.forEach((a, i) => E.an.e.set(dv2Animal(a, E.t, vie), i * 4)); gl.uniform4fv(dv2U(E, 'uAnE[0]'), E.an.e); }   /* où en est chaque animal de la ferme */
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); E.dernDessin = now;
   /* une fois le fondu fini, on vérifie que la puce sait faire : quelque chose doit être dessiné là où ça bouge toujours (« temoins »), et rien là où rien ne bouge
      jamais (« fixes » : une puce qui peindrait tout en noir cacherait l'image). Sinon on rend tout de suite l'image fixe */
