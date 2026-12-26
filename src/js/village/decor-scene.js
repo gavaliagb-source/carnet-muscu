@@ -338,14 +338,16 @@ function dv2Tour(E, now) {
   if (!cv || !gl || !E.pret || !C) return;
   if (!cv.isConnected) { dv2Repos(E, E.garde); return; }
   E.raf = requestAnimationFrame(n => dv2Tour(E, n));
-  if (document.hidden) { E.dern = now; return; }
+  /* onglet caché, ou une fenêtre ouverte par-dessus la scène (fiche d'un poste, panneau, fenêtre) : on ne dessine pas. La dernière image reste à l'écran, et la page
+     garde toute sa vitesse pour ce que le joueur est en train de faire */
+  if (document.hidden || (E.pause && E.pause())) { E.dern = now; return; }
   E.acc += now - E.dern; E.dern = now;
   if (E.acc < 33) return;
   const pas = Math.min(120, E.acc); E.acc = 0; E.t += pas / 1000;   /* le temps du décor n'avance que lorsqu'on le regarde */
-  /* le téléphone peine : on dessine plus petit, puis on rend l'image fixe */
+  /* l'appareil peine : on dessine plus petit (tout de suite deux fois plus petit s'il peine beaucoup), puis on rend l'image fixe */
   E.n++; E.moy = E.moy * .96 + pas * .04;
-  if (E.n > 75 && E.moy > 62) {
-    if (E.q > .55) { E.q -= .25; E.n = 0; E.moy = 40; E.lent = true; }
+  if (E.n > 40 && E.moy > 62) {
+    if (E.q > .55) { E.q = E.moy > 95 ? .5 : E.q - .25; E.n = 0; E.moy = 40; E.lent = true; }
     else { E.mort = true; dv2Arret(E, true); document.querySelectorAll('#app .dv2b').forEach(b => b.remove()); return; }
   }
   const pr = cv.getBoundingClientRect(), z = E.cadre ? cv.closest(E.cadre) : null, sc = z ? z.getBoundingClientRect() : {left: 0, top: 0, right: innerWidth, bottom: innerHeight};

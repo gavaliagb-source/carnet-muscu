@@ -59,6 +59,7 @@ const DV_PIECES = {
   }
 };
 const DVP = dv2Cree('piece', '.inscene'); DVP.garde = 30000; DVP.jeton = 0; DVP.attend = '';
+DVP.tard = 0; DVP.pause = () => !!document.querySelector('.modal, #vlst, #vlp');   /* la fiche d'un poste ou une fenêtre est ouverte par-dessus la pièce : le décor attend */
 /* La pièce affichée : le nom de son image */
 const dvpNom = img => { const m = /interiors\/([a-z_]+)\.webp/.exec(img ? img.getAttribute('src') || '' : ''); return m && DV_PIECES[m[1]] ? m[1] : ''; };
 /* Les réglages du moteur pour une pièce : jusqu'à six lueurs (celles de la pièce, puis la lumière des plus grandes flammes) */
@@ -84,13 +85,22 @@ function decorPiece() {
   if (E.cle === nom && E.pret && E.cv) { dv2Pose(E, pan, img.nextSibling); return; }
   if (E.attend === nom) return;
   if (E.cv && E.cv.parentNode) dv2Arret(E, false);   /* l'ancienne pièce ne doit pas rester sur la nouvelle image */
-  E.attend = nom; const jeton = ++E.jeton;
-  dvpPrepare(img, DV_PIECES[nom]).then(ok => {
-    if (E.jeton !== jeton) return;
-    E.attend = '';
-    if (!ok) return;
-    E.cle = nom; E.pret = true; E.dernDessin = 0; E.n = 0; E.moy = 40; E.vu = false;
-    const p2 = document.querySelector('#app .inpan'), i2 = p2 && p2.querySelector(':scope > img');
-    if (i2 && dvpNom(i2) === nom) dv2Pose(E, p2, i2.nextSibling);
-  }).catch(() => { if (E.jeton === jeton) E.attend = ''; });
+  /* Préparer la pièce (son image, le programme de dessin) occupe l'appareil un instant : on attend un tiers de seconde après l'arrivée, et jamais pendant qu'une fiche
+     est ouverte (le joueur vient souvent de toucher un poste : c'est elle qui doit répondre vite). Vu le 26 déc. 2026 : sur une machine lente, ce travail retardait la
+     phrase du familier au Refuge */
+  clearTimeout(E.tard);
+  E.tard = setTimeout(() => {
+    const p1 = document.querySelector('#app .inpan'), i1 = p1 && p1.querySelector(':scope > img');
+    if (!i1 || dvpNom(i1) !== nom || E.attend === nom || (E.cle === nom && E.pret)) return;
+    if (E.pause()) { E.tard = setTimeout(decorPiece, 1200); return; }
+    E.attend = nom; const jeton = ++E.jeton;
+    dvpPrepare(i1, DV_PIECES[nom]).then(ok => {
+      if (E.jeton !== jeton) return;
+      E.attend = '';
+      if (!ok) return;
+      E.cle = nom; E.pret = true; E.dernDessin = 0; E.n = 0; E.moy = 40; E.vu = false;
+      const p2 = document.querySelector('#app .inpan'), i2 = p2 && p2.querySelector(':scope > img');
+      if (i2 && dvpNom(i2) === nom) dv2Pose(E, p2, i2.nextSibling);
+    }).catch(() => { if (E.jeton === jeton) E.attend = ''; });
+  }, 350);
 }

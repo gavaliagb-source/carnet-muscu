@@ -38,6 +38,7 @@ const DV_CARTE = {
   fixes: [[524, 1527], [338, 1880], [1032, 658]]
 };
 const DVC = dv2Cree('carte', '.vlscr'); DVC.garde = 180000; DVC.jeton = 0; DVC.attend = ''; DVC.travail = null; DVC.essai = '';
+DVC.pause = () => !!document.querySelector('.modal, #vlst, #vlp');   /* une fenêtre est ouverte par-dessus la carte : le décor attend */
 const dvcImgs = new Map();
 const dvcImage = url => { if (!dvcImgs.has(url)) dvcImgs.set(url, dvImage(url)); return dvcImgs.get(url); };
 const dvcCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
