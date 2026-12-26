@@ -68,6 +68,9 @@ const stLib = it => {
   return stLibEn.get(it.en) || L;
 };
 const stName = it => T(it.n[0], it.n[1] || it.n[0]);
+/* Ma photo d'un étirement : rangée sous un nom, retrouvée par l'autre (changer la langue de l'appli ne la perd plus) */
+const stNames = it => [...new Set([stName(it), it.n[0], it.n[1]].filter(Boolean))];
+const stOwn = it => { for (const n of stNames(it)) { const u = exMediaImg(n); if (u) return u; } return ''; };
 const hidPre = () => (S.settings.hidePre = S.settings.hidePre || []);
 /* ordre perso des éléments « prêts » (glisser ≡ en mode sélection) */
 const preSort = (L, k) => { const o = ((S.settings.preOrder || {})[k]) || []; const ix = id => { const i = o.indexOf(id); return i < 0 ? 1e6 + L.findIndex(x => x.id === id) : i; }; return L.slice().sort((a, b) => ix(a.id) - ix(b.id)); };
@@ -120,7 +123,7 @@ const wgBy = v => v ? T('Image', 'Picture') + ' : ' + (v.a ? v.a + ' · ' : '') 
 async function stWgFill(rt) {
   let n = 0;
   for (const it of rt.items) {
-    if (imgOk(it.img) || exMediaImg(stName(it)) || thumbUrl(stLib(it))) continue;
+    if (imgOk(it.img) || wgOf(it.wg) || stOwn(it) || thumbUrl(stLib(it))) continue;
     const v = await wgFind(it.en || it.lib || stName(it)); if (v) { it.wg = wgKey(it.en || it.lib || stName(it)); n++; }
   }
   if (n) { save(); try { render(); } catch (e) {} }
@@ -133,8 +136,8 @@ async function imgFix(items) { if (!navigator.onLine) return 0; let n = 0; await
 const imgOk = u => { const v = String(u || '').trim(); if (!/^https?:\/\/[^\s"'<>]+$/i.test(v)) return ''; if (/youtube\.com|youtu\.be|google\.[a-z.]+\/search|[?&](q|search_query)=/i.test(v)) return '';
   if (/^https?:\/\/([\w-]+\.)*(giphy\.com|tenor\.com|gfycat\.com)\//i.test(v)) return ''; /* 12.121.0 : les IA y inventent des adresses (GIF retiré « content not available » ou sans rapport) : jamais affichées, l'appli prend son image à elle */
   return /\.(gif|jpe?g|png|webp)(\?|#|$)/i.test(v) || /^https?:\/\/(upload\.wikimedia\.org|i\.imgur\.com|i\.pinimg\.com|images\.unsplash\.com)\//i.test(v) ? v.replace(/^http:/, 'https:') : ''; };
-const stItImg = it => imgOk(it.img) || exMediaImg(stName(it)) || thumbUrl(stLib(it)) || (wgOf(it.wg) || {}).u || ytThumb(it.yt); /* 12.92 : exercice inconnu de la bibliothèque = miniature de sa vidéo */
-const stItBig = it => imgOk(it.img) || exMediaImg(stName(it)) || gifUrl(stLib(it)) || (wgOf(it.wg) || {}).u || ytThumb(it.yt); /* 12.103.0 : image donnée par l'IA (ou collée), sinon bibliothèque, sinon image de la vidéo */
+const stItImg = it => imgOk(it.img) || stOwn(it) || thumbUrl(stLib(it)) || (wgOf(it.wg) || {}).u || ytThumb(it.yt); /* 12.92 : exercice inconnu de la bibliothèque = miniature de sa vidéo */
+const stItBig = it => imgOk(it.img) || stOwn(it) || gifUrl(stLib(it)) || (wgOf(it.wg) || {}).u || ytThumb(it.yt); /* 12.103.0 : image donnée par l'IA (ou collée), sinon bibliothèque, sinon image de la vidéo */
 const stCover = rt => { for (const it of rt.items) { const u = stItBig(it); if (u) return u; } return ''; };
 const stTh = (it, i, sz = 44) => { const u = stItImg(it); return u ? `<span class="stth" style="--s:${sz}px"><img src="${u}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"></span>` : `<span class="stth none" style="--s:${sz}px">${i + 1}</span>`; };
 const stMeta = rt => `${fmtMin(stDur(rt))} · ${rt.items.length} ${T('étirements', 'stretches')}`;

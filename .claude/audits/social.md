@@ -9,6 +9,7 @@ Comment c'est fait : `.claude/domaines/social.md`.
 - Mode invisible : tout nouvel endroit qui montre aux amis la séance EN COURS doit tester `invisNow()` (aujourd'hui `frGo`, `liveState`, `frSocial` `o.lw`). `tests/invisible-browser.js` le vérifie.
 - Un nouveau champ de message doit être ajouté à la règle `inbox` de `firestore.rules`, sinon le message est refusé en silence. Depuis le 25 déc. 2026, un nouveau TYPE de message qui doit pouvoir venir d'un inconnu doit aussi être ajouté à la liste de la règle et à `INBOX_OPEN` : tous les autres exigent d'être dans la liste d'amis du destinataire (champ `fr` de sa fiche), et une personne bloquée (`blk/{uid}`, `blkSync`) ne peut plus rien envoyer.
 - Séance en direct : écrite dans la petite fiche `x/live`, jamais dans la carte d'ami (chaque ami à l'écoute retéléchargeait la carte entière à chaque série). Tout nouvel état « en ce moment » va dans cette fiche, pas dans `users/{uid}`.
+- **Règle du propriétaire (26 déc. 2026) : peu importe comment on prend l'entraînement de quelqu'un, tout est pareil sauf les charges.** Une seule façon de faire : `copie-seance.js` (`sessR` / `sessSt` → `sharePack` → `shares/<id>`, numéro `sh` dans `x/live`, `S.history[].sh`, `S.stretchLog[].sh` et la carte) ; chez l'ami `sessGet` → `sessEx` / `shStIn`. Tout nouveau champ d'exercice ou d'étirement doit passer par `shMedia` / `stMedia` (envoi), `cleanEx` / `cleanStretch` (contrôle) et `shImpEx` / `shStIn` (réception), sinon il se perd. Jamais de charge (`sessR`), notes et photos seulement si `S.settings.shPers`. `v` de `x/live` : 10 champs au plus (règle Firestore).
 - Tout texte venu d'un autre joueur est échappé (`esc`) et filtré.
 - Signaler, bloquer, règles de la communauté : exigés par Google Play.
 - Toute écriture nouvelle passe par `ugcGate`.
@@ -20,6 +21,7 @@ Comment c'est fait : `.claude/domaines/social.md`.
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | « En direct » absent chez un ami, ou resté affiché | `liveSync`, `liveIn`, `frLive`, `frLiveX` (`en-direct.js`), écoute de `x` dans `fbWatch` ; l'ami a-t-il une version d'avant le 25 déc. 2026 (ancien champ) ? | `tests/audit-browser.js` (étape 7), `tests/invisible-browser.js` |
+| Un ami rejoint ou refait ma séance et il manque des images, vidéos ou séries | `sessSh()` vide chez l'auteur (pas d'ami en ligne, règles pas acceptées, vieille version) ? `sessTick`, `sessGet` ; message « Copie simple » = la copie complète n'a pas été lue | `tests/copie-seance-browser.js` |
 | Message jamais reçu (défi, encouragement, partage) | Le destinataire a-t-il l'expéditeur dans ses amis (`fr` de sa fiche) ? L'a-t-il bloqué (`blk`) ? `inboxAdd`, `INBOX_OPEN` | `tests/rules-emulator.mjs` (boîte de réception) |
 | Course : compte perdu, mauvais gagnant, jamais finie | `crMine`, `crScore`, `crEnd`, `crKeep`, `raceMerge`, `chFinal` (`src/js/social/course.js`, `defis.js`) | `tests/course-browser.js` |
 | Emblème absent ou figé | `emScan`, `rgScan`, `emblemOf`, `src/css/social/emblemes.css` | `tests/emblemes-browser.js` |

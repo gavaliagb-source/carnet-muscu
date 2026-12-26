@@ -9,7 +9,7 @@ const XS_MAX = 12, XS_EQ = ['leverage machine', 'body weight', 'dumbbell', 'barb
 const XS_STOP = new Set(['avec', 'the', 'with', 'and', 'des', 'les', 'une', 'sur', 'aux', 'pour', 'dans', 'par', 'for', 'machine', 'poulie', 'cable', 'barre', 'barbell', 'dumbbell', 'haltere', 'halteres']);
 const xsN = s => norm(String(s || '')).replace(/[^a-z0-9]+/g, ' ').trim();
 const xsSlug = (k, en) => (k + '_' + xsN(en).replace(/ /g, '-')).slice(0, 80);
-const xsFind = name => { const k = norm(name || ''); return (S.custom || []).find(c => norm(c.name) === k) || null; };
+const xsFind = name => cusOf(name || '');
 const xsLines = t => String(t || '').split('\n').map(x => x.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean).slice(0, 8);
 /* Mots de recherche : débuts de mots (3 à 8 lettres), préfixés m: ou s: pour une requête sur un seul champ */
 function xsTokens(k, names, mus) {
@@ -62,8 +62,18 @@ async function xsLoad(cid) { /* appareil d'abord, sinon la base (une seule lectu
   const id = 'xs_' + cid; if (await phSrc(id)) return phCache[id];
   try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return ''; const d = await fdShWait(fbDb().collection('exoimg').doc(cid).get(), 8000), v = d && d.exists ? d.data().d : ''; if (!/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v || '')) return ''; phCache[id] = v; await phPut(id, v).catch(() => {}); return v; } catch (e) { return ''; }
 }
+/* Nouveau nom : l'identifiant (k) reste, l'ancien nom devient un alias ; routines, étirements et séance en cours prennent le nouveau nom, les séances finies ne sont pas touchées */
+function xsRenamed(c, from, to) {
+  const a = norm(from), b = norm(to), o = {...c, k: c.k || a, al: [...new Set([...(c.al || []), a])].filter(x => x !== b).slice(-20)}, is = n => { const k = norm(n || ''); return k === a || o.al.includes(k); };
+  const fix = e => { if (!e) return; if (is(e.name)) e.name = to; if (is(e.orig)) e.orig = to; if (e.target && is(e.target.name)) e.target.name = to; };
+  (S.routines || []).forEach(r => (r.exercises || []).forEach(fix)); ((S.active && S.active.exercises) || []).forEach(fix);
+  (S.stretches || []).forEach(r => (r.items || []).forEach(it => { if (Array.isArray(it.n) && (is(it.n[0]) || is(it.n[1]))) { it.n = [to, to]; if (is(it.lib)) it.lib = to; } }));
+  return o;
+}
+/* Fiche d'un exercice créé, telle qu'elle part dans un partage (lue par shCx) */
+const xsOut = c => ({p: c.p, s: c.s, eq: c.eq, en: c.en, df: c.df, de: c.de, st: c.st, li: c.li, wg: c.wg, wa: c.wa, ...(c.im && c.cid ? {cid: c.cid, im: 1} : {})});
 /* Range la fiche perso et la relie à son nom */
-function xsPut(c) { const k = norm(c.name); S.custom = (S.custom || []).filter(x => norm(x.name) !== k); S.custom.push(c); S.links = S.links || {}; delete LIBMAP['c_' + k.replace(/[^a-z0-9]+/g, '-')]; S.links[k] = customEntry(c); autoMemo.delete(k); save(); return c; }
+function xsPut(c) { const k = norm(c.name), me = cusKey(c); S.custom = (S.custom || []).filter(x => x && norm(x.name) !== k && cusKey(x) !== me); S.custom.push(c); (c.al || []).forEach(a => autoMemo.delete(a)); S.links = S.links || {}; delete LIBMAP['c_' + k.replace(/[^a-z0-9]+/g, '-')]; S.links[k] = customEntry(c); (c.al || []).forEach(x => { S.links[x] = S.links[k]; }); autoMemo.delete(k); save(); return c; }
 function xsAdopt(f) {
   const name = T(f.n, f.e), old = xsFind(name); if (old && !old.cid && old.p && old.p.length && old.df) return old;
   const c = {name, p: f.p, s: f.s, eq: f.eq, en: f.e, df: f.df, de: f.de, cid: f.cid, sh: 2, ...(f.k === 's' ? {st: 1} : {}), ...(f.li ? {li: f.li} : f.wg ? {wg: f.wg, wa: f.wa} : {im: 1})};
@@ -102,7 +112,7 @@ function xsSync() { const X = xsX; if (!X || !$('#xsb')) return; const n = $('#x
 function xsDraw() {
   const b = $('#xsb'), X = xsX; if (!b || !X) return; xsSync(); const f = document.activeElement && b.contains(document.activeElement) ? document.activeElement : null, fid = f && f.id, pos = f && f.selectionStart;
   const src = xsSrc(X.img), chip = (a, m, on, lab) => `<button class="chip ${on ? 'on' : ''}" data-act="${a}" data-v="${esc(m)}" aria-pressed="${!!on}">${esc(lab)}</button>`;
-  b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="xsn" maxlength="60" value="${esc(X.name)}"${X.edit ? ' readonly' : ''}>
+  b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="xsn" maxlength="60" value="${esc(X.name)}">${X.edit ? `<p class="small muted" style="margin:4px 0 0">${T('Tu peux changer le nom : ton historique, tes records et tes notes suivent.', 'You can change the name: your history, records and notes come along.')}</p>` : ''}
     <button class="btn block" data-act="xs-ai" style="margin-top:8px"${X.busy ? ' disabled' : ''}>${ic('spark', 16)} ${X.busy ? T('Le coach remplit la fiche…', 'The coach is filling in the page…') : T('Remplir avec le coach', 'Fill in with the coach')}</button>
     ${X.err ? `<p class="small" style="color:#f5c542;margin:6px 0 0" role="status">${esc(X.err)}</p>` : ''}
     ${X.dup ? `<div class="card" style="margin:10px 0 0"><b>${T('Cet exercice existe déjà', 'This exercise already exists')}</b><p class="small muted" style="margin:4px 0 8px">${esc(X.dup.lab)}</p><button class="btn block" data-act="xs-dup">${T('Utiliser celui-là', 'Use that one')}</button></div>` : ''}
@@ -136,7 +146,10 @@ function xsPhoto() {
 async function xsSave() {
   const X = xsX; if (!X) return; xsSync(); if (X.name.length < 2) { toast(T('Écris le nom', 'Type the name')); return; }
   if (!X.p.length && !X.busy) { toast(T('Choisis le muscle principal', 'Pick the main muscle')); return; }
-  S.settings.xsSh = X.share; const name = X.edit ? X.name0 : X.name, old = xsFind(name) || {}, c = {...old, name, p: X.p, s: X.s.filter(m => !X.p.includes(m)), eq: X.eq, en: X.en || old.en || '', df: X.df, de: X.de, ...(X.st ? {st: 1} : {})};
+  let old = xsFind(X.edit ? X.name0 : X.name) || {}; const ren = X.edit && X.name !== X.name0 && X.name !== old.name;
+  if (ren && norm(X.name) !== norm(X.name0)) { const o = cusOf(X.name); if ((o && o !== old) || EX_IDS.has(exToken(X.name))) { toast(T('Un autre exercice porte déjà ce nom', 'Another exercise already has this name')); return; } }
+  if (ren) old = xsRenamed(old, old.name || X.name0, X.name);
+  S.settings.xsSh = X.share; const name = X.name, c = {...old, name, p: X.p, s: X.s.filter(m => !X.p.includes(m)), eq: X.eq, en: X.en || old.en || '', df: X.df, de: X.de, ...(X.st ? {st: 1} : {})};
   ['li', 'wg', 'wa', 'no', 'pend'].forEach(k => delete c[k]); if (X.img && X.img.t === 'li') c.li = X.img.id; if (X.img && X.img.t === 'wg') { c.wg = X.img.u; c.wa = X.img.a; } if (c.sh === 2) { delete c.cid; delete c.sh; delete c.im; }
   if (!X.st && !X.edit) delete c.st; xsPut(c); if (X.img && X.img.t === 'own') { try { await exmPut(norm(name), X.img.d); } catch (e) {} } else if (Object.hasOwn(S.exerciseMedia || {}, exerciseKey(name))) { const k = exerciseKey(name), id = S.exerciseMedia[k]; delete S.exerciseMedia[k]; if (id) { cpGone(id); phDel(id).catch(() => {}); delete phCache[id]; } save(); }
   const cb = X.cb, job = X.busy ? X.job : null, share = X.share; xsX = null; closeModal(); if (cb) cb({name, lib: null, c}); else { closeAll(); render(); }

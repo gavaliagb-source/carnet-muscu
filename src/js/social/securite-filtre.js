@@ -36,7 +36,7 @@ function safeCard(raw) { // carte d'un ami
   d.s = sArr(d.s, 60).map(s => {
     const o = {...s, id: sStr(s.id, 60), n: sStr(s.n, 80), d: sStr(s.d, 40), dur: sNum(s.dur), pr: sInt(s.pr, 0, 0, 99),
       ex: sArr(s.ex, 60).map(x => { const e = {n: sStr(x.n, 100), ns: sInt(x.ns, 0, 0, 99), r: sNum(x.r)}; if (x.k === 'c' || x.k === 's') e.k = x.k; if (x.st != null) e.st = sNum(x.st); if (x.kc != null) e.kc = sNum(x.kc); if (x.w != null) e.w = sNum(x.w); if (x.u === 'kg' || x.u === 'lb') e.u = x.u; if (x.pr) e.pr = 1; const rg = sRg(x.rg); if (rg && !e.k) e.rg = rg; return e; })};
-    delete o.st; if (s.st) o.st = 1; delete o.img; delete o.pi; const im = sImg(s.img); if (im) o.img = im; const pi = sStr(s.pi, 80).replace(/[^A-Za-z0-9_-]/g, ''); if (pi) o.pi = pi; return o;
+    delete o.sh; if (SH_ID.test(s.sh || '')) o.sh = s.sh; delete o.st; if (s.st) o.st = 1; delete o.img; delete o.pi; const im = sImg(s.img); if (im) o.img = im; const pi = sStr(s.pi, 80).replace(/[^A-Za-z0-9_-]/g, ''); if (pi) o.pi = pi; return o;
   }).filter(s => s.id && s.d);
   d.p = sArr(d.p, 20).map(x => ({id: sStr(x.id, 60), d: sStr(x.d, 20), img: sImg(x.img), pi: sStr(x.pi, 80).replace(/[^A-Za-z0-9_-]/g, '')})).filter(x => x.id && (x.img || x.pi)); // pi : photo rangée à part (users/{uid}/ph)
   d.re = sArr(d.re, 400).map(x => ({to: sStr(x.to, 140), s: sStr(x.s, 60), e: sStr(x.e, 8), d: sStr(x.d, 40)}));
@@ -53,9 +53,12 @@ function cardIn(raw, h) { // carte reçue → carte vérifiée (ou null si ce n'
   const d = safeCard(raw); if (!d || d.app !== 'carnet-muscu') return null;
   d.h = sH(h) || sH(d.h); d.name = sName(d.name, d.h); return d;
 }
-function safeLive(l) { l = safeIn(l); if (!l || typeof l !== 'object' || Array.isArray(l)) return null; const o = {r: sStr(l.r, 80), st: sStr(l.st, 40), s: sInt(l.s, 0, 0, 999), e: sInt(l.e, 0, 0, 99), n: sInt(l.n, 0, 0, 99), up: sStr(l.up, 40)};
-  if (l.k === 'st' && Array.isArray(l.it)) { o.k = 'st'; o.it = l.it.slice(0, 25).filter(x => x && typeof x === 'object').map(x => ({n: sStr(x.n, 80) || '?', k: x.k === 'reps' ? 'reps' : 'hold', sec: sInt(x.sec, 30, 5, 600), sets: sInt(x.sets, 1, 1, 10), sides: !!x.sides, reps: sInt(x.reps, 0, 0, 100), hold: sInt(x.hold, 0, 0, 60)})); }
+const SH_ID = /^[A-Za-z0-9]{8}$/; /* copie complète d'une séance (shares/<id>, copie-seance.js) */
+function safeLive(l) { l = safeIn(l); if (!l || typeof l !== 'object' || Array.isArray(l)) return null; const o = {r: sStr(l.r, 80), st: sStr(l.st, 40), s: sInt(l.s, 0, 0, 999), e: sInt(l.e, 0, 0, 99), n: sInt(l.n, 0, 0, 99), up: sStr(l.up, 40)}; if (SH_ID.test(l.sh || '')) o.sh = l.sh;
+  if (l.k === 'st' && Array.isArray(l.it)) { o.k = 'st'; o.it = l.it.slice(0, 25).filter(x => x && typeof x === 'object').map(x => ({n: sStr(x.n, 80) || '?', k: x.k === 'reps' ? 'reps' : 'hold', sec: sInt(x.sec, 30, 5, 600), sets: sInt(x.sets, 1, 1, 10), sides: !!x.sides, reps: sInt(x.reps, 0, 0, 100), hold: sInt(x.hold, 0, 0, 60), ...liveExt(x)})); }
   return o; }
+/* Sans la copie complète (hors ligne, début de séance) : au moins l'image et la vidéo de chaque étirement */
+function liveExt(x) { const o = {}, lib = sStr(x.lib, 120), en = sStr(x.en, 80), v = shVid(x.yt), i = imgOk(sStr(x.img, 500)), t = Math.round(sNum(x.ts)); if (lib) o.lib = lib; if (en) o.en = en; if (v) { o.yt = v; if (t > 0 && t < 36000) o.ts = t; } if (i) o.img = i; return o; }
 /* Plafonds de vraisemblance d'une ligne de classement : un score impossible est écarté de l'affichage (sauf le mien) */
 function lbImplausible(x) {
   const xp = +x.xp || 0, l = +x.l || 1, p = +x.p || 0, lx = +x.lx || 0, px = +x.px || 0, w = +x.w || 0;
@@ -84,6 +87,7 @@ function cleanEx(e) {
   { const lk = sStr(e.lk, 40); if (/^[A-Za-z0-9_]{1,30}$/.test(lk) && !lk.startsWith('c_')) o.lk = lk; }
   if (e.cx && typeof e.cx === 'object') { const c = shCx(e.cx); if (c) o.cx = c; }
   if (SH_PH.test(e.ph || '')) o.ph = e.ph;
+  if (e.un && typeof e.un === 'object') o.un = {on: e.un.on ? 1 : 0, r: sInt(e.un.r, 0, 0, 900)};
   return o;
 }
 const SH_PH = /^[A-Za-z0-9_-]{22}$/;
@@ -94,6 +98,7 @@ function shCx(c) {
   if (c.st) o.st = 1;
   const li = sStr(c.li, 12); if (/^[a-z0-9_]{1,12}$/.test(li) && LIBMAP[li]) o.li = li;
   const wg = sStr(c.wg, 300); if (/^https:\/\/wger\.de\/[^\s"'<>]+$/.test(wg)) { o.wg = wg; o.wa = sStr(c.wa, 60); }
+  const cid = sStr(c.cid, 90); if (c.im && /^[ms]_[a-z0-9-]{1,86}$/.test(cid)) { o.cid = cid; o.im = 1; } /* image rangée dans la base commune */
   return o;
 }
 function cleanTimer(t) {
@@ -112,6 +117,8 @@ function cleanStretch(rt) {
     const v = shVid(it.yt); if (v) { o.yt = v; const t = Math.round(sNum(it.ts)); if (t > 0 && t < 36000) o.ts = t; }
     const i = imgOk(sStr(it.img, 500)); if (i) o.img = i;
     const en = sStr(it.en, 80).trim(); if (en) o.en = en;
+    if (it.cx && typeof it.cx === 'object') { const c = shCx(it.cx); if (c) o.cx = c; }
+    { const w = it.wi && typeof it.wi === 'object' ? sStr(it.wi.u, 300) : ''; if (/^https:\/\/wger\.de\/[^\s"'<>]+$/.test(w)) o.wi = {u: w, a: sStr(it.wi.a, 60)}; }
     if (SH_PH.test(it.ph || '')) o.ph = it.ph; /* 12.225.0 : photo prise par le joueur */
     return o; }).filter(it => it.n[0]);
   if (!items.length) return null;

@@ -6,6 +6,7 @@ Comment c'est fait : `.claude/domaines/exercices.md`.
 ## Fragile (à lire avant de toucher)
 - Les consignes (`exos-fr.json`, `exos-en.json`) sont lues par position : même nombre et même ordre que `EXOS`, sinon toutes les consignes se décalent.
 - Un exercice se reconnaît par `exerciseKey`, jamais par son nom affiché. `EX_IDS` donne le même numéro à tous les noms d'un exercice de la bibliothèque (français, anglais, alias) ; un nom inconnu garde son nom comme identité. Restent volontairement par nom : les règles qui lisent le texte (pompes, squat, groupes musculaires), les notes `S.exNotes`, les trophées de records (les médailles et le niveau en dépendent : fusionner ferait perdre des médailles).
+- Exercice créé par le joueur (26 déc. 2026) : `cusOf(nom)` le trouve par son nom ou un ancien nom ; `c.k` = son identifiant (premier nom, ne change jamais), `c.al` = anciens noms. Renommer = `xsRenamed` (fiche de l'exercice, crayon) : ne jamais comparer `norm(c.name)` soi-même, passer par `cusOf`, `exerciseKey`, `exercisePreference`, `exerciseLabel`. Les séances finies gardent l'ancien nom écrit, l'affichage passe par `exerciseLabel`. Un étirement cherche sa photo sous tous ses noms (`stNames`, `stOwn`). Test : `tests/copie-seance-browser.js`.
 - Une image remplacée garde l'ancienne en cache : changer le nom ou ajouter `?v=`.
 
 ## Si ça casse

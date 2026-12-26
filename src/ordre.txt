@@ -195,6 +195,7 @@ js/synchro/photos.js
 js/synchro/direct.js
 js/synchro/consentement-sante.js
 js/social/en-direct.js
+js/social/copie-seance.js
 js/social/invisible.js
 js/social/classements-ligues.js
 js/infra/mises-a-jour.js

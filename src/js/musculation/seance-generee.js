@@ -54,41 +54,6 @@ function genStart() {
     exercises: genSt.list.map(({e}) => { const sets = mkSetsFromRoutine(e, lastFor(e.name)); return {name: e.name, orig: e.name, n0: sets.length, n0w: sets.filter(s => s.t !== 'W').length, rest: e.rest, note: '', target: {...e}, sets}; })};
   ggInject(S.active); save(); closeAll(); openWorkout();
 }
-/* S'entraîner avec un ami : sa séance (exercices, nombre de séries, reps), avec MES poids (ma dernière fois sur chaque exercice) */
-/* « Faire cette séance » : la démarrer tout de suite, ou la garder comme routine pour plus tard */
-function frSessOf(c, sid) { const d = frData[c] && frData[c].d, s = d && Array.isArray(d.s) ? d.s.find(y => y && y.id === sid) : null; return s ? {d, s} : null; }
-function frTrainAsk(c, sid) {
-  const x = frSessOf(c, sid); if (!x) return; const ex = (x.s.ex || []).filter(e => e && e.n), fs = folders(), def = T('De mes amis', 'From friends');
-  modal(`<div class="row between"><h2 style="margin:0">${esc(x.s.n || T('Séance', 'Workout'))}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="small muted" style="margin:4px 0 12px">${T(`Séance de ${esc(x.d.name || '?')} · ${ex.length} exercice${ex.length > 1 ? 's' : ''}. Les séries et les répétitions viennent de sa séance, et les charges, de tes dernières séances.`, `${esc(x.d.name || '?')}'s workout · ${ex.length} exercise${ex.length > 1 ? 's' : ''}. Sets and reps come from their workout, and weights from your recent ones.`)}</p>
-    <button class="btn primary block" data-act="fr-train-go" data-c="${esc(c)}" data-s="${esc(sid)}">${ic('play', 18)} ${T('Démarrer maintenant', 'Start now')}</button>
-    <div class="sep" style="margin:14px 0 10px;border-top:1px solid var(--line)"></div>
-    <label>${T('Ou l\'enregistrer comme routine', 'Or save it as a routine')}</label>
-    <input id="ftn" value="${esc(T(`${x.s.n || 'Séance'} (${x.d.name || '?'})`, `${x.s.n || 'Workout'} (${x.d.name || '?'})`).slice(0, 80))}">
-    <select id="ftf" style="margin-top:8px">${[...new Set([def, ...fs])].map(f => `<option${f === def ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
-    <button class="btn block" style="margin-top:10px" data-act="fr-train-save" data-c="${esc(c)}" data-s="${esc(sid)}">${ic('save', 18)} ${T('Enregistrer la routine', 'Save the routine')}</button>`);
-}
-function frTrainSave(c, sid) {
-  const x = frSessOf(c, sid); if (!x) return; const ex = (x.s.ex || []).filter(e => e && e.n).slice(0, 25); if (!ex.length) return;
-  const f = (($('#ftf') || {}).value || T('De mes amis', 'From friends')).trim(); let n = (($('#ftn') || {}).value || '').trim().slice(0, 80) || x.s.n || T('Séance', 'Workout');
-  if (!folders().includes(f)) { S.folders = S.folders || []; S.folders.push(f); }
-  const taken = new Set(S.routines.filter(r => inFolder(r, f)).map(r => norm(r.name))), base = n; let k = 2; while (taken.has(norm(n))) n = `${base} (${k++})`;
-  S.routines.push({id: uid(), name: n, folder: f, from: x.d.name || '', exercises: ex.map(e => ({name: e.n, sets: Math.max(1, Math.min(10, +e.ns || 3)), reps: e.k === 'c' ? '' : sRg(e.rg) || String(Math.max(1, Math.round(+e.r || 10))), weight: '', note: e.k === 'c' && e.r ? T(`${Math.round(+e.r)} min`, `${Math.round(+e.r)} min`) : ''}))});
-  S.settings.folded = S.settings.folded || {}; delete S.settings.folded[f];
-  save(); closeAll(); render(); toast(T(`Routine « ${n} » enregistrée dans ${f}`, `Routine “${n}” saved in ${f}`));
-}
-function frTrainFrom(name, ex, who) {
-  ex = (Array.isArray(ex) ? ex : []).filter(e => e && e.n).slice(0, 25); if (!ex.length) { toast(T('Rien à copier dans cette séance', 'Nothing to copy in this workout')); return; }
-  if (S.active && !ask(T('Une séance est déjà en cours. La remplacer?', 'A workout is already in progress. Replace it?'))) { openWorkout(); return; }
-  let mine = 0;
-  S.active = {routineId: null, routineName: T(`${name} avec ${who}`, `${name} with ${who}`).slice(0, 80), start: new Date().toISOString(), with: who,
-    exercises: ex.map(e => { const last = lastFor(e.n); if (last) mine++; const card = e.k === 'c';
-      const tgt = {name: e.n, sets: Math.max(1, Math.min(10, +e.ns || 3)), reps: card ? '' : sRg(e.rg) || String(Math.max(1, Math.round(+e.r || 10)))};
-      const sets = card ? [{w: '', r: '', ph: String(Math.round(+e.r || 20)), u: 'c', done: false}] : mkSetsFromRoutine(tgt, last);
-      return {name: e.n, orig: e.n, n0: sets.length, n0w: sets.length, note: '', target: tgt, sets}; })};
-  ggInject(S.active); save(); closeAll(); openWorkout(); try { frQueue(false); } catch (e) {}
-  toast(T(`Séance de ${who} copiée : ${mine} exercice${mine > 1 ? 's' : ''} avec tes poids${ex.length - mine ? `, ${ex.length - mine} nouveau${ex.length - mine > 1 ? 'x' : ''} pour toi` : ''}`, `${who}'s workout copied: ${mine} exercise${mine > 1 ? 's' : ''} with your weights${ex.length - mine ? `, ${ex.length - mine} new to you` : ''}`));
-}
 function startEmpty() {
   if (S.active && !ask('Une séance est déjà en cours. La remplacer?')) { openWorkout(); return; }
   S.active = {routineId: null, routineName: 'Entraînement libre', start: new Date().toISOString(), exercises: []};
@@ -150,7 +115,7 @@ function finishWorkout0() {
   });
   const meBefore = medalsEarned(), medBefore = meBefore.got, huBefore = hunter(meBefore);
   S.history = S.history.filter(h => h.id !== id); /* même séance déjà enregistrée : remplacée, jamais doublée */
-  S.history.push({id, routineId: a.routineId, routineName: a.routineName, date: a.start, duration: Math.max(0, Math.round((woEnd(a) - new Date(a.start)) / 60000)), exercises, ...(hrSum(a.hrl) ? {hr: hrSum(a.hrl)} : {}), ...(a.wid ? {wid: a.wid} : {})}); RC = {}; DV++;
+  S.history.push({id, routineId: a.routineId, routineName: a.routineName, date: a.start, duration: Math.max(0, Math.round((woEnd(a) - new Date(a.start)) / 60000)), exercises, ...(hrSum(a.hrl) ? {hr: hrSum(a.hrl)} : {}), ...(a.wid ? {wid: a.wid} : {})}); RC = {}; DV++; try { sessEnd('r', id, a); } catch (e) {} /* copie complète pour mes amis (copie-seance.js) */
   const wasFree = !a.routineId;
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;

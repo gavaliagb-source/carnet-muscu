@@ -11,7 +11,7 @@ const sesMet = e => {
 function stagnation(name) { const wc = wcGet(), m = wc ? (wc.stag || (wc.stag = new Map())) : PC.stag || (PC.stag = new Map()), k = name + '|' + dkey(new Date()); if (!m.has(k)) m.set(k, stagnation0(name)); return m.get(k); }
 function stagnation0(name) {
   if (S.settings.stagOff) return null;
-  const ign = (S.settings.stagIgn || {})[norm(name)]; if (ign && Date.now() < ign) return null;
+  const ign = exercisePreference(S.settings.stagIgn, name); if (ign && Date.now() < ign) return null;
   const now = Date.now();
   const ss = exSessions(name).slice().sort((a, b) => a.h.date.localeCompare(b.h.date)).filter(x => now - new Date(x.h.date) <= STAG_WIN * 864e5);
   if (ss.length < STAG_N + 1 || ss.some(x => x.e.sets.some(s => s.u === 's'))) return null;

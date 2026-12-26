@@ -61,7 +61,7 @@ function sameData(a, b) {
 const CB_LIST_KEYS = {
   history: x => x.id, routines: x => x.id, timers: x => x.id, stretches: x => x.id,
   body: x => x.id || x.d, photos: x => x.id, chests: x => x.id,
-  stretchLog: x => x.id || x.date, medLog: x => x.id || x.date, custom: x => norm(x.name), coachMem: x => x.id, coachSw: x => x.id, coachFu: x => x.id,
+  stretchLog: x => x.id || x.date, medLog: x => x.id || x.date, custom: x => x.k || norm(x.name), coachMem: x => x.id, coachSw: x => x.id, coachFu: x => x.id,
   xpb: x => x.k + '|' + x.id, folders: x => x, hDel: x => x, 'settings.fr.list': x => x.c,
   'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id, medG: x => x,
   'suivi.ci': x => x.w, 'suivi.h': x => x.id /* suivi d'objectif : bilans par semaine, objectifs passés */

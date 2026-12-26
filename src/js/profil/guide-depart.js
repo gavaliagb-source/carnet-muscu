@@ -56,9 +56,10 @@ function vProfile() {
 }
 let histLim = 40;
 function stHistItems(x) {
-  if (Array.isArray(x.items)) return x.items;
   const routines = stAll();
   const rt = routines.find(r => r.id === x.rid);
+  /* 26 déc. 2026 : la séance ne garde que noms et durées ; image, vidéo et consignes reviennent de la routine d'origine */
+  if (Array.isArray(x.items)) return x.items.map(it => { const o = rt && rt.items.find(y => norm(y.n[0]) === norm(it.n[0])); if (!o) return it; const r = {...it}; ['img', 'yt', 'ts', 'en', 'wg', 'note', 'lib'].forEach(k => { if (r[k] == null && o[k] != null) r[k] = o[k]; }); return r; });
   if (rt) return rt.items;
   const name = norm(x.name || '');
   const matches = name ? routines.filter(r => r.n.some(n => norm(n || '') === name)) : [];

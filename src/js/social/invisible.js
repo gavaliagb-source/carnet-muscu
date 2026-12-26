@@ -8,7 +8,7 @@ const shAsk = () => S.settings.goShare == null && !S.settings.invis && (FRS().li
 function shChoose() {
   if ($('#shch')) return;
   modal(`${shHead(T('Montrer à tes amis quand tu t’entraînes?', 'Show your friends when you’re training?'))}<div class="sbd">
-    <p class="small" style="margin:0 0 8px">${T('Si tu acceptes, tes amis reçoivent une notification quand tu commences une séance (avec le nom de ta routine) et voient ta séance « En direct ».', 'If you accept, your friends get a notification when you start a workout (with your routine’s name) and see your workout “Live”.')}</p>
+    <p class="small" style="margin:0 0 8px">${T('Si tu acceptes, tes amis reçoivent une notification quand tu commences une séance (avec le nom de ta routine), voient ta séance « En direct » et peuvent la faire avec toi, sans voir tes charges prévues.', 'If you accept, your friends get a notification when you start a workout (with your routine’s name), see it “Live” and can do it with you, without seeing your planned weights.')}</p>
     <p class="small muted" style="margin:0 0 12px">${T('Dans tous les cas, tes séances finies restent visibles par tes amis. Tu peux changer d’avis dans Réglages > Notifications et rappels, ou cacher une seule séance avec l’œil.', 'Either way, your finished workouts stay visible to your friends. You can change your mind in Settings > Notifications and reminders, or hide a single workout with the eye.')}</p>
     <button class="btn primary block" data-act="sh-yes">${T('Oui, montrer', 'Yes, show')}</button>
     <button class="btn block" data-act="sh-no" style="margin-top:8px">${T('Non, rester invisible', 'No, stay invisible')}</button></div>`, {id: 'shch'});

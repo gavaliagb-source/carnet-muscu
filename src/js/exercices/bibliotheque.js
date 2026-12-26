@@ -330,15 +330,26 @@ for (const [fr, en] of Object.entries({...EXN_EN, ...PROG_EN})) {
 addExAlias('0586', 'Leg Curl Allongé');
 PLUS.forEach(([id, en, fr, , , , , , al]) => { if (!LIBMAP[id]) return; addExNames(id, fr, en); (al || '').split('|').forEach(n => addExAlias(id, n)); });
 const EX_SEARCH_WORDS = new Map([...EX_TERMS].map(([id, names]) => [id, [...new Set([...names].flatMap(words))]]));
+/* 26 déc. 2026 : identité d'un exercice créé par le joueur. Sa fiche (S.custom) garde c.k, son identifiant, qui ne change jamais, et c.al, ses anciens noms.
+   Renommer (xsSave) change seulement c.name : historique, records, notes, photo et réglages suivent, rien n'est réécrit dans les séances. */
+const CUS_M = new WeakMap();
+function cusOf(name, state = S) {
+  const L = state.custom; if (!name || !Array.isArray(L) || !L.length) return null;
+  let m = CUS_M.get(L); const k = norm(name);
+  if (!m || m.n !== L.length || m.z !== L[L.length - 1]) { m = {n: L.length, z: L[L.length - 1], d: new Map()}; L.forEach(c => { if (c && Array.isArray(c.al)) c.al.forEach(a => { if (!m.d.has(a)) m.d.set(a, c); }); }); L.forEach(c => { if (c && c.name) m.d.set(norm(c.name), c); }); CUS_M.set(L, m); }
+  const c = m.d.get(k); if (c && (norm(c.name) === k || (c.al || []).includes(k))) return c;
+  return L.find(x => x && x.name && norm(x.name) === k) || null;
+}
+const cusKey = c => c.k || norm(c.name);
 function exerciseId(name, state = S) {
   const id = EX_IDS.get(exToken(name)); if (!id) return null;
   const k = norm(name);
-  if (String(state.links?.[k] || '').startsWith('c_') || state.custom?.some(c => norm(c.name) === k)) return null;
+  if (String(state.links?.[k] || '').startsWith('c_') || cusOf(name, state)) return null;
   return id;
 }
 function exerciseKey(name, state = S) {
-  const id = exerciseId(name, state);
-  return id ? 'lib:' + id : norm(name);
+  const id = exerciseId(name, state); if (id) return 'lib:' + id;
+  const c = cusOf(name, state); return c ? cusKey(c) : norm(name);
 }
 /* Vue de lecture : une ancienne séance peut contenir deux entrées pour le même exercice. */
 function sessionExercises(exercises) {
@@ -351,12 +362,13 @@ function sessionExercises(exercises) {
 }
 function exerciseLabel(name) {
   const labels = EX_LABELS.get(exerciseId(name));
-  return labels ? T(...labels) : name;
+  if (labels) return T(...labels); const c = cusOf(name); return c ? c.name : name;
 }
 function exercisePreference(map, name) {
   if (!map) return undefined;
   const id = exerciseId(name);
   const current = map[exerciseKey(name)] ?? map[norm(name)];
+  if (current == null && !id) { const c = cusOf(name); if (c) for (const n of [norm(c.name), ...(c.al || [])]) if (map[n] != null) return map[n]; }
   if (current != null || !id) return current;
   for (const term of EX_TERMS.get(id) || []) if (map[term] != null) return map[term];
   /* Anciennes clés avec accents normalisés, ponctuation ou ordre des espaces différent. */
@@ -474,7 +486,7 @@ const MUS_MATCH = [
 const musMatch = k => { const n = k.replace(/[-’']/g, ' '), r = MUS_MATCH.find(x => x[0].test(n)); return r && LIBBYNAME[norm(r[1])] || null; };
 function libId(name) {
   const k = norm(name);
-  (S.custom || []).forEach(customEntry);
+  (S.custom || []).forEach(customEntry); { const c = cusOf(name); if (c) return customEntry(c); }
   if (S.links && k in S.links) { const v = S.links[k]; if (v === 0) return null; if (v && LIBMAP[v]) return v; }
   const known = exerciseId(name); if (known) return known;
   if (!autoMemo.has(k)) autoMemo.set(k, autoMatch(name) || musMatch(k));
@@ -486,7 +498,7 @@ function exerciseGuideEntry(name) {
   const key = norm(name), linked = S.links?.[key];
   if (linked === 0) return null;
   if (linked && LIBMAP[linked]) return LIBMAP[linked];
-  const custom = S.custom?.find(c => norm(c.name) === key);
+  const custom = cusOf(name);
   if (custom) return LIBMAP[customEntry(custom)];
   return LIBMAP[exerciseId(name)] || null;
 }

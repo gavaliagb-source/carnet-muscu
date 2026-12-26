@@ -251,7 +251,7 @@ document.addEventListener('visibilitychange', () => {
 /* Image d'un étirement : ta photo, sinon l'animation de la bibliothèque (couleurs inversées pour le thème sombre) */
 function stImg(st) {
   if (imgOk(st.it.img)) return `<div class="stgif"><img src="${esc(imgOk(st.it.img))}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()">${st.it.yt ? `<a class="styt" href="${esc(ytAt(st.it.yt, st.it.ts))}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Vidéo', 'Video')}</a>` : ''}</div>`; /* 12.103.0 */
-  const own = exMediaImg(stName(st.it));
+  const own = stOwn(st.it);
   if (own) return `<div class="stgif own"><img src="${own}" alt=""></div>`;
   if (st.L && rdOf(st.L)) return `<div class="stgif rd"><img src="${gifUrl(st.L)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()"></div>`;
   const wg = wgOf(st.it.wg); /* 12.109.0 : image de wger.de, avec son auteur */
@@ -303,10 +303,10 @@ function stFinish() {
   if (!stp || stp.done) return;
   const sec = stSec(), rt = stp.rt;
   const rounds = rt.free ? Math.max(1, stp.steps[stp.i].set) : 0;
-  const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets: rt.free ? rounds : sets, reps, hold, sides, sec}));
+  const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec, img, yt, ts, en, wg, note}) => ({n: [...n], lib, k, sets: rt.free ? rounds : sets, reps, hold, sides, sec, ...(rt.id === 'live' ? {img, yt, ts, en, wg, note} : {})})); /* séance d'un ami (live) : pas de routine d'origine chez moi, elle garde donc ses images et ses consignes */
   setTimeout(() => { try { stCheck(); } catch (e) {} }, 800);
   if (!rt.free) try { plDone('st', rt.id); } catch (e) {}
-  if (!rt.free || sec >= 30) { (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items}); try { actGrant('st', {id: 'stretch-' + stp.t0, sec}, 1500); } catch (e) {} }
+  if (!rt.free || sec >= 30) { (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items}); if (!rt.free) try { sessEnd('s', 'stretch-' + stp.t0, rt); } catch (e) {} try { actGrant('st', {id: 'stretch-' + stp.t0, sec}, 1500); } catch (e) {} }
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => notice(T(`${ck.name} : +${a} cœurs d’amitié`, `${ck.name}: +${a} friendship hearts`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
   stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, séance terminée!', 'Well done, session complete!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.free ? `${rounds} ${T(rounds > 1 ? 'tours' : 'tour', rounds > 1 ? 'rounds' : 'round')}` : `${rt.items.length} ${T('étirements', 'stretches')}`}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div>${(() => { try { return FamVoice.fin('st_end', {}, {silent: true}); } catch (e) { return ''; } })()}<button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;

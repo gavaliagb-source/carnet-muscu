@@ -6,8 +6,8 @@ const LIVE_KEY = 'rl-live';
 let liveLast = (() => { try { return localStorage.getItem(LIVE_KEY) || ''; } catch (e) { return ''; } })(), liveAt = 0;
 let frLiveX = {}; /* séance en direct de chaque ami, lue dans sa fiche x/live (fbWatch) */
 function liveState() { const a = S.active; if (invisNow()) return null; /* mode invisible */
-  if (!a && typeof stp !== 'undefined' && stp && !stp.done && stp.rt) { const st = stp.steps[stp.i] || {k: 0}; return {k: 'st', r: T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), st: new Date(stp.t0).toISOString(), s: stp.i, e: st.k + 1, n: stp.rt.items.length, it: stp.rt.items.slice(0, 25).map(x => ({n: stName(x), k: stK(x), sec: +x.sec || 30, sets: stSets(x), sides: !!x.sides, reps: +x.reps || 0, hold: +x.hold || 0}))}; }
-  if (!a) return null; const ex = a.exercises || [], done = ex.reduce((n, e) => n + (e.sets || []).filter(x => x.done).length, 0), exd = ex.filter(e => (e.sets || []).some(x => x.done)).length; return {r: a.routineName || T('Séance', 'Workout'), st: a.start, s: done, e: exd, n: ex.length}; }
+  if (!a && typeof stp !== 'undefined' && stp && !stp.done && stp.rt) { const st = stp.steps[stp.i] || {k: 0}; return {k: 'st', r: T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), st: new Date(stp.t0).toISOString(), s: stp.i, e: st.k + 1, n: stp.rt.items.length, it: stp.rt.items.slice(0, 25).map(x => ({n: stName(x), k: stK(x), sec: +x.sec || 30, sets: stSets(x), sides: !!x.sides, reps: stK(x) === 'reps' ? stRepsN(x) : 0, hold: +x.hold || 0, ...(sessSh() ? {} : liveExt({...x, img: stItImg(x)}))})), ...(sessSh() ? {sh: sessSh()} : {})}; }
+  if (!a) return null; const ex = a.exercises || [], done = ex.reduce((n, e) => n + (e.sets || []).filter(x => x.done).length, 0), exd = ex.filter(e => (e.sets || []).some(x => x.done)).length; return {r: a.routineName || T('Séance', 'Workout'), st: a.start, s: done, e: exd, n: ex.length, ...(sessSh() ? {sh: sessSh()} : {})}; }
 async function liveSync(force) {
   const fr = S.settings.fr; if (!fr || !fr.fb || !fr.on || !navigator.onLine) return;
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
@@ -33,7 +33,7 @@ document.addEventListener('visibilitychange', () => {
   const db = fbDb(); if (typeof db.disableNetwork !== 'function') { fbWatch(); liveSync(true); return; }
   fbNetP = db.disableNetwork().then(() => db.enableNetwork()).catch(() => {}).then(() => { fbNetP = null; fbWatch(); liveSync(true); });
 });
-setInterval(() => liveSync(false), 5000); // n'écrit que si l'état change (début, nouvelle série, fin) : un ami voit le début en quelques secondes
+setInterval(() => { liveSync(false); sessTick(); }, 5000); // n'écrit que si l'état change (début, nouvelle série, fin) : un ami voit le début en quelques secondes
 const frLw = c => { const d = frData[c] && frData[c].d, w = d && d.lw; if (!w || typeof w !== 'object' || !Array.isArray(w.ex) || !w.ex.length || !(Date.now() - new Date(w.st) < 4 * 3600e3)) return null; return {st: sStr(w.st, 40), n: sStr(w.n, 80), ex: w.ex.slice(0, 25).map(e => e && typeof e === 'object' ? {n: sStr(e.n, 100), ns: sInt(e.ns, 1, 1, 20), r: sNum(e.r), ...(e.k === 'c' ? {k: 'c'} : sRg(e.rg) ? {rg: sRg(e.rg)} : {})} : null).filter(e => e && e.n)}; };
 const frLiveOk = L => !!(L && L.up && Date.now() - new Date(L.up) < 12 * 60000);
 /* La plus récente des deux sources : la petite fiche x/live (versions à jour) et l'ancien champ live de la carte d'ami */

@@ -50,12 +50,12 @@ function frSess(hs, i) {
     return o;
   }).filter(Boolean);
   const vol = fr.noW ? 0 : Math.round(hs.exercises.reduce((a, e) => a + work(e.sets).filter(x => x.u !== 'c' && x.u !== 's').reduce((t, x) => t + (+x.w || 0) * (+x.r || 0), 0), 0));
-  return {id: hs.id, n: hs.routineName || T('Séance', 'Workout'), d: hs.date, dur: hs.duration || 0, ex, pr, ...(vol > 0 ? {v: vol, vu: U()} : {})};
+  return {id: hs.id, ...(hs.sh ? {sh: hs.sh} : {}), n: hs.routineName || T('Séance', 'Workout'), d: hs.date, dur: hs.duration || 0, ex, pr, ...(vol > 0 ? {v: vol, vu: U()} : {})};
 }
 function frStSess() {
   const hide = new Set(FRS().hide || []);
   return (S.stretchLog || []).filter(x => !hide.has(x.id) && new Date(x.date) > Date.now() - 45 * 864e5).slice(-10).map(x => { const rt = stAll().find(r => r.id === x.rid);
-    return {id: x.id || ('st' + x.date), st: 1, n: x.name || T('Étirements', 'Stretching'), d: x.date, dur: Math.max(1, Math.round((+x.sec || 0) / 60)), pr: 0, ex: rt ? rt.items.slice(0, 20).map(it => ({n: stName(it), ns: stSets(it), r: stK(it) === 'reps' ? stRepsN(it) : (+it.sec || 30), k: 's'})) : []}; });
+    return {id: x.id || ('st' + x.date), ...(x.sh ? {sh: x.sh} : {}), st: 1, n: x.name || T('Étirements', 'Stretching'), d: x.date, dur: Math.max(1, Math.round((+x.sec || 0) / 60)), pr: 0, ex: rt ? rt.items.slice(0, 20).map(it => ({n: stName(it), ns: stSets(it), r: stK(it) === 'reps' ? stRepsN(it) : (+it.sec || 30), k: 's'})) : []}; });
 }
 const frPhShared = id => !!(S.settings.fr && (S.settings.fr.ph || []).includes(id));
 const frSmallC = new Map();

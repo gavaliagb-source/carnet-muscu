@@ -152,10 +152,11 @@ function onClickAct0(e) {
     case 'fr-code': frShowCode(); break;
     case 'fr-code-old': closeAll(); frShowCode(true); break;
     case 'fr-train': frTrainAsk(b.dataset.c, b.dataset.s); break;
-    case 'fr-train-go': { const x = frSessOf(b.dataset.c, b.dataset.s); if (x) frTrainFrom(x.s.n || T('Séance', 'Workout'), x.s.ex, x.d.name || '?'); break; }
+    case 'fr-train-go': frTrainGo(b.dataset.c, b.dataset.s); break;
     case 'fr-train-save': frTrainSave(b.dataset.c, b.dataset.s); break;
-    case 'fr-stjoin': { const l = frLive(b.dataset.c); if (!l || l.k !== 'st' || !(l.it || []).length) { toast(T('Ses étirements sont terminés', 'Their stretching session is over')); break; } const nm = (frData[b.dataset.c] && frData[b.dataset.c].d && frData[b.dataset.c].d.name) || '?'; startStretchObj({id: 'live', n: [l.r, l.r], items: l.it.map(x => ({n: [x.n, x.n], k: x.k, sec: x.sec, sets: x.sets, sides: x.sides, reps: x.reps || undefined, hold: x.hold || undefined}))}); toast(T(`Tu t'étires avec ${nm}`, `Stretching with ${nm}`)); break; }
-    case 'fr-join': { const w = frLw(b.dataset.c), d = frData[b.dataset.c] && frData[b.dataset.c].d; if (w) frTrainFrom(w.n || T('Séance', 'Workout'), w.ex, (d && d.name) || '?'); else toast(T('Sa séance n\'est plus en cours', 'Their workout is no longer in progress')); break; }
+    case 'fr-stjoin': frStJoin(b.dataset.c); break;
+    case 'fr-join': frJoin(b.dataset.c); break;
+    case 'sh-pers': sessPersPick(b.dataset.v === '1'); break;
     case 'fr-copy': copyTxt(frMsg(), T('📋 Code copié : envoie-le à ton ami', '📋 Code copied: send it to your friend')); break;
     case 'fr-share': shareText(frMsg()); break;
     case 'fr-add': openFrAdd(); break;

@@ -40,7 +40,7 @@ function ptExIn(e, r, u, on, nt, phs) {
 /* Ses étirements : même principe, dans « Mes routines » d'Étirements et son horaire (S.plan.st) */
 function ptStPut(m, L, om, dy, phs) {
   const map = {}, add = []; S.stretches = S.stretches || []; if (!L.length && !Object.keys(om).length) return map;
-  L.forEach((it, i) => { const k = m.pg.si[i], o = {...it, items: it.items.map(x => { const y = {...x}; if (y.ph) { phs.push([stName(y), y.ph]); delete y.ph; } return y; })}, j = S.stretches.findIndex(x => x.id === om[k]); o.id = j >= 0 ? om[k] : 's' + uid(); if (j >= 0) S.stretches[j] = o; else S.stretches.push(o); add.push(o); map[k] = o.id; });
+  L.forEach((it, i) => { const k = m.pg.si[i], o = {...it, items: it.items.map(x => shStIn(x, phs))}, j = S.stretches.findIndex(x => x.id === om[k]); o.id = j >= 0 ? om[k] : 's' + uid(); if (j >= 0) S.stretches[j] = o; else S.stretches.push(o); add.push(o); map[k] = o.id; });
   const gone = Object.entries(om).filter(([k]) => !map[k]).map(([, id]) => id); S.stretches = S.stretches.filter(x => !gone.includes(x.id)); const has = (m.pg.sd || []).some(q => q >= 0);
   if (gone.length || (dy && has)) { const p = plOf('st'); p.week = p.week.map(x => gone.includes(x) ? '' : x); p.order = (p.order || []).filter(x => !gone.includes(x)); if (dy && has) { p.cyc = false; p.week = m.pg.sd.map(q => q >= 0 && m.pg.si[q] ? map[m.pg.si[q]] : ''); } }
   setTimeout(() => add.forEach(rt => { try { stWgFill(rt); } catch (e) {} }), 400); return map;
