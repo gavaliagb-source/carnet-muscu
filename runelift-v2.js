@@ -73,7 +73,7 @@
      fx = passif, multiplié par le stade (bébé ×1, jeune ×1,5, adulte ×2, doré ×2,4) ; la puissance de l'action monte aussi (FAM_POW). */
   const FAM_POW = [1, 1.25, 1.5, 1.7], FAM_FXM = [1, 1.5, 2, 2.4];
   const FAM_SKILL = {
-    panda: {n: ['Coup de tison', 'Ember strike'], kind: 'damage', fx: {dmg: .02}},
+    panda: {n: ['Coup d’étoile', 'Star strike'], kind: 'damage', fx: {dmg: .02}},
     sanglier: {n: ['Dent de rouille', 'Rust bite'], kind: 'break', fx: {brk: .04}},
     rhino: {n: ['Coup de carapace', 'Shell bash'], kind: 'break', fx: {shield0: .02}},
     ours: {n: ['Sève guérisseuse', 'Healing sap'], kind: 'heal', fx: {hp: .02}},
@@ -81,7 +81,7 @@
     tortue: {n: ['Cierge béni', 'Blessed candle'], kind: 'heal', fx: {parry: .06}},
     renard: {n: ['Feu follet', 'Will-o’-wisp'], kind: 'damage', fx: {crit: .015}},
     panthere: {n: ['Griffe de suie', 'Soot claw'], kind: 'damage', fx: {dodge: .015}},
-    lion: {n: ['Glas de pierre', 'Stone knell'], kind: 'break', fx: {dmg: .015, parry: .03}},
+    lion: {n: ['Glas du naufrage', 'Shipwreck knell'], kind: 'break', fx: {dmg: .015, parry: .03}},
     pegase: {n: ['Poudre de cendre', 'Ash dust'], kind: 'heal', fx: {shield0: .015, heal: .01}},
     fantome: {n: ['Filaments de braise', 'Ember tendrils'], kind: 'damage', fx: {bleed: 1.5}},
     parasite: {n: ['Drain de rouille', 'Rust drain'], kind: 'heal', fx: {poison: 1.5}},

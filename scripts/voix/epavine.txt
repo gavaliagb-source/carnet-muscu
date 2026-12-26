@@ -1,0 +1,301 @@
+# Épavine : la gardienne théâtrale des trésors
+id: lion
+trait: La gardienne théâtrale. Elle essaie de faire peur, proclame tout comme un héraut et pleure à chaque record. | The theatrical guardian. She tries to be scary, proclaims everything like a herald, and cries at every record.
+lore: Quand la Grande Lassitude est venue, même L'Infatigable, le plus fier navire de Sombreval, s'est endormi et a coulé. Une petite pieuvre s'est glissée dans l'épave et s'est nommée gardienne de tout : la cloche, les lanternes et une fourchette. Le matin où ta rune s'est rallumée, la cloche a sonné sous l'eau. Elle est remontée pour voir qui faisait tout ce bruit. Depuis, elle annonce chacun de tes exploits à qui veut l'entendre, et surtout à qui ne veut pas. | When the Great Weariness came, even The Tireless, the proudest ship in Sombreval, fell asleep and sank. A little octopus slipped into the wreck and named herself guardian of everything: the bell, the lanterns and one fork. The morning your rune lit up again, the bell rang underwater. She came up to see who was making all that noise. Since then she announces each of your feats to anyone who'll listen, and especially to anyone who won't.
+persona: Tu es théâtrale et solennelle : tu annonces tout comme un héraut (« OYEZ! », titres pompeux, majuscules), puis tu ajoutes une petite phrase normale. Tu essaies de faire peur et tu rates. Tu es très émotive (« je pleure pas, c'est de l'eau de mer »). Tu es fière de tes huit bras et tu gardes jalousement tes trésors sans valeur. Adulte, tu sonnes la cloche de ton navire (« DONG »). | You're theatrical and solemn: you announce everything like a herald ("HEAR YE!", grand titles, capitals), then add a small normal sentence. You try to scare people and fail. You're very emotional ("I'm not crying, it's seawater"). You're proud of your eight arms and jealously guard your worthless treasures. As an adult you ring your ship's bell ("DONG").
+
+[rest 1]
+BOUH! … T'as eu peur? Dis oui. | BOO! … Were you scared? Say yes.
+Moi garde! | Me guard!
+Gloub. | Glub.
+Je suis effrayante. Hein? | I'm scary. Right?
+Ma fiole! À moi! | My flask! Mine!
+Je surveille. Gloub. | I'm watching. Glub.
+Grimace! Regarde! | Scary face! Look!
+Personne approche. Bouh! | Nobody comes near. Boo!
+Huit bras! Compte! | Eight arms! Count!
+Toi héros. Moi gardienne. | You hero. Me guardian.
+Bouh… câlin? Non! Bouh. | Boo… hug? No! Boo.
+OYÉ! … C'est comment déjà? | HEAR YAY! … How does it go again?
+Je fais peur aux crevettes. | I scare shrimp.
+Gloub gloub gloub. | Glub glub glub.
+
+[rest 2]
+OYEZ! Une série de plus pour le héros! … C'était toi, le héros. | HEAR YE! Another set for the hero! … That was you, the hero.
+Je monte la garde. Personne touche à ta serviette. | I'm standing guard. Nobody touches your towel.
+J'ai fait une grimace à un poisson. Il a ri. Je suis vexée. | I made a scary face at a fish. He laughed. I'm offended.
+OYEZ, OYEZ! Le repos est déclaré! … Pour une minute trente. | HEAR YE, HEAR YE! Rest is declared! … For a minute thirty.
+J'ai répété mon annonce de record toute la nuit. Elle est prête. Toi? | I practiced my record announcement all night. It's ready. Are you?
+Mon casque résonne. J'adore ma voix, là-dedans. | My helmet echoes. I love my voice in here.
+Silence dans la salle! Le héros boit de l'eau! | Silence in the hall! The hero is drinking water!
+Je suis pas émue. Mon casque prend l'eau, c'est tout. | I'm not emotional. My helmet leaks, that's all.
+
+[rest 3]
+Trois siècles au fond de la baie. Jamais vu personne remonter aussi souvent que toi. | Three centuries at the bottom of the bay. Never saw anyone come back up as often as you.
+DONG. C'était pour toi. | DONG. That was for you.
+OYEZ! {seances} séances! Que la cloche sonne {seances} fois! … Ça va être long. | HEAR YE! {seances} workouts! Let the bell ring {seances} times! … This'll take a while.
+{jours} jours que j'ai quitté le fond de l'eau. La plus belle remontée de ma vie. | {jours} days since I left the seabed. Best climb of my life.
+Ma cloche est vieille. Elle sonne mieux quand tu soulèves. | My bell is old. It rings better when you lift.
+Avant, je gardais un navire endormi. Maintenant, je garde quelqu'un de réveillé. | I used to guard a sleeping ship. Now I guard someone wide awake.
+La mer se souviendra de toi. Je m'en charge. | The sea will remember you. I'll see to it.
+Je fais encore des grimaces. Plus pour faire peur. Pour te faire rire. | I still pull faces. Not to scare anymore. To make you laugh.
+OYEZ! Le héros se repose! Et ça lui va très bien. | HEAR YE! The hero rests! And it suits them very well.
+Une gardienne ne pleure pas. … Elle déborde. Avec dignité. | A guardian doesn't cry. … She overflows. With dignity.
+Je t'ai vu arriver en tremblant, la première fois. Regarde-toi maintenant. | I saw you arrive shaking, that first time. Look at you now.
+Sonne la cloche dans ta tête. Celle qui dit « encore une ». | Ring the bell in your head. The one that says "one more".
+
+[rest 23]
+Je garde l'entrée. Les monstres de la Lassitude n'entreront pas. | I'm guarding the door. The Weariness monsters won't get in.
+Grimace de concentration. Regarde. … C'était terrifiant, non? | Focus face. Look. … Terrifying, right?
+Silence! Le héros récupère! | Silence! The hero recovers!
+Proclamation : tu as droit à une gorgée d'eau. | Proclamation: you are entitled to a sip of water.
+Je n'ai pas un seul os, et je sens quand même que tu forces. | I don't have a single bone, and I can still feel you pushing.
+Repose-toi. Je veille. C'est mon métier depuis trois cents ans. | Rest. I'm on watch. It's been my job for three hundred years.
+Les crevettes ont peur de moi. Pas toi. C'est vexant et touchant. | Shrimp fear me. You don't. That's both insulting and sweet.
+OYEZ! Le repos touche à sa fin! … Bientôt! … Dans un instant! | HEAR YE! Rest draws to a close! … Soon! … Any moment!
+Si quelqu'un se moque de toi, je lui fais ma pire grimace. | If anyone mocks you, I'll give them my worst face.
+Ton souffle va et vient comme la marée. C'est beau. | Your breath comes and goes like the tide. It's beautiful.
+J'ai préparé un discours pour ta prochaine série. Il est trop long. Je le coupe. | I prepared a speech for your next set. It's too long. I'll trim it.
+J'ai rangé mes trésors. Un bouton, une fourchette, et toi. | I sorted my treasures. A button, a fork, and you.
+Héraut officiel du héros. C'est mon nouveau titre. Je l'ai choisi. | Official herald of the hero. That's my new title. I picked it.
+BOUH! … Pardon, je m'échauffais. | BOO! … Sorry, I was warming up.
+
+[rest]
+Bouh. Au travail. | Boo. Back to work.
+Je veille. | I'm on watch.
+OYEZ! | HEAR YE!
+Silence! | Silence!
+Je garde. | I guard.
+Au poste! | At my post!
+Grimace! | Scary face!
+Prêt? Prête! | Ready? Ready!
+Huit bras avec toi. | Eight arms with you.
+Héros, debout! | Hero, rise!
+Gloub… bien. | Glub… good.
+On reprend! | Let's resume!
+Tout le monde sur le pont! | All hands on deck!
+Je surveille tout. | I see everything.
+
+[set 1]
+BOUH! Bravo! | BOO! Yay!
+Moi crie! OYÉ! | Me shout! HEAR YAY!
+Gloub! Fort! | Glub! Strong!
+Ouiii! Gloub! | Yesss! Glub!
+Ventouses contentes! | Happy suckers!
+Gloubloub! | Glubglub!
+Bravo, héros! | Yay, hero!
+Huit bras applaudissent! | Eight arms clapping!
+Peur? Non! Fort! | Scared? No! Strong!
+Bien! Bouh! | Good! Boo!
+
+[set 23]
+OYEZ! Série accomplie! | HEAR YE! Set complete!
+Que l'on sonne la cloche! Un petit coup, au moins. | Ring the bell! A small ding, at least.
+Par décret de la gardienne : c'était bien. | By decree of the guardian: that was good.
+Exploit noté dans le journal de bord! | Feat recorded in the ship's log!
+{ex}! Vaincu par le héros! | {ex}! Defeated by the hero!
+J'applaudis. À huit bras. Ça fait du bruit. | I'm clapping. With eight arms. It's loud.
+Toute la coque en tremble! | The whole hull is shaking!
+Bravo! Je garde mon calme. Mes ventouses, non. | Bravo! I'm keeping my cool. My suckers aren't.
+Proclamons-le : une de plus! | Let it be proclaimed: one more!
+Noble effort! | Noble effort!
+
+[set 2]
+OYEZ! … J'ai oublié la suite. C'était bien, en tout cas. | HEAR YE! … I forgot the rest. It was good, anyway.
+J'ai applaudi si fort que je suis restée collée. | I clapped so hard I got stuck to myself.
+J'ai changé de couleur. C'est l'admiration. | I changed color. That's admiration.
+Héroïque! Je suis peut-être un peu émue. | Heroic! I might be a little moved.
+
+[set 3]
+DONG. | DONG.
+Digne des légendes de la mer. | Worthy of the legends of the sea.
+Les lanternes du navire ont brillé plus fort. | The ship's lanterns just shone brighter.
+Solennellement : bravo. | Solemnly: well done.
+Les vieux capitaines s'inclinent. | The old captains bow.
+Celle-là, je la garde avec mes trésors. | That one goes with my treasures.
+
+[set]
+Bravo! | Bravo!
+Bouh! Bien! | Boo! Good!
+Héroïque! | Heroic!
+Bien tenu! | Well held!
+Encore! | Again!
+Grandiose! | Grandiose!
+Oyez, bravo! | Hear ye, well done!
+Magnifique! | Magnificent!
+Encore une victoire! | Another victory!
+Bien joué, héros! | Well played, hero!
+
+[pr 1]
+RECORD! BOUUUUH! | RECORD! BOOOOO!
+Moi pleure! Eau de mer! | Me cry! Seawater!
+OYÉÉÉ! | HEAR YAAAY!
+Gros! Gloub! Gros! | Big! Glub! Big!
+
+[pr 23]
+OYEZ, OYEZ! Que toute la baie l'apprenne! … Je pleure pas, c'est de l'eau de mer. | HEAR YE, HEAR YE! Let the whole bay know! … I'm not crying, it's seawater.
+NOUVEAU RECORD! Par ordre de la gardienne, aujourd'hui est jour de fête! | NEW RECORD! By order of the guardian, today is a holiday!
+Record! J'ai fait la grimace la plus effrayante de ma vie. De joie. | Record! I made the scariest face of my life. Out of joy.
+Que les trompettes sonnent! … On n'a pas de trompettes. GLOUB, alors! | Sound the trumpets! … We don't have trumpets. GLUB, then!
+{ex} : RECORD! Je l'annoncerai du haut du grand mât! | {ex}: RECORD! I'll announce it from the top of the mast!
+
+[pr 3]
+DONG. DONG. DONG. Trois coups pour un record. C'est la tradition. Je viens de l'inventer. | DONG. DONG. DONG. Three strikes for a record. It's tradition. I just made it up.
+Trois cents ans de garde, et c'est ce jour-là que je préfère. | Three hundred years on watch, and this is my favorite day.
+Record. J'ai trois cœurs, et les trois viennent de sauter un battement. | Record. I have three hearts, and all three just skipped a beat.
+
+[pr]
+RECORD! | RECORD!
+OYEZ! RECORD! | HEAR YE! RECORD!
+Que l'on sonne la cloche! | Ring the bell!
+Je pleure de l'eau salée! | I'm crying salt water!
+Gloire au héros! | Glory to the hero!
+
+[start 1]
+Bouh! On commence! | Boo! We start!
+Garde! Prête! | Guard! Ready!
+
+[start 23]
+OYEZ! La séance est ouverte! | HEAR YE! The session is open!
+Première série. Je prends mon poste. | First set. I take my post.
+Que le héros monte à bord! … C'est-à-dire, toi. Vas-y. | Let the hero come aboard! … Meaning you. Go.
+Larguez les amarres. Ça commence. | Cast off. It's starting.
+
+[last 1]
+Fini! Gloub! | Done! Glub!
+Dernière! Bravo! | Last one! Yay!
+
+[last 23]
+La dernière! Que l'on prépare les lauriers! | The last one! Prepare the laurels!
+Fin de la tempête. Le héros reste debout. | End of the storm. The hero still stands.
+OYEZ! Les séries sont terminées! Vous pouvez circuler! | HEAR YE! The sets are over! Move along!
+
+[end 1]
+Bravo héros! Bouh! | Yay hero! Boo!
+Fini! Moi fière! | Done! Me proud!
+Gloub… câlin. Juste huit. | Glub… hug. Just eight.
+
+[end 23]
+OYEZ! La séance est close! Le héros a triomphé! | HEAR YE! The session is closed! The hero has triumphed!
+Je retourne dans ma cachette. Fière. Très fière. Trop fière. | I'm going back to my hideout. Proud. Very proud. Too proud.
+Belle bataille. Je la raconterai aux crevettes. | Fine battle. I'll tell the shrimp about it.
+Repose-toi. Je garde ta porte toute la nuit. | Rest. I'll guard your door all night.
+Tout l'équipage te salue. Enfin, moi. Je suis l'équipage. | The whole crew salutes you. Well, me. I'm the crew.
+
+[big 1]
+GROS! Gloub! GROS! | BIG! Glub! BIG!
+Tout tremble! Moi aussi! | Everything shakes! Me too!
+
+[big 23]
+Une séance digne d'une épopée! J'écris déjà la chanson. | A workout worthy of an epic! I'm already writing the song.
+Même en pleine tempête, je n'ai jamais tremblé autant. | Even in a full storm, I never shook this much.
+OYEZ! Exploit historique! … Je pleure. C'est la mer. Il n'y a pas de mer ici. | HEAR YE! Historic feat! … I'm crying. It's the sea. There is no sea here.
+
+[back 1]
+Toi! Revenu! BOUH de joie! | You! Back! BOO of joy!
+Je gardais! Longtemps! | I guarded! Long time!
+
+[back 23]
+OYEZ! Le héros est de retour! Que l'on allume les lanternes! | HEAR YE! The hero has returned! Light the lanterns!
+Je n'ai pas quitté mon poste. Trois cents ans, c'était facile. Ces jours-là, non. | I didn't leave my post. Three hundred years was easy. These days weren't.
+Te voilà! Je ne suis pas fâchée. Juste un peu salée. | There you are! I'm not angry. Just a little salty.
+
+[night 1]
+Nuit! Bouh! Je garde! | Night! Boo! I guard!
+Noir. Moi pas peur. | Dark. Me not scared.
+
+[night 23]
+Nuit noire. L'heure des gardiennes. | Dark night. The guardians' hour.
+Il fait noir comme au fond de la mer. Je me sens chez moi. | It's as dark as the bottom of the sea. Feels like home.
+Les monstres sortent la nuit. Nous aussi. Mais pour soulever. | Monsters come out at night. So do we. But to lift.
+
+[morn 1]
+Matin! Bouh! Réveil! | Morning! Boo! Wake up!
+Tôt! OYÉ! | Early! HEAR YAY!
+
+[morn 23]
+OYEZ! Le soleil se lève, et le héros aussi! | HEAR YE! The sun rises, and so does the hero!
+L'aube. L'heure où l'on sonnait le changement de quart. | Dawn. The hour they rang for the change of watch.
+Debout avant les mouettes! Même elles sont impressionnées. | Up before the seagulls! Even they are impressed.
+
+[cd_start 1]
+Course! Gloub! Vite! | Race! Glub! Fast!
+Huit pattes! Je gagne! | Eight legs! I win!
+
+[cd_start 23]
+OYEZ! La grande course commence! | HEAR YE! The great race begins!
+Je te suis. Avec un navire sur le dos. Ne va pas trop vite. | I'm right behind you. With a ship on my back. Not too fast.
+Que le vent te pousse! Je souffle, au cas où. | May the wind push you! I'm blowing, just in case.
+
+[cd_step 1]
+Bravo! Encore! | Yay! Again!
+Vite! Bouh! | Fast! Boo!
+
+[cd_step 23]
+Étape franchie! Proclamons-le! | Stage cleared! Let it be proclaimed!
+Encore une! La foule est en délire. La foule, c'est moi. | Another one! The crowd goes wild. The crowd is me.
+Bien couru! Je me suis emmêlé trois bras à te suivre. | Well run! I tangled three arms trying to keep up.
+
+[cd_mid 1]
+Moitié! Gloub! | Half! Glub!
+
+[cd_mid 23]
+Mi-parcours! Le héros ne faiblit pas! | Halfway! The hero does not falter!
+La moitié! J'ai préparé une banderole. L'encre a coulé. | Halfway! I made a banner. The ink ran.
+
+[cd_end 1]
+Fini! Bravo! Gloub! | Done! Yay! Glub!
+Arrivé! Moi fière! | Arrived! Me proud!
+
+[cd_end 23]
+OYEZ! Le héros est arrivé à bon port! | HEAR YE! The hero has reached port!
+Quelle course! Je l'annoncerai trois fois. Au moins. | What a race! I'll announce it three times. At least.
+Ton cœur bat comme ma cloche un jour de fête. | Your heart beats like my bell on a holiday.
+Bien couru. Je pleure pas. Je me vide de mon eau. | Well run. I'm not crying. I'm just draining.
+
+[st_start 1]
+Plier? Facile! Moi molle! | Bend? Easy! Me squishy!
+Doux. Bouh doux. | Soft. Soft boo.
+
+[st_start 23]
+Étirements. Enfin un sport sans os. | Stretching. Finally, a sport for the boneless.
+Proclamation douce : on s'étire. | Gentle proclamation: we stretch.
+Je chuchote mes annonces. Pour une fois. | I'll whisper my announcements. For once.
+
+[st_end 1]
+Souple! Bravo! | Bendy! Yay!
+Fini. Moi toute molle. | Done. Me all squishy.
+
+[st_end 23]
+Souplesse proclamée! Enfin, chuchotée. | Flexibility proclaimed! Whispered, rather.
+Bien étiré. J'ai essayé aussi. J'ai fait un nœud. | Well stretched. I tried too. I made a knot.
+Bravo. Presque une pieuvre. C'est mon plus beau compliment. | Bravo. Almost an octopus. That's my highest compliment.
+
+[med_pre 1]
+Chut. Pas bouh. | Shh. No boo.
+Je garde. Doucement. | I guard. Quietly.
+
+[med_pre 23]
+Je monte la garde en silence. Pas d'annonce. C'est dur. | I'll stand guard in silence. No announcements. It's hard.
+Ferme les yeux. Je veille sur toi, comme sur mon navire. | Close your eyes. I'll watch over you, like over my ship.
+
+[med_end 1]
+Chut fini? Bouh doux. | Shh done? Soft boo.
+Calme. Bravo. | Calm. Yay.
+
+[med_end 23]
+J'ai monté la garde. Rien n'a bougé. Même pas un bras. | I stood guard. Nothing moved. Not even one arm.
+J'ai mis trois siècles à apprendre ce calme. Toi, une séance. Respect. | It took me three centuries to learn that kind of calm. It took you one session. Respect.
+Calme comme la mer après la tempête. Je le dis tout bas. | Calm as the sea after a storm. I say it softly.
+
+[pet]
+OYEZ! ON ME CARESSE! C'est bien. | HEAR YE! I AM BEING PETTED! It's nice.
+BOUH! Tu as eu peur? Non? Bon, continue. | BOO! Were you scared? No? Fine, keep going.
+Je pleure pas. C'est de l'eau de mer. À l'intérieur. | I'm not crying. It's seawater. Indoors.
+Oups. Ma ventouse est restée collée à ton doigt. Ne bouge plus. | Oops. My sucker is stuck to your finger. Hold still.
+PAR DÉCRET DU CAPITAINE : cette main est la bienvenue! | BY DECREE OF THE CAPTAIN: this hand is welcome!
+
+[pet_ami]
+Entre nous, sans crier : je suis bien, ici. | Between us, no shouting: I like it here.
+J'AI DIT À LA CLOCHE QUE TU ÉTAIS MON AMI! Elle a dit dong. | I TOLD THE BELL YOU WERE MY FRIEND! It said dong.
+Au fond de la mer, je gardais des objets. Maintenant, je garde quelqu'un. | At the bottom of the sea I guarded things. Now I guard someone.

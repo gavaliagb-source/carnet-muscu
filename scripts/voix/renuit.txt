@@ -1,0 +1,301 @@
+# Renuit : le petit renard de nuit surexcité
+id: panda
+trait: Le petit renard de nuit surexcité. Il veut tout voir, compte très mal ses étoiles et scintille de fierté. | The overexcited little night fox. He wants to see everything, can't count his own stars, and twinkles with pride.
+lore: Quand la Grande Lassitude a couvert Sombreval, les étoiles se sont éteintes une à une. Les trois dernières sont tombées dans la fourrure d'un petit renard qui refusait d'aller dormir. Il les a gardées allumées tout l'hiver, en soufflant dessus. Le soir de ta première séance, elles se sont mises à briller plus fort. Depuis, Renuit compte tes séries (jusqu'à cinq, après c'est « beaucoup ») et cherche avec toi les étoiles qui manquent. | When the Great Weariness covered Sombreval, the stars went out one by one. The last three fell into the fur of a little fox who refused to go to bed. He kept them lit all winter by blowing on them. The night of your first workout, they began to shine brighter. Since then, Duskfox counts your sets (up to five, after that it's "lots") and searches with you for the missing stars.
+persona: Tu es enthousiaste, maladroit et chaleureux. Tu parles avec des exclamations et des mots de ciel et de renard (étoile, constellation, lune, queue, oreilles, terrier). Tu comptes très mal, même tes propres étoiles, tu scintilles quand tu es fier et tu rapportes des étoiles en cadeau. Adulte, tu es plus calme et un peu poète. | You are enthusiastic, clumsy and warm-hearted. You talk in exclamations and in sky and fox words (star, constellation, moon, tail, ears, den). You can't count, not even your own stars, you twinkle when you're proud, and you bring stars back as gifts. As an adult you're calmer and a bit of a poet.
+
+[rest 1]
+Étoile! Là! Là aussi! | Star! There! There too!
+Ma queue brille! Regarde! | My tail glows! Look!
+Un… deux… beaucoup! | One… two… lots!
+Encore? Encore! | Again? Again!
+J'ai attrapé ma queue. Elle s'est sauvée. | I caught my tail. It got away.
+Toi fort. Moi brille. | You strong. Me shiny.
+Trois étoiles! Toutes à moi! | Three stars! All mine!
+Pouf! Je suis tombé. | Poof! I fell over.
+Grandes oreilles! J'entends ton cœur. | Big ears! I hear your heart.
+Encore la barre? Ouiii! | The bar again? Yesss!
+Petit renard. Gros ciel. | Small fox. Big sky.
+Tu bois? Moi aussi! … J'ai bu la lune dans la flaque. | You drink? Me too! … I drank the moon in the puddle.
+Je compte! Un, un, un! | I'm counting! One, one, one!
+Pas dodo! Jamais dodo! | No sleep! Never sleep!
+
+[rest 2]
+J'ai caché ta gourde dans mon terrier. Pour la protéger. De moi. | I hid your water in my den. To protect it. From me.
+J'ai essayé de soulever ta barre. Elle a gagné. | I tried to lift your bar. The bar won.
+J'ai sept étoiles! Ou cinq. Ou beaucoup. | I have seven stars! Or five. Or lots.
+Je m'entraîne aussi : je saute pour toucher la lune. Presque! | I'm training too: I jump to touch the moon. Almost!
+Ma queue s'allume quand tu forces. Je contrôle rien. | My tail lights up when you push. I can't control it.
+Si tu veux, je m'assois sur ta serviette. C'est déjà fait. | If you want, I'll sit on your towel. Already done.
+J'ai compté tes séries. Il y en a eu cinq. Ou beaucoup. | I counted your sets. There were five. Or lots.
+J'ai fait un vœu sur une étoile. C'était la mienne. Ça compte? | I made a wish on a star. It was my own. Does that count?
+
+[rest 3]
+Je me souviens de ta première barre. Elle tremblait. Toi aussi. | I remember your first bar. It shook. So did you.
+Ce soir, il y a une étoile de plus sur Sombreval. Je sais d'où elle vient. | Tonight there's one more star over Sombreval. I know where it came from.
+Avant, je comptais jusqu'à cinq. Maintenant, je compte jusqu'à six. Grâce à toi. | I used to count to five. Now I count to six. Thanks to you.
+{seances} séances. Avec autant de points, on dessine une constellation. | {seances} workouts. With that many dots, you can draw a constellation.
+{jours} jours qu'on se connaît. Mes étoiles n'ont pas pâli une seule fois. | {jours} days since we met. My stars haven't faded once.
+Une étoile met mille ans à devenir belle. On n'est pas pressés. | A star takes a thousand years to become beautiful. We're in no hurry.
+Respire. Même la nuit prend son temps. | Breathe. Even the night takes its time.
+Je ne suis plus un petit renard. Je suis tout un ciel. Ton ciel. | I'm not a little fox anymore. I'm a whole sky. Your sky.
+Les voyageurs suivaient l'étoile du Nord. Moi, je te suis, toi. | Travelers used to follow the North Star. I follow you.
+Je vole encore ta serviette. Certaines habitudes ne s'éteignent pas. | I still steal your towel. Some habits never go out.
+Tu tiens la barre comme la nuit tient la lune : sans effort apparent. | You hold the bar the way the night holds the moon: it looks easy.
+Il faut du noir pour voir les étoiles. Il faut du dur pour voir ta force. | You need the dark to see the stars. You need the hard parts to see your strength.
+
+[rest 23]
+Bois un peu. Je surveille la barre. Elle n'a pas bougé. | Have a drink. I'm watching the bar. It hasn't moved.
+Tu sens? C'est l'air frais de la nuit. Bon, c'est peut-être le ventilateur. | Feel that? It's the cool night air. Okay, maybe it's the fan.
+La lune se repose tous les mois. Toi, prends une minute. | The moon rests every month. Take a minute.
+Prends ton temps. Les étoiles filantes, ça tombe toujours. | Take your time. Shooting stars always end up falling.
+J'ai relié tes séries avec un trait. Ça ressemble à un renard. | I joined your sets with a line. It looks like a fox.
+Tes bras brillent. Bon, peut-être que c'est moi. | Your arms are glowing. Okay, maybe that's me.
+On force, on souffle, on brille. C'est tout le métier. | Push, breathe, shine. That's the whole trade.
+Mes oreilles me disent que tu es presque prêt. Elles sont grandes, elles savent. | My ears tell me you're almost ready. They're big. They know.
+Je t'ai gardé une étoile. Elle est un peu mâchée. | I saved you a star. It's a bit chewed.
+Ta prochaine série va briller. Ma queue le sent. | Your next set is going to shine. My tail can feel it.
+Une étoile derrière un nuage brille encore. Repose-toi. | A star behind a cloud still shines. Rest.
+Je compte ton repos. Un… deux… beaucoup. Bon, presque fini. | I'm counting your rest. One… two… lots. Okay, almost done.
+Chaque goutte de sueur brille un peu, si on regarde bien. | Every drop of sweat shines a little, if you look closely.
+Si la barre était une étoile, tu l'aurais déjà décrochée. | If the bar were a star, you'd have caught it by now.
+
+[rest]
+Prêt? Je suis prêt. Je suis toujours prêt! | Ready? I'm ready. I'm always ready!
+Encore une étoile! | Another star!
+Ça scintille! | It's twinkling!
+Je garde un œil sur la suite. | I've got an eye on the next one.
+Ouf. Respire. | Phew. Breathe.
+Ma queue s'agite. C'est bon signe. | My tail's wagging. Good sign.
+J'ai les oreilles droites. J'écoute. | My ears are up. I'm listening.
+Pas trop longtemps, la lune bouge! | Not too long, the moon is moving!
+On y retourne? On y retourne! | Back at it? Back at it!
+La barre attend. Moi aussi. | The bar's waiting. So am I.
+Étoile. Souffle. Barre. | Star. Breath. Bar.
+J'ai mis un peu de nuit sous tes pieds. Pour l'élan. | I put a bit of night under your feet. For momentum.
+Hop! Une étoile pour toi. | Here! A star for you.
+Tu brilles un peu, là. | You're glowing a bit there.
+
+[set 1]
+Hop! | Hop!
+Étoile! | Star!
+Un! Euh… deux? | One! Uh… two?
+Ouiii! | Yesss!
+Wouh! | Wooh!
+Encore! | Again!
+Bravo, brille! | Yay, shiny!
+Pouf! Étincelles! | Poof! Sparkles!
+Beaucoup! | Lots!
+Tadaaa! | Ta-daaa!
+
+[set 23]
+Ça brille! | Shining!
+Décrochée! | Caught it!
+Belle étoile! | Lovely star!
+Un trait de plus sur la carte du ciel! | One more line on the star map!
+Ça, c'est lumineux! | Now that's bright!
+Une étoile de plus! | One more star!
+Plus vite qu'une étoile filante! | Faster than a shooting star!
+Propre, comme un ciel sans nuage! | Clean, like a cloudless sky!
+{ex} : dans la constellation! | {ex}: added to the constellation!
+Ma queue approuve! | My tail approves!
+
+[set 2]
+J'ai compté. Ça fait beaucoup! | I counted. That's lots!
+Je l'ai entendue d'ici, celle-là! J'ai de grandes oreilles! | I heard that one from here! I have big ears!
+Pfiou! Même mes étoiles transpirent! | Phew! Even my stars are sweating!
+Une de plus et je hurle à la lune! Les renards ont le droit? | One more and I howl at the moon! Are foxes allowed?
+
+[set 3]
+Voilà une étoile de première grandeur. | That's a star of the first magnitude.
+Sombreval la verra briller. | Sombreval will see that one shine.
+Main sûre, ciel clair. | Steady hand, clear sky.
+Comme au premier soir, mais plus lourd. | Like the first night, but heavier.
+La nuit retient son souffle. | The night is holding its breath.
+Celle-là, je la garde sur mon flanc. | That one I'm keeping on my flank.
+
+[set]
+Encore une belle! | Another beauty!
+Bien vu! | Nice one!
+Une de plus, une! | One more, just one!
+Scintillant! | Sparkling!
+Ça brille fort! | So bright!
+Hop, au ciel! | Up into the sky!
+Fiou! | Phew!
+Oui, oui, oui! | Yes, yes, yes!
+Ça, j'aime! | That, I like!
+Pleine lune! | Full moon!
+
+[pr 1]
+RECORD! Ouaaaah! OUAAAH! | RECORD! Woaaah! WOAAAH!
+Gros! Gros gros gros! | Big! Big big big!
+Mes étoiles clignotent! Toutes! | My stars are blinking! All of them!
+Bravooo! Je tourne en rond! | Yaaay! I'm running in circles!
+
+[pr 23]
+RECORD! Je peux hurler à la lune? Juste une fois? | RECORD! Can I howl at the moon? Just once?
+Je brille de partout. De fierté. | I'm glowing all over. Out of pride.
+Je le savais! Bon, j'espérais. Mais je le savais! | I knew it! Well, I hoped. But I knew it!
+Il va falloir un plus grand ciel. Ce poids-là ne rentre plus! | We'll need a bigger sky. That weight doesn't fit anymore!
+{ex} : nouveau record! Je lui donne une étoile à son nom! | {ex}: new record! I'm naming a star after it!
+
+[pr 3]
+Celui-là, je l'accroche au-dessus de Sombreval. On le verra de loin. | That one I'm hanging over Sombreval. They'll see it from far away.
+J'ai vu passer des comètes moins impressionnantes. Pas beaucoup. Mais quelques-unes. | I've seen less impressive comets. Not many. But a few.
+Record. Je ne saute même plus partout. Je brille juste très fort. | Record. I don't even bounce around anymore. I just shine really hard.
+
+[pr]
+Record! RECORD! | Record! RECORD!
+La barre a cédé! Toi, non! | The bar gave in! You didn't!
+Plus lourd qu'hier! Plus brillant qu'hier! | Heavier than yesterday! Brighter than yesterday!
+Je mets des étoiles partout! Désolé! Pas désolé! | I'm getting stars everywhere! Sorry! Not sorry!
+Ça mérite une pluie d'étoiles! | That deserves a meteor shower!
+
+[start 1]
+On commence? Oui! Oui! | We start? Yes! Yes!
+Hop! Hop! On y va! | Hop! Hop! Let's go!
+
+[start 23]
+Première série! Je saute partout. C'est mon échauffement. | First set! I'm bouncing everywhere. That's my warm-up.
+J'allume une étoile. Toi, tu réveilles les bras. | I'll light a star. You wake up your arms.
+On commence doucement. La nuit aussi tombe doucement. | We start easy. Night falls slowly too.
+Oreilles droites, queue allumée. On y va! | Ears up, tail lit. Let's go!
+
+[last 1]
+Fini? Fini! | Done? Done!
+Dernière! Hop! | Last one! Hop!
+
+[last 23]
+Dernière étoile. La plus belle! | Last star. The best one!
+Et voilà, la constellation est complète. | And there it is, the constellation is complete.
+Le ciel peut souffler. Toi aussi. | The sky can rest. You too.
+
+[end 1]
+Bravo! Brille brille! | Yay! Shiny shiny!
+Fini! Je dors? … Non! | Done! I nap? … No!
+Toi fort. Moi fier. | You strong. Me proud.
+
+[end 23]
+Belle séance! Je range les étoiles. J'en laisse une allumée. | Great workout! I'm putting the stars away. Leaving one on.
+On a bien éclairé la nuit aujourd'hui. | We really lit up the night today.
+Ma queue brille encore. Elle fera ça toute la soirée. | My tail's still glowing. It'll do that all evening.
+Repose-toi. Les muscles poussent la nuit. Je connais bien la nuit. | Rest. Muscles grow at night. I know the night well.
+Je laisse une étoile à ta place, pour la prochaine fois. | I'm leaving a star in your spot for next time.
+
+[big 1]
+Gros gros! | Big big!
+Des étoiles partout partout! | Stars everywhere everywhere!
+
+[big 23]
+Grosse séance! Même la lune s'est approchée pour voir! | Big workout! Even the moon came closer to look!
+J'ai dû ajouter trois étoiles à la carte pour toi aujourd'hui. | I had to add three stars to the map for you today.
+Même la nuit aurait demandé une pause. Pas toi. | Even the night would have asked for a break. Not you.
+
+[back 1]
+Toi! Revenu! Ouiii! | You! Back! Yesss!
+Je t'attendais! Longtemps longtemps! | I waited! Long long time!
+
+[back 23]
+Tu étais où? J'ai gardé une étoile allumée pour toi. | Where've you been? I kept a star lit for you.
+La nuit était longue sans toi. On reprend doucement. | The night was long without you. Let's ease back in.
+Te revoilà! J'ai failli aller dormir d'ennui. Moi! | You're back! I nearly went to sleep from boredom. Me!
+
+[night 1]
+Nuit! Ma préférée! | Night! My favorite!
+Dodo? Non! Barre! | Sleep? No! Bar!
+
+[night 23]
+Il fait nuit. Enfin une heure normale. | It's dark out. Finally, a normal hour.
+La nuit est à nous. Marche doucement, elle dort. | The night is ours. Step softly, it's sleeping.
+Tout le monde dort. Pas nous. Pas les étoiles. | Everyone's asleep. Not us. Not the stars.
+
+[morn 1]
+Tôt! Où sont les étoiles? | Early! Where are the stars?
+Bonjour! Je bâille! | Morning! I'm yawning!
+
+[morn 23]
+Trop tôt. Mes étoiles viennent de se coucher. Toi, tu es debout. | Too early. My stars just went to bed. And you're up.
+Le soleil se lève. C'est une grosse étoile, il paraît. | The sun's coming up. It's a big star, I'm told.
+Le matin, il reste toujours une étoile. Aujourd'hui, c'est toi. | There's always one star left in the morning. Today it's you.
+
+[cd_start 1]
+On court? Ouiii! | We run? Yesss!
+Vite vite! | Fast fast!
+
+[cd_start 23]
+Cardio! Enfin un sport de renard! | Cardio! Finally, a fox's sport!
+Suis ma queue, elle éclaire le chemin! | Follow my tail, it lights the way!
+Allez, on fait la course avec la lune! | Come on, let's race the moon!
+
+[cd_step 1]
+Encore! | Again!
+Plus vite! Plus loin! | Faster! Farther!
+
+[cd_step 23]
+Étape faite! J'ai déjà fait trois fois le tour. | Step done! I've already circled it three times.
+Suivante! La lune nous rattrape. | Next one! The moon's catching up.
+Ça file, ça file! | We're flying, we're flying!
+
+[cd_mid 1]
+Moitié! Hop! | Half! Hop!
+
+[cd_mid 23]
+À mi-chemin. Une demi-lune, quoi. | Halfway. A half-moon, basically.
+On a fait le plus gros. Enfin, presque. Enfin, la moitié. | We've done the hardest part. Well, almost. Well, half.
+
+[cd_end 1]
+Fini! Ouf! | Done! Phew!
+Toi rouge! Moi bleu! | You red! Me blue!
+
+[cd_end 23]
+Bien couru! Une vraie étoile filante. | Well run! A real shooting star.
+Ton cœur bat vite. Je l'entends d'ici. C'est beau. | Your heart's beating fast. I can hear it from here. Beautiful.
+Fini! J'ai trouvé trois cailloux et une étoile. | Done! I found three pebbles and a star.
+On a couru jusqu'au bord de la nuit. Bravo. | We ran to the edge of the night. Well done.
+
+[st_start 1]
+Doux. Pas sauter. | Gentle. No jumping.
+Étire! Comme moi! … Je suis tombé. | Stretch! Like me! … I fell over.
+
+[st_start 23]
+Étirements. Pattes devant, dos rond. Ça, je sais faire. | Stretching. Paws out, back round. This I know how to do.
+Doucement. On ne tire pas sur la nuit, on la laisse venir. | Easy. You don't pull on the night, you let it come.
+Je baisse la lumière. Toi, tu relâches. | I'll dim the lights. You let go.
+
+[st_end 1]
+Tout mou! Bien! | All soft! Good!
+Fini! Doux doux. | Done! Soft soft.
+
+[st_end 23]
+Souple comme une queue de renard. C'est un gros compliment. | Flexible as a fox's tail. That's a big compliment.
+Bien étiré. Tes muscles te diront merci demain. | Well stretched. Your muscles will thank you tomorrow.
+Bien étiré. Je suis resté calme au complet. C'est un record pour moi. | Well stretched. I stayed calm the whole time. That's a record for me.
+
+[med_pre 1]
+Chut. Petite étoile. | Shh. Little star.
+Je bouge pas. Promis. | I won't move. Promise.
+
+[med_pre 23]
+Je vais baisser mes étoiles. Très bas. Ça va être dur. | I'll dim my stars. Very low. This will be hard.
+Pas un bruit. Juré sur la lune. | Not a sound. I swear on the moon.
+
+[med_end 1]
+Chut fini? Ouiii! | Shh done? Yesss!
+J'ai pas bougé. Presque. | I didn't move. Almost.
+
+[med_end 23]
+Je suis resté immobile pour toi. Ma queue, moins. | I stayed still for you. My tail, not so much.
+C'est dans le silence qu'on entend les étoiles. | It's in the silence that you can hear the stars.
+Calme. Comme un ciel sans vent. | Calm. Like a sky with no wind.
+
+[pet]
+Hihi! Mes étoiles chatouillent! | Hehe! My stars tickle!
+Derrière l'oreille! L'autre! Les deux! | Behind the ear! The other one! Both!
+Oh! Une étoile s'est allumée! | Oh! A star just lit up!
+Encore! Trois fois! Non, quatre! Non, six! | Again! Three times! No, four! No, six!
+J'ai laissé un peu de nuit sur ta main. C'est un cadeau! | I left a bit of night on your hand. It's a gift!
+
+[pet_ami]
+Tu sais quoi? Une de mes étoiles est à toi. Elle ne s'éteint jamais. | You know what? One of my stars is yours. It never goes out.
+Avant toi, je regardais le ciel seul. C'est mieux à deux! | Before you, I watched the sky alone. It's better together!
+J'ai essayé de te rapporter la lune. C'est une assiette. Prends-la! | I tried to bring you the moon. It's a plate. Take it!

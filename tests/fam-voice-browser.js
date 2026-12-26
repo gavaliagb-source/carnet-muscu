@@ -61,7 +61,7 @@ async function main() {
 
   /* légende : sur la fiche et au choix de l'œuf */
   await page.evaluate(() => compInfo());
-  assert.match(await page.locator('.modal .cpftrait').textContent(), /forgeron/);
+  assert.match(await page.locator('.modal .cpftrait').textContent(), /renard de nuit/);
   await page.click('.modal [data-act="lore-f"]');
   assert.match(await page.locator('.modal .lore p').last().textContent(), /Brasmont/);
   await page.evaluate(() => closeAll());
