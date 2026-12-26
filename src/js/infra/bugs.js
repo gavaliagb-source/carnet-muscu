@@ -7,7 +7,7 @@ function bugCatch(msg, line, col, err) {
     if (/ResizeObserver|^Script error|extension:\/\/|NetworkError|Failed to fetch|Load failed|net::|AbortError|QuotaExceeded|The operation was aborted|client is offline|unavailable/i.test(m)) return;
     const k = m + '|' + line; if (BUG.seen.has(k) || BUG.n >= 15) return; BUG.seen.add(k); BUG.n++;
     BUG.q.push({m, s: String((err && err.stack) || '').slice(0, 1500), l: (line || 0) + ':' + (col || 0), v: APP_VERSION, w: String((stack && stack.length && cur().v) || ''), a: S && S.active ? 1 : 0,
-      p: isNative() ? 'android' : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
+      p: isNative() ? (isIOSApp() ? 'iphone-natif' : 'android') : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
     BUG.log = [...BUG.log, BUG.q[BUG.q.length - 1]].slice(-5); /* joint au rapport écrit par le joueur (signaler-bug.js) */
     clearTimeout(BUG.t); BUG.t = setTimeout(bugSend, 5000);
   } catch (e) {}
@@ -21,7 +21,7 @@ function bugNote(tag, detail) {
     if (BUG.seen.has(m) || BUG.n >= 15) return; BUG.seen.add(m); BUG.n++;
     let vue = ''; try { vue = String((stack && stack.length && cur().v) || ''); } catch (e) {}
     BUG.q.push({m, s: '', l: 'gere', v: APP_VERSION, w: vue, a: S && S.active ? 1 : 0,
-      p: isNative() ? 'android' : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
+      p: isNative() ? (isIOSApp() ? 'iphone-natif' : 'android') : (typeof isIOS !== 'undefined' && isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web'), ua: navigator.userAgent.slice(0, 160), t: new Date().toISOString()});
     BUG.log = [...BUG.log, BUG.q[BUG.q.length - 1]].slice(-5); /* joint au rapport écrit par le joueur (signaler-bug.js) */
     clearTimeout(BUG.t); BUG.t = setTimeout(bugSend, 5000);
   } catch (e) {}

@@ -37,6 +37,7 @@ async function gdAuthNative() {
   return tok;
 }
 async function gdAuth(consent) {
+  if (isNative() && isIOSApp() && !FB_IOS_CLIENT) throw new Error(T('Google Drive n’est pas encore offert sur iPhone : ta sauvegarde en ligne (compte Runelift) garde déjà tout.', 'Google Drive isn’t available on iPhone yet: your online backup (Runelift account) already keeps everything.'));
   if (isNative()) return gdAuthNative();
   await gdLoadLib();
   if (!gdTokC) gdTokC = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {

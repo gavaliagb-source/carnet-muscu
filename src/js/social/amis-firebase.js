@@ -45,7 +45,9 @@ function natIosPick() {
     modal(`${shHead(T('Se connecter', 'Sign in'), T('Ton carnet est sauvegardé dans ton compte.', 'Your log is saved to your account.'))}<div class="sbd" style="display:flex;flex-direction:column;gap:10px"><button class="btn block iosap" data-act="ios-in" data-p="apple">${T('Continuer avec Apple', 'Continue with Apple')}</button><button class="btn block" data-act="ios-in" data-p="google">${T('Continuer avec Google', 'Continue with Google')}</button></div>`, {id: 'iospick', onclose: () => { if (iosPickOk) { iosPickOk(null); iosPickOk = null; } }}); });
 }
 function iosPickAct(b) { const ok = iosPickOk; iosPickOk = null; closeAll(); if (ok) ok(b.dataset.p); }
-async function natAppleSignIn() {
+async function natAppleSignIn() { const c = await natAppleCred(); await firebase.auth().signInWithCredential(c.cred); return firebase.auth().currentUser; }
+/* Jeton Apple prêt pour Firebase : {cred, code} (code = code d'autorisation, sert à révoquer l'accès quand le compte est supprimé, exigence d'Apple) */
+async function natAppleCred() {
   const SL = Capacitor.Plugins.SocialLogin; if (!SL) throw new Error(T('Connexion avec Apple indisponible dans cette version de l\'appli', 'Sign in with Apple unavailable in this app version'));
   if (!natInit) natInit = SL.initialize(natSlCfg()); await natInit;
   const raw = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
@@ -53,9 +55,9 @@ async function natAppleSignIn() {
   let r; try { r = await SL.login({provider: 'apple', options: {scopes: ['email', 'name'], nonce: hash}}); } catch (e) { const m = String(e && (e.message || e) || ''); throw new Error(/cancel|1001/i.test(m) ? T('Connexion annulée', 'Sign-in cancelled') : m); }
   const res = r && r.result || {}, tok = res.idToken; if (!tok) throw new Error(T('Apple n\'a pas donné de jeton de connexion', 'Apple did not return a sign-in token'));
   const em = res.profile && res.profile.email; if (em) { S.gd = S.gd || {}; if (!S.gd.email) { S.gd.email = em; saveLocal(); } }
-  await firebase.auth().signInWithCredential(new firebase.auth.OAuthProvider('apple.com').credential({idToken: tok, rawNonce: raw}));
-  return firebase.auth().currentUser;
+  return {cred: new firebase.auth.OAuthProvider('apple.com').credential({idToken: tok, rawNonce: raw}), code: res.authorizationCode || ''};
 }
+const fbApple = u => !!(u && (u.providerData || []).some(p => p && p.providerId === 'apple.com'));
 async function fbSignIn(touch, popup) {
   await fbReady(); const a = firebase.auth(); if (a.currentUser) return a.currentUser;
   if (!touch) return natSilent();

@@ -11,7 +11,7 @@ async function updApply(auto) { /* auto = à l'ouverture : fonction appelée une
   if (auto) auto(); setTimeout(() => location.reload(), auto ? 700 : 300);
 }
 async function apkCheck(force) {
-  if (!isNative()) return; let L = null; try { L = JSON.parse(localStorage.getItem('rl-apk') || 'null'); } catch (e) {}
+  if (!isNative() || isIOSApp()) return; /* l'APK, c'est Android ; l'iPhone se met à jour par TestFlight ou l'App Store */ let L = null; try { L = JSON.parse(localStorage.getItem('rl-apk') || 'null'); } catch (e) {}
   if (force || !L || Date.now() - L.t > 6 * 3600e3) { try { const r = await fetch('https://api.github.com/repos/gavaliagb-source/carnet-muscu/releases/tags/android-test', {cache: 'no-store'}); if (r.ok) { const j = await r.json(), m = String(j.name || '').match(/build (\d+)/); L = {t: Date.now(), b: m ? +m[1] : 0}; localStorage.setItem('rl-apk', JSON.stringify(L)); } } catch (e) {} }
   const me = apkBuild(); UPD.apk = L && L.b && (!me || L.b > me) ? {b: L.b} : null; /* une seule vérification en ligne toutes les 6 h (GitHub : 60 par heure) */
 }

@@ -17,6 +17,7 @@ const seed = v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settin
       if (!plat) return;
       window.__login = []; window.__cred = null;
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => plat, Plugins: {
+        RLLive: {pending: async () => ({items: []}), launch: async () => ({}), bg: async () => ({ok: true}), widget: async () => ({ok: true}), print: async () => ({ok: true}), saveImage: async () => ({ok: true}), bgNow: async () => ({ok: true}), shareFile: async () => ({ok: true}), shareText: async () => ({ok: true}), live: async () => ({ok: true}), remind: async () => ({ok: true}), remindTest: async () => ({ok: true}), status: async () => ({notif: true}), addListener: async () => ({remove() {}})},
         RLHealth: {status: async () => ({available: true, ver: 7, reason: 'ok', granted: ['workout', 'calories', 'weight'], apple: plat === 'ios'}), request: async () => ({granted: ['workout']})},
         SocialLogin: {initialize: async c => { window.__init = c; }, login: async o => { window.__login.push(o); return {result: {idToken: 'jeton-apple', profile: {email: 'a@b.c'}}}; }}}};
     }, [APP_VERSION, plat]);
@@ -37,6 +38,25 @@ const seed = v => localStorage.setItem('carnet-muscu-v1', JSON.stringify({settin
   });
   assert.deepEqual(sign, {prov: 'apple', ok: true, id: 'apple.com', tok: 'jeton-apple', init: true, g: true});
   assert.equal(await p.evaluate(() => natIosPick()), 'apple', 'sans client Google iOS : Apple directement');
+  /* Bogues trouvés le 25 déc. : rapport de bogue étiqueté Android, vérification de l'APK, Drive, réglages Android, rappels */
+  const fx = await p.evaluate(async () => { let apk = 0; const f0 = window.fetch; window.fetch = async (u, o) => { if (/android-test/.test(String(u))) apk++; return f0(u, o); }; await apkCheck(true); window.fetch = f0;
+    let drive = ''; try { await gdAuth(true); } catch (e) { drive = e.message; }
+    let plan = null; Capacitor.Plugins.RLLive.remind = async x => { plan = x; return {ok: true}; }; S.settings.remind = true; await remindSync();
+    S.settings.notif = true; return {plat: brPlat(), apk, drive, plan: !!plan && typeof plan.hour === 'number', reg: typeof vSettings === 'function' ? '' : ''}; });
+  assert.equal(fx.plat, 'iphone-natif'); assert.equal(fx.apk, 0, 'pas de vérification de l’APK sur iPhone'); assert.match(fx.drive, /pas encore offert sur iPhone/); assert.ok(fx.plan, 'rappels envoyés à l’iPhone');
+  /* Suppression du compte, compte Apple : on se reconnecte avec Apple (jamais Google), puis l'accès Apple est révoqué */
+  const del = await p.evaluate(async () => {
+    const seen = {re: null, rev: null, gl: 0}; window.__login = [];
+    Capacitor.Plugins.SocialLogin.login = async o => { if (o.provider === 'google') seen.gl++; window.__login.push(o); return {result: {idToken: 'jeton-apple', authorizationCode: 'code-apple'}}; };
+    const u = {uid: 'u1', providerData: [{providerId: 'apple.com'}], metadata: {lastSignInTime: new Date(Date.now() - 864e5).toUTCString()}, reauthenticateWithCredential: async c => { seen.re = c.id; }, delete: async () => { seen.gone = 1; }};
+    const A = {currentUser: u, signOut: async () => {}, revokeAccessToken: async c => { seen.rev = c; }};
+    /* Firestore simulé : toute chaîne d'appels marche, toute lecture est vide */
+    const db = new Proxy(function () {}, {get: (t, k) => k === 'get' ? async () => ({docs: [], exists: false, data: () => ({})}) : k === 'delete' || k === 'set' || k === 'update' ? async () => {} : k === 'then' ? undefined : (() => db), apply: () => db});
+    window.firebase = {apps: [1], auth: Object.assign(() => A, {OAuthProvider: function (id) { this.credential = o => ({id, ...o}); }, GoogleAuthProvider: {credential: () => ({id: 'google.com'})}}), firestore: Object.assign(() => db, {FieldValue: {delete: () => null, serverTimestamp: () => null}})};
+    const inp = document.createElement('input'); inp.id = 'delconf'; inp.value = 'SUPPRIMER'; document.body.appendChild(inp); const btn = document.createElement('button');
+    try { await delAccount(btn); } catch (e) { seen.err = e.message; }
+    return {seen, apple: fbApple(u)}; });
+  assert.equal(del.apple, true); assert.equal(del.seen.re, 'apple.com', 'reconnexion avec Apple'); assert.equal(del.seen.gl, 0, 'jamais Google'); assert.equal(del.seen.rev, 'code-apple', 'accès Apple révoqué'); assert.equal(del.seen.gone, 1, 'compte supprimé');
 
   /* Android : rien ne change */
   const a = await page('android');

@@ -60,7 +60,8 @@ Pour chacun : `.claude/domaines/<d>.md` (comment c'est fait, état) et `.claude/
 - Tout champ de `S` reste petit, survit à `migrate()` et à la fusion entre appareils (audit `synchro`).
 - Nouveau fichier JS à la racine : `<script src>` (`src/page/corps.html`), `FILES` de `sw.js`, `scripts/check_syntax.py`, `src/domaines.json`. Il ne doit rien appeler de `src/js` au chargement.
 - Dans l'interface : jamais « gratuit » comme promesse, jamais le nom d'un autre jeu vidéo ; personnages et créatures 100 % originaux.
-- Branche `android` : seulement si c'est demandé.
+- **Trois plateformes (règle du propriétaire, 25 déc. 2026)** : ce qui se fait pour Android se fait aussi pour l'iPhone (branche `ios`, `isIOSApp()`) et pour le web, partout où c'est faisable. Un module natif ajouté ou changé sur `android` (`native/*.kt`) a son pendant Swift sur `ios` (`ios-native/plugins/`), avec les mêmes noms et les mêmes réponses ; sinon il répond `{ok: false, ios: true}` et le site garde sa solution web. Un texte qui nomme Android, Health Connect ou l'APK a sa version iPhone (`HCN()`, `isIOSApp()`). Tests : `PLATEFORME=ios` et `PLATEFORME=android` pour `tests/tous-ecrans-browser.js` et `scripts/robot.js`, plus `tests/iphone-coquille-browser.js`. Ce qui ne se fait pas sur une plateforme est noté dans le `LISEZMOI.md` de sa branche.
+- Branches `android` et `ios` : seulement si c'est demandé, ou pour garder les deux pareilles (règle ci-dessus).
 
 ## Commandes
 ```

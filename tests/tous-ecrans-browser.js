@@ -17,6 +17,12 @@ const done = ex => ex.map(e => ({name: e.name, sets: e.sets.map(s => ({...s, don
     const ctx = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, locale: 'fr-CA', reducedMotion: 'reduce'}), page = await ctx.newPage(); let where = 'départ';
     page.on('pageerror', e => errors.push(`${w}px ${game ? 'jeu' : 'carnet'} ${lang} · ${where} : ${e.message}`));
     await page.route(/^https:\/\//, r => r.abort());
+    /* PLATEFORME=ios ou android : le site ouvert dans la coquille de l'appli (modules natifs simulés) ; sans elle : le web */
+    if (process.env.PLATEFORME) await page.addInitScript(plat => { const ok = async () => ({ok: true}), H = {status: async () => ({available: true, ver: 7, reason: 'ok', granted: ['workout', 'calories', 'weight', 'heart', 'sleep', 'steps'], apple: plat === 'ios'}), request: async () => ({granted: ['workout']}), saveWorkout: ok, saveNutrition: ok, readWeight: async () => ({items: []}), readHeartRate: async () => ({items: []}), readSteps: async () => ({steps: 4321}), readRecovery: async () => ({sleep: [], rhr: [], hrv: []}), readExercise: async () => ({items: []}), openSettings: ok};
+      const L = {shareFile: ok, shareText: ok, print: ok, saveImage: ok, live: ok, pending: async () => ({items: []}), launch: async () => ({}), widget: ok, bg: ok, remind: ok, remindTest: ok, bgNow: ok, status: async () => ({notif: true})};
+      const P = {RLHealth: H, RLLive: L, RLGps: {start: ok, stop: ok, pull: async () => ({pts: [], n: 0, on: false}), status: async () => ({on: false, perm: true, ver: 1})}, SocialLogin: {initialize: ok, login: async () => { throw new Error('test'); }, logout: ok}};
+      Object.values(P).forEach(x => { x.addListener = async () => ({remove: async () => {}}); }); /* comme les vrais modules Capacitor */
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => plat, Plugins: P}; }, process.env.PLATEFORME);
     await page.addInitScript(([v, game, lang, EX, hist]) => { if (localStorage.getItem('carnet-muscu-v1')) return; localStorage.setItem('carnet-muscu-v1', JSON.stringify({
       settings: {onboarded: true, game, lang, unit: 'lb', seenVer: v, newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test', sfx: false},
       routines: [{id: 'r0', name: 'Jour A', exercises: EX.map(e => ({name: e.name, sets: e.sets.length, reps: String(e.sets[0].r), rest: 90}))}], history: hist, body: [{d: '2026-12-01', w: 180}], gold: 500})); },

@@ -83,13 +83,14 @@ function openDelAccount() {
 async function delAccount(btn) {
   const v = (($('#delconf') || {}).value || '').trim().toUpperCase(); if (v !== T('SUPPRIMER', 'DELETE') && v !== 'SUPPRIMER' && v !== 'DELETE') { toast(T('Écris SUPPRIMER pour confirmer', 'Type DELETE to confirm')); return; }
   btn.disabled = true; btn.textContent = T('Suppression…', 'Deleting…');
-  const u = fbMe(), errs = [];
+  const u = fbMe(), errs = []; let appleCode = '';
   /* Google refuse d'effacer un compte connecté depuis longtemps : on redemande la connexion AVANT d'effacer quoi que ce soit */
   if (u && Date.now() - +new Date(u.metadata && u.metadata.lastSignInTime || Date.now()) > 4 * 60e3) {
     try { const GP = firebase.auth.GoogleAuthProvider;
-      if (isNative()) { const tk = await natGoogleId(); if (!tk) throw new Error('auth'); await u.reauthenticateWithCredential(GP.credential(tk, null)); }
+      if (fbApple(u) && isIOSApp()) { const c = await natAppleCred(); await u.reauthenticateWithCredential(c.cred); appleCode = c.code; } /* iPhone, compte Apple : on se reconnecte avec Apple */
+      else if (isNative()) { const tk = await natGoogleId(); if (!tk) throw new Error('auth'); await u.reauthenticateWithCredential(GP.credential(tk, null)); }
       else { const pr = new GP(); if (u.email) pr.setCustomParameters({login_hint: u.email}); await u.reauthenticateWithPopup(pr); }
-    } catch (e) { btn.disabled = false; btn.textContent = T('Supprimer définitivement', 'Delete permanently'); toast(T('Rien n’a été effacé : reconnecte-toi avec le même compte Google pour confirmer', 'Nothing was erased: sign in again with the same Google account to confirm')); return; }
+    } catch (e) { btn.disabled = false; btn.textContent = T('Supprimer définitivement', 'Delete permanently'); toast(fbApple(u) ? T('Rien n’a été effacé : reconnecte-toi avec Apple pour confirmer', 'Nothing was erased: sign in again with Apple to confirm') : T('Rien n’a été effacé : reconnecte-toi avec le même compte Google pour confirmer', 'Nothing was erased: sign in again with the same Google account to confirm')); return; }
   }
   if (u) { const db = fbDb(), id = u.uid, del = r => r.delete().catch(e => errs.push(e.code || e.message));
     try { const h = myH(); if (h) await del(db.collection('handles').doc(h)); } catch (e) {}
@@ -118,6 +119,8 @@ async function delAccount(btn) {
       return;
     }
     if (errs.length) console.warn('delAccount', id, errs.join(',').slice(0, 160)); /* part dans les rapports de bugs : le propriétaire sait qu'il reste des données à retirer à la main, et pour quel compte */
+    /* Compte Apple : Apple exige de révoquer l'accès quand le compte est supprimé (code d'autorisation donné par la connexion Apple) */
+    if (fbApple(u) && isIOSApp()) try { if (!appleCode) appleCode = (await natAppleCred()).code; const A = firebase.auth(); if (appleCode && typeof A.revokeAccessToken === 'function') await A.revokeAccessToken(appleCode); } catch (e) {}
     try { await u.delete(); } catch (e) { errs.push('compte'); try { await firebase.auth().signOut(); } catch (e2) {} }
   }
   clearTimeout(saveT); saveT = 0; // une sauvegarde différée en attente ne doit pas réécrire les données effacées

@@ -6,7 +6,7 @@
 const BUG_IMG = 3, BUG_LEN = 300000, BUG_TXT = 1500;
 let brD = null;
 const brGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }, brPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const brPlat = () => isNative() ? 'android' : isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web';
+const brPlat = () => isNative() ? (isIOSApp() ? 'iphone-natif' : 'android') : isIOS ? (isStandalone() ? 'iphone-app' : 'iphone-web') : 'web';
 function brOpen() {
   if ($('#brs')) return;
   let w = ''; try { const m = modals[modals.length - 1], h = m && m.querySelector('h1,h2,h3'); w = String(cur().v || '') + (h ? ' > ' + h.textContent.trim() : ''); } catch (e) {}
