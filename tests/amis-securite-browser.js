@@ -47,6 +47,15 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   assert.deepEqual(req.fail.slice(0, 2), [0, undefined]); assert.match(req.fail[2], /réessaie demain/);
   assert.deepEqual([req.ok, req.msg, req.friend, req.intrus, req.in, req.acc], [[['zoe'], 'zoe'], ['req', 'moi', 1], [['fb:zoe'], 0, true], 1, ['max'], [2, 0, true]]);
 
+  /* 2b. Le même partage renvoyé s'affiche encore (une seule ligne, non lue) ; un message livré deux fois ne compte qu'une fois */
+  assert.deepEqual(await page.evaluate(() => { const L = () => NOTIFS().filter(n => n.type === 'sh'), m = t => ({from: 'zoe', type: 'sh', name: 'Zoé', id: 'abcd1234', k: 'r', n: 'Jambes', t}), o = [];
+    for (const t of ['2026-12-26T10:00:00Z', '2026-12-26T10:00:00Z', '2026-12-26T12:00:00Z']) { document.getElementById('shpop')?.remove(); fbInboxMsg(m(t), 'moi'); o.push([L().length, !!document.getElementById('shpop'), !!L()[0].read]); L().forEach(n => { n.read = true; }); }
+    document.getElementById('shpop')?.remove(); return o; }), [[1, true, false], [1, false, true], [1, true, false]]);
+  /* 2c. Il ne m'a pas dans ses amis : le vrai message, sa demande repart, et le partage passe dès qu'il accepte, le même jour */
+  assert.deepEqual(await page.evaluate(async () => { localStorage.removeItem('rl-inb'); let open = false; refuse = (op, p) => op === 'set' && p.startsWith('inbox/zoe/') && !open && !pass; let pass = false; const add0 = fbNotifyAdd; let re = 0; fbNotifyAdd = async () => { re++; };
+    shOut = {id: 'abcd1234', kind: 'r', label: 'Jambes', uid: 'moi'}; const b = document.createElement('button'); b.dataset.c = 'fb:zoe'; b.innerHTML = '<span data-shst></span>'; toasts.length = 0;
+    await shSendTo(b); const o = [/doit d’abord accepter/.test(toasts.at(-1)), re, b.disabled]; open = true; await shSendTo(b); o.push(b.textContent.includes('Envoyé')); refuse = null; fbNotifyAdd = add0; return o; }), [true, 1, false, true]);
+
   /* 3. Écoute coupée par une erreur : la boîte de réception revient */
   const sub = await page.evaluate(async () => { const st = setTimeout; fbWatch(); const k = 'inbox/moi/m', a = SUBS.get(k).n; setTimeout = (f, ms, ...x) => st(f, ms === 30000 ? 20 : ms, ...x); SUBS.get(k).ko(new Error('coupée')); await new Promise(r => st(r, 120)); setTimeout = st; return [a, SUBS.get(k).n]; });
   assert.deepEqual(sub, [1, 2]);

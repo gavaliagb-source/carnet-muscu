@@ -35,6 +35,7 @@ Comment c'est fait : `.claude/domaines/social.md`.
 
 ## Trouvé par les audits
 - 25 déc. 2026 (audit externe) : signalements sans limite par jour (maintenant `fsDaily`, 10 par jour) ; avertissement santé accepté en fermant la fenêtre (maintenant bouton obligatoire, `hlthOk`, version et date dans `S.settings.hlth` et `S.settings.cgu`) ; règle écrite contre tout contenu sexuel impliquant une personne mineure et motif de signalement `mineur`. Reste : boîte de réception réservée aux amis et liste de blocage côté serveur, compteurs de ligue, codes d'ami en une transaction.
+- 26 déc. 2026 : un partage renvoyé (même contenu = même `shares/<id>`) était jeté par `notifAdd` (clé sans l'heure) ; un ami qui ne m'a pas dans sa liste donnait « vérifie ta connexion » et fermait les envois de la journée. Toute clé de `notifAdd` pour un geste répétable doit contenir l'heure du message.
 - 22 déc. 2026 (12.288.0) : relus en entier : amis, demandes, partage, filtre, défis, gages, fiche sociale, en direct, ligues, notifications, signalements, et `firestore.rules`. Corrigé (test `tests/amis-securite-browser.js`) :
   - une fiche d'ami abîmée ou piégée pouvait bloquer l'écran Amis (`safeCard` vérifie maintenant défis, réponses et gages) ;
   - « Arrêter de partager » laissait la séance en direct, la fiche sociale et les photos lisibles (`fbUnshare`) ;

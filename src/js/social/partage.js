@@ -126,7 +126,9 @@ function shDeliver(o) {
 async function shSendTo(b) {
   const o = shOut, c = b.dataset.c, st = b.querySelector('[data-shst]'); if (!o || !c || b.disabled) return; b.disabled = true; if (st) st.textContent = '…';
   try { await inboxAdd(c.slice(3), inboxPayload(o.uid, myNm(), {type: 'sh', id: o.id, k: o.kind, n: String(o.label || '').slice(0, 60)})); if (st) { st.innerHTML = ic('check', 16) + ' ' + T('Envoyé', 'Sent'); st.classList.remove('muted'); } }
-  catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry'); toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Limite d’envois à cet ami atteinte aujourd’hui. Réessaie demain.', '⚠️ You’ve reached today’s limit for this friend. Try again tomorrow.') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
+  catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry');
+    if (e && e.message === 'inbox-not-friend') { fbNotifyAdd(c); const n = ((frData[c] && frData[c].d) || {}).name || (FRS().list.find(f => f.c === c) || {}).n || T('Cet ami', 'This friend'); toast(T(`${n} doit d’abord accepter ta demande d’ami. Elle vient de repartir.`, `${n} needs to accept your friend request first. It was just sent again.`)); return; }
+    toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Limite d’envois à cet ami atteinte aujourd’hui. Réessaie demain.', '⚠️ You’ve reached today’s limit for this friend. Try again tomorrow.') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
 }
 const SH_KIND = k => ({r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine'), c: T('sa recette', 'their recipe'), m: T('son repas', 'their meal')})[k] || T('une routine', 'a routine');
 function shInShow(m) {

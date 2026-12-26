@@ -112,11 +112,13 @@ async function inboxAdd(to, data) {
   for (const x of Object.keys(M)) if (!x.endsWith('_' + day0)) delete M[x];
   const days = [day0]; if (now - day0 < 6e5) days.push(day0 - 864e5); else if (day0 + 864e5 - now < 6e5) days.push(day0 + 864e5); /* horloge un peu décalée près de minuit UTC */
   const keep = () => { try { localStorage.setItem(k, JSON.stringify(M)); } catch (e) {} };
-  let last = null;
+  const n0 = M[key] || 0; let last = null;
   for (const d of days) for (let n = d === day0 ? (M[key] || 0) : 0; n < 10; n++) {
     try { await fbDb().collection('inbox').doc(to).collection('m').doc(me + '_' + d + '_' + n).set(data); if (d === day0) M[key] = n + 1; keep(); return true; }
     catch (e) { last = e; if (!/permission|insufficient/i.test(String((e && (e.code || e.message)) || ''))) throw e; }
   }
+  /* Aucun envoi réussi aujourd'hui et tout est refusé : il ne m'a pas dans ses amis. On ne ferme pas la journée, sinon plus rien ne partait même après qu'il a accepté. */
+  if (!n0 && !INBOX_OPEN.includes(data.type)) throw new Error('inbox-not-friend');
   M[key] = 10; keep(); throw last || new Error('inbox-full');
 }
 function inboxPayload(from, name, message, date = new Date()) {
