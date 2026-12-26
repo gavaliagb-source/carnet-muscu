@@ -15,8 +15,9 @@ uniform vec4 uLu[6];
 uniform vec4 uLuC[6];
 uniform vec4 uFum[6];
 uniform vec4 uDrap[4];
-uniform vec4 uFl[8];
+uniform vec4 uFl[12];
 uniform vec4 uPend[6];
+uniform vec4 uBas[2];
 
 float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(uBruit, (i + f + 0.5) / 64.0).r; }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * bruit(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
@@ -25,7 +26,7 @@ float clarte(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 void main() {
   vec2 p = vP, uv = p / uTaille;
   vec3 base = texture2D(uFond, uv).rgb;
-#if defined(VENT) || defined(EAU) || defined(FLUX)
+#if defined(VENT) || defined(FLUX) || (defined(EAU) && !defined(BASSINS))
   vec3 m1 = texture2D(uM1, uv).rgb;   /* r eau calme, g vent, b eau qui tombe */
 #endif
   float t = uT, couv = 0.0, feu = 0.0;
@@ -43,8 +44,14 @@ void main() {
   }
 #endif
 #ifdef EAU
-  /* l'eau calme : des rides, des éclats de lumière */
-  float eau = m1.r * uForce.x, reflet = 0.0, pente = 0.0;
+  /* l'eau calme : des rides, des éclats de lumière. Elle est donnée par le cache du sol, ou, dans une pièce, par des bassins ovales (x, y du milieu ; demi-largeur, demi-hauteur) */
+  float me = 0.0;
+#ifdef BASSINS
+  for (int i = 0; i < 2; i++) { vec4 Bq = uBas[i]; if (Bq.z > 0.0) me = max(me, 1.0 - smoothstep(0.72, 1.0, length((p - Bq.xy) / Bq.zw))); }
+#else
+  me = m1.r;
+#endif
+  float eau = me * uForce.x, reflet = 0.0, pente = 0.0;
   if (eau > 0.003) {
     float s = uEau.z;
     float n = fbm(vec2(p.x * 0.012, p.y * 0.03 / s) + vec2(t * 0.06, -t * 0.09));
@@ -56,7 +63,7 @@ void main() {
     vec2 pe = p - uEau.xy * t;   /* les éclats descendent le courant (0, 0 : eau dormante) */
     float gl = fbm(vec2(pe.x * 0.05 + t * 0.16, pe.y * 0.3 / s - t * 0.2));
     reflet = smoothstep(0.6, 0.76, gl) * (0.6 + 0.4 * sin(t * 2.2 + gl * 30.0)) * eau;
-    couv = max(couv, clamp(m1.r * 4.0, 0.0, 1.0));
+    couv = max(couv, clamp(me * 4.0, 0.0, 1.0));
   }
 #endif
 #ifdef FLUX
@@ -103,7 +110,7 @@ void main() {
 #ifdef FLAMMES
   /* les flammes : x, y = le milieu de la base ; z = la demi-largeur ; w = la hauteur. Une flamme nue (torche, bougie, feu de cheminée) danse : elle se tord de plus
      en plus vers sa pointe. Hauteur négative : un feu enfermé (lanterne, braises autour d'un creuset) ; il ne se déforme pas, sa lumière seule vacille */
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 12; i++) {
     vec4 F = uFl[i];
     if (F.z > 0.0) {
       float hf = abs(F.w); vec2 q = vec2((p.x - F.x) / F.z, (F.y - p.y) / hf);
@@ -125,7 +132,7 @@ void main() {
   vec3 col = couv > 0.0 ? texture2D(uFond, pd / uTaille).rgb : base;
   /* une eau qui coule : sa peinture avance le long du courant. Deux passes se relaient (l'une s'efface pendant que l'autre repart de l'arrière), sinon l'image sauterait
      en revenant à son départ ; et l'on ne va jamais chercher la couleur hors de l'eau (la berge baverait) */
-#ifdef EAU
+#if defined(EAU) && !defined(BASSINS)
   if (eau > 0.003 && dot(uEau.xy, uEau.xy) > 0.0) {
     float f1 = fract(t / 2.4), f2 = fract(t / 2.4 + 0.5);
     vec2 o1 = uEau.xy * 2.4 * (f1 - 0.5) * uVie, o2 = uEau.xy * 2.4 * (f2 - 0.5) * uVie;
@@ -197,12 +204,11 @@ void main() {
     vec4 L = uLu[i];
     if (L.z > 0.0) {
       vec2 dq = (p - L.xy) / vec2(1.0, L.w < 1.5 ? 0.7 : 1.0);
-      float gq = dot(dq, dq) / (L.z * L.z), ph = uLuC[i].a;
-      if (gq < 60.0) {
-        float f;
-        if (L.w < 1.5) f = exp(-gq * 2.0) * (0.2 + 0.28 * sin(t * 1.25 + ph) + 0.12 * sin(t * 2.9 + 1.3 + ph * 1.7) + 0.07 * sin(t * 5.3 + ph)) * (1.0 + 1.2 * uNuit);
-        else f = (exp(-gq) * 0.55 + exp(-gq / 22.0) * (0.10 + 0.22 * uNuit)) * (0.24 * (bruit(vec2(t * 7.0 + ph * 9.0, 1.3 + ph)) - 0.5) + 0.05 * sin(t * 17.0 + ph) + 0.04 * sin(t * 11.3 + 2.0 + ph));
-        col += uLuC[i].rgb * f * uVie;
+      /* la force de la lueur à cet instant (uLuC.a) est calculée une fois par image, hors du shader : rien à refaire pour chaque pixel */
+      float gq = dot(dq, dq) / (L.z * L.z);
+      if (gq < (L.w < 1.5 ? 5.0 : 45.0)) {
+        float f = L.w < 1.5 ? exp(-gq * 2.0) * (1.0 + 1.2 * uNuit) : exp(-gq) * 0.55 + exp(-gq / 22.0) * (0.10 + 0.22 * uNuit);
+        col += uLuC[i].rgb * f * uLuC[i].a * uVie;
       }
     }
   }
@@ -232,6 +238,8 @@ void main() {
   gl_FragColor = vec4(clamp(col - base * (1.0 - A), 0.0, A), A);
 }`;
 
+/* Un bruit doux à une dimension (entre 0 et 1), pour le vacillement des flammes */
+const dv2Bruit1 = x => { const i = Math.floor(x), f = x - i, h = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, u = f * f * (3 - 2 * f); return h(i) * (1 - u) + h(i + 1) * u; };
 function dv2Cree(nom, cadre) { return {nom, cadre, cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, charge: 0, mort: false, raf: 0, dern: 0, acc: 0, t: 0, t0: 0, q: 1, n: 0, moy: 40, repos: 0, vu: false, pose: 0}; }
 const DV2 = [];   /* toutes les scènes de ce moteur (pour tout arrêter d'un coup) */
 
@@ -276,7 +284,7 @@ function dv2Texture(E, n, src, rep) {
   if (src && src.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, src.w, src.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src.data);
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
 }
-/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, flammes, pendules, forces: {eau, vent, flux}, nuit, temoins, fixes} */
+/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, flammes, pendules, bassins, forces: {eau, vent, flux}, nuit, temoins, fixes} */
 function dv2Regle(E, C) {
   const gl = E.gl, v4 = (n, a) => gl.uniform4f(dv2U(E, n), a[0], a[1], a[2], a[3]), F = C.forces || {};
   E.C = C;
@@ -289,10 +297,12 @@ function dv2Regle(E, C) {
   (C.drapeaux || []).slice(0, 4).forEach((x, i) => dr.set(x, i * 4));
   (C.lueurs || []).slice(0, 6).forEach((l, i) => { a.set([l[0], l[1], l[2], l[3]], i * 4); b.set([l[4][0] * l[5], l[4][1] * l[5], l[4][2] * l[5], l[6] || 0], i * 4); });
   (C.fumee || []).slice(0, 6).forEach((e, i) => f.set([e[0], e[1], e[2], e[3] == null ? 1 : e[3]], i * 4));
+  E.lu = {b, n: Math.min(6, (C.lueurs || []).length), type: (C.lueurs || []).map(l => l[3]), ph: (C.lueurs || []).map(l => l[6] || 0)};   /* la force de chaque lueur est remise à jour à chaque image (dv2Tour) */
   gl.uniform4fv(dv2U(E, 'uLu[0]'), a); gl.uniform4fv(dv2U(E, 'uLuC[0]'), b); gl.uniform4fv(dv2U(E, 'uFum[0]'), f);
   if (dv2U(E, 'uDrap[0]')) gl.uniform4fv(dv2U(E, 'uDrap[0]'), dr);
-  const fl = new Float32Array(32), pe = new Float32Array(24);
-  (C.flammes || []).slice(0, 8).forEach((x, i) => fl.set(x, i * 4)); (C.pendules || []).slice(0, 6).forEach((x, i) => pe.set(x, i * 4));
+  const fl = new Float32Array(48), pe = new Float32Array(24), ba = new Float32Array(8);
+  (C.flammes || []).slice(0, 12).forEach((x, i) => fl.set(x, i * 4)); (C.pendules || []).slice(0, 6).forEach((x, i) => pe.set(x, i * 4)); (C.bassins || []).slice(0, 2).forEach((x, i) => ba.set(x, i * 4));
+  if (dv2U(E, 'uBas[0]')) gl.uniform4fv(dv2U(E, 'uBas[0]'), ba);
   if (dv2U(E, 'uFl[0]')) gl.uniform4fv(dv2U(E, 'uFl[0]'), fl);
   if (dv2U(E, 'uPend[0]')) gl.uniform4fv(dv2U(E, 'uPend[0]'), pe);
 }
@@ -349,6 +359,10 @@ function dv2Tour(E, now) {
   gl.viewport(0, 0, W, H); gl.scissor(Math.floor(a * W), Math.floor((1 - e) * H), Math.ceil((b - a) * W) + 1, Math.ceil((e - c) * H) + 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1f(dv2U(E, 'uT'), E.t); gl.uniform1f(dv2U(E, 'uRafale'), dvRafale(E.t)); gl.uniform1f(dv2U(E, 'uCiel0'), E.t0);
+  /* les lueurs : un cristal respire (1), une flamme vacille (2) */
+  if (E.lu && E.lu.n) { const U = E.lu, t = E.t;
+    for (let i = 0; i < U.n; i++) { const ph = U.ph[i]; U.b[i * 4 + 3] = U.type[i] < 1.5 ? .2 + .28 * Math.sin(t * 1.25 + ph) + .12 * Math.sin(t * 2.9 + 1.3 + ph * 1.7) + .07 * Math.sin(t * 5.3 + ph) : .24 * (dv2Bruit1(t * 7 + ph * 9) - .5) + .05 * Math.sin(t * 17 + ph) + .04 * Math.sin(t * 11.3 + 2 + ph); }
+    gl.uniform4fv(dv2U(E, 'uLuC[0]'), U.b); }
   gl.uniform1f(dv2U(E, 'uVie'), Math.min(1, Math.max(0, (E.t - E.pose) / 1.2)));   /* le décor vivant arrive en fondu */
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); E.dernDessin = now;
   /* une fois le fondu fini, on vérifie que la puce sait faire : quelque chose doit être dessiné là où ça bouge toujours (« temoins »), et rien là où rien ne bouge
@@ -357,7 +371,7 @@ function dv2Tour(E, now) {
     const px = new Uint8Array(4); let vus = 0, vivants = 0, fixes = 0, faux = 0;
     const lis = ([x, y]) => { const fx = x / C.t[0], fy = y / C.t[1]; if (fx < a || fx > b || fy < c || fy > e) return -1; gl.readPixels(Math.min(W - 1, Math.floor(fx * W)), Math.min(H - 1, Math.floor((1 - fy) * H)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[3]; };
     (C.temoins || []).forEach(q => { const v = lis(q); if (v >= 0) { vus++; if (v > 8) vivants++; } });
-    (C.fixes || []).forEach(q => { const v = lis(q); if (v >= 0) { fixes++; if (v > 8) faux++; } });
+    (C.fixes || []).forEach(q => { const v = lis(q); if (v >= 0) { fixes++; if (v > 128) faux++; } });   /* la lumière d'une flamme voisine peut y laisser un voile très léger : seul un point presque opaque trahit une puce qui peint n'importe quoi */
     /* on ne lit la puce qu'une fois : dès qu'un de ces points est à l'écran (sur un écran large, la carte défile et le ciel peut être hors de vue) */
     if (vus + fixes) { E.vu = true; if ((vus && !vivants) || faux) { E.mort = true; dv2Arret(E, true); document.querySelectorAll('#app .dv2b').forEach(bt => bt.remove()); } }
   }

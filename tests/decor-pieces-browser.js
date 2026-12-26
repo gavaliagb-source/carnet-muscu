@@ -28,11 +28,13 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
   const A = await page(b), p = A.p;
   const pieces = await p.evaluate(() => Object.keys(DV_PIECES));
   for (const n of pieces) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'village', 'interiors', n + '.webp')), 'image de la pièce ' + n);
+  /* toutes les images de pièce du jeu sont décrites (une image ajoutée sans mesures resterait fixe sans que personne le sache) */
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'assets', 'village', 'interiors'))) if (f.endsWith('.webp')) assert.ok(pieces.includes(f.replace('.webp', '')), 'pièce sans décor vivant : ' + f);
   assert.deepEqual(await p.evaluate(() => { const out = []; for (const [n, C] of Object.entries(DV_PIECES)) {
     const dans = q => q[0] >= 0 && q[0] <= 1920 && q[1] >= 0 && q[1] <= 1080, R = dvpRegles(C, 1920, 1080);
-    if (C.flammes.length > 8 || (C.pendules || []).length > 6 || R.lueurs.length > 6) out.push(n + ' : trop de flammes, de pendules ou de lueurs');
+    if (C.flammes.length > 12 || (C.pendules || []).length > 6 || R.lueurs.length > 6 || (C.bassins || []).length > 2 || (C.fumee || []).length > 6) out.push(n + ' : trop de flammes, de pendules, de lueurs ou de bassins');
     if (!C.flammes.every(f => dans(f) && f[2] > 0 && f[3] !== 0) || !(C.pendules || []).every(q => dans(q) && q[2] > 0 && q[3] > 0) || !(C.lueurs || []).every(dans) || !(C.fixes || []).length || !C.fixes.every(dans)) out.push(n + ' : mesure hors de l\'image');
-    if (!R.temoins.length) out.push(n + ' : aucune flamme nue pour vérifier que la puce dessine');
+    if (!R.temoins.length) out.push(n + ' : ni flamme nue ni pendule pour vérifier que la puce dessine');
   } return out; }), []);
   assert.ok(pieces.includes('forge') && pieces.includes('alchemy') && pieces.includes('house'));
   const gl = await p.evaluate(() => { try { const g = document.createElement('canvas').getContext('webgl'); return !!g && g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT).precision > 0; } catch (e) { return false; } });
@@ -64,9 +66,15 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     await ouvre(p, 'alchemy'); await vif(p, 'alchemy');
     assert.deepEqual(await p.evaluate(() => [DVP.cv.dataset.m, DVP.C.pendules.length, DVP.C.lueurs.length, DVP.C.nuit]), ['x', 6, 6, true], 'Alchimiste : six bouquets qui pendent, six lueurs');
     await ouvre(p, 'house'); await vif(p); assert.ok((await p.evaluate(() => DVP.cle)).startsWith('house'));
+    /* toutes les autres pièces démarrent aussi ; le Sanctuaire a son bassin */
+    for (const id of ['sanctuary', 'runes', 'monument', 'refuge', 'barnabe']) if (pieces.includes(id)) { await ouvre(p, id); await vif(p, id); }
+    /* le grenier et la cave s'ouvrent par la Maison : on y va tout droit */
+    for (const id of ['attic', 'cellar']) if (pieces.includes(id)) { await p.evaluate(id => { closeAll(); stack = [{v: 'village'}, {v: 'vint', k: id}]; render(); }, id); await vif(p, id); }
+    if (pieces.includes('sanctuary')) { await ouvre(p, 'sanctuary'); await vif(p, 'sanctuary'); assert.deepEqual(await p.evaluate(() => [DVP.C.bassins.length, DVP.C.flammes.length]), [1, 12]); }
     /* 5. Une pièce qui n'a pas (encore) de décor vivant : rien n'est posé, pas de bouton */
-    const sans = await p.evaluate(() => ['monument', 'sanctuary', 'runes', 'refuge'].find(id => !DV_PIECES[id]) || '');
-    if (sans) { await ouvre(p, sans); await p.waitForSelector('.inpan > img'); await p.waitForTimeout(500); assert.deepEqual(await p.evaluate(() => [!!document.querySelector('.inpan > canvas.dv2'), !!document.querySelector('.invifb')]), [false, false], sans); }
+    await p.evaluate(() => { DV_PIECES.zz_runes = DV_PIECES.runes; delete DV_PIECES.runes; }); await ouvre(p, 'runes'); await p.waitForSelector('.inpan > img'); await p.waitForTimeout(500);
+    assert.deepEqual(await p.evaluate(() => [!!document.querySelector('.inpan > canvas.dv2'), !!document.querySelector('.invifb')]), [false, false], 'une pièce sans mesures reste fixe');
+    await p.evaluate(() => { DV_PIECES.runes = DV_PIECES.zz_runes; delete DV_PIECES.zz_runes; });
     /* 6. Le bouton coupe (image fixe, choix gardé sur l'appareil) puis remet ; quitter la pièce arrête le dessin */
     await ouvre(p, 'forge'); await vif(p, 'forge'); await p.click('.invifb'); await p.waitForFunction(() => !document.querySelector('canvas.dv2'));
     assert.deepEqual(await p.evaluate(() => [localStorage.getItem('rl-decor'), document.querySelector('.invifb').getAttribute('aria-pressed'), document.querySelector('.inpan > img').naturalWidth > 0]), ['0', 'false', true]);
