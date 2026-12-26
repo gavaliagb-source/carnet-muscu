@@ -7,6 +7,7 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - 12.277.0 : arme ou armure lourde = +1 de puissance dans le Puits (`heavyOf`)
 - 12.276.0 : enchantements, effets légendaires et objets de l'ancien raid retirés (`oldMigrate`)
 - 12.259.0 : l'anneau porté donne plus d'un matériau (`ringMat`, `matGain`) et ne compte plus dans le Puits
+- 26 déc. 2026 : **les 40 talents de classe refaits pour le Puits** (choix du propriétaire). `raid-talents.js` dit exactement ce que le jeu applique ; `CT_PUITS`, `CT_COL` et `heroFx` retirés. Leviers → `puitsHero()` → `RF.newRun` (`HX`, bornes) → `heroXm`, `startFight`, `play`, `win`, `heal` ; `wp` par `armPick` (`rf-ui.js`), `raid` = `boss` au Puits et `heroRaid` au raid (jamais les deux). Avant, les 4 talents « familier » ne faisaient rien et le niveau 50 valait le niveau 10. Arbre : `page_class2.webp` (10 anneaux), un choix à gauche, un à droite. Mesuré avec le robot du Puits (60 descentes par classe) : +0,1 à +0,4 Profondeur contre aucun talent, comme avant. Tests : `tests/talents.test.js`, `tests/talents-browser.js`.
 - 12.256.0 : attributs, talents et équipement décrits et appliqués dans le Puits (`puitsHero`, `Gear.puits`, `Gear.fxLines`)
 - 12.250.0 : tuiles de la page Personnage retirées (`clsTiles`)
 - 12.192.0 : fenêtre d’un attribut du grimoire avec effets avant → après (`fxVals`, `fxLines`), points restants justes, test `attributs-browser`

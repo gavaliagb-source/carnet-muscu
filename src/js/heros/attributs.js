@@ -105,14 +105,6 @@ const attrEv = v => Math.min(v, 20) + Math.max(0, Math.min(v, 40) - 20) * .5 + M
 /* Phase 3.6 (12.31.0) : les attributs ne servent plus qu'au combat (plus de bonus d'XP ni de coffres) ; Discipline devient Agilité */
 /* 12.131.0 : ce que les attributs donnent vraiment : Agilité → Esquive (dégâts subis réduits), Esprit → familier, Endurance → énergie de raid stockable à 20 et 40 points */
 const attrB = {str: () => Math.min(5, Math.floor(attrEv(attrV('f')) / 8)) /* 12.256.0 : Force → points par carte comptée dans le Puits */, dodge: () => Math.min(.08, attrEv(attrV('d')) * .002), fam: () => Math.min(.25, attrEv(attrV('s')) * .01), hp: () => Math.min(.1, attrEv(attrV('e')) * .003), nrg: () => (attrV('e') >= 40 ? 2 : attrV('e') >= 20 ? 1 : 0)}; /* 12.157.0 : Endurance → vie max (les ennemis ne la suivent pas) */
-/* Attributs, Charge et talents de classe → Donjon et raid (mêmes leviers que l'équipement ; lu par gearOf() d'arena-ui.js) */
-function heroFx() {
-  if (!GAME()) return null;
-  const L = [{dodge: attrB.dodge(), fam: attrB.fam(), hp: attrB.hp()}];
-  try { const ld = Gear.load(); if (ld && Gear.LOAD_NUM[ld.tier]) L.push(Gear.LOAD_NUM[ld.tier]); } catch (e) {}
-  ctSelected().forEach(o => L.push(o[4] || {}));
-  return RuneliftV2.addFx(...L);
-}
 /* 12.256.0 : le héros dans le Puits des Runes (lu par rf-ui.js au départ d'une descente ou d'une expédition ; bornes dans RF.newRun) :
    Endurance et bénédiction de la Garde → PV max, Force → points par carte comptée, Agilité → Esquive, éveil du familier et Esprit → PV rendus par la Parade */
 function puitsHero() {
@@ -123,7 +115,8 @@ function puitsHero() {
   /* talents de combat et titre de combat : leurs effets passent par Gear.puits (même conversion que leur texte) */
   let X = {ch: 0, def: 0, hp: 0, dodge: 0, fam: 0, ph: 0, gold: 0}; try { const L = [RuneliftV2.ctFx(ctCombat(), attrLvl())]; const ti = combatTitle(); if (ti && ti.fx) L.push(ti.fx); X = Gear.puits(RuneliftV2.addFx(...L)); } catch (e) {}
   const famUp = 1 + X.fam;
-  return {hp: attrB.hp() + garde + ctB('hp') + X.hp, ch: attrB.str() + ctB('ch') + X.ch, dodge: attrB.dodge() + X.dodge, ph: has ? Math.round(ph * famUp) + ctB('ph') + X.ph : 0, def: ctB('def') + X.def, gold: ctB('gold') + X.gold, garde: garde > 0, first, pv: (trfCur() || {pv: 0}).pv};
+  const CT = {}; ['mu', 'wh', 'hx', 'f1', 'ex', 'ry', 'burn', 'pierce', 'd0', 'd2', 'wp'].forEach(k => { const v = ctB(k); if (v) CT[k] = v; }); if (ctB('raid')) CT.boss = ctB('raid'); /* talents de classe */
+  return {...CT, hp: attrB.hp() + garde + ctB('hp') + X.hp, ch: attrB.str() + ctB('ch') + X.ch, dodge: attrB.dodge() + ctB('dodge') + X.dodge, ph: has ? Math.round(ph * famUp) + ctB('ph') + X.ph : 0, def: ctB('def') + X.def, gold: ctB('gold') + X.gold, garde: garde > 0, first, pv: (trfCur() || {pv: 0}).pv};
 }
 /* Ce que fait un familier dans le Puits, en une phrase (Refuge, fiche du familier) : la Parade, et les PV qu'elle rend selon son stade (0 bébé à 3 doré) et l'Esprit du héros */
 const famPv = sp => Math.round((2 + 2 * famForce(sp)) * (1 + attrB.fam()));
@@ -155,7 +148,7 @@ function wpInfo(w) {
   let el = ''; try { el = exEl({name: w.name, sets: []}) || ''; } catch (e) {}
   const sc = WP_SC[el] || WP_SC[''], main = Object.keys(sc)[0], req = WP_REQ[w.rk] || 0, ok = !clsCur() || attrV(main) >= req;
   const base = EQ_BON[w.rk] || 0, add = ok ? Object.keys(sc).reduce((t, k) => t + SCL[sc[k]] * attrEv(attrV(k)) * .006, 0) : 0;
-  const fl = fgLv(w.name), mul = fgMul(fl) * (1 + ctB('wp'));
+  const fl = fgLv(w.name), mul = fgMul(fl);
   return {el, sc, main, req, ok, base, add, fl, bon: (ok ? base + add : base * .5) * mul};
 }
 function attrXp(h) { // XP des talents de classe pour une séance (depuis 12.31.0, les attributs ne donnent plus d'XP)

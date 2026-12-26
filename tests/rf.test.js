@@ -319,7 +319,7 @@ const DK = () => [C(14, 'f'), C(14, 'g'), C(9, 'e'), C(8, 'o'), C(7, 'f'), C(6, 
 test('carte d’arme : dans le paquet sans être une carte normale, jamais jouable seule, posée pour de bon', () => {
   const r0 = RF.newRun({seed: 7, cls: 'r'}); assert.deepEqual(r0.arms, []); assert.equal(RF.startFight(r0).pile.length + 8, 52);
   const r1 = RF.newRun({seed: 7, cls: 'r', arm: {w: 'spear', p: 9}}), f1 = RF.startFight(r1);
-  assert.equal(r1.deck.length, 52); assert.equal(r1.arms.length, 1); assert.equal(r1.arms[0].p, 8); assert.equal(f1.pile.length + f1.hand.length, 53);
+  assert.equal(r1.deck.length, 52); assert.equal(r1.arms.length, 1); assert.equal(r1.arms[0].p, 9); assert.equal(f1.pile.length + f1.hand.length, 53);
   assert.deepEqual(RF.newRun({seed: 7, arm: {w: 'rien', p: 1}}).arms, []);
   const {run, f, ws} = armRig('spear', 2, DK()), A = 1140, B = 1141;
   assert.equal(RF.canPlay(run, f, [ws[0]]).ok, false); assert.equal(RF.canPlay(run, f, [ws[0], A]).why, 'arm');
@@ -429,7 +429,7 @@ test('raid : échelle des dégâts, boss cible, fin de l’expédition, relais',
 test('héros : PV max, points par carte, Esquive, Parade qui soigne, bornes', () => {
   const a = RF.newRun({seed: 4, cls: 'g'}), b = RF.newRun({seed: 4, cls: 'g', hero: {hp: .2, ch: 3, dodge: 0, ph: 6}});
   assert.deepEqual(a.hero, {hp: 0, ch: 0, dodge: 0, ph: 0, def: 0, gold: 0}); assert.equal(b.hpMax, Math.round(a.hpMax * 1.2));
-  assert.deepEqual(RF.newRun({seed: 1, hero: {hp: 9, ch: 99, dodge: 9, ph: 999, def: 9, gold: 99}}).hero, {hp: .3, ch: 8, dodge: .1, ph: 24, def: .12, gold: 4}, 'bornes');
+  assert.deepEqual(RF.newRun({seed: 1, hero: {hp: 9, ch: 99, dodge: 9, ph: 999, def: 9, gold: 99}}).hero, {hp: .4, ch: 14, dodge: .15, ph: 40, def: .2, gold: 4}, 'bornes');
   assert.deepEqual(RF.newRun({seed: 1, hero: {hp: -1, ch: 'x', dodge: NaN}}).hero, {hp: 0, ch: 0, dodge: 0, ph: 0, def: 0, gold: 0});
   /* même main : +3 points par carte comptée */
   const fa = RF.startFight(a), fb = RF.startFight(b); fb.hand = fa.hand.slice(); fb.pile = fa.pile.slice(); const sel = fa.hand.slice(0, 1);
@@ -439,8 +439,8 @@ test('héros : PV max, points par carte, Esquive, Parade qui soigne, bornes', ()
   /* Esquive : toujours ou jamais selon la chance, sans toucher aux PV */
   const c = RF.newRun({seed: 9, hero: {dodge: .1}}); let dodged = 0, hit = 0; for (let k = 0; k < 300; k++) { const f = RF.startFight(c); c.hp = c.hpMax; f.foe.plan = ['atk']; f.foe.pi = 0; const h0 = c.hp, x = RF.retreat(c, f).foe.steps.find(y => y.raw > 0); if (x && x.dodge) { dodged++; assert.equal(c.hp, h0); } else hit++; c.over = null; }
   assert.ok(dodged > 8 && dodged < 70, 'environ 10 % : ' + dodged + '/300');
-  /* cartes d'équipement : puissance jusqu'à 8 */
-  const d = RF.newRun({seed: 2, arm: {w: 'spear', p: 99}, armor: {p: 8}}); assert.deepEqual(d.arms.map(x => x.p), [8, 8]);
+  /* cartes d'équipement : puissance jusqu'à 11 (8, plus 3 par les talents de classe) */
+  const d = RF.newRun({seed: 2, arm: {w: 'spear', p: 99}, armor: {p: 8}}); assert.deepEqual(d.arms.map(x => x.p), [11, 8]);
 });
 test('Guerrier : +1 Frappe et 10 % de dégâts reçus en moins ; Paquet du Solstice : Résonance à moitié', () => {
   const a = RF.newRun({seed: 4, cls: 'g'}), b = RF.newRun({seed: 4, cls: 'r'}), fa = RF.startFight(a), fb = RF.startFight(b);

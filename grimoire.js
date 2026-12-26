@@ -7,12 +7,12 @@
 const Grimoire = (() => {
   const PAGES = ['attr', 'class', 'combat'];
   const NAME = {attr: ['Attributs', 'Attributes'], class: ['Classe', 'Class'], combat: ['Combat', 'Combat']};
-  const IMG = p => `assets/grimoire/page_${p}.webp`;
+  const IMG = p => `assets/grimoire/page_${p}${p === 'class' ? '2' : ''}.webp`;
   const TOK = st => `assets/grimoire/node_${st}.webp`;
   /* Positions mesurées sur les illustrations (x, y en % de la page) */
   const M = {
     attr: {x: {f: 22.5, e: 39.8, d: 60.6, s: 77.5}, tip: 15, n20: 50, n40: 31.6},
-    class: {x: [18.7, 36.6, 63.3, 81.1], yOut: [80.2, 66.5, 52.7, 38.9, 24.8], yIn: [81.5, 68, 54.6, 41.1, 27.6], ult: [49.3, 13.5]},
+    class: {x: [18.7, 81.1], y: [80.2, 66.5, 52.7, 38.9, 24.8], ult: [49.3, 13.5]},
     combat: {x: [21.3, 40.4, 59.5, 78.6], y: [[76.2, 59.9, 44.3, 29.3, 13.7], [82, 66.8, 51.6, 35.8, 20.2], [76.3, 60.5, 44.5, 29.5, 13.6], [82, 66.9, 51.6, 36.1, 20.2]]}
   };
   const RIB = {attr: 'none', class: 'hue-rotate(38deg) saturate(1.3) brightness(1.15)', combat: 'hue-rotate(200deg) saturate(.9)'};
@@ -41,10 +41,10 @@ const Grimoire = (() => {
   function pageClass() {
     const cl = clsCur(), P = ctPick(cl), lv = attrLvl(); let h = '';
     CT_LV.forEach((L, i) => {
-      const on = lv >= L, o = ctOpts(cl, i), pos = [null, null, null, null];
-      o.forEach((t, j) => { let c = ATTR_K.indexOf(CT_COL[Object.keys(t[4])[0]] || 'f'); while (pos[c] != null) c = (c + 1) % 4; pos[c] = j; });
-      pos.forEach((j, c) => { if (j == null) { h += `<i class="grhide" style="left:${M.class.x[c]}%;top:${(c === 0 || c === 3 ? M.class.yOut : M.class.yIn)[i]}%" aria-hidden="true"></i>`; return; } /* 12.137.0 : anneau sans talent effacé (tache de parchemin) */ const t = o[j], picked = P[i] === j, st = !on ? 'locked' : picked ? 'on' : P[i] != null ? 'alt' : 'open';
-        h += node(M.class.x[c], (c === 0 || c === 3 ? M.class.yOut : M.class.yIn)[i], 14.5, st, `c:${i}:${j}`, T(t[0], t[1]), '', ` lv${i}`); });
+      const on = lv >= L, o = ctOpts(cl, i);
+      /* 26 déc. 2026 : un choix à gauche, un à droite, sur les branches du dehors (les anneaux du dedans sont effacés de l'image) */
+      o.forEach((t, j) => { const picked = P[i] === j, st = !on ? 'locked' : picked ? 'on' : P[i] != null ? 'alt' : 'open';
+        h += node(M.class.x[j], M.class.y[i], 14.5, st, `c:${i}:${j}`, T(t[0], t[1]), '', ` lv${i}`); });
     });
     const Pw = typeof POW === 'object' ? POW[cl] : null;
     if (Pw && powOk()) h += node(M.class.ult[0], M.class.ult[1], 21, powOk() ? 'on' : 'locked', 'u', T(Pw[1], Pw[2]), '', ' ult');
@@ -230,15 +230,14 @@ html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!im
 .grbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
 .grn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .grn img{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0007)}
-.grhide{position:absolute;transform:translate(-50%,-50%);width:17.5%;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,#dfc79cc8 0 52%,#dfc79c99 62%,#dfc79c40 70%,transparent 76%);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);-webkit-mask:radial-gradient(circle,#000 62%,transparent 74%);mask:radial-gradient(circle,#000 62%,transparent 74%)}
 .grport{position:absolute;transform:translate(-50%,-50%);width:15.5%;aspect-ratio:1;border-radius:50%;overflow:hidden;z-index:1;pointer-events:none}.grport img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block;filter:sepia(.25)}
 .grn.open img{filter:drop-shadow(0 0 6px #f5c86a) drop-shadow(0 2px 3px #0007);animation:grBreath 2.8s ease-in-out infinite}
 .grn.alt img{opacity:.55;filter:grayscale(.4) drop-shadow(0 2px 3px #0007)}
 .grn.locked img{opacity:.92}
 .grn:active img{transform:scale(.94)}
-.grl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;width:max-content;max-width:170%;text-align:center;font:600 9.5px/1.15 Georgia,'Times New Roman',serif;color:#3a2410;background:#f3e6c8f0;border:1px solid #8a6a3c66;border-radius:6px;padding:1px 4px;box-shadow:0 1px 2px #0003;pointer-events:none;z-index:3}
-.grn.locked .grl{color:#6b5a44}
-.grn.ult .grl{font-size:11px}
+.grl{letter-spacing:0;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;width:max-content;max-width:170%;text-align:center;font:600 9.5px/1.15 Georgia,'Times New Roman',serif;color:#3a2410;background:#f3e6c8f0;border:1px solid #8a6a3c66;border-radius:6px;padding:1px 4px;box-shadow:0 1px 2px #0003;pointer-events:none;z-index:3}
+.grn.locked .grl{letter-spacing:0;color:#6b5a44}
+.grn.ult .grl{letter-spacing:0;font-size:11px}
 .grv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px Georgia,serif;color:#fff3da;text-shadow:0 0 6px var(--c),0 1px 2px #000;pointer-events:none}.grv small{font-size:10px;margin-left:1px;color:#ffe08a}
 .grnotch{position:absolute;width:3.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:#5b4630;opacity:.35}
 .grnotch.lit{opacity:1;background:radial-gradient(circle,#fff2c4,var(--c) 55%,transparent 72%);box-shadow:0 0 10px var(--c)}

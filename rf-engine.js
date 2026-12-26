@@ -391,7 +391,7 @@ const RF = (() => {
   };
   const cursesOf = c => Array.isArray(c) ? c.filter((k, i) => CURSES[k] && c.indexOf(k) === i).slice(0, 2) : [];
   const cursed = (run, k) => !!(run && Array.isArray(run.curse) && run.curse.includes(k));
-  const armNew = (run, w, p, g) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))}; if (gemsOf(g).length) a.g = gemsOf(g);   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
+  const armNew = (run, w, p, g) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(11, p | 0))}; if (gemsOf(g).length) a.g = gemsOf(g);   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
   /* Poser l'arme wid sur la carte cid : c'est définitif. La carte d'arme quitte la main et une carte est piochée à sa place (2 pour les Dagues). */
   function armPlace(run, f, wid, cid) {
     if (!f || f.over) return null; const a = armOf(run, wid);
@@ -476,7 +476,7 @@ const RF = (() => {
     [['atk', 'charge', 'big', 'guard'], ['charge', 'big', 'atk', 'guard'], ['guard', 'atk', 'charge', 'big']],
     [['atk', 'rage', 'charge', 'big', 'guard'], ['rage', 'atk', 'guard', 'charge', 'big'], ['charge', 'big', 'rage', 'atk', 'guard']]
   ];
-  function heal(run, n) { const b = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.max(0, Math.round(n))); return run.hp - b; }
+  function heal(run, n) { const b = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.max(0, Math.round(n * (1 + ((run.hero && run.hero.hx) || 0))))); return run.hp - b; }
 
   /* ---------- Classes (la classe du héros dans l'appli) ---------- */
   const CLASSES = {
@@ -513,6 +513,10 @@ const RF = (() => {
     return d;
   }
   /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
+  /* Leviers des talents de classe (raid-talents.js) et leur borne : absents de run.hero quand ils valent 0 */
+  const HX = {mu: 3, wh: 10, hx: .5, f1: .3, ex: .3, ry: .1, burn: .15, pierce: 1, d0: 1, d2: 1, boss: .3};
+  /* Dégâts en plus de la Frappe : 1re du combat, Frappes déjà jouées, ennemi presque mort, Boss (au raid, le même bonus est déjà compté par heroRaid) */
+  const heroXm = (run, f) => { const h = run.hero || {}; return (f.n === 0 && h.f1 ? 1 + h.f1 : 1) * (h.ry ? 1 + h.ry * f.n : 1) * (h.ex && f.foe.hp < f.foe.max * .3 ? 1 + h.ex : 1) * (h.boss && run.kind === 2 && !raidOn(run) ? 1 + h.boss : 1); };
   function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null, curse = null, load = '', potion = ''} = {}) {
     if (!DECKS[deck]) deck = 'braise';
     const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
@@ -523,7 +527,8 @@ const RF = (() => {
     if (POTIONS[potion]) { run.potion = potion; if (potion === 'pure') { run.curse = []; delete run.load; } }
     /* 12.256.0 : le héros de l'appli dans le Puits, bornes fixées ici : hp = part de PV max en plus (Endurance, bénédiction de la Garde), ch = points en plus par carte comptée (Force),
        dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, familier en soutien, Esprit), first = le premier coup de la descente est bloqué (Refuge niv. 5) ; run.fst = déjà servi */
-    { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 24)), ...(h.first ? {first: 1} : {}), ...(h.pv > 0 ? {pv: Math.floor(b(h.pv, 6))} : {}), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
+    { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .4), ch: Math.floor(b(h.ch, 14)), dodge: b(h.dodge, .15), ph: Math.round(b(h.ph, 40)), ...(h.first ? {first: 1} : {}), ...(h.pv > 0 ? {pv: Math.floor(b(h.pv, 6))} : {}), def: b(h.def, .2), gold: Math.floor(b(h.gold, 4))};
+      Object.entries(HX).forEach(([k, hi]) => { const v = b(h[k], hi); if (v > 0) run.hero[k] = v; }); }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
     run.hpMax = Math.round((TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme + (run.hero.pv || 0)) * (1 + run.hero.hp) * (cursed(run, 'sang') ? .85 : 1)); run.hp = run.hpMax; run.hurt = 0;
     if (hero && hero.or0 > 0) run.gold += Math.min(5, Math.floor(hero.or0));   /* or0 = Or de départ offert par la Maison (niv. 3) */
     if (run.cls === 'gm') gain(run, 'fureur');
@@ -570,6 +575,7 @@ const RF = (() => {
     if (run.load === 'h' || run.load === 'o') f.discards = Math.max(0, f.discards - 1);
     if (run.load === 'o') f.size = Math.max(3, f.size - 1);
     if (run.potion === 'souffle') f.discards++;
+    if (run.hero && ((run.hero.d0 && !run.kind) || (run.hero.d2 && kind === 2))) f.discards++;
     if (run.potion === 'main' && !run.kind) f.size++;
     if (run.potion === 'fureur') f.fury = 1;
     if (cursed(run, 'fureur')) f.discards = Math.max(0, f.discards - 1);
@@ -658,11 +664,14 @@ const RF = (() => {
       if (c.en === 'acier') put({xm: 1.5}, {t: 'held', id: c.id});
       A.forEach(a => { const R0 = RUNES[a.id]; if (R0.held) put(R0.held(x, c), {t: 'rune', rid: a.id, at: a.at, id: c.id, held: 1}); });
     });
+    if (run.hero && run.hero.mu) put({mu: run.hero.mu}, {t: 'hero'});
     A.forEach(a => { const R0 = RUNES[a.id]; if (R0.end) put(R0.end(x), {t: 'rune', rid: a.id, at: a.at}); });
     /* Tour des astres : chaque Grimoire de cette main gardé dans les places */
     if (vo(run, 'grim2')) run.cons.forEach((id, k) => { if (id === 'g_' + ev0.type) put({xm: 1.5}, {t: 'cons', at: k}); });
     /* Faiblesse : la Résonance de l'élément qui bat celui de l'ennemi multiplie toute la Frappe */
     if (rs && rs.weak) put({xm: rs.xw}, {t: 'weak', el: rs.el});
+    /* Talents de classe du héros */
+    { const xm = heroXm(run, f); if (xm > 1) put({xm}, {t: 'hero'}); }
     if (!commit) run.rv = JSON.parse(rv0); else x.post.forEach(fn => fn());
     const dmg = Math.floor(st.ch * st.mu);
     return {ev, type: ev0.type, lv: hv.lv, scoring: ev0.scoring.map(c => c.id), ch: st.ch, mu: st.mu, go: st.go, dmg, broke: broke.map(c => c.id), reso: rs, arms: W};
@@ -722,7 +731,7 @@ const RF = (() => {
     if (dg) { f.hands++; res.free = 1; if (dg > 1) { res.dgd = dg - 1; f.discards += res.dgd; } }
     const rs = res.reso && !res.reso.immune ? res.reso : null; let hit = res.dmg;
     if (f.fury && hit > 0) { hit *= 2; res.fury = 1; f.fury = 0; }   /* Potion de fureur */
-    if (foe.armor > 0 && hit > 0) { if (W.heavy) { res.pierce = 1; res.smash = foe.armor * Math.min(4, W.heavy.n); hit += res.smash; } else if (rs && rs.el === 'e') res.pierce = 1; else { res.armor = Math.min(foe.armor, hit); hit -= res.armor; } foe.armor = 0; }
+    if (foe.armor > 0 && hit > 0) { if (W.heavy) { res.pierce = 1; res.smash = foe.armor * Math.min(4, W.heavy.n); hit += res.smash; } else if ((rs && rs.el === 'e') || (run.hero && run.hero.pierce)) res.pierce = 1; else { res.armor = Math.min(foe.armor, hit); hit -= res.armor; } foe.armor = 0; }
     res.hit = hit; foe.hp = Math.max(0, foe.hp - hit); run.gold += res.go; run.best = Math.max(run.best, res.dmg);
     if (W.bow && foe.hp > 0) { res.arrow = Math.max(1, Math.round(foe.max * Math.min(.5, W.bow.ps.reduce((a, p) => a + ARMS.bow.pc(p) * W.bow.n, 0) / 100))); foe.hp = Math.max(0, foe.hp - res.arrow); }
     if (W.shield) { const k = W.shield.ps.reduce((a, p) => a + ARMS.shield.pc(p) * W.shield.n, 0); f.rip = {k: (f.rip ? f.rip.k : 0) + k}; res.rip = 1; }
@@ -734,6 +743,7 @@ const RF = (() => {
       else if (rs.el === 'e') f.discards += rs.v;
       else if (rs.el === 'o') res.fx.v = heal(run, rs.v);
     }
+    if (run.hero && run.hero.burn && foe.hp > 0) foe.burn += Math.round(res.dmg * run.hero.burn);
     live(run, f).forEach(id => { const R0 = RUNES[id]; if (R0.play) R0.play(run, res, f); });
     res.gone.forEach(id => lose(run, id));
     if (f.mod === 'plomb' && run.hl[res.type].lv > 1) run.hl[res.type].lv--;
@@ -766,6 +776,7 @@ const RF = (() => {
     if (run.kind === 2 && run.invest) { run.gold += 25 * run.invest; extra += 25 * run.invest; run.invest = 0; }
     out.gone.forEach(id => lose(run, id));
     if (run.cls === 's') out.heal += heal(run, 5);
+    if (run.hero && run.hero.wh) out.heal += heal(run, run.hero.wh);
     if (run.kind === 2) out.heal += heal(run, TUNE.bossHeal);
     run.gold += base + left + interest;
     run.last = {base, left, interest, extra, win: 1, gone: out.gone, green, heal: out.heal};

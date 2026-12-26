@@ -1,11 +1,6 @@
 /* ---------- Arbre de talents de classe : 5 paliers (niveaux 10, 20, 30, 40, 50), 1 choix sur 2 par palier, modifiable quand tu veux ---------- */
 const CT_LV = [10, 20, 30, 40, 50];
-/* 12.256.0 : les talents écrits pour les dés (Épées, Boucliers, Soins, Poison, Relance, bonus d'arme) prennent un effet du Puits des Runes, lu par puitsHero :
-   dmg, wp, poison → ch (+1 point par carte comptée) ; parry → def (coups de l'ennemi −3 %) ; heal → ph (la Parade rend 2 PV de plus) ; roll1 → gold (+1 Or par combat gagné).
-   Les autres (PV max, Or de fin de run, familier, raid, énergie, Posture) gardent leur texte et leur effet. */
-const CT_PUITS = {dmg: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'], wp: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'], poison: [{ch: 1}, '+1 point par carte comptée dans le Puits.', '+1 chip per scored card in the Well.'],
-  parry: [{def: .03}, 'Les coups de l’ennemi te font 3 % de dégâts en moins.', 'Enemy hits deal 3% less damage to you.'], heal: [{ph: 2}, 'Ta Parade te rend 2 PV de plus.', 'Your Parry restores 2 more HP.'], roll1: [{gold: 1}, '+1 Or à chaque combat gagné dans le Puits.', '+1 Gold for each fight won in the Well.']};
-const ctOpts = (k, i) => RaidTalents.choices(k, i).map(([id, fr, en, descFr, descEn, passive = {}]) => { const m = CT_PUITS[Object.keys(passive)[0]]; return m ? [fr, en, m[1], m[2], m[0], id] : [fr, en, descFr, descEn, passive, id]; });
+const ctOpts = (k, i) => RaidTalents.choices(k, i).map(([id, fr, en, descFr, descEn, passive = {}]) => [fr, en, descFr, descEn, passive, id]); /* effets : raid-talents.js */
 const ctMig = () => { if (S.ctalV === 2) return; if (S.ctal) Object.keys(S.ctal).forEach(k => { if (Array.isArray(S.ctal[k])) S.ctal[k].unshift(null); }); S.ctalV = 2; }; // 9.149 : nouveau palier au niveau 10 en tête
 const ctPick = k => { ctMig(); return ((S.ctal = S.ctal || {})[k] = S.ctal[k] || []); };
 const ctHot = () => { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const P = (S.ctal || {})[k] || [], lv = attrLvl(); return CT_LV.filter((L, i) => lv >= L && P[i] == null).length; };

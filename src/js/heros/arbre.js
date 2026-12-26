@@ -2,7 +2,6 @@
 const POW_NEED = 20, TREE_RESET = 100; // pouvoir : 20 dans l'attribut de ta classe · réinitialisation : 100 Or (gratuite si tu as une Pierre d'âme ou un replacement offert)
 function clsBranch(k) { k = k || clsCur(); if (!k) return ''; const ps = pclParts(k).filter(Boolean), A = attrSt(), m = A.from && ps.includes(A.from) ? A.from : ps[0]; return ATTR_C[m] || ''; }
 function powOk() { return false; /* 12.53.0 : Pouvoir de la semaine retiré */ const b = clsBranch(); return !!b && attrV(b) >= POW_NEED; }
-const CT_COL = {dmg: 'f', wp: 'f', raid: 'f', parry: 'e', hp: 'e', nrg: 'e', posture: 'e', roll1: 'd', poison: 'd', pay: 'd', heal: 's', fam: 's'}; // colonne de chaque talent selon ce qu'il renforce
 function treeGrid(eff, left, A) { // les 4 branches côte à côte
   const b0 = clsBranch(), cols = ATTR_K.map(k => { const v = attrV(k), a = ATTR[k];
     return `<div class="trcol" style="--c:${TR_C[k]}"><div class="trhead${k === b0 ? ' main' : ''}"><small>${esc(T(a[0], a[1]))}</small><b>${v}${atD[k] ? `<i>+${atD[k]}</i>` : ''}</b>${A.pm !== 'auto' ? `<span class="trbtns"><button class="trm" data-act="at-d" data-k="${k}" ${atD[k] > 0 ? '' : 'disabled'} aria-label="−">−</button><button class="trp" data-act="at-u" data-k="${k}" ${left > 0 ? '' : 'disabled'} aria-label="+">+</button></span>` : ''}</div>

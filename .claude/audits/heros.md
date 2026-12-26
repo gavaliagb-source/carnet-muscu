@@ -4,6 +4,7 @@ Niveau, classes, attributs, arbre, talents, équipement, médailles, trophées.
 Comment c'est fait : `.claude/domaines/heros.md`.
 
 ## Fragile (à lire avant de toucher)
+- Un talent de classe : le texte et l'effet sont sur la même ligne de `raid-talents.js`. Un nouveau levier doit être lu par `puitsHero`, borné dans `RF.newRun` (`HX`), appliqué dans `rf-engine.js` et annoncé par `heroLine` ; sinon il ne fait rien sans le dire (`tests/talents-browser.js` le voit). Ne pas changer l'ordre des choix : `S.ctal` garde leur numéro.
 - Médailles de séances (12.303.0) : heures plafonnées à 4 h par séance (`MED_HMAX`), petites marches ignorées à partir de `MED_WALK` avec la règle de `defi-semaine.js` (`wcCardio`). Changer `WKC.cardio` change donc aussi ces médailles. Test : `tests/medailles-regles-browser.js`.
 - Le héros agit dans le Puits par `puitsHero` : un bonus trop fort casse l'équilibre mesuré du Donjon.
 - Le grimoire et la vue en liste montrent le même arbre : changer les deux.
