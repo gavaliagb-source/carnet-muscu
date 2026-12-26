@@ -1,0 +1,316 @@
+/* Décor vivant, second moteur (26 déc. 2026) : pour les scènes faites de plusieurs images posées l'une sur l'autre (la carte du Village)
+   et pour celles où presque rien ne bouge (les intérieurs). Le canvas WebGL ne recouvre pas l'image : il est transparent partout où rien ne change
+   et ne rend que la différence (ciel remplacé, feuillage déplacé, lueur ajoutée, fumée). Les images de la page restent donc nettes dessous,
+   et leurs propres animations (chantier d'un bâtiment) restent visibles. Les quatre lieux gardent le premier moteur (decor-vivant.js).
+   Chaque scène choisit ce dont elle a besoin (« defs ») : le reste du shader n'est pas compilé. */
+
+const dv2Source = defs => defs.map(d => '#define ' + d + '\n').join('') + `
+precision highp float;
+varying vec2 vP;
+uniform sampler2D uFond, uM1, uCielM, uCiel, uBruit;
+uniform vec2 uTaille;
+uniform float uT, uNuit, uRafale, uVie, uCiel0;
+uniform vec4 uForce, uCielP, uEau, uFlux;
+uniform vec4 uLu[6];
+uniform vec4 uLuC[6];
+uniform vec4 uFum[6];
+uniform vec4 uDrap[4];
+
+float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(uBruit, (i + f + 0.5) / 64.0).r; }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * bruit(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
+float clarte(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+
+void main() {
+  vec2 p = vP, uv = p / uTaille;
+  vec3 base = texture2D(uFond, uv).rgb;
+  vec3 m1 = texture2D(uM1, uv).rgb;   /* r eau calme, g vent, b eau qui tombe */
+  float t = uT, couv = 0.0;
+  vec2 d = vec2(0.0);
+#ifdef VENT
+  /* le vent dans les arbres : ils penchent avec la rafale et frémissent */
+  float vent = m1.g * uForce.y;
+  if (vent > 0.004) {
+    float g = smoothstep(0.28, 0.78, fbm(vec2(p.x * 0.0032 - t * 0.21, p.y * 0.0055 + t * 0.03)));
+    float osc = sin(t * 2.1 + p.x * 0.045 + p.y * 0.021) * 0.55 + sin(t * 3.7 + p.x * 0.11 - p.y * 0.03) * 0.25;
+    float frem = (bruit(vec2(p.x * 0.09 + t * 1.3, p.y * 0.09 - t * 0.9)) - 0.5) * 0.5;
+    float penche = (0.25 + 0.75 * g) * 0.95 + osc * (0.22 + 0.5 * g) + frem;
+    d -= vent * 5.2 * vec2(penche, 0.10 * abs(penche) + 0.4 * frem);
+    couv = max(couv, clamp(m1.g * 5.0, 0.0, 1.0));
+  }
+#endif
+#ifdef EAU
+  /* l'eau calme : des rides, des éclats de lumière */
+  float eau = m1.r * uForce.x, reflet = 0.0, pente = 0.0;
+  if (eau > 0.003) {
+    float s = uEau.z;
+    float n = fbm(vec2(p.x * 0.012, p.y * 0.03 / s) + vec2(t * 0.06, -t * 0.09));
+    float phe = p.y * (0.42 / s) + n * 7.0;
+    float dx = sin(phe - t * 1.35) * 0.7 + sin(phe * 1.9 + p.x * 0.021 + t * 1.9) * 0.22;
+    float dy = cos(phe * 0.8 + p.x * 0.017 - t * 1.05) * 0.5;
+    d += eau * s * vec2(dx * 2.2, dy * 1.2);
+    pente = dx;
+    vec2 pe = p - uEau.xy * t;   /* les éclats descendent le courant (0, 0 : eau dormante) */
+    float gl = fbm(vec2(pe.x * 0.05 + t * 0.16, pe.y * 0.3 / s - t * 0.2));
+    reflet = smoothstep(0.6, 0.76, gl) * (0.6 + 0.4 * sin(t * 2.2 + gl * 30.0)) * eau;
+    couv = max(couv, clamp(m1.r * 4.0, 0.0, 1.0));
+  }
+#endif
+#ifdef FLUX
+  /* l'eau qui tombe : elle tremble le long du courant */
+  float flux = m1.b * uForce.z, le = 0.0, tr = 0.0;
+  if (flux > 0.003) {
+    le = dot(p, uFlux.xy); tr = dot(p, vec2(-uFlux.y, uFlux.x));
+    d += flux * 1.2 * vec2(-uFlux.y, uFlux.x) * sin(le * 0.24 - t * uFlux.z * 5.0 + tr * 0.5);
+    couv = max(couv, clamp(m1.b * 4.0, 0.0, 1.0));
+  }
+#endif
+#ifdef DRAPEAUX
+  /* les drapeaux : une onde court de la hampe vers la pointe. x, y = l'attache ; z = la longueur (négative : le drapeau part vers la gauche) ; w = la demi-hauteur de la boîte */
+  for (int i = 0; i < 4; i++) {
+    vec4 D = uDrap[i];
+    if (D.z != 0.0) {
+      vec2 q = vec2((p.x - D.x) / D.z, (p.y - D.y) / D.w);
+      if (q.x > 0.0 && q.x < 1.3 && abs(q.y) < 1.0) {
+        float u = min(q.x, 1.0), bord = (1.0 - smoothstep(0.72, 1.0, abs(q.y))) * (1.0 - smoothstep(1.05, 1.3, q.x));
+        float onde = sin(q.x * 6.5 - t * 8.5 + D.x) * 0.7 + sin(q.x * 11.0 - t * 13.0 + D.y) * 0.3;
+        d.y += D.w * 0.36 * u * onde * bord * (0.55 + 0.45 * uRafale);
+        d.x += D.z * 0.06 * u * sin(t * 2.3 + D.x) * bord;
+        couv = max(couv, step(0.02, bord * u));
+      }
+    }
+  }
+#endif
+  d *= uVie;   /* rien ne saute à l'arrivée : le mouvement grandit avec le fondu */
+  vec2 pd = p + d;
+  vec3 col = couv > 0.0 ? texture2D(uFond, pd / uTaille).rgb : base;
+  /* une eau qui coule : sa peinture avance le long du courant. Deux passes se relaient (l'une s'efface pendant que l'autre repart de l'arrière), sinon l'image sauterait
+     en revenant à son départ ; et l'on ne va jamais chercher la couleur hors de l'eau (la berge baverait) */
+#ifdef EAU
+  if (eau > 0.003 && dot(uEau.xy, uEau.xy) > 0.0) {
+    float f1 = fract(t / 2.4), f2 = fract(t / 2.4 + 0.5);
+    vec2 o1 = uEau.xy * 2.4 * (f1 - 0.5) * uVie, o2 = uEau.xy * 2.4 * (f2 - 0.5) * uVie;
+    o1 *= smoothstep(0.25, 0.7, texture2D(uM1, (p - o1) / uTaille).r); o2 *= smoothstep(0.25, 0.7, texture2D(uM1, (p - o2) / uTaille).r);
+    col = mix(col, mix(texture2D(uFond, (pd - o2) / uTaille).rgb, texture2D(uFond, (pd - o1) / uTaille).rgb, 1.0 - abs(2.0 * f1 - 1.0)), clamp(m1.r * 3.0, 0.0, 1.0));
+  }
+#endif
+#ifdef FLUX
+  if (flux > 0.003) {
+    float g1 = fract(t / 1.3), g2 = fract(t / 1.3 + 0.5); vec2 vf = uFlux.xy * uFlux.z * 17.0;
+    vec2 q1 = vf * (g1 - 0.5) * uVie, q2 = vf * (g2 - 0.5) * uVie;
+    q1 *= smoothstep(0.25, 0.7, texture2D(uM1, (p - q1) / uTaille).b); q2 *= smoothstep(0.25, 0.7, texture2D(uM1, (p - q2) / uTaille).b);
+    col = mix(col, mix(texture2D(uFond, (pd - q2) / uTaille).rgb, texture2D(uFond, (pd - q1) / uTaille).rgb, 1.0 - abs(2.0 * g1 - 1.0)), clamp(m1.b * 3.0, 0.0, 1.0));
+  }
+#endif
+
+#ifdef CIEL
+  /* le ciel : celui du fond remplace celui de chaque calque (ils ne sont pas tout à fait la même peinture) et avance. La bande est exactement de la
+     largeur de l'image et se referme sur elle-même. De nuit, sa moitié basse porte ce qui ne bouge pas : étoiles, lune, lueur de la lune. */
+  if (min(p.y, pd.y) < uCielP.x) {
+    /* le cache est lu là où la couleur a été prise : un drapeau ou une cime qui bouge emporte son contour, et le ciel se referme derrière */
+    float m = pd.y < uCielP.x ? texture2D(uCielM, vec2(pd.x / uTaille.x, pd.y / uCielP.x)).r : 0.0;
+    if (m > 0.004) {
+      float kb = uCielP.w > 0.5 ? 0.5 : 1.0, yb = clamp(p.y, 0.5, uCielP.x - 0.5) / uCielP.x * kb;
+      vec3 c0 = texture2D(uCiel, vec2(fract(p.x / uCielP.y), yb)).rgb;
+      vec3 ci = texture2D(uCiel, vec2(fract((p.x - (t - uCiel0) * uCielP.z) / uCielP.y), yb)).rgb;
+      if (uCielP.w > 0.5) {
+        vec3 as = texture2D(uCiel, vec2(fract(p.x / uCielP.y), yb + 0.5)).rgb;
+        c0 += as;
+        ci += as * (1.0 - 0.8 * smoothstep(0.26, 0.5, clarte(ci)));   /* une étoile ou la lune pâlit derrière un nuage clair */
+      }
+      /* en plein ciel on remplace ; au bord d'un toit, d'un drapeau ou d'une crête, on ajoute seulement ce qui a changé (le bord reste net) */
+      vec3 ref = mix(c0, col, smoothstep(0.9, 1.0, m));
+      col += (ci - ref) * m * uVie;
+      couv = max(couv, m * uVie);
+    }
+  }
+#endif
+#ifdef EAU
+  if (eau > 0.003) {
+    float clair = smoothstep(0.3, 0.7, clarte(col));
+    col *= 1.0 + 0.05 * pente * eau * uVie;
+    col += reflet * uVie * (0.3 + 0.7 * clair) * mix(vec3(0.24, 0.25, 0.23), vec3(0.12, 0.16, 0.26), uNuit);
+  }
+#endif
+#ifdef FLUX
+  if (flux > 0.003) {
+    /* des éclats qui descendent le courant, plus vifs là où l'eau est déjà blanche d'écume */
+    float f1 = bruit(vec2(tr * uFlux.w, le * 0.07 - t * uFlux.z));
+    float f2 = bruit(vec2(tr * uFlux.w * 2.1 + 7.0, le * 0.15 - t * uFlux.z * 1.6));
+    float f = f1 * 0.6 + f2 * 0.4, cl = smoothstep(0.3, 0.8, clarte(col));
+    col += flux * uVie * (smoothstep(0.56, 0.9, f) * (0.10 + 0.26 * cl) - (1.0 - smoothstep(0.1, 0.44, f)) * 0.06) * mix(vec3(1.0), vec3(0.6, 0.72, 1.0), uNuit);
+  }
+#endif
+#ifdef FENETRES
+  /* la nuit, les fenêtres éclairées, les torches et les feux respirent, chacun à son rythme. Seules les vraies lumières (jaune vif) : un toit de chaume éclairé ne clignote pas */
+  if (uNuit > 0.5) {
+    float chaud = smoothstep(0.22, 0.42, col.r - col.b) * smoothstep(0.62, 0.86, col.r) * smoothstep(0.45, 0.7, col.g);
+    if (chaud > 0.01) col *= 1.0 + (0.17 * (bruit(vec2(p.x * 0.031 + t * 1.1, p.y * 0.031 - t * 0.45)) - 0.5) + 0.03 * sin(t * 8.7 + p.x * 0.21 + p.y * 0.13)) * chaud * uVie;
+  }
+#endif
+#ifdef LUEURS
+  /* les lueurs : 1 = qui respire (cristaux), 2 = flamme qui vacille */
+  for (int i = 0; i < 6; i++) {
+    vec4 L = uLu[i];
+    if (L.z > 0.0) {
+      vec2 dq = (p - L.xy) / vec2(1.0, L.w < 1.5 ? 0.7 : 1.0);
+      float gq = dot(dq, dq) / (L.z * L.z), ph = uLuC[i].a;
+      if (gq < 60.0) {
+        float f;
+        if (L.w < 1.5) f = exp(-gq * 2.0) * (0.2 + 0.28 * sin(t * 1.25 + ph) + 0.12 * sin(t * 2.9 + 1.3 + ph * 1.7) + 0.07 * sin(t * 5.3 + ph)) * (1.0 + 1.2 * uNuit);
+        else f = (exp(-gq) * 0.55 + exp(-gq / 22.0) * (0.10 + 0.22 * uNuit)) * (0.24 * (bruit(vec2(t * 7.0 + ph * 9.0, 1.3 + ph)) - 0.5) + 0.05 * sin(t * 17.0 + ph) + 0.04 * sin(t * 11.3 + 2.0 + ph));
+        col += uLuC[i].rgb * f * uVie;
+      }
+    }
+  }
+#endif
+#ifdef FUMEE
+  /* la fumée des cheminées : elle monte, s'élargit, penche avec le vent et se défait. L'unité est la largeur de la cheminée */
+  for (int i = 0; i < 6; i++) {
+    vec4 E = uFum[i];
+    if (E.z != 0.0) {
+      /* largeur négative : la fumée penche vers la gauche (comme celle qui est peinte sur l'image) */
+      vec2 q = (p - E.xy) / abs(E.z); float h = -q.y; q.x *= sign(E.z);
+      if (h > -0.4 && h < 9.5 && q.x > -4.0 && q.x < 9.0) {
+        float hh = max(h, 0.0);
+        float xc = q.x - 0.055 * hh * hh * (0.5 + uRafale) - 0.3 * sin(hh * 0.9 - t * 0.7 + E.x * 0.1) * min(hh * 0.35, 1.0);
+        float larg = 0.34 + 0.24 * hh;
+        float corps = exp(-xc * xc / (larg * larg));
+        float n = fbm(vec2(xc * 1.3 + E.x * 0.37, (hh - t * 0.85) * 0.7 + E.y * 0.11));
+        float dens = corps * smoothstep(-0.3, 0.5, h) * (1.0 - smoothstep(4.0, 9.0, hh)) * smoothstep(0.3, 0.72, n);
+        col = mix(col, mix(vec3(0.93, 0.93, 0.91), vec3(0.44, 0.48, 0.58), uNuit), clamp(dens * E.w, 0.0, 0.62) * uVie);
+      }
+    }
+  }
+#endif
+  /* on ne rend que la différence avec l'image de la page : transparent là où rien n'a changé */
+  vec3 bas = (base - col) / max(base, vec3(0.004)), haut = (col - base) / max(1.0 - base, vec3(0.004));
+  float A = clamp(max(couv, max(max(max(bas.r, bas.g), bas.b), max(max(haut.r, haut.g), haut.b))), 0.0, 1.0);
+  gl_FragColor = vec4(clamp(col - base * (1.0 - A), 0.0, A), A);
+}`;
+
+function dv2Cree(nom, cadre) { return {nom, cadre, cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, charge: 0, mort: false, raf: 0, dern: 0, acc: 0, t: 0, t0: 0, q: 1, n: 0, moy: 40, repos: 0, vu: false, pose: 0}; }
+const DV2 = [];   /* toutes les scènes de ce moteur (pour tout arrêter d'un coup) */
+
+/* Le canvas et le programme d'une scène ; refaits seulement si ce qu'elle demande au shader change */
+function dv2Moteur(E, defs) {
+  const cle = defs.join(',');
+  if (E.gl && E.defs === cle) return true;
+  dv2Arret(E, true);
+  const cv = document.createElement('canvas'); cv.className = 'dv2'; cv.setAttribute('aria-hidden', 'true');
+  let gl = null;
+  try { gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power'}); } catch (e) {}
+  if (!gl) { E.mort = true; return false; }
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || !hp.precision || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2048) { E.mort = true; return false; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, DV_VS), fs = sh(gl.FRAGMENT_SHADER, dv2Source(defs)), pr = gl.createProgram();
+  if (!vs || !fs) { E.mort = true; return false; }
+  gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { E.mort = true; return false; }
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aP = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (E.cv === cv) dv2Arret(E, true); });
+  Object.assign(E, {cv, gl, pr, defs: cle, loc: {}, T: [], pret: false, q: E.lent ? .75 : 1, n: 0, moy: 40, vu: false});
+  ['uFond', 'uM1', 'uCielM', 'uCiel', 'uBruit'].forEach((n, i) => gl.uniform1i(dv2U(E, n), i));
+  dv2Texture(E, 4, dvBruit(), true);
+  if (!DV2.includes(E)) DV2.push(E);
+  return true;
+}
+const dv2U = (E, n) => E.loc[n] !== undefined ? E.loc[n] : (E.loc[n] = E.gl.getUniformLocation(E.pr, n));
+/* Pose une image, un canvas ou des octets dans une texture ; la texture est créée la première fois, puis seulement remplie de nouveau */
+function dv2Texture(E, n, src, rep) {
+  const gl = E.gl; gl.activeTexture(gl.TEXTURE0 + n);
+  if (!E.T[n]) {
+    E.T[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, E.T[n]);
+    const r = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, r); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, r);
+  } else gl.bindTexture(gl.TEXTURE_2D, E.T[n]);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+  if (src && src.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, src.w, src.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src.data);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+}
+/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, forces: {eau, vent, flux}, nuit, temoins, fixes} */
+function dv2Regle(E, C) {
+  const gl = E.gl, v4 = (n, a) => gl.uniform4f(dv2U(E, n), a[0], a[1], a[2], a[3]), F = C.forces || {};
+  E.C = C;
+  gl.uniform2f(dv2U(E, 'uTaille'), C.t[0], C.t[1]); gl.uniform1f(dv2U(E, 'uNuit'), C.nuit ? 1 : 0);
+  v4('uForce', [F.eau || 0, F.vent || 0, F.flux || 0, 0]);
+  const K = C.ciel; v4('uCielP', K ? [K.h, K.l, K.v, K.nuit ? 1 : 0] : [1, 1, 0, 0]);
+  const eau = C.eau || {}; v4('uEau', [(eau.v || [0, 0])[0], (eau.v || [0, 0])[1], eau.s || 1, 0]);
+  const X = C.flux; v4('uFlux', X ? [X.dir[0], X.dir[1], X.v, X.fin] : [0, 1, 0, 1]);
+  const a = new Float32Array(24), b = new Float32Array(24), f = new Float32Array(24), dr = new Float32Array(16);
+  (C.drapeaux || []).slice(0, 4).forEach((x, i) => dr.set(x, i * 4));
+  (C.lueurs || []).slice(0, 6).forEach((l, i) => { a.set([l[0], l[1], l[2], l[3]], i * 4); b.set([l[4][0] * l[5], l[4][1] * l[5], l[4][2] * l[5], l[6] || 0], i * 4); });
+  (C.fumee || []).slice(0, 6).forEach((e, i) => f.set([e[0], e[1], e[2], e[3] == null ? 1 : e[3]], i * 4));
+  gl.uniform4fv(dv2U(E, 'uLu[0]'), a); gl.uniform4fv(dv2U(E, 'uLuC[0]'), b); gl.uniform4fv(dv2U(E, 'uFum[0]'), f);
+  if (dv2U(E, 'uDrap[0]')) gl.uniform4fv(dv2U(E, 'uDrap[0]'), dr);
+}
+/* Met le canvas dans la page (juste avant « avant », ou à la fin de « parent ») et lance la boucle */
+function dv2Pose(E, parent, avant) {
+  if (!E.cv || !E.pret) return;
+  const ici = E.cv.parentNode === parent, now = performance.now();
+  if (!ici) {
+    parent.insertBefore(E.cv, avant || null);
+    /* la page vient d'être redessinée (le canvas a seulement changé de place) : pas de fondu ; première pose, ou retour après un moment : fondu */
+    if (!E.dernDessin || now - E.dernDessin > 1500) E.pose = E.t;
+    if (!E.dejaVu) { E.t0 = E.t; E.dejaVu = true; }
+  }
+  clearTimeout(E.repos); E.repos = 0;
+  if (ici && E.raf) return;
+  /* une image tout de suite, avant que la page ne s'affiche : sinon l'image fixe clignoterait à chaque rendu */
+  if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; E.dern = now; E.acc = 34; dv2Tour(E, now);
+}
+/* La vue est partie : on garde la scène un moment (on y revient souvent, et le ciel reprend où il en était), puis on rend la mémoire */
+function dv2Repos(E, delai) { if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; clearTimeout(E.repos); E.repos = setTimeout(() => { if (!E.cv || !E.cv.isConnected) dv2Arret(E, true); }, delai || 20000); }
+function dv2Arret(E, libere) {
+  if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0;
+  if (E.cv && E.cv.parentNode) E.cv.remove();
+  if (!libere) return;
+  clearTimeout(E.repos); E.repos = 0; E.charge++;
+  if (E.gl) { try { const x = E.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} }
+  Object.assign(E, {cv: null, gl: null, pr: null, loc: {}, T: [], C: null, cle: '', defs: '', pret: false, dejaVu: false, attend: ''});
+}
+function dv2Tout() { DV2.forEach(E => dv2Arret(E, true)); }
+function dv2Tour(E, now) {
+  E.raf = 0;
+  const cv = E.cv, gl = E.gl, C = E.C;
+  if (!cv || !gl || !E.pret || !C) return;
+  if (!cv.isConnected) { dv2Repos(E, E.garde); return; }
+  E.raf = requestAnimationFrame(n => dv2Tour(E, n));
+  if (document.hidden) { E.dern = now; return; }
+  E.acc += now - E.dern; E.dern = now;
+  if (E.acc < 33) return;
+  const pas = Math.min(120, E.acc); E.acc = 0; E.t += pas / 1000;   /* le temps du décor n'avance que lorsqu'on le regarde */
+  /* le téléphone peine : on dessine plus petit, puis on rend l'image fixe */
+  E.n++; E.moy = E.moy * .96 + pas * .04;
+  if (E.n > 75 && E.moy > 62) {
+    if (E.q > .55) { E.q -= .25; E.n = 0; E.moy = 40; E.lent = true; }
+    else { E.mort = true; dv2Arret(E, true); document.querySelectorAll('#app .dv2b').forEach(b => b.remove()); return; }
+  }
+  const pr = cv.getBoundingClientRect(), z = E.cadre ? cv.closest(E.cadre) : null, sc = z ? z.getBoundingClientRect() : {left: 0, top: 0, right: innerWidth, bottom: innerHeight};
+  if (pr.width < 2 || pr.height < 2) return;
+  const W = Math.max(64, Math.min(C.t[0], Math.round(pr.width * Math.min(window.devicePixelRatio || 1, 3) * E.q))), H = Math.round(W * C.t[1] / C.t[0]);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  /* on ne dessine que la partie visible, plus une marge pour le glissement */
+  let a = (sc.left - pr.left) / pr.width, b = (sc.right - pr.left) / pr.width, c = (sc.top - pr.top) / pr.height, e = (sc.bottom - pr.top) / pr.height;
+  const mx = (b - a) * .2, my = (e - c) * .2; a = Math.max(0, a - mx); b = Math.min(1, b + mx); c = Math.max(0, c - my); e = Math.min(1, e + my);
+  if (b <= a || e <= c) return;
+  gl.viewport(0, 0, W, H); gl.scissor(Math.floor(a * W), Math.floor((1 - e) * H), Math.ceil((b - a) * W) + 1, Math.ceil((e - c) * H) + 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(dv2U(E, 'uT'), E.t); gl.uniform1f(dv2U(E, 'uRafale'), dvRafale(E.t)); gl.uniform1f(dv2U(E, 'uCiel0'), E.t0);
+  gl.uniform1f(dv2U(E, 'uVie'), Math.min(1, Math.max(0, (E.t - E.pose) / 1.2)));   /* le décor vivant arrive en fondu */
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); E.dernDessin = now;
+  /* une fois le fondu fini, on vérifie que la puce sait faire : quelque chose doit être dessiné là où ça bouge toujours (« temoins »), et rien là où rien ne bouge
+     jamais (« fixes » : une puce qui peindrait tout en noir cacherait l'image). Sinon on rend tout de suite l'image fixe */
+  if (!E.vu && E.t - E.pose > 1.5) {
+    const px = new Uint8Array(4); let vus = 0, vivants = 0, fixes = 0, faux = 0;
+    const lis = ([x, y]) => { const fx = x / C.t[0], fy = y / C.t[1]; if (fx < a || fx > b || fy < c || fy > e) return -1; gl.readPixels(Math.min(W - 1, Math.floor(fx * W)), Math.min(H - 1, Math.floor((1 - fy) * H)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[3]; };
+    (C.temoins || []).forEach(q => { const v = lis(q); if (v >= 0) { vus++; if (v > 8) vivants++; } });
+    (C.fixes || []).forEach(q => { const v = lis(q); if (v >= 0) { fixes++; if (v > 8) faux++; } });
+    /* on ne lit la puce qu'une fois : dès qu'un de ces points est à l'écran (sur un écran large, la carte défile et le ciel peut être hors de vue) */
+    if (vus + fixes) { E.vu = true; if ((vus && !vivants) || faux) { E.mort = true; dv2Arret(E, true); document.querySelectorAll('#app .dv2b').forEach(bt => bt.remove()); } }
+  }
+}

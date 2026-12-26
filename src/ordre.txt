@@ -52,6 +52,7 @@ css/village/effets.css
 css/village/decor.css
 css/village/lieux.css
 css/village/decor-vivant.css
+css/village/decor-scene.css
 page/corps.html
 js/commun/demarrage.js
 js/profil/langue.js
@@ -226,6 +227,8 @@ js/village/effets.js
 js/village/decor.js
 js/village/lieux.js
 js/village/decor-vivant.js
+js/village/decor-scene.js
+js/village/decor-carte.js
 js/social/ensembles-cartes.js
 js/jeu-hebdo/boss-legendes.js
 js/progres/calendrier.js

@@ -27,3 +27,18 @@ Le script affiche à la fin les rectangles de l'atlas, la position de la lune et
 - `eau.py` : le masque de l'étang des Prés de Brume.
 
 Toutes les mesures sont en pixels de l'image du lieu à la taille du jeu. Chaque lieu se vérifie à l'œil après fabrication : aucun test ne juge la beauté.
+
+## La carte du Village
+`scripts/decor-vivant/village/` fabrique ce que lit `src/js/village/decor-carte.js` (`assets/village/lieux/vif/village-*`). Rien d'autre à fournir que les fonds et les calques du jeu (`assets/village/layers/`).
+```
+python3 scripts/decor-vivant/village/fabrique.py            # tout refaire (une dizaine de minutes)
+python3 scripts/decor-vivant/village/fabrique.py verifier   # écrit dans /tmp/decor-vivant/village/ les caches posés en couleur sur la carte, pour chaque thème et chaque niveau
+```
+- `vcom.py` : lit les fonds et les calques, assemble la carte comme le jeu. `village-sol.npy` : la ligne des crêtes (au-dessus, c'est le ciel), tracée à la main sur le fond d'été.
+- `vciel.py` : le cache du ciel. Le fond (crêtes, grande ruine de cinq fonds tracée à la main) et, pour chaque calque qui touche le ciel et chaque niveau, sa silhouette : ce qui diffère du fond de jour, près de traits nets ou de couleurs de pierre. Deux jeux : l'été (sert aussi au printemps, à l'automne et à l'hiver de nuit) et l'hiver de jour.
+- `vbande.py` : la bande de ciel de chaque fond (le ciel du fond, où ce qui le cache est repeint, puis un pont de 240 pixels qui la referme) ; la nuit, une seconde bande dessous pour ce qui reste fixe (étoiles, lune, lueur de la lune). Se sert de `ciel2.py`.
+- `veau.py` : les contours de l'eau, tracés à la main (bassins, trois chutes, rivière), et le tri par la couleur à l'intérieur.
+- `vsol.py` : le cache du sol (rouge : eau calme ; vert : vent ; bleu : eau qui tombe) pour le fond et pour chaque calque à chaque niveau, en trois familles : l'été (six thèmes), l'hiver de jour, l'hiver de nuit. L'hiver, pas de vent.
+- `vemul.py` : refait hors du jeu ce que le jeu compose, pour la commande « verifier ».
+
+Les points des cheminées, du foyer, des cristaux et des drapeaux (`DV_CARTE`) se relèvent à la main sur les images, et se vérifient sur les huit thèmes : les calques d'hiver ne sont pas les dessins de l'été. Une texture refaite garde son nom : augmenter `DV_VER`.

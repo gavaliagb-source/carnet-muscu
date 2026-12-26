@@ -1,0 +1,124 @@
+const assert = require('node:assert/strict');
+const chromium = require('playwright')[process.env.NAVIGATEUR || 'chromium']; /* NAVIGATEUR=firefox ou webkit : les moteurs de Firefox et de Safari (l'iPhone) */
+const {APP_VERSION} = require('../runelift-config');
+/* Décor vivant de la carte du Village (26 déc. 2026, src/js/village/decor-scene.js et decor-carte.js) : un canvas WebGL transparent, posé sur le fond et les calques
+   des bâtiments, ne dessine que ce qui change (ciel, eau, arbres, fumée, lueurs, drapeaux). Ce test vérifie le branchement : les textures existent pour chaque thème
+   et chaque famille de dessins ; le canvas se pose et bouge ; au départ le ciel est celui de l'image, plus tard les nuages ont avancé, même autour du château, sans
+   jamais passer devant lui ; un nouveau rendu garde le même canvas ; le bouton coupe et remet ; chaque thème démarre ; un changement de niveau et un chantier
+   refont les caches sans changer de canvas ; l'image fixe reste quand WebGL manque, quand le téléphone demande moins d'animations, quand il peine ou quand la puce
+   dessine n'importe quoi. La beauté du mouvement ne se vérifie pas ici (voir l'audit). Sans WebGL dans le navigateur du test, seule la partie « image fixe » est jouée.
+   Usage : node tests/decor-carte-browser.js http://localhost:8770/   (NAVIGATEUR=webkit pour le moteur de Safari) */
+const URL0 = process.argv[2] || 'http://localhost:8770/';
+const ETAT = v => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], history: [], gold: 300, ecoSeen: 1, goldVet: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, village: {house: 5, forge: 5, alchemy: 5, runes: 5, sanctuary: 5, refuge: 5, monument: 5}, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01'}})); };
+/* Le thème de la carte suit la date et l'heure : on règle l'horloge de la page (les minuteries continuent de tourner) */
+const DATES = {day: '2026-07-15T14:00:00', night: '2026-07-15T23:00:00', 'spring-day': '2026-04-15T14:00:00', 'spring-night': '2026-04-15T23:00:00', 'autumn-day': '2026-10-15T14:00:00', 'autumn-night': '2026-10-15T23:00:00', 'winter-day': '2026-01-15T14:00:00', 'winter-night': '2026-01-15T23:00:00'};
+async function page(b, opt, avant) {
+  const errors = [], perdues = [];
+  const p = await (await b.newContext({viewport: {width: 390, height: 844}, locale: 'fr-CA', timezoneId: 'America/Toronto', serviceWorkers: 'block', ...opt})).newPage(); p.setDefaultTimeout(10000);
+  p.on('pageerror', e => errors.push(e.message)); p.on('response', r => { if (r.status() >= 400 && /assets\//.test(r.url())) perdues.push(r.url()); }); await p.route(/^https:/, r => r.abort());
+  await p.clock.setFixedTime(new Date(DATES.day)); await p.addInitScript(ETAT, APP_VERSION); if (avant) await p.addInitScript(avant);
+  await p.goto(URL0); await p.waitForFunction(() => window.rlBoot && typeof Village === 'object' && typeof decorCarte === 'function');
+  await p.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); try { noelVu = 1; } catch (e) {} });
+  return {p, errors, perdues};
+}
+const carte = async (p, th, niv) => { if (th) await p.clock.setFixedTime(new Date(DATES[th])); await p.evaluate(niv => { closeAll(); if (niv) { for (const k of Village.ORDER) S.village[k] = niv; save(); } setRoot('village'); render(); }, niv || 0); };
+const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .vlmap > canvas.dv2') && DVC.pret && DVC.cv.isConnected && DVC.n > 1 && (!th || DVC.cle.startsWith(th + '|')), th || '', {timeout: 20000}); /* posé, et au moins deux images dessinées */
+(async () => {
+  const b = await chromium.launch();
+  /* 1. Les textures existent, à la bonne taille, pour chaque thème et chaque famille de dessins ; les réglages tiennent dans ce que le moteur sait dessiner */
+  const A = await page(b), p = A.p;
+  const manque = await p.evaluate(async () => {
+    const out = [], C = DV_CARTE, B = Village.BOX, base = 'assets/village/lieux/vif/village';
+    const taille = async (u, l, h) => { const i = new Image(); i.src = u + '.webp'; try { await i.decode(); } catch (e) { out.push(u + ' : absente'); return; } if (i.naturalWidth !== l || i.naturalHeight !== h) out.push(u + ' : ' + i.naturalWidth + ' x ' + i.naturalHeight + ' au lieu de ' + l + ' x ' + h); };
+    for (const th of Object.keys(Village.THEMES)) await taille(base + '-' + th + '-c', C.bande, C.hs * (th.endsWith('night') ? 2 : 1));
+    if (!(C.bande > C.t[0] && C.bande <= 2048)) out.push('bande de ciel : plus large que la carte (le pont), et pas trop pour les vieilles puces');
+    for (const n of ['', '-ruine', '-ruine-hiver']) await taille(base + '-ciel' + n, C.t[0], C.hs);
+    for (const id of C.ciel) for (const f of ['', '-hiver']) await taille(base + '-ciel-' + id + f, B[id][2] * 5, Math.min(B[id][3], C.hs - B[id][1]));
+    for (const f of ['', '-hj', '-hn']) { await taille(base + '-m1' + f, C.t[0] / 2, C.t[1] / 2); for (const id of Village.ORDER) await taille(base + '-m1-' + id + f, B[id][2] / 2 * 5, B[id][3] / 2); }
+    for (const r of C.ruine) if (!Village.THEMES[r]) out.push('ruine : thème inconnu ' + r);
+    /* au plus 6 cheminées, 6 lueurs et 4 drapeaux à la fois, quels que soient les niveaux ; et tout dans la carte */
+    for (const th of ['day', 'winter-day']) for (const [type, max] of [['fumee', 6], ['lueurs', 6], ['drapeaux', 4]]) {
+      let n = 0;
+      for (const id of Village.ORDER) { let m = 0; for (let L = 1; L <= 5; L++) { const l = dvcPoints(type, th, id, L); m = Math.max(m, l.length); for (const q of l) if (!(q[0] >= 0 && q[0] <= C.t[0] && q[1] >= 0 && q[1] <= C.t[1])) out.push(type + ' ' + id + ' ' + L + ' : hors de la carte'); } n += m; }
+      if (n > max) out.push(th + ' : trop de ' + type + ' (' + n + ')');
+    }
+    return out;
+  });
+  assert.deepEqual(manque, []);
+  const gl = await p.evaluate(() => { try { const g = document.createElement('canvas').getContext('webgl'); return !!g && g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT).precision > 0; } catch (e) { return false; } });
+  if (gl) {
+    /* 2. Le canvas se pose dans la carte, sous les effets et les étiquettes, au format de la carte ; le bouton est là */
+    await carte(p, 'day', 5); await vif(p, 'day');
+    const e1 = await p.evaluate(() => { const c = document.querySelector('.vlmap > canvas.dv2'), bt = document.querySelector('.vlvifb'), fx = document.querySelector('.vlmap > .vlfx');
+      return {avant: !fx || !!(c.compareDocumentPosition(fx) & 4), w: c.width, h: c.height, z: +getComputedStyle(c).zIndex, zfx: fx ? +getComputedStyle(fx).zIndex : 99, touche: getComputedStyle(c).pointerEvents, bt: bt && bt.getAttribute('aria-pressed'), nom: bt && bt.getAttribute('aria-label'), cle: DVC.cle, n: document.querySelectorAll('canvas.dv2').length}; });
+    assert.equal(e1.avant, true); assert.ok(e1.w >= 64 && e1.w <= 1080 && Math.abs(e1.w / e1.h - 9 / 16) < .01, JSON.stringify(e1)); assert.ok(e1.z > 4 && e1.z < e1.zfx, JSON.stringify(e1));
+    assert.equal(e1.touche, 'none'); assert.equal(e1.bt, 'true'); assert.equal(e1.nom, 'Décor animé'); assert.equal(e1.cle, 'day|5555555'); assert.equal(e1.n, 1);
+    /* 3. Au départ, le ciel est celui de l'image. Plus tard les nuages ont avancé, dans le ciel du fond comme dans celui du calque du château, et la tour du château n'a
+       pas changé (le ciel ne passe jamais devant). La fumée et l'eau bougent d'une demi-seconde à l'autre */
+    const zone = z => p.evaluate(z => { const q = document.querySelector('.vlmap').getBoundingClientRect(), k = q.width / 1080; return {x: Math.round(q.left + z[0] * k), y: Math.round(q.top + z[1] * k), width: Math.max(2, Math.round(z[2] * k)), height: Math.max(2, Math.round(z[3] * k))}; }, z);
+    const ZONES = [[40, 40, 160, 120], [700, 60, 120, 60], [662, 230, 20, 50], [150, 780, 110, 140], [545, 745, 50, 90]];   /* ciel du fond ; ciel du calque du château ; grande tour ; fumée de la Forge ; grande cascade */
+    const prise = async t => { if (t != null) await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; }, t); await p.waitForTimeout(350); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); return o; };
+    const cache = await p.addStyleTag({content: '.vlfx,.vlpin,.vlhit,.vlvifb,.lifam,#toast{visibility:hidden!important}'});   /* la neige, les étiquettes et le message « Décor fixe » ne font pas partie du décor */
+    const v0 = await prise(0), v1 = await prise(150), v2 = await prise(150.5);
+    await p.evaluate(() => dvBascule()); await p.waitForFunction(() => !document.querySelector('canvas.dv2')); const fixe = await prise(null); await p.evaluate(() => dvBascule()); await vif(p, 'day'); await cache.evaluate(e => e.remove());
+    const mes = await p.evaluate(async ([v0, v1, v2, fixe]) => {
+      const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
+      return {depart: await ecart(v0[0], fixe[0]), plusTard: await ecart(v1[0], fixe[0]), plusTardChateau: await ecart(v1[1], fixe[1]), tour: await ecart(v1[2], fixe[2]), fumee: await ecart(v1[3], v2[3]), cascade: await ecart(v1[4], v2[4])};
+    }, [v0, v1, v2, fixe]);
+    assert.ok(mes.depart < 4, 'au départ, le ciel doit être celui de l\'image : ' + JSON.stringify(mes));
+    assert.ok(mes.plusTard > 6 && mes.plusTardChateau > 6, 'les nuages doivent avancer, y compris dans le ciel du calque du château : ' + JSON.stringify(mes));
+    assert.ok(mes.tour < 3, 'le ciel ne doit jamais passer devant le château : ' + JSON.stringify(mes));
+    assert.ok(mes.fumee > .4 && mes.cascade > 1, 'la fumée et la cascade doivent bouger : ' + JSON.stringify(mes));
+    /* 4. Un nouveau rendu garde le même canvas (pas de nouveau contexte WebGL à chaque fois), sans nouveau fondu */
+    const pose0 = await p.evaluate(() => { DVC.cv.dataset.m = 'x'; const q = DVC.pose; render(); render(); return q; }); await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(q => { const c = document.querySelector('#app .vlmap > canvas.dv2'); return [!!c && c.dataset.m === 'x' && c === DVC.cv, document.querySelectorAll('canvas.dv2').length, DVC.pose === q]; }, pose0), [true, 1, true]);
+    /* 5. Le bouton coupe (image fixe, choix gardé sur l'appareil, les anciens reflets d'eau reprennent) puis remet (en été, l'ancienne ambiance ne dessine alors plus rien) */
+    const reflets = () => { const c = document.querySelector('#app .vlmap .vlfx'); if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true; return false; };
+    await p.waitForFunction(() => Village._fx().run && Village._fx().water); const im0 = await p.evaluate(() => Village._fx().frames); await p.waitForFunction(n => Village._fx().frames > n + 5, im0);
+    assert.equal(await p.evaluate(reflets), false, 'le décor vivant fait couler l\'eau : les anciens reflets se taisent');
+    await p.click('.vlvifb'); await p.waitForFunction(() => !document.querySelector('canvas.dv2')); await p.waitForFunction(reflets, null, {timeout: 8000});
+    assert.deepEqual(await p.evaluate(() => ({ls: localStorage.getItem('rl-decor'), bt: document.querySelector('.vlvifb').getAttribute('aria-pressed'), gl: !!DVC.gl, actif: dvCarteActive(), img: document.querySelector('.vlmap > img.vlbg').naturalWidth > 0})), {ls: '0', bt: 'false', gl: false, actif: false, img: true});
+    await p.click('.vlvifb'); await vif(p, 'day'); assert.equal(await p.evaluate(() => localStorage.getItem('rl-decor')), '1'); assert.equal(await p.evaluate(() => dvCarteActive()), true);
+    /* 6. Chaque thème démarre, avec sa famille de dessins : l'hiver n'a pas de vent, l'hiver de jour a ses propres silhouettes et une cheminée de moins à la Forge */
+    for (const th of ['night', 'spring-day', 'spring-night', 'autumn-day', 'autumn-night', 'winter-day', 'winter-night']) { await carte(p, th, 5); await vif(p, th); assert.equal(await p.evaluate(() => DVC.C.nuit), th.endsWith('night'), th); }
+    assert.deepEqual(await p.evaluate(() => [DVC.C.forces.vent, DVC.C.forces.eau, DVC.C.ciel.nuit, DVC.C.fumee.length, DVC.C.drapeaux.length]), [0, .7, true, 4, 3], 'hiver de nuit : pas de vent, les quatre cheminées et les trois drapeaux de l\'été');
+    await carte(p, 'winter-day', 3); await vif(p, 'winter-day'); await p.waitForFunction(() => DVC.cle === 'winter-day|3333333');
+    assert.deepEqual(await p.evaluate(() => [DVC.C.fumee.length, DVC.C.lueurs.length, DVC.C.drapeaux.length]), [3, 2, 0], 'hiver de jour, niveau 3 : une seule cheminée à la Forge, pas de cristal au sommet de la tour');
+    await carte(p, 'day', 3); await vif(p, 'day'); await p.waitForFunction(() => DVC.cle === 'day|3333333');
+    assert.deepEqual(await p.evaluate(() => [DVC.C.fumee.length, DVC.C.lueurs.length, DVC.C.forces.vent > 0]), [4, 3, true]);
+    /* 7. Un bâtiment change de niveau : les caches sont refaits, le canvas reste le même et le ciel ne repart pas de zéro */
+    const t0 = await p.evaluate(() => { DVC.cv.dataset.m = 'y'; return DVC.t0; });
+    await p.evaluate(() => { S.village.monument = 5; save(); render(); }); await p.waitForFunction(() => DVC.cle.startsWith('day|') && DVC.cle !== 'day|3333333' && DVC.pret);
+    assert.deepEqual(await p.evaluate(t0 => [DVC.cv.dataset.m, DVC.t0 === t0, DVC.C.drapeaux.length, document.querySelectorAll('canvas.dv2').length], t0), ['y', true, 2, 1]);
+    /* 8. Un chantier (mode test) : le décor apprend la nouvelle silhouette, puis le bâtiment apparaît ; même canvas, la clé suit ce que la page montre */
+    await p.evaluate(() => { S.settings.lab = true; render(); }); await p.click('#app .vldev [data-l="2"]'); await p.waitForFunction(() => DVC.cle === 'day|2222222');
+    await p.click('#app .vldev [data-act="vl-devanim"]'); await p.waitForSelector('#app .vlhit[data-id="forge"].vlwork .vlscaf');
+    await p.waitForFunction(() => { const i = Village.ORDER.indexOf('forge'); return DVC.cle.split('|')[1][i] === '3'; }, null, {timeout: 8000});
+    assert.deepEqual(await p.evaluate(() => [DVC.cv.dataset.m, DVC.C.fumee.length, document.querySelectorAll('canvas.dv2').length]), ['y', 4, 1], 'la Forge au niveau 3 a deux cheminées');
+    await p.waitForSelector('.vldone', {timeout: 6000}); await p.evaluate(() => { closeAll(); S.settings.lab = false; render(); });
+    await p.waitForFunction(() => { const n = {}; document.querySelectorAll('#app img.vlly').forEach(i => { n[i.dataset.ly] = i.dataset.lv; }); return !DVC.attend && DVC.cle === 'day|' + Village.ORDER.map(id => n[id] || 0).join(''); });
+    /* 9. Quitter le Village arrête le dessin (la scène est gardée un moment : on y revient souvent) ; y revenir reprend le même canvas */
+    await p.evaluate(() => { closeAll(); setRoot('train'); render(); }); await p.waitForFunction(() => DVC.raf === 0 && !document.querySelector('canvas.dv2'));
+    assert.equal(await p.evaluate(() => !!DVC.gl), true);
+    await carte(p, 'day'); await vif(p, 'day'); assert.equal(await p.evaluate(() => DVC.cv.dataset.m), 'y');
+    /* 10. Le téléphone peine : on dessine plus petit, puis l'image fixe revient et le bouton disparaît */
+    await p.evaluate(() => { DVC.n = 200; DVC.moy = 300; }); await p.waitForFunction(() => DVC.q < 1); assert.equal(await p.evaluate(() => DVC.mort), false);
+    await p.evaluate(() => { DVC.q = .5; DVC.n = 200; DVC.moy = 300; }); await p.waitForFunction(() => DVC.mort && !document.querySelector('canvas.dv2') && !document.querySelector('.vlvifb'));
+    assert.equal(await p.evaluate(() => document.querySelector('.vlmap > img.vlbg').naturalWidth > 0 && !dvCarteActive()), true);
+    /* 10 bis. Une puce qui peint tout en noir, ou qui ne dessine rien : l'image fixe revient dès la fin du fondu */
+    const N = await page(b, {}, () => { WebGLRenderingContext.prototype.drawArrays = function () { this.clearColor(0, 0, 0, 1); this.clear(this.COLOR_BUFFER_BIT); }; });
+    await carte(N.p, 'day'); await N.p.waitForFunction(() => DVC.mort === true && !document.querySelector('canvas.dv2'), null, {timeout: 20000}); assert.equal(await N.p.evaluate(() => document.querySelector('.vlmap > img.vlbg').naturalWidth > 0), true); assert.deepEqual(N.errors, []);
+    const V = await page(b, {}, () => { WebGLRenderingContext.prototype.drawArrays = function () {}; });
+    await carte(V.p, 'day'); await V.p.waitForFunction(() => DVC.mort === true && !document.querySelector('canvas.dv2'), null, {timeout: 20000}); assert.deepEqual(V.errors, []);
+  } else console.log('  (ce navigateur n\'a pas WebGL : seule l\'image fixe est vérifiée)');
+  assert.deepEqual(A.perdues, []); assert.deepEqual(A.errors, []);
+  /* 11. « Réduire les animations » : ni canvas ni bouton, la carte reste */
+  const B = await page(b, {reducedMotion: 'reduce'}); await carte(B.p, 'day'); await B.p.waitForSelector('.vlmap > img.vlbg'); await B.p.waitForTimeout(700);
+  assert.deepEqual(await B.p.evaluate(() => [!!document.querySelector('canvas.dv2'), !!document.querySelector('.vlvifb'), document.querySelectorAll('.vlmap > img.vlly').length]), [false, false, 7]); assert.deepEqual(B.errors, []);
+  /* 12. Pas de WebGL : la carte fixe, aucune erreur, et le bouton se retire au rendu suivant */
+  const C = await page(b, {}, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  await carte(C.p, 'day'); await C.p.waitForFunction(() => DVC.mort === true); await C.p.evaluate(() => render()); await C.p.waitForTimeout(300);
+  assert.deepEqual(await C.p.evaluate(() => [!!document.querySelector('canvas.dv2'), !!document.querySelector('.vlvifb'), document.querySelector('.vlmap > img.vlbg').naturalWidth > 0]), [false, false, true]); assert.deepEqual(C.errors, []);
+  await b.close(); console.log(`Décor vivant de la carte : textures des 8 thèmes et des 3 familles, ${gl ? 'canvas posé, ciel qui avance sans passer devant le château, fumée et cascade, bouton, thèmes, niveaux, chantier, repli quand le téléphone peine ou que la puce dessine mal' : 'sans WebGL ici'}, carte fixe sans WebGL ou avec moins d'animations : OK`);
+})().catch(e => { console.error(e); process.exit(1); });

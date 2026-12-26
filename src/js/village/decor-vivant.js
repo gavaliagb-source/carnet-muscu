@@ -248,7 +248,7 @@ function dvBouton(id) {
 function dvBascule() {
   const on = !dvVoulu();
   try { localStorage.setItem('rl-decor', on ? '1' : '0'); } catch (e) {}
-  if (!on) dvArret(true);
+  if (!on) { dvArret(true); if (typeof dv2Tout === 'function') dv2Tout(); }
   toast(on ? T('Décor animé', 'Living scenery') : T('Décor fixe', 'Still scenery'));
   render();
 }

@@ -166,8 +166,8 @@ const Village = (() => {
     if (S.village && !(S.village.house >= 1)) { S.village.house = 1; saveLocal(); } /* 12.57.0 : tout aventurier commence avec sa Maison (Miroir, équipement, coffre) */
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
-    const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(scrStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
-    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlscr"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}${lieuPins()}</div></div>${playBtn()}
+    const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(scrStart); Promise.resolve().then(() => { if (typeof decorCarte === 'function') decorCarte(); }); /* décor vivant (src/js/village/decor-carte.js) : dès que la page est en place, avant qu'elle ne s'affiche */ requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
+    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlscr"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}${lieuPins()}</div></div>${typeof dvCarteBouton === 'function' ? dvCarteBouton() : ''}${playBtn()}
       </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -269,7 +269,7 @@ const Village = (() => {
     const c = FX.ctx, W = FX.w, H = FX.h, th = FX.th, night = th.endsWith('night'), winter = th.startsWith('winter');
     if (!W || !H) return;
     c.clearRect(0, 0, W, H);
-    fxWater(dt, t, W, H, night, winter);
+    if (!(typeof dvCarteActive === 'function' && dvCarteActive())) fxWater(dt, t, W, H, night, winter); /* le décor vivant fait couler l'eau lui-même */
     for (const p of FX.p) {
       if (p.k === 'n') {
         p.y += p.v * dt; p.x += Math.sin(t * p.sw + p.ph) * .006 * p.z * dt;
@@ -365,7 +365,9 @@ const Village = (() => {
         /* le nouveau calque apparaît en fondu par-dessus l'ancien, puis l'ancien s'en va */
         map.insertAdjacentHTML('beforeend', lyr(id, L).replace('class="vlly"', 'class="vlly vlin"'));
         const nu = map.querySelector(`.vlly.vlin[data-ly="${id}"]`);
-        const show = () => { requestAnimationFrame(() => { nu.classList.remove('vlin'); nu.classList.add('vlflash'); }); setTimeout(() => { if (old) old.remove(); nu.classList.remove('vlflash'); }, 900); };
+        const show0 = () => { requestAnimationFrame(() => { nu.classList.remove('vlin'); nu.classList.add('vlflash'); }); setTimeout(() => { if (old) old.remove(); nu.classList.remove('vlflash'); }, 900); };
+        /* le décor vivant apprend d'abord la nouvelle silhouette (au plus 0,6 s), sinon son ciel passerait un instant devant les nouvelles tours */
+        const show = () => { const dv = typeof decorCarte === 'function' ? decorCarte() : null; if (dv && dv.then) Promise.race([dv, new Promise(r => setTimeout(r, 600))]).then(show0, show0); else show0(); };
         if (nu.complete) show(); else { nu.onload = show; nu.onerror = show; }
       } else if (old) old.remove();
       const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
@@ -669,6 +671,7 @@ const Village = (() => {
       case 'vl-res': resInfo(k); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
+      case 'vl-vif': if (typeof dvBascule === 'function') dvBascule(); break; /* décor vivant : couper ou remettre */
       case 'vl-dev': {
         if (!S.settings.lab || busy.id) break;
         if (b.dataset.amb) { preview.amb = b.dataset.amb; swapTheme(); break; }

@@ -108,7 +108,10 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === (i.classList.contains('vlly') ? Village.BOX[i.dataset.ly][2] : 1080)));
     }
     await page.locator('#app .vldev [data-amb="auto"]').click();
-    /* Ambiance animée : canvas entre les calques et les repères, à la taille de l'écran, boucle qui tourne, coupée par « Anim: OFF » et hors du Village */
+    /* Ambiance animée : canvas entre les calques et les repères, à la taille de l'écran, boucle qui tourne, coupée par « Anim: OFF » et hors du Village.
+       Le décor vivant de la carte (26 déc. 2026) fait couler l'eau lui-même et fait taire les reflets de cette ambiance : on le coupe ici, comme sur un téléphone où il
+       est éteint ou ne marche pas ; tests/decor-carte-browser.js vérifie l'autre cas */
+    await page.evaluate(() => { try { localStorage.setItem('rl-decor', '0'); } catch (e) {} if (typeof dv2Tout === 'function') dv2Tout(); });
     const fxst = () => page.evaluate(() => { const c = document.querySelector('#app .vlmap .vlfx'); if (!c) return null; const r = c.getBoundingClientRect(), cs = getComputedStyle(c), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return {z: +cs.zIndex, pe: cs.pointerEvents, size: c.width === Math.round(r.width * Math.min(2, devicePixelRatio)) && Math.abs(r.height - document.querySelector('#app .vlmap').getBoundingClientRect().height) < 1, px: n, fx: Village._fx()}; });
     for (const se of ['winter', 'autumn', 'summer']) {
       await page.locator(`#app .vldev [data-season="${se}"]`).click();
