@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
+const chromium = require('playwright')[process.env.NAVIGATEUR || 'chromium']; /* NAVIGATEUR=firefox ou webkit : les moteurs de Firefox et de Safari (l'iPhone) */
 const {APP_VERSION} = require('../runelift-config');
 /* Décor vivant (26 déc. 2026, src/js/village/decor-vivant.js) : un canvas WebGL anime l'image d'un lieu. Ce test vérifie le branchement :
    les textures existent pour chaque lieu, chaque saison et chaque heure ; le canvas se pose sur l'image et bouge ; le bouton coupe et remet ;
    un nouveau rendu garde le même canvas ; l'image fixe reste quand WebGL manque, quand le téléphone demande moins d'animations ou quand il peine.
    La beauté du mouvement ne se vérifie pas ici (voir l'audit). Si le navigateur du test n'a pas WebGL, seule la partie « image fixe » est jouée.
-   Usage : node tests/decor-vivant-browser.js http://localhost:8770/ */
+   Usage : node tests/decor-vivant-browser.js http://localhost:8770/   (NAVIGATEUR=webkit pour le moteur de Safari) */
 const URL0 = process.argv[2] || 'http://localhost:8770/';
 const ETAT = v => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], history: [], gold: 300, ecoSeen: 1, goldVet: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01', obAsk: true, guideOff: 1, tour: {main: 1, wo: 1, village: 1}, name: 'Test', sfx: false}})); };
 async function page(b, opt, avant) {

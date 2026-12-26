@@ -22,6 +22,7 @@ Comment c'est fait : `.claude/domaines/village.md`.
 ## Ce que les tests ne voient pas (décor vivant)
 - Le test vérifie le branchement (textures présentes, canvas posé, mouvement, bouton, repli), pas la beauté : un mouvement trop fort, une couture, une tache se jugent à l'œil, sur une capture ou un vrai téléphone.
 - Rien n'a tourné sur un vrai téléphone avant la mise en ligne du 26 déc. 2026 : fluidité et batterie à juger par le propriétaire. Le navigateur des tests dessine sans carte graphique.
+- Moteurs de Firefox et de Safari : `tests/decor-vivant-browser.js` y est joué par `.github/workflows/navigateurs.yml` (sans bloquer la publication). S'ils n'ont pas WebGL sur la machine de GitHub, seule l'image fixe y est vérifiée : lire la dernière ligne du test.
 
 ## Trouvé par les audits
 - 22 déc. 2026 (12.289.0) : Constructions, achats, Forge, Atelier, Sanctuaire, Refuge (toutes les actions de `village.js`) relus : rien à corriger.
