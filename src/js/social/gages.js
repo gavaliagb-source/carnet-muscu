@@ -114,7 +114,7 @@ async function inboxAdd(to, data) {
   const keep = () => { try { localStorage.setItem(k, JSON.stringify(M)); } catch (e) {} };
   const n0 = M[key] || 0; let last = null;
   for (const d of days) for (let n = d === day0 ? (M[key] || 0) : 0; n < 10; n++) {
-    try { await fbDb().collection('inbox').doc(to).collection('m').doc(me + '_' + d + '_' + n).set(data); if (d === day0) M[key] = n + 1; keep(); return true; }
+    try { await inboxPut(to, me + '_' + d + '_' + n, data); if (d === day0) M[key] = n + 1; keep(); return true; }
     catch (e) { last = e; if (!/permission|insufficient/i.test(String((e && (e.code || e.message)) || ''))) throw e; }
   }
   /* Aucun envoi réussi aujourd'hui et tout est refusé : il ne m'a pas dans ses amis. On ne ferme pas la journée, sinon plus rien ne partait même après qu'il a accepté. */

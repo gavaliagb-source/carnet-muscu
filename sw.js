@@ -86,6 +86,10 @@ self.addEventListener('notificationclick', e => {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=day'); }));
     return;
   }
+  if (String(e.notification.tag || '').startsWith('carnet-ami')) {
+    e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); if (c) { c.postMessage({type: 'open-friends'}); return c.focus(); } return self.clients.openWindow('./?go=friends'); }));
+    return;
+  }
   if (e.notification.tag === 'carnet-remind') {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=quest'); }));
     return;
@@ -94,6 +98,19 @@ self.addEventListener('notificationclick', e => {
     const c = cs.find(x => 'focus' in x);
     if (c) { c.postMessage({type: 'open-workout'}); return c.focus(); }
     return self.clients.openWindow('./?go=workout');
+  }));
+});
+/* Un ami m'a envoyé quelque chose (notifications-web.js, serveur/notifications/). Le message ne contient que la sorte et l'identifiant de l'ami :
+   le nom vient de MA liste (./__amis.json), jamais de lui. Toujours afficher quelque chose : l'iPhone coupe les notifications d'un site qui n'affiche rien. */
+const AMI = {
+  sh: {r: ['te partage une routine', 'shared a routine with you'], f: ['te partage un programme', 'shared a program with you'], t: ['te partage un minuteur', 'shared a timer with you'], s: ['te partage des étirements', 'shared a stretching routine with you'], c: ['te partage une recette', 'shared a recipe with you'], m: ['te partage un repas', 'shared a meal with you']},
+  req: ['veut être ton ami', 'wants to be your friend'], add: ['t’a ajouté en ami', 'added you as a friend'], acc: ['a accepté ta demande', 'accepted your request'], cheer: ['t’encourage', 'cheered you on'], ch: ['te lance un défi', 'challenged you'], cha: ['a accepté ton défi', 'accepted your challenge'], go: ['commence sa séance', 'is starting a workout']};
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() || {}; } catch (x) {}
+  e.waitUntil(caches.open('carnet-remind').then(c => c.match('./__amis.json')).then(r => r ? r.json() : null).catch(() => null).then(a => {
+    const en = a && a.l === 'en' ? 1 : 0, k = Object.hasOwn(AMI, d.y) ? d.y : '', n = (a && a.n && Object.hasOwn(a.n, d.f) && a.n[d.f]) || (k === 'req' || k === 'add' || k === 'acc' ? ['Un joueur', 'A player'] : ['Un ami', 'A friend'])[en];
+    const x = k === 'sh' ? (Object.hasOwn(AMI.sh, d.k) ? AMI.sh[d.k] : AMI.sh.r) : AMI[k];
+    return self.registration.showNotification(k ? n + ' ' + x[en] : ['Tu as une nouvelle notification', 'You have a new notification'][en], {body: ['Touche pour ouvrir Runelift', 'Tap to open Runelift'][en], tag: 'carnet-ami-' + (k || 'x') + '-' + String(d.f || '').slice(0, 40), renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'friends'}});
   }));
 });
 // Fin du repos : la page confie l'heure de fin au service worker, qui envoie la notification à l'heure

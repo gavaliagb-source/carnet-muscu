@@ -35,6 +35,7 @@ async function askNotif() {
   return true;
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-food' && cur().v !== 'food') { closeAll(); go('food', {d: dkey(new Date())}); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-friends' && !S.active && cur().v !== 'friends') { closeAll(); setRoot('friends'); render(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-workout' && S.active && cur().v !== 'workout') { closeAll(); openWorkout(); } });
 let timerFinT = null;
 let bigT = null, timerTot = 0;

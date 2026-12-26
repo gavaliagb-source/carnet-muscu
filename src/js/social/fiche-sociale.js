@@ -81,7 +81,7 @@ function fbWatch() {
     });
   });
   Object.keys(fbSocSubs).forEach(c => { if (!want.includes(c)) { fbSocSubs[c](); delete fbSocSubs[c]; delete frSocPend[c]; delete frLiveX[c]; } });
-  blkSync();
+  blkSync(); wpSoon();
   want.forEach(c => {
     if (fbSocSubs[c]) return;
     /* une seule écoute pour les deux petites fiches de l'ami : « soc » (défis, réactions) et « live » (séance en cours, audit du 2026-12-25) */

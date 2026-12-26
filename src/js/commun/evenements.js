@@ -123,6 +123,8 @@ function onClickAct0(e) {
     case 'sh-to': shSendTo(b); break;
     case 'sh-add': closeAll(); setRoot('friends'); render(); try { openFrAdd(); } catch (e) {} break;
     case 'sh-in': { const p = document.getElementById('shpop'); if (p) p.remove(); shOpen(b.dataset.id); break; }
+    case 'wp-on': closeAll(); wpOn(); break;
+    case 'wp-no': wpPut({...wpGet(), no: 1, ask: 1}); render(); break;
     case 'sh-later': { const p = document.getElementById('shpop'); if (p) p.remove(); break; }
     case 'sh-login': (async () => { let u = null; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; } if (!u) return; const p = shPending; shPending = null; closeAll(); if (p) shareItem(...p); })(); break; /* 12.223.0 */
     case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn block" data-act="av-crop">${T('Recadrer la photo', 'Crop the photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
@@ -1277,6 +1279,8 @@ document.addEventListener('input', e => {
     if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
     if (t.dataset.set === 'goShare' && t.checked) { S.settings.goShare = true; delete S.settings.invis; save(); render(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* montrer à mes amis : quitte aussi le mode invisible */
     if (t.dataset.set === 'invis') { S.settings.invis = !!t.checked; save(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* mode invisible : retire tout de suite « En direct » chez les amis */
+    if (t.dataset.set === 'wpush') { if (t.checked) wpOn(); else wpOff().then(render); return; } /* propre à l'appareil : jamais dans S */
+    if (t.dataset.set === 'wpGo') { S.settings.wpGo = !!t.checked; save(); wpSync(true); return; }
     if (t.dataset.set === 'dist') { convertDist(t.value); render(); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }

@@ -118,7 +118,7 @@ function vNotifs() {
   (S.appMessages || []).forEach(n => { if (!n.id) n.id = uid(); });
   notifTrim();
   const list = notifEntries();
-  return `<div class="row between" style="margin:0 0 10px"><span class="small muted">${T('Récent', 'Recent')}</span>
+  return `${wpCard()}<div class="row between" style="margin:0 0 10px"><span class="small muted">${T('Récent', 'Recent')}</span>
     <button class="btn sm" data-act="ntf-read-all" ${list.some(x => !x.read) ? '' : 'disabled'}>${T('Tout marquer comme lu', 'Mark all as read')}</button></div>
     ${list.length ? list.map(notifLine).join('') : `<p class="muted center" style="margin:30px 0">${T('Rien de nouveau pour l’instant.', 'Nothing new yet.')}</p>`}`;
 }

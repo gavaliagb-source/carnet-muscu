@@ -137,6 +137,7 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
     else if (q === 'empty') startEmpty();
     else if (q === 'food') go('food', {d: dkey(new Date())});
     else if (q === 'day') { setRoot('day'); } /* 12.139.0 : notification du coach */
+    else if (q === 'friends') { closeAll(); setRoot('friends'); render(); } /* notification d'un ami (sw.js) */
     else if (q === 'profile') { setRoot('profile'); render(); }
     else if (q === 'medals' || q === 'guild') { S.settings.gTab = q === 'guild' ? 'raid' : 'coll'; setRoot(GAME() ? 'guild' : 'profile'); render(); if (!GAME()) go('medals'); else if (q === 'guild') go('graid'); }
     else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); if (GAME()) go('gquests'); }

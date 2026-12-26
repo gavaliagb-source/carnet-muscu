@@ -1001,7 +1001,7 @@ function vFriends() {
   const outgoing = fr.reqOut || [];
   const sent = outgoing.length ? `<details class="card"><summary><b>${T('Demandes envoyées', 'Sent requests')} (${outgoing.length})</b></summary>
     ${outgoing.map(r => `<div class="row between small" style="margin-top:8px"><span>${esc(r.name || '')} ${r.h ? `<span class="muted">@${esc(r.h)}</span>` : ''}</span><span class="muted">⏳ ${frAgo(r.t)}</span></div>`).join('')}</details>` : '';
-  return `${meCard}${hLine}${reqIn || accepted}${sent}${friends}${liveCard()}${chCard()}${frRanking()}
+  return `${wpCard()}${meCard}${hLine}${reqIn || accepted}${sent}${friends}${liveCard()}${chCard()}${frRanking()}
     <div class="row between" style="margin:14px 0 8px"><b>${T('Fil des amis', 'Friends feed')}</b>${fr.list.length ? `<button class="btn sm ghost" data-act="fr-refresh">↻ ${T('Actualiser', 'Refresh')}</button>` : ''}</div>
     ${feedHtml}
     ${frOn() ? `<details class="card frpriv"><summary><b>${ic('lock', 16)} ${T('Ce que tes amis voient', 'What friends see')}</b></summary>

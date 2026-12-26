@@ -10,6 +10,8 @@ const ROGUE_SPEEDS = [1, 2];
 const rogueSpeed = settings => settings && settings.rogueFast === true ? 2 : 1;
 /* Une durée d'animation ou d'attente de combat, à la vitesse choisie */
 const rogueMs = (ms, settings) => Math.max(0, Math.round(ms / rogueSpeed(settings)));
+/* Serveur de notifications entre amis (serveur/notifications/, publié par GitHub Actions). Vide = pas de notification appli fermée sur le web. */
+const PUSH_URL = '';
 if (typeof module !== 'undefined') {
   module.exports = {ROGUE_SPEEDS, rogueSpeed, rogueMs, APP_DISPLAY_VERSION, APP_VERSION, CURRENT_RAID_RULES_VERSION, TIER_HP_CONFIG};
 }

@@ -106,7 +106,7 @@ async function delAccount(btn) {
     /* Audit du 2026-12-25 (B3) : restaient en ligne les partages par lien, la demande d'entrée dans une guilde, et sur Android le jeton de connexion */
     for (const col of ['shares', 'shimg']) { try { for (let i = 0; i < 20; i++) { const q = await db.collection(col).where('by', '==', id).limit(100).get(); await Promise.all(q.docs.map(d => del(d.ref))); if (q.docs.length < 100) break; } } catch (e) { errs.push(e.code || e.message); } }
     try { if (S.gReq && S.gReq.id) await del(db.collection('guilds').doc(S.gReq.id).collection('req').doc(id)); } catch (e) {}
-    try { const L = LV(); if (L) await L.bg({on: false}); } catch (e) {}
+    try { const L = LV(); if (L) await L.bg({on: false}); } catch (e) {} try { await wpOff(); } catch (e) {}
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
     await del(db.collection('users').doc(id).collection('x').doc('live')); await del(db.collection('blk').doc(id)); // séance en direct, liste de blocage (audit du 2026-12-25)
     /* fiches témoins des ligues : celles de plus de 14 jours s'effacent ; celle de la semaine en cours est refusée par les règles (elle part au ménage suivant), sans que ce soit un reste à signaler */
