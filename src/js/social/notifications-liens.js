@@ -5,6 +5,7 @@
 function vilTo(id) { return {view: 'vint', k: id}; }
 function wallTo(k) { return {view: 'trophies', k}; }
 const NTF_LINKS = [
+  [/d’expédition au Refuge|its expedition at the Refuge/, {run: () => { const id = S.expe && lieuDe(S.expe.to); setRoot('village'); render(); Village.open(id || 'refuge'); hSync(); }}], /* avant « expédition » du raid, plus bas */
   [/^Modération|^Moderation/, {run: () => mdrOpen()}], [/par les joueurs$|reported by players$/, {run: () => brList()}],
   [/bug que tu as signalé|bug you reported|^Mise à jour|^Updating/, null], [/ par erreur : | by mistake: /, null],
   [/[Cc]onflit de synchronisation|Sync conflict|Sauvegarde impossible|Could not save|photos sauvegardées|saved photos limit|saved photos reached/, {view: 'settings'}],

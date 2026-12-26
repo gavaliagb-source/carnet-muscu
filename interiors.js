@@ -70,6 +70,19 @@ const Interiors = (() => {
       ['board', 'chat', ['Feu de camp', 'Campfire'], ['Le chat de la guilde', 'The guild chat'], 0, () => { closeAll(); if (S.guild && S.guild.id) go('gchat'); else { toast(T('Rejoins une guilde pour parler avec elle.', 'Join a guild to chat with it.')); station('monument', 'war'); } }],
       ['stele', 'book', ['Stèle gravée', 'Engraved stele'], ['Règles du raid, saison et gestion de la guilde', 'Raid rules, season and guild management'], 0]
     ],
+    /* 25 déc. 2026 : les lieux autour du Village (LIEUX, src/js/village/lieux.js) : images, familier et fiche viennent de là */
+    bois: [
+      ['door', 'back', ['Village', 'Village'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }],
+      ['trip', 'trees', ['Tas de bûches', 'Log pile'], ['Envoyer un familier chercher du butin ici', 'Send a familiar here to look for loot'], 0]
+    ],
+    carriere: [
+      ['door', 'back', ['Village', 'Village'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }],
+      ['trip', 'pickaxe', ['Wagonnet', 'Mine cart'], ['Envoyer un familier chercher du butin ici', 'Send a familiar here to look for loot'], 0]
+    ],
+    pres: [
+      ['door', 'back', ['Village', 'Village'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }],
+      ['trip', 'leaf', ['Séchoir à herbes', 'Herb rack'], ['Envoyer un familier chercher du butin ici', 'Send a familiar here to look for loot'], 0]
+    ],
     barnabe: [
       ['stall', 'store', ['Étal de Barnabé', 'Barnaby’s stall'], ['Potions, coffres et objets du sac', 'Potions, chests and bag items'], 0, () => { closeAll(); shopOpen(); }],
       ['rare', 'sparkles', ['Pièce rare', 'Rare find'], ['1 objet Rare ou mieux par semaine', '1 Rare or better item each week'], 0]
@@ -77,7 +90,7 @@ const Interiors = (() => {
   };
   /* ---------- Ambiance vivante (12.45.0) : un seul <canvas> par scène, ~30 images/s, arrêté hors de la scène ou écran caché ----------
      fx (manifest) : {dust: nombre de poussières, shafts: [[x, y, r]] rayons de lumière où elles brillent plus, emit: [{t, x, y, w, r, c}]}
-     t = smoke (fumée lente), steam (vapeur claire), ember (braises qui montent), spark (étincelles vives, par salves), mote (lucioles colorées) ; x, y, w en % ; r = débit par seconde ; c = couleur */
+     t = snow (neige), leaf (feuilles mortes), smoke (fumée lente), steam (vapeur claire), ember (braises qui montent), spark (étincelles vives, par salves), mote (lucioles colorées) ; x, y, w en % ; r = débit par seconde ; c = couleur */
   const fxOk = () => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
   const AMB = {raf: 0, cv: null};
   function puff(col, soft) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, col); r.addColorStop(soft ? .5 : .35, col.replace(/[\d.]+\)$/, (soft ? .25 : .5) + ')')); r.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; }
@@ -93,6 +106,7 @@ const Interiors = (() => {
     const P = [], emit = (fx.emit || []).map(e => ({...e, acc: Math.random()}));
     const spawn = e => { const x = (e.x + rnd(-e.w / 2, e.w / 2)) / 100, y = e.y / 100;
       if (e.t === 'smoke' || e.t === 'steam') P.push({t: e.t, x, y, vx: rnd(-.004, .004), vy: e.t === 'steam' ? rnd(-.05, -.03) : rnd(-.03, -.018), s: rnd(.025, .045), g: e.t === 'steam' ? .05 : .035, l: 0, L: rnd(3, 5.5)});
+      else if (e.t === 'snow' || e.t === 'leaf') P.push({t: e.t, x, y: y - .02, vx: rnd(-.012, .012), vy: rnd(.07, .13), s: e.t === 'snow' ? rnd(1, 2.4) : rnd(2.2, 3.6), l: 0, L: rnd(8, 13), p: Math.random() * 6.28, c: e.t === 'snow' ? '#fff' : ['#d9782d', '#c9962f', '#a8481f'][Math.floor(rnd(0, 3))]});
       else if (e.t === 'spark') { for (let i = 0; i < 6; i++) P.push({t: 'spark', x, y, vx: rnd(-.12, .12), vy: rnd(-.22, -.08), s: rnd(1, 2), l: 0, L: rnd(.4, .9), c: e.c || '#ffcf6a'}); }
       else P.push({t: e.t, x, y, vx: rnd(-.01, .01), vy: e.t === 'mote' ? rnd(-.012, .004) : rnd(-.09, -.04), s: e.t === 'mote' ? rnd(1.4, 2.4) : rnd(1.6, 3), l: 0, L: e.t === 'mote' ? rnd(3, 6) : rnd(1.2, 2.6), p: Math.random() * 6.28, c: e.c || (e.t === 'ember' ? '' : '#ffd98a')}); };
     let last = performance.now(), acc = 0;
@@ -113,7 +127,8 @@ const Interiors = (() => {
       for (const e of emit) { e.acc += dt * (e.r || 1) * (e.t === 'spark' ? (Math.random() < .5 ? 1 : 0) : 1); while (e.acc >= 1 && P.length < 160) { e.acc -= 1; spawn(e); } if (e.acc >= 1) e.acc = 0; }
       for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.l += dt; if (q.l > q.L) { P.splice(i, 1); continue; } const k = q.l / q.L;
         q.x += q.vx * dt; q.y += q.vy * dt;
-        if (q.t === 'smoke' || q.t === 'steam') { q.vx += Math.sin((q.l + q.x * 40) * 1.3) * .004 * dt; q.s += q.g * dt; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.sin(k * 3.14) * (q.t === 'steam' ? .5 : .55); const r = q.s * W; ctx.drawImage(q.t === 'steam' ? ST : SM, q.x * W - r, q.y * H - r, r * 2, r * 2); }
+        if (q.t === 'snow' || q.t === 'leaf') { q.p += dt * 1.6; q.x += Math.sin(q.p) * .012 * dt; if (q.y > 1) { P.splice(i, 1); continue; } ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = q.t === 'snow' ? .8 : .9; ctx.fillStyle = q.c; ctx.beginPath(); if (q.t === 'snow') ctx.arc(q.x * W, q.y * H, q.s, 0, 6.283); else ctx.ellipse(q.x * W, q.y * H, q.s, q.s * (.35 + .3 * Math.abs(Math.cos(q.p))), q.p, 0, 6.283); ctx.fill(); }
+        else if (q.t === 'smoke' || q.t === 'steam') { q.vx += Math.sin((q.l + q.x * 40) * 1.3) * .004 * dt; q.s += q.g * dt; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.sin(k * 3.14) * (q.t === 'steam' ? .5 : .55); const r = q.s * W; ctx.drawImage(q.t === 'steam' ? ST : SM, q.x * W - r, q.y * H - r, r * 2, r * 2); }
         else { ctx.globalCompositeOperation = 'lighter'; if (q.t === 'spark') q.vy += .35 * dt; else { q.p += dt * 3; q.x += Math.sin(q.p) * .003 * dt; }
           ctx.globalAlpha = (q.t === 'mote' ? Math.sin(k * 3.14) * (.55 + .45 * Math.sin(q.p * 2)) : 1 - k); const r = q.s * (q.t === 'spark' ? 1.6 : 3);
           if (q.t === 'ember' && !q.c) ctx.drawImage(EM, q.x * W - r, q.y * H - r, r * 2, r * 2); else { ctx.fillStyle = q.c; ctx.shadowColor = q.c; ctx.shadowBlur = q.t === 'spark' ? 4 : 8; ctx.beginPath(); ctx.arc(q.x * W, q.y * H, q.s, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0; } } }
@@ -132,6 +147,7 @@ const Interiors = (() => {
       quests: () => { try { const q = dailyQuest(); return q && !q.rest && !q.done ? 1 : 0; } catch (e) { return 0; } }}, /* 12.127.0 : quête du jour à faire */
     forge: {shop: () => fresh('forge.shop')}, runes: {shop: () => fresh('runes.shop')},
     barnabe: {rare: () => fresh('barnabe.rare'), stall: () => { try { return S.shopSeen !== shopWeek().wk ? 1 : 0; } catch (e) { return 0; } }},
+    bois: {trip: () => lieuTodo('bois')}, carriere: {trip: () => lieuTodo('carriere')}, pres: {trip: () => lieuTodo('pres')},
     refuge: {familiars: () => encTripDot() ? 1 : 0, ritual: () => { try { return Object.keys((compSt() || {}).own || {}).some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 1 : 0; } catch (e) { return 0; } }}};
   /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
   const GLOW = {
@@ -150,10 +166,10 @@ const Interiors = (() => {
   /* 12.63.1 : aussi chez Barnabé (l'ouverture de la tente) et au Monument (l'arche à la fenêtre, à droite) ; ajoutée en premier pour rester sous les autres zones */
   ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge'].forEach(id => { if (POSTS[id] && !POSTS[id].some(p => p[0] === 'door')) POSTS[id].push(EXIT); });
   ['barnabe', 'monument'].forEach(id => { if (!POSTS[id].some(p => p[0] === 'door')) POSTS[id].unshift(EXIT); });
-  const isBarn = id => id === 'barnabe', isAttic = id => id === 'attic', isCellar = id => id === 'cellar', fixed = id => isBarn(id) || isAttic(id) || isCellar(id); /* lieux sans niveau à construire */
+  const isBarn = id => id === 'barnabe', isAttic = id => id === 'attic', isCellar = id => id === 'cellar', isLieu = id => typeof LIEUX === 'object' && !!LIEUX[id], fixed = id => isLieu(id) || isBarn(id) || isAttic(id) || isCellar(id); /* lieux sans niveau à construire */
   const lvOf = id => fixed(id) ? 1 : Village.lv(id);
-  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : isAttic(id) ? T('Le grenier', 'The attic') : isCellar(id) ? T('Le sous-sol', 'The cellar') : Village.name(id);
-  const iconOf = id => isBarn(id) ? 'store' : isAttic(id) ? 'home' : isCellar(id) ? 'down' : Village.ICON[id];
+  const nameOf = id => isLieu(id) ? lieuNom(id) : isBarn(id) ? T('Barnabé', 'Barnabé') : isAttic(id) ? T('Le grenier', 'The attic') : isCellar(id) ? T('Le sous-sol', 'The cellar') : Village.name(id);
+  const iconOf = id => isLieu(id) ? 'compass' : isBarn(id) ? 'store' : isAttic(id) ? 'home' : isCellar(id) ? 'down' : Village.ICON[id];
   /* ---------- Grenier secret (12.125.0) : S.attic = {found, egg (œuf pris), gift (dernier jour où le Lutin a rapporté un objet)} ---------- */
   const AT = () => (S.attic = S.attic && typeof S.attic === 'object' ? S.attic : {});
   const atticFound = () => !!AT().found;
@@ -225,7 +241,7 @@ const Interiors = (() => {
   /* ---------- Vue ---------- */
   function view() {
     Village.css(); css();
-    const id = cur().k, P = posts(id);
+    const id = cur().k, P = posts(id); if (isLieu(id)) ART[id] = lieuArt(id); /* saison et heure du moment */
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
     if (typeof firstTip === 'function' && !isAttic(id)) firstTip(isBarn(id) ? 'barnabe' : id); /* 12.138.0 : 'cellar' a sa fiche dans TIPS */ /* 12.56.0 : première visite */
@@ -238,7 +254,7 @@ const Interiors = (() => {
       const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ const h = (g[0] * 7 + g[1] * 13) % 10; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%;--d1:${(2.3 + h * .37).toFixed(2)}s;--d2:${(1.1 + h * .21).toFixed(2)}s;--dl:-${h * .4}s"></i>` : ''; }).join('');
       let up2 = ''; if (!fixed(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
       requestAnimationFrame(() => { ambStart(A.fx); const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      let extra = '';
+      let extra = isLieu(id) ? lieuScene(id) : '';
       if (id === 'house' && !atticFound()) { const z = (A.zone || {}).attic; if (z) extra = `<i class="intrap" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i><button class="inzone" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-trap" aria-label="${T('Plafond', 'Ceiling')}"></button>`; }
       if (isAttic(id)) { const xy = lutinOwned() ? [62, 65.5] : [62, 65]; let st = 0; try { st = famForm('lutin'); } catch (e) {} extra = lutinOwned() ? `<img class="innest slp" src="${compPic('lutin', st, 's')}" alt="" style="left:${xy[0]}%;top:${xy[1]}%">` : `<img class="innest egg" src="${compEgg('lutin')}" alt="" style="left:${xy[0]}%;top:${xy[1]}%">`; }
       return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${extra}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${isAttic(id) ? T('Chut… quelque chose vit ici.', 'Shh… something lives here.') : T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
@@ -259,7 +275,7 @@ const Interiors = (() => {
   function station(id, k) {
     const p = posts(id).find(x => x.k === k); if (!p) return;
     /* 12.61.0 : un poste fermé ouvre une fiche (à quoi il sert, ce qu'il faut, le coût, le bouton) au lieu d'un message ou d'un panneau vide */
-    const body = !p.fn ? Village.station(id, k) : '', shut = !open(id, k) && !(S.settings && S.settings.lab && (p.fn || body));
+    const body = p.fn ? '' : isLieu(id) ? lieuFiche(id) : Village.station(id, k), shut = !open(id, k) && !(S.settings && S.settings.lab && (p.fn || body));
     if (!shut) seen(id, k);
     if (p.fn && !shut) { p.fn(); return; }
     Village.css(); css(); closeAll();
@@ -274,6 +290,7 @@ const Interiors = (() => {
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
+    if (/^in-l[wgtv]$/.test(a)) lieuAct(a, b);
     if (a === 'in-trap') trapTap(b);
     if (a === 'in-egg') eggTake();
     if (a === 'in-cel') celUp(+b.dataset.i);

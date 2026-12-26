@@ -49,6 +49,7 @@ css/heros/miroir.css
 css/village/barres-messages.css
 css/village/effets.css
 css/village/decor.css
+css/village/lieux.css
 page/corps.html
 js/commun/demarrage.js
 js/profil/langue.js
@@ -220,6 +221,7 @@ js/social/armurerie.js
 js/village/aventure.js
 js/village/effets.js
 js/village/decor.js
+js/village/lieux.js
 js/social/ensembles-cartes.js
 js/jeu-hebdo/boss-legendes.js
 js/progres/calendrier.js

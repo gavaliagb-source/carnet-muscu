@@ -4,6 +4,7 @@ La carte du Village, les bâtiments, les intérieurs, l'Alchimiste, le modèle d
 Comment c'est fait : `.claude/domaines/village.md`.
 
 ## Fragile (à lire avant de toucher)
+- Lieux (`LIEUX`) : ils passent par la vue des intérieurs (`Interiors`), qui remplace leur image à chaque rendu. Leurs zones sont en % d'une image 16:9 dont les 8 versions ont le même cadrage : une image refaite doit le garder. Test : `tests/lieux-browser.js`.
 - `vueDecor` enveloppe le contenu de 10 écrans du jeu (liste `VUE_SCENE`) : leur premier élément n'est plus leur carte mais `vparch`, et la scène prend environ 240 px en haut. Un écran où l'on joue ou où l'on écrit (chat, raid) ne doit pas entrer dans la liste, ni un écran qui remplit tout l'écran avec un pied fixe : le Grimoire y perdait ses boutons sous la barre du bas (vu par `tests/maison-browser.js` avant la mise en ligne). La scène dépend de la liste des intérieurs (`Interiors.ART`) : tant qu'elle n'est pas arrivée, l'écran s'affiche sans scène, puis se redessine. Test : `tests/vues-scene-browser.js`.
 - `runelift-v2.js` contient les règles de presque tout le jeu et la migration des vieilles sauvegardes : le modifier touche plusieurs domaines.
 - Les images du Village sont gardées en cache sans revérification : changer le nom ou `?v=`.

@@ -45,7 +45,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       bg: document.querySelector('#app .vlbg').getAttribute('src'),
       layers: Object.fromEntries([...document.querySelectorAll('#app .vlly')].map(i => [i.dataset.ly, [i.getAttribute('src'), +getComputedStyle(i).zIndex, i.getBoundingClientRect().width, i.getBoundingClientRect().height]])),
       hits: Object.fromEntries([...document.querySelectorAll('#app .vlhit')].map(b => [b.dataset.id, [+b.dataset.lv, getComputedStyle(b).backdropFilter]])),
-      pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin:not(.barn)')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
+      pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin:not(.barn):not(.lieu)')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
     }));
     const man = require('../assets/village/layers/manifest.json');
     let sc = await scene();

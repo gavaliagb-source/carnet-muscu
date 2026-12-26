@@ -167,7 +167,7 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(scrStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
-    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlscr"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div></div>${playBtn()}
+    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlscr"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}${lieuPins()}</div></div>${playBtn()}
       </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -384,7 +384,7 @@ const Village = (() => {
   const BUILD_FN = {house, forge, alchemy, runes, sanctuary, refuge, monument, barnabe};
   const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return typeof posteDecor === 'function' ? posteDecor(id, k, o[k] || '') : o[k] || ''; };
   function open(id) {
-    if (busy.id || (!V2.VB[id] && id !== 'barnabe')) return;
+    if (busy.id || (!V2.VB[id] && id !== 'barnabe' && !LIEUX[id])) return;
     /* 12.104.0 : un bâtiment pas encore construit ne se visite pas : on propose de le construire (le mode test garde l'entrée libre) */
     if (V2.VB[id] && !lv(id) && !S.settings.lab) { if (cur().v === 'vint') { setRoot('village'); render(); } buildSheet(id); return; }
     if (cur().v === 'vint' && cur().k === id) { render(); return; }
