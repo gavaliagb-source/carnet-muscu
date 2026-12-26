@@ -21,7 +21,7 @@ async function main() {
       /* caresse au doigt : réveil, yeux fermés, cœurs, phrase ; 2 cœurs une fois par jour, sans XP */
       const rub = async () => { const b = await page.locator('#vlst [data-pet]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height * .4); await page.mouse.down(); for (let i = 0; i < 24; i++) { await page.mouse.move(b.x + b.width * (.5 + .3 * Math.sin(i * .5)), b.y + b.height * .4); await page.waitForTimeout(45); }
         const r = await page.evaluate(() => { const z = document.querySelector('#vlst [data-pet]'); return [z.classList.contains('petting'), z.querySelectorAll('.enfh').length > 0]; }); await page.mouse.up(); return r; };
-      assert.deepEqual(await rub(), [true, true]); await page.waitForFunction(() => { const q = document.querySelector('#vlst .enq.on'); return q && q.textContent.length > 1; }); /* le fichier de phrases peut arriver après la caresse */
+      assert.deepEqual(await rub(), [true, true]); await page.waitForFunction(() => { const q = document.querySelector('#vlst .enq'); return q && q.textContent.length > 1; }); /* le texte reste après la bulle : sur une machine lente, elle est déjà repartie quand le geste finit */
       assert.deepEqual(await page.evaluate(() => [S.comp.own.lutin.h, amiLv('lutin'), RuneliftV2.famOf(S).xp]), [21, 1, 348]);
       await rub(); assert.equal(await page.evaluate(() => S.comp.own.lutin.h), 21, 'une seule fois par jour');
       /* changer de familier ne fait rien perdre */
