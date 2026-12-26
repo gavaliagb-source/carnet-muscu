@@ -49,6 +49,7 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
   const gl = await p.evaluate(() => { try { const g = document.createElement('canvas').getContext('webgl'); return !!g && g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT).precision > 0; } catch (e) { return false; } });
   if (gl) {
     /* 2. Le canvas se pose juste après l'image de la pièce, sous les poussières et les repères ; le bouton du vent est dans la barre */
+    await p.evaluate(() => { DVP.tenace = true; });   /* pas de repli pendant les mesures (machine sans carte graphique) ; l'étape 7 retire cette consigne */
     await ouvre(p, 'forge'); await vif(p, 'forge');
     const e1 = await p.evaluate(() => { const c = document.querySelector('.inpan > canvas.dv2'), i = document.querySelector('.inpan > img'), bt = document.querySelector('.invifb'), fx = document.querySelector('.inpan > .infx');
       return {apres: c.previousElementSibling === i, w: c.width, h: c.height, z: getComputedStyle(c).zIndex, zfx: fx ? getComputedStyle(fx).zIndex : '9', touche: getComputedStyle(c).pointerEvents, bt: bt && bt.getAttribute('aria-pressed'), n: document.querySelectorAll('canvas.dv2').length}; });
@@ -108,6 +109,17 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     /* le grenier et la cave s'ouvrent par la Maison : on y va tout droit */
     for (const id of ['attic', 'cellar']) if (pieces.includes(id)) { await p.evaluate(id => { closeAll(); stack = [{v: 'village'}, {v: 'vint', k: id}]; render(); }, id); await vif(p, id); }
     if (pieces.includes('sanctuary')) { await ouvre(p, 'sanctuary'); await vif(p, 'sanctuary'); assert.deepEqual(await p.evaluate(() => [DVP.C.bassins.length, DVP.C.flammes.length]), [1, 12]); }
+    /* 4 ter. Le contrôle de la puce ne se trompe jamais sur une puce qui dessine bien : chaque point témoin de chaque pièce, amené au milieu de l'écran et pris seul, doit
+       porter quelque chose à six instants. (Avant publication, le 26 déc. 2026 : les flammes ne laissaient plus toujours une trace à leur cœur, et le Monument se croyait
+       en panne une fois sur quelques-unes, quand ses bannières étaient hors de l'écran) */
+    const sain = async id => { const tem = await p.evaluate(() => DVP.C.temoins.map(q => q.slice())); assert.ok(tem.length > 0, id + ' : aucun témoin');
+      for (const q of tem) for (const t of [40, 40.37, 41.1, 42.9, 44.2, 47.7]) {
+        await p.evaluate(([q, t]) => { const sc = document.querySelector('.inscene'), pan = document.querySelector('.inpan'); sc.scrollLeft = Math.max(0, q[0] / 1920 * pan.getBoundingClientRect().width - sc.clientWidth / 2); DVP.C.temoins = [q]; DVP.fige = t; DVP.pose = t - 3; DVP.vu = false; }, [q, t]);
+        await p.waitForFunction(() => DVP.vu || DVP.mort || !DVP.cv, null, {timeout: 8000}).catch(() => {});
+        const e = await p.evaluate(() => ({mort: DVP.mort, vu: DVP.vu, cv: !!DVP.cv})); assert.deepEqual(e, {mort: false, vu: true, cv: true}, 'contrôle de la puce dans ' + id + ', témoin ' + JSON.stringify(q) + ' à t = ' + t + ' : ' + JSON.stringify(e)); }
+      await p.evaluate(tem => { DVP.C.temoins = tem; DVP.fige = null; }, tem); };
+    for (const id of ['forge', 'alchemy', 'house', 'sanctuary', 'runes', 'monument', 'refuge', 'barnabe']) if (pieces.some(n => n.startsWith(id))) { await ouvre(p, id); await vif(p); await sain(id); }
+    for (const id of ['attic', 'cellar']) if (pieces.includes(id)) { await p.evaluate(id => { closeAll(); stack = [{v: 'village'}, {v: 'vint', k: id}]; render(); }, id); await vif(p, id); await sain(id); }
     /* 5. Une pièce qui n'a pas (encore) de décor vivant : rien n'est posé, pas de bouton */
     await p.evaluate(() => { DV_PIECES.zz_runes = DV_PIECES.runes; delete DV_PIECES.runes; }); await ouvre(p, 'runes'); await p.waitForSelector('.inpan > img'); await p.waitForTimeout(500);
     assert.deepEqual(await p.evaluate(() => [!!document.querySelector('.inpan > canvas.dv2'), !!document.querySelector('.invifb')]), [false, false], 'une pièce sans mesures reste fixe');
@@ -119,7 +131,7 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     await p.evaluate(() => { closeAll(); setRoot('train'); render(); }); await p.waitForFunction(() => DVP.raf === 0 && !document.querySelector('canvas.dv2'));
     /* 7. Le téléphone peine : dessin plus petit, puis image fixe et plus de bouton */
     await ouvre(p, 'forge'); await vif(p, 'forge');
-    await p.evaluate(() => { DVP.n = 200; DVP.moy = 300; }); await p.waitForFunction(() => DVP.q < 1); assert.equal(await p.evaluate(() => DVP.mort), false);
+    await p.evaluate(() => { DVP.tenace = false; DVP.n = 200; DVP.moy = 300; }); await p.waitForFunction(() => DVP.q < 1); assert.equal(await p.evaluate(() => DVP.mort), false);
     await p.evaluate(() => { DVP.q = .5; DVP.n = 200; DVP.moy = 300; }); await p.waitForFunction(() => DVP.mort && !document.querySelector('canvas.dv2') && !document.querySelector('.invifb'));
     assert.equal(await p.evaluate(() => document.querySelector('.inpan > img').naturalWidth > 0), true);
     /* 7 bis. Une puce qui peint tout en noir : l'image fixe revient dès la fin du fondu */

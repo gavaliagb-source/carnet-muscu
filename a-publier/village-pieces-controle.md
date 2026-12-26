@@ -1,0 +1,4 @@
+type: correctif
+fr: Suite de la mise à jour précédente : un réglage interne du décor animé des bâtiments, rien de plus à voir à l’écran.
+en: Follow-up to the previous update: an internal adjustment to the buildings’ living scenery, nothing more to see on screen.
+journal: 12.350.4 n'a pas été mise en ligne (tests/decor-pieces-browser.js ratait sur GitHub). Deux causes. 1) Le cœur d'une flamme nue n'était plus toujours redessiné depuis que la flamme ne déplace que ce qui est flamme : le contrôle de la puce (dv2Tour, temoins) pouvait conclure à une panne quand seuls des témoins de flamme étaient à l'écran (Monument, bannières hors champ) ; dv2Source redessine maintenant toujours un petit ovale au cœur de chaque flamme nue. 2) Le test durait assez pour que le moteur se replie de lui-même sur une machine sans carte graphique : E.tenace suspend le repli pendant qu'un test mesure. Test 4 ter : chaque témoin de chaque pièce, pris seul, à six instants.

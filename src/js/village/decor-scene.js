@@ -122,6 +122,9 @@ void main() {
           df.x += min(F.z, 20.0) * 0.27 * w * ht * (sin(q.y * 5.0 - t * 9.0 + ph) * 0.6 + sin(q.y * 9.0 - t * 14.5 + ph * 1.7) * 0.4);
           df.y += min(hf, 60.0) * 0.08 * w * ht * sin(t * 6.3 + ph + q.x * 2.0);
           nue = max(nue, smoothstep(0.0, 0.12, w));
+          /* le cœur de la flamme est toujours redessiné : c'est là que le moteur vérifie que la puce dessine (dv2Tour, « temoins »). Sans cela, une flamme qui ne bouge
+             presque pas à cet instant ne laisse rien sur le canvas et le décor se croirait en panne (vu le 26 déc. 2026 au Monument, avant publication) */
+          if (length(vec2(q.x, (q.y - 0.45) * 2.0)) < 0.3) couv = 1.0;
         }
       }
     }
@@ -394,7 +397,8 @@ function dv2Tour(E, now) {
   const pas = Math.min(120, E.acc); E.acc = 0; E.t = E.fige != null ? E.fige : E.t + pas / 1000;   /* le temps du décor n'avance que lorsqu'on le regarde (« fige » : un test arrête le temps pour comparer deux images) */
   /* l'appareil peine : on dessine plus petit (tout de suite deux fois plus petit s'il peine beaucoup), puis on rend l'image fixe */
   E.n++; E.moy = E.moy * .96 + pas * .04;
-  if (E.n > 40 && E.moy > 62) {
+  /* « tenace » : un test qui compare des images demande au moteur de ne pas se replier pendant qu'il mesure (la machine de GitHub dessine sans carte graphique) */
+  if (!E.tenace && E.n > 40 && E.moy > 62) {
     if (E.q > .55) { E.q = E.moy > 95 ? .5 : E.q - .25; E.n = 0; E.moy = 40; E.lent = true; }
     else { E.mort = true; dv2Arret(E, true); document.querySelectorAll('#app .dv2b').forEach(b => b.remove()); return; }
   }

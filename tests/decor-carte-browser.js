@@ -51,6 +51,9 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
   const gl = await p.evaluate(() => { try { const g = document.createElement('canvas').getContext('webgl'); return !!g && g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT).precision > 0; } catch (e) { return false; } });
   if (gl) {
     /* 2. Le canvas se pose dans la carte, sous les effets et les étiquettes, au format de la carte ; le bouton est là */
+    /* tant qu'on compare des images, le moteur ne se replie pas : sur une machine sans carte graphique, il pourrait rendre l'image fixe au milieu d'une mesure (26 déc. 2026,
+       sur le moteur de Safari de GitHub : « la cascade ne bouge pas », parce que le décor s'était arrêté entre deux captures). L'étape 10 retire cette consigne */
+    await p.evaluate(() => { DVC.tenace = true; });
     await carte(p, 'day', 5); await vif(p, 'day');
     const e1 = await p.evaluate(() => { const c = document.querySelector('.vlmap > canvas.dv2'), bt = document.querySelector('.vlvifb'), fx = document.querySelector('.vlmap > .vlfx');
       return {avant: !fx || !!(c.compareDocumentPosition(fx) & 4), w: c.width, h: c.height, z: +getComputedStyle(c).zIndex, zfx: fx ? +getComputedStyle(fx).zIndex : 99, touche: getComputedStyle(c).pointerEvents, bt: bt && bt.getAttribute('aria-pressed'), nom: bt && bt.getAttribute('aria-label'), cle: DVC.cle, n: document.querySelectorAll('canvas.dv2').length}; });
@@ -125,7 +128,7 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     assert.equal(await p.evaluate(() => !!DVC.gl), true);
     await carte(p, 'day'); await vif(p, 'day'); assert.equal(await p.evaluate(() => DVC.cv.dataset.m), 'y');
     /* 10. Le téléphone peine : on dessine plus petit, puis l'image fixe revient et le bouton disparaît */
-    await p.evaluate(() => { DVC.n = 200; DVC.moy = 300; }); await p.waitForFunction(() => DVC.q < 1); assert.equal(await p.evaluate(() => DVC.mort), false);
+    await p.evaluate(() => { DVC.tenace = false; DVC.n = 200; DVC.moy = 300; }); await p.waitForFunction(() => DVC.q < 1); assert.equal(await p.evaluate(() => DVC.mort), false);
     await p.evaluate(() => { DVC.q = .5; DVC.n = 200; DVC.moy = 300; }); await p.waitForFunction(() => DVC.mort && !document.querySelector('canvas.dv2') && !document.querySelector('.vlvifb'));
     assert.equal(await p.evaluate(() => document.querySelector('.vlmap > img.vlbg').naturalWidth > 0 && !dvCarteActive()), true);
     /* 10 bis. Une puce qui peint tout en noir, ou qui ne dessine rien : l'image fixe revient dès la fin du fondu */
