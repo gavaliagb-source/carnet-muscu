@@ -241,9 +241,9 @@ const dvVoulu = () => { try { return localStorage.getItem('rl-decor') !== '0'; }
 const dvCalme = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 /* Le bouton de la barre du lieu : couper ou remettre les animations (réglage gardé sur l'appareil) */
 function dvBouton(id) {
-  if (!DV_LIEUX[id] || dvCalme() || DVI.mort) return '';
+  if ((!DV_LIEUX[id] && !(typeof DV_PIECES === 'object' && DV_PIECES[id])) || dvCalme() || DVI.mort || (!DV_LIEUX[id] && DVP.mort)) return '';   /* les lieux, et les pièces qui ont un décor vivant (decor-pieces.js) */
   const on = dvVoulu();
-  return `<button class="btn sm invifb${on ? ' primary' : ''}" data-act="in-vif" aria-pressed="${on}" aria-label="${T('Décor animé', 'Living scenery')}" title="${T('Décor animé', 'Living scenery')}">${ic('wind', 15)}</button>`;
+  return `<button class="btn sm invifb${DV_LIEUX[id] ? '' : ' dv2b'}${on ? ' primary' : ''}" data-act="in-vif" aria-pressed="${on}" aria-label="${T('Décor animé', 'Living scenery')}" title="${T('Décor animé', 'Living scenery')}">${ic('wind', 15)}</button>`;
 }
 function dvBascule() {
   const on = !dvVoulu();

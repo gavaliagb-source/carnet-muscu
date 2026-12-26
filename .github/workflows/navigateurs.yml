@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'travail/**']
-    paths: ['src/js/musculation/**', 'src/js/synchro/**', 'src/js/commun/**', 'tests/onglets-browser.js', 'tests/seance-chaos-browser.js', 'src/js/village/decor-vivant.js', 'tests/decor-vivant-browser.js', 'src/js/village/decor-scene.js', 'src/js/village/decor-carte.js', 'tests/decor-carte-browser.js', '.github/workflows/navigateurs.yml']
+    paths: ['src/js/musculation/**', 'src/js/synchro/**', 'src/js/commun/**', 'tests/onglets-browser.js', 'tests/seance-chaos-browser.js', 'src/js/village/decor-vivant.js', 'tests/decor-vivant-browser.js', 'src/js/village/decor-scene.js', 'src/js/village/decor-carte.js', 'tests/decor-carte-browser.js', 'src/js/village/decor-pieces.js', 'tests/decor-pieces-browser.js', '.github/workflows/navigateurs.yml']
 concurrency: {group: 'navigateurs-${{ github.ref }}', cancel-in-progress: true}
 permissions: {contents: read}
 jobs:
@@ -23,7 +23,7 @@ jobs:
         run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2; bad=0
-          for t in seance-chaos onglets decor-vivant decor-carte; do
+          for t in seance-chaos onglets decor-vivant decor-carte decor-pieces; do
             if ! out=$(node tests/$t-browser.js http://localhost:8770/ 2>&1); then bad=1; d=$(printf '%s\n' "$out" | tail -30); d=${d//'%'/'%25'}; d=${d//$'\n'/'%0A'}; printf '::error title=%s::%s\n' "$t" "$d"; fi
             printf '%s\n' "$out"
           done; exit $bad

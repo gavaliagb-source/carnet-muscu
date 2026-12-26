@@ -42,3 +42,6 @@ python3 scripts/decor-vivant/village/fabrique.py verifier   # écrit dans /tmp/d
 - `vemul.py` : refait hors du jeu ce que le jeu compose, pour la commande « verifier ».
 
 Les points des cheminées, du foyer, des cristaux et des drapeaux (`DV_CARTE`) se relèvent à la main sur les images, et se vérifient sur les huit thèmes : les calques d'hiver ne sont pas les dessins de l'été. Une texture refaite garde son nom : augmenter `DV_VER`.
+
+## L'intérieur des bâtiments
+Rien à fabriquer : `src/js/village/decor-pieces.js` décrit chaque image de pièce par des mesures (flammes, pendules, lueurs). `scripts/decor-vivant/pieces/flammes.py` aide à les relever : on lui donne des points à l'œil, il rend la boîte de chaque flamme et une image de contrôle.

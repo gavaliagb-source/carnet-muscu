@@ -57,12 +57,14 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     assert.equal(e1.avant, true); assert.ok(e1.w >= 64 && e1.w <= 1080 && Math.abs(e1.w / e1.h - 9 / 16) < .01, JSON.stringify(e1)); assert.ok(e1.z > 4 && e1.z < e1.zfx, JSON.stringify(e1));
     assert.equal(e1.touche, 'none'); assert.equal(e1.bt, 'true'); assert.equal(e1.nom, 'Décor animé'); assert.equal(e1.cle, 'day|5555555'); assert.equal(e1.n, 1);
     /* 3. Au départ, le ciel est celui de l'image. Plus tard les nuages ont avancé, dans le ciel du fond comme dans celui du calque du château, et la tour du château n'a
-       pas changé (le ciel ne passe jamais devant). La fumée et l'eau bougent d'une demi-seconde à l'autre */
+       pas changé (le ciel ne passe jamais devant). La fumée et l'eau bougent d'un instant à l'autre */
     const zone = z => p.evaluate(z => { const q = document.querySelector('.vlmap').getBoundingClientRect(), k = q.width / 1080; return {x: Math.round(q.left + z[0] * k), y: Math.round(q.top + z[1] * k), width: Math.max(2, Math.round(z[2] * k)), height: Math.max(2, Math.round(z[3] * k))}; }, z);
     const ZONES = [[40, 40, 160, 120], [700, 60, 120, 60], [662, 230, 20, 50], [150, 780, 110, 140], [545, 745, 50, 90]];   /* ciel du fond ; ciel du calque du château ; grande tour ; fumée de la Forge ; grande cascade */
-    const prise = async t => { if (t != null) await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; }, t); await p.waitForTimeout(350); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); return o; };
+    /* on attend que le moteur ait vraiment dessiné deux images après le saut de temps (une machine lente peut mettre plus d'un tiers de seconde : le 26 déc. 2026, sur le
+       moteur de Safari de GitHub, la fumée n'avait « pas bougé » parce que rien n'avait été redessiné entre deux captures) */
+    const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; return DVC.n; }, t); await p.waitForFunction(n => DVC.n >= n + 2, n0); } await p.waitForTimeout(t == null ? 350 : 120); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); return o; };
     const cache = await p.addStyleTag({content: '.vlfx,.vlpin,.vlhit,.vlvifb,.lifam,#toast{visibility:hidden!important}'});   /* la neige, les étiquettes et le message « Décor fixe » ne font pas partie du décor */
-    const v0 = await prise(0), v1 = await prise(150), v2 = await prise(150.5);
+    const v0 = await prise(0), v1 = await prise(150), v2 = await prise(152);
     await p.evaluate(() => dvBascule()); await p.waitForFunction(() => !document.querySelector('canvas.dv2')); const fixe = await prise(null); await p.evaluate(() => dvBascule()); await vif(p, 'day'); await cache.evaluate(e => e.remove());
     const mes = await p.evaluate(async ([v0, v1, v2, fixe]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };

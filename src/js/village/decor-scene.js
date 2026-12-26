@@ -15,6 +15,8 @@ uniform vec4 uLu[6];
 uniform vec4 uLuC[6];
 uniform vec4 uFum[6];
 uniform vec4 uDrap[4];
+uniform vec4 uFl[8];
+uniform vec4 uPend[6];
 
 float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(uBruit, (i + f + 0.5) / 64.0).r; }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * bruit(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
@@ -23,8 +25,10 @@ float clarte(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 void main() {
   vec2 p = vP, uv = p / uTaille;
   vec3 base = texture2D(uFond, uv).rgb;
+#if defined(VENT) || defined(EAU) || defined(FLUX)
   vec3 m1 = texture2D(uM1, uv).rgb;   /* r eau calme, g vent, b eau qui tombe */
-  float t = uT, couv = 0.0;
+#endif
+  float t = uT, couv = 0.0, feu = 0.0;
   vec2 d = vec2(0.0);
 #ifdef VENT
   /* le vent dans les arbres : ils penchent avec la rafale et frémissent */
@@ -76,6 +80,42 @@ void main() {
         d.y += D.w * 0.36 * u * onde * bord * (0.55 + 0.45 * uRafale);
         d.x += D.z * 0.06 * u * sin(t * 2.3 + D.x) * bord;
         couv = max(couv, step(0.02, bord * u));
+      }
+    }
+  }
+#endif
+#ifdef PENDULES
+  /* ce qui pend (herbes, cordes, racines) se balance autour de son attache : x, y = l'attache ; z = la longueur ; w = la demi-largeur. Un petit angle : chaque point
+     glisse de côté d'autant plus qu'il est bas. Le mur derrière glisse avec lui dans la boîte : elle doit rester étroite */
+  for (int i = 0; i < 6; i++) {
+    vec4 P = uPend[i];
+    if (P.z > 0.0) {
+      float k = (p.y - P.y) / P.z, ax = abs(p.x - P.x);
+      if (k > 0.0 && k < 1.12 && ax < P.w + 8.0) {
+        float bord = (1.0 - smoothstep(P.w, P.w + 8.0, ax)) * (1.0 - smoothstep(1.02, 1.12, k)), w0 = 6.3 / (1.5 + 0.011 * P.z);
+        float ang = 0.040 * sin(t * w0 + P.x * 0.7) + 0.014 * sin(t * w0 * 2.3 + P.x * 1.3 + 1.0);
+        d.x -= ang * (p.y - P.y) * bord;
+        couv = max(couv, step(0.02, bord * k));
+      }
+    }
+  }
+#endif
+#ifdef FLAMMES
+  /* les flammes : x, y = le milieu de la base ; z = la demi-largeur ; w = la hauteur. Une flamme nue (torche, bougie, feu de cheminée) danse : elle se tord de plus
+     en plus vers sa pointe. Hauteur négative : un feu enfermé (lanterne, braises autour d'un creuset) ; il ne se déforme pas, sa lumière seule vacille */
+  for (int i = 0; i < 8; i++) {
+    vec4 F = uFl[i];
+    if (F.z > 0.0) {
+      float hf = abs(F.w); vec2 q = vec2((p.x - F.x) / F.z, (F.y - p.y) / hf);
+      if (abs(q.x) < 1.7 && q.y > -0.3 && q.y < 1.4) {
+        /* une tache ovale autour de la flamme, qui s'efface vers ses bords (pas de rectangle visible) */
+        float w = 1.0 - smoothstep(0.5, 1.0, length(vec2(q.x / 1.45, (q.y - 0.45) / 0.78))), ht = clamp(q.y, 0.0, 1.0), ph = F.x * 0.37 + F.y * 0.11;
+        feu = max(feu, w);
+        if (F.w > 0.0) {
+          d.x += min(F.z, 20.0) * 0.27 * w * ht * (sin(q.y * 5.0 - t * 9.0 + ph) * 0.6 + sin(q.y * 9.0 - t * 14.5 + ph * 1.7) * 0.4);
+          d.y += min(hf, 60.0) * 0.08 * w * ht * sin(t * 6.3 + ph + q.x * 2.0);
+          couv = max(couv, smoothstep(0.0, 0.12, w));
+        }
       }
     }
   }
@@ -147,6 +187,10 @@ void main() {
     if (chaud > 0.01) col *= 1.0 + (0.17 * (bruit(vec2(p.x * 0.031 + t * 1.1, p.y * 0.031 - t * 0.45)) - 0.5) + 0.03 * sin(t * 8.7 + p.x * 0.21 + p.y * 0.13)) * chaud * uVie;
   }
 #endif
+#ifdef FLAMMES
+  /* la flamme elle-même vacille (plus ou moins vive d'un instant à l'autre) */
+  if (feu > 0.0) col *= 1.0 + feu * uVie * smoothstep(0.45, 0.8, col.r) * smoothstep(0.05, 0.25, col.r - col.b) * (0.2 * (bruit(vec2(t * 8.0 + p.x * 0.013, p.y * 0.013)) - 0.5) + 0.05 * sin(t * 19.0 + p.x * 0.05));   /* seulement ce qui brille */
+#endif
 #ifdef LUEURS
   /* les lueurs : 1 = qui respire (cristaux), 2 = flamme qui vacille */
   for (int i = 0; i < 6; i++) {
@@ -213,7 +257,7 @@ function dv2Moteur(E, defs) {
   gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (E.cv === cv) dv2Arret(E, true); });
   Object.assign(E, {cv, gl, pr, defs: cle, loc: {}, T: [], pret: false, q: E.lent ? .75 : 1, n: 0, moy: 40, vu: false});
-  ['uFond', 'uM1', 'uCielM', 'uCiel', 'uBruit'].forEach((n, i) => gl.uniform1i(dv2U(E, n), i));
+  ['uFond', 'uM1', 'uCielM', 'uCiel', 'uBruit'].forEach((n, i) => { if (dv2U(E, n)) gl.uniform1i(dv2U(E, n), i); });
   dv2Texture(E, 4, dvBruit(), true);
   if (!DV2.includes(E)) DV2.push(E);
   return true;
@@ -232,7 +276,7 @@ function dv2Texture(E, n, src, rep) {
   if (src && src.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, src.w, src.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src.data);
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
 }
-/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, forces: {eau, vent, flux}, nuit, temoins, fixes} */
+/* Les réglages d'une scène : C = {t, ciel: {h, l, v, nuit}, eau: {s, v}, flux: {dir, v, fin}, lueurs, fumee, drapeaux, flammes, pendules, forces: {eau, vent, flux}, nuit, temoins, fixes} */
 function dv2Regle(E, C) {
   const gl = E.gl, v4 = (n, a) => gl.uniform4f(dv2U(E, n), a[0], a[1], a[2], a[3]), F = C.forces || {};
   E.C = C;
@@ -247,6 +291,10 @@ function dv2Regle(E, C) {
   (C.fumee || []).slice(0, 6).forEach((e, i) => f.set([e[0], e[1], e[2], e[3] == null ? 1 : e[3]], i * 4));
   gl.uniform4fv(dv2U(E, 'uLu[0]'), a); gl.uniform4fv(dv2U(E, 'uLuC[0]'), b); gl.uniform4fv(dv2U(E, 'uFum[0]'), f);
   if (dv2U(E, 'uDrap[0]')) gl.uniform4fv(dv2U(E, 'uDrap[0]'), dr);
+  const fl = new Float32Array(32), pe = new Float32Array(24);
+  (C.flammes || []).slice(0, 8).forEach((x, i) => fl.set(x, i * 4)); (C.pendules || []).slice(0, 6).forEach((x, i) => pe.set(x, i * 4));
+  if (dv2U(E, 'uFl[0]')) gl.uniform4fv(dv2U(E, 'uFl[0]'), fl);
+  if (dv2U(E, 'uPend[0]')) gl.uniform4fv(dv2U(E, 'uPend[0]'), pe);
 }
 /* Met le canvas dans la page (juste avant « avant », ou à la fin de « parent ») et lance la boucle */
 function dv2Pose(E, parent, avant) {
