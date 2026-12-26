@@ -55,7 +55,10 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     const mes = await p.evaluate(async ([v1, v2, v3, fixe]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
       const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
-      return {torche: await ecart(v1[0], v2[0]), sol: Math.max(await ecart(v1[1], fixe[1]), await ecart(v3[1], fixe[1])), corde: await ecart(v1[2], v3[2])};
+      /* la corde est un pendule : deux instants peuvent tomber sur le même angle (26 déc. 2026, sur le moteur de Safari de GitHub : 0,05 d'écart entre deux captures).
+         On prend donc le plus grand écart entre trois instants et l'image fixe : ils ne peuvent pas tous montrer la corde au même endroit */
+      const corde = Math.max(await ecart(v1[2], v3[2]), await ecart(v1[2], v2[2]), await ecart(v2[2], v3[2]), await ecart(v1[2], fixe[2]), await ecart(v2[2], fixe[2]), await ecart(v3[2], fixe[2]));
+      return {torche: Math.max(await ecart(v1[0], v2[0]), await ecart(v2[0], v3[0])), sol: Math.max(await ecart(v1[1], fixe[1]), await ecart(v3[1], fixe[1])), corde};
     }, [v1, v2, v3, fixe]);
     assert.ok(mes.torche > 1.5, 'la flamme de la torche doit danser : ' + JSON.stringify(mes));
     assert.ok(mes.sol < 2.5, 'le sol, loin des flammes, ne doit pas changer : ' + JSON.stringify(mes));
