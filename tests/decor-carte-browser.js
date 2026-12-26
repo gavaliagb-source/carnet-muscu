@@ -88,6 +88,23 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     /* 6. Chaque thème démarre, avec sa famille de dessins : l'hiver n'a pas de vent, l'hiver de jour a ses propres silhouettes et une cheminée de moins à la Forge */
     for (const th of ['night', 'spring-day', 'spring-night', 'autumn-day', 'autumn-night', 'winter-day', 'winter-night']) { await carte(p, th, 5); await vif(p, th); assert.equal(await p.evaluate(() => DVC.C.nuit), th.endsWith('night'), th); }
     assert.deepEqual(await p.evaluate(() => [DVC.C.forces.vent, DVC.C.forces.eau, DVC.C.ciel.nuit, DVC.C.fumee.length, DVC.C.drapeaux.length]), [0, .7, true, 4, 3], 'hiver de nuit : pas de vent, les quatre cheminées et les trois drapeaux de l\'été');
+    /* 6 bis. Le thème change sous les yeux du joueur (à 20 h, à 6 h, ou par les boutons du mode test) : l'ancienne carte s'efface en fondu par-dessus la nouvelle. Le décor
+       se refait avec les calques de la nouvelle carte, pas avec ceux de l'ancienne, encore à l'écran pendant le fondu (26 déc. 2026, sur le téléphone du propriétaire :
+       des morceaux de la grange d'automne flottaient sur la rivière d'hiver). On compare la rivière à ce que donne un rendu direct du même thème, le temps du décor arrêté */
+    await carte(p, 'autumn-day', 2); await p.evaluate(() => { S.settings.lab = true; render(); }); await vif(p, 'autumn-day');
+    const cache2 = await p.addStyleTag({content: '.vlfx,.vlpin,.vlhit,.vlvifb,.lifam,#toast{visibility:hidden!important}'});
+    const riviere = async () => { await p.evaluate(() => { DVC.fige = 500; DVC.t0 = 493; DVC.pose = -9; DVC.q = 1; DVC.n = 0; DVC.moy = 40; }); await p.waitForFunction(() => DVC.n >= 2 && DVC.q === 1);   /* même taille de dessin pour les deux images, même sur une machine lente */ const s = (await p.screenshot({clip: await zone([600, 1420, 440, 160])})).toString('base64'); await p.evaluate(() => { DVC.fige = null; }); return s; };
+    await p.click('#app .vldev [data-season="winter"]'); await p.waitForFunction(() => document.querySelector('#app .vlmap').dataset.theme === 'winter-day');
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#app .vlmap .vlfade img.vlly').length), 7, 'pendant le fondu, les calques de l\'ancienne carte sont encore dans la page');
+    await vif(p, 'winter-day'); await p.waitForFunction(() => !document.querySelector('#app .vlfade') && !DVC.attend && DVC.cle === 'winter-day|2222222');
+    const apresFondu = await riviere();
+    await p.evaluate(() => { dv2Tout(); render(); }); await vif(p, 'winter-day'); const direct = await riviere();
+    const ecartRiv = await p.evaluate(async ([a, b]) => {
+      const lire = async x => { const i = new Image(); i.src = 'data:image/png;base64,' + x; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+      const A = await lire(a), B = await lire(b); let s = 0, fort = 0; for (let i = 0; i < A.length; i += 4) { const d = Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); s += d; if (d > 90) fort++; } return {moyen: +(s / (A.length / 4 * 3)).toFixed(2), forts: +(fort / (A.length / 4) * 100).toFixed(2)};
+    }, [apresFondu, direct]);
+    assert.ok(ecartRiv.moyen < 1.5 && ecartRiv.forts < .5, 'après un changement de thème, le décor doit être fait avec les calques de la nouvelle carte : ' + JSON.stringify(ecartRiv));
+    await cache2.evaluate(e => e.remove()); await p.click('#app .vldev [data-season="auto"]'); await p.waitForFunction(() => document.querySelector('#app .vlmap').dataset.theme === 'autumn-day'); await p.evaluate(() => { S.settings.lab = false; render(); });
     await carte(p, 'winter-day', 3); await vif(p, 'winter-day'); await p.waitForFunction(() => DVC.cle === 'winter-day|3333333');
     assert.deepEqual(await p.evaluate(() => [DVC.C.fumee.length, DVC.C.lueurs.length, DVC.C.drapeaux.length]), [3, 2, 0], 'hiver de jour, niveau 3 : une seule cheminée à la Forge, pas de cristal au sommet de la tour');
     await carte(p, 'day', 3); await vif(p, 'day'); await p.waitForFunction(() => DVC.cle === 'day|3333333');

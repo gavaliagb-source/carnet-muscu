@@ -343,7 +343,7 @@ function dv2Tour(E, now) {
   if (document.hidden || (E.pause && E.pause())) { E.dern = now; return; }
   E.acc += now - E.dern; E.dern = now;
   if (E.acc < 33) return;
-  const pas = Math.min(120, E.acc); E.acc = 0; E.t += pas / 1000;   /* le temps du décor n'avance que lorsqu'on le regarde */
+  const pas = Math.min(120, E.acc); E.acc = 0; E.t = E.fige != null ? E.fige : E.t + pas / 1000;   /* le temps du décor n'avance que lorsqu'on le regarde (« fige » : un test arrête le temps pour comparer deux images) */
   /* l'appareil peine : on dessine plus petit (tout de suite deux fois plus petit s'il peine beaucoup), puis on rend l'image fixe */
   E.n++; E.moy = E.moy * .96 + pas * .04;
   if (E.n > 40 && E.moy > 62) {

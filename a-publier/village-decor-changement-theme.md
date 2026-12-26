@@ -1,0 +1,4 @@
+type: correctif
+fr: Village : quand la carte passe du jour à la nuit ou change de saison sous tes yeux, le décor animé ne laisse plus de morceaux de l’ancienne image sur la rivière.
+en: Village: when the map turns from day to night or changes season while you watch, the living scenery no longer leaves pieces of the old picture on the river.
+journal: decorCarte (src/js/village/decor-carte.js) ne lit plus que les calques posés directement dans la carte (:scope > img.vlly, :scope > img.vlbg) : pendant swapTheme (village.js : 20 h, 6 h, boutons du mode test), l'ancienne carte reste 0,7 s dans un bloc .vlfade et ses calques servaient à refaire les textures de la nouvelle (vu sur le téléphone du propriétaire : grange d'automne sur la rivière d'hiver). dv2Tour : E.fige arrête le temps du décor pour un test. tests/decor-carte-browser.js 6 bis.

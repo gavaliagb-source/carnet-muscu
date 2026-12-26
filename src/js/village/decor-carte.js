@@ -55,7 +55,7 @@ function dvCarteBouton() {
 /* Refait les trois canvas et les envoie au moteur. Les images de la page servent telles quelles : rien n'est téléchargé deux fois */
 async function dvcPrepare(map, th, niv, calq) {
   const E = DVC, C0 = DV_CARTE, B = Village.BOX, W = C0.t[0], H = C0.t[1], hiver = th.startsWith('winter'), nuit = th.endsWith('night');
-  const q = '.webp?v=' + DV_VER, base = 'assets/village/lieux/vif/village', fondI = map.querySelector('img.vlbg');
+  const q = '.webp?v=' + DV_VER, base = 'assets/village/lieux/vif/village', fondI = map.querySelector(':scope > img.vlbg');
   const fSol = th === 'winter-day' ? '-hj' : th === 'winter-night' ? '-hn' : '', fCiel = th === 'winter-day' ? '-hiver' : '';   /* les familles de dessins (voir en tête) */
   const ids = Village.ORDER.filter(id => niv[id] >= 1 && calq[id]).sort((a, b) => Village.MAN[a].z - Village.MAN[b].z), cielIds = ids.filter(id => C0.ciel.includes(id));
   if (!fondI) return false;
@@ -100,7 +100,10 @@ function decorCarte() {
   if (!map || typeof Village !== 'object') return;
   if (E.mort || DVI.mort || dvCalme() || !dvVoulu()) { if (E.cv) dv2Arret(E, true); return; }
   const th = map.dataset.theme, niv = {}, calq = {};
-  map.querySelectorAll('img.vlly').forEach(im => { niv[im.dataset.ly] = +im.dataset.lv || 0; calq[im.dataset.ly] = im; });   /* pendant un chantier, le nouveau calque vient après l'ancien */
+  /* seulement les calques de la carte elle-même : pendant un changement de thème (20 h, 6 h, boutons du mode test), l'ancienne carte s'efface en fondu dans un bloc posé
+     par-dessus (.vlfade), et ses calques ne doivent pas servir à refaire le décor de la nouvelle. Vu le 26 déc. 2026 sur le téléphone du propriétaire : des morceaux de la
+     grange d'automne flottaient sur la rivière d'hiver. Pendant un chantier, le nouveau calque vient après l'ancien */
+  map.querySelectorAll(':scope > img.vlly').forEach(im => { niv[im.dataset.ly] = +im.dataset.lv || 0; calq[im.dataset.ly] = im; });
   const cle = th + '|' + Village.ORDER.map(id => niv[id] || 0).join(''), avant = () => { const m2 = document.querySelector('#app .vlmap'); return m2 ? m2.querySelector(':scope > .vlfx, :scope > .vlhit, :scope > .vlpin') : null; };
   if (E.cle === cle && E.pret && E.cv) { dv2Pose(E, map, avant()); return; }
   if (E.attend === cle) return E.travail;
