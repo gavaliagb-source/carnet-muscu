@@ -1,0 +1,188 @@
+# Ingrédients des recettes de base. Une ligne : alias | source | nom français | nom anglais | grammes par unité | unité fr | unité en
+# source : k:<code> = Fichier canadien sur les éléments nutritifs (foods-ca.json), g:<clé> = aliment de base FD_GEN (food.js), 0 = épice ou eau (0 kcal, listé seulement)
+# Viandes, poissons, œufs
+poulet|k:841|Poitrine de poulet sans peau|Skinless chicken breast
+cuisse|k:612|Cuisse de poulet désossée sans peau|Boneless skinless chicken thigh
+dindeh|k:815|Dinde hachée|Ground turkey
+dinde|k:6856|Poitrine de dinde|Turkey breast
+boeufxm|k:4996|Bœuf haché extra-maigre|Extra-lean ground beef
+boeufm|k:2683|Bœuf haché maigre|Lean ground beef
+porc|k:1931|Filet de porc|Pork tenderloin
+porch|k:6119|Porc haché maigre|Lean ground pork
+jambon|k:7150|Jambon cuit tranché|Sliced cooked ham
+bacond|k:7219|Bacon de dos|Back bacon
+saumon|k:3182|Filet de saumon|Salmon fillet
+morue|k:3194|Filet de morue|Cod fillet
+tilapia|k:5966|Filet de tilapia|Tilapia fillet
+crevette|k:3211|Crevettes crues|Raw shrimp
+thon|k:3131|Thon pâle en conserve, égoutté|Canned light tuna, drained
+saumonc|k:7082|Saumon rose en conserve, égoutté|Canned pink salmon, drained
+oeuf|k:125|Œuf|Egg|50|œuf|egg
+blanc|k:126|Blancs d'œufs|Egg whites
+# Légumineuses et soya
+lentille|k:3393|Lentilles cuites|Cooked lentils
+lentr|k:4869|Lentilles rouges sèches|Dry red lentils
+pchiche|k:7061|Pois chiches en conserve, rincés|Canned chickpeas, rinsed
+hnoir|k:3377|Haricots noirs cuits|Cooked black beans
+hrouge|k:7085|Haricots rouges en conserve, rincés|Canned kidney beans, rinsed
+tofu|k:3418|Tofu ferme|Firm tofu
+tempeh|k:3321|Tempeh|Tempeh
+edamame|k:6218|Edamames écossés|Shelled edamame
+# Laitiers
+grec0|k:6979|Yogourt grec 0 %|0% Greek yogurt
+grec2|k:7469|Yogourt grec 2 %|2% Greek yogurt
+grecv|k:6981|Yogourt grec 0 % vanille|0% vanilla Greek yogurt
+yogourt|k:6961|Yogourt nature|Plain yogurt
+cottage|k:107|Fromage cottage 1 %|1% cottage cheese
+lait|k:61|Lait 2 %|2% milk
+laite|k:114|Lait écrémé|Skim milk
+amande|k:7800|Boisson d'amande non sucrée|Unsweetened almond drink
+soya|k:5241|Boisson de soya nature|Plain soy drink
+cheddar|k:119|Cheddar|Cheddar
+mozza|k:111|Mozzarella partiellement écrémée|Part-skim mozzarella
+parmesan|k:93|Parmesan râpé|Grated parmesan
+feta|k:7754|Feta légère|Light feta
+ricotta|k:44|Ricotta légère|Light ricotta
+fcreme|k:5563|Fromage à la crème léger|Light cream cheese
+cremes|k:5299|Crème sure légère|Light sour cream
+beurre|k:118|Beurre|Butter
+whey|k:7229|Protéine de lactosérum (whey)|Whey protein powder
+# Céréales et féculents
+avoine|k:1462|Flocons d'avoine|Rolled oats
+fravoine|k:6275|Farine d'avoine|Oat flour
+riz|k:4523|Riz blanc cuit|Cooked white rice
+rizb|k:4497|Riz brun cuit|Cooked brown rice
+quinoa|k:5917|Quinoa cuit|Cooked quinoa
+pates|k:4466|Pâtes cuites|Cooked pasta
+patesbe|k:4517|Pâtes de blé entier cuites|Cooked whole wheat pasta
+nouille|k:4874|Nouilles de riz cuites|Cooked rice noodles
+couscous|k:4490|Couscous cuit|Cooked couscous
+orge|k:4486|Orge perlé cuit|Cooked pearl barley
+pdt|k:2505|Pomme de terre|Potato
+pdouce|k:2240|Patate douce|Sweet potato
+painbe|k:4067|Pain de blé entier|Whole wheat bread|35|tranche|slice
+pita|k:3709|Pita de blé entier|Whole wheat pita|64|pita|pita
+tortilla|k:7258|Tortilla de blé entier|Whole wheat tortilla|45|tortilla|tortilla
+tortm|k:4048|Tortilla de maïs|Corn tortilla|26|tortilla|tortilla
+muffina|k:3909|Muffin anglais de blé entier|Whole wheat English muffin|66|muffin|muffin
+bagel|k:7067|Bagel de blé entier|Whole wheat bagel|100|bagel|bagel
+naan|k:7252|Pain naan de blé entier|Whole wheat naan|90|naan|naan
+farine|k:6642|Farine tout usage|All-purpose flour
+farinebe|k:4500|Farine de blé entier|Whole wheat flour
+chapelure|k:4069|Chapelure|Breadcrumbs
+fecule|k:4419|Fécule de maïs|Cornstarch
+galriz|k:4124|Galette de riz brun|Brown rice cake|9|galette|cake
+mais|k:2491|Maïs en grains surgelé|Frozen corn
+pop|k:4110|Maïs soufflé à l'air|Air-popped popcorn
+granola|k:1334|Granola aux amandes|Almond granola
+# Légumes
+brocoli|k:2374|Brocoli|Broccoli
+choufl|k:2385|Chou-fleur|Cauliflower
+epinard|k:2213|Épinards|Spinach
+carotte|k:2380|Carotte|Carrot
+oignon|k:2401|Oignon|Onion
+overt|k:2145|Oignon vert|Green onion
+ail|k:2394|Ail|Garlic|3|gousse|clove
+poivron|k:2484|Poivron rouge|Red bell pepper
+poivronv|k:2413|Poivron vert|Green bell pepper
+courgette|k:2225|Courgette|Zucchini
+champi|k:2399|Champignons|Mushrooms
+tomate|k:2460|Tomate|Tomato
+tomconc|k:4736|Tomates broyées en conserve|Canned crushed tomatoes
+tomdes|k:2463|Tomates en dés en conserve|Canned diced tomatoes
+pate-tom|k:2258|Pâte de tomate|Tomato paste
+concombre|k:2363|Concombre|Cucumber
+laitue|k:2116|Laitue romaine|Romaine lettuce
+chou|k:2361|Chou|Cabbage
+chour|k:2034|Chou rouge|Red cabbage
+hvert|k:2370|Haricots verts|Green beans
+pois|k:2409|Petits pois|Green peas
+celeri|k:2386|Céleri|Celery
+asperge|k:1990|Asperges|Asparagus
+courge|k:2451|Courge musquée|Butternut squash
+citrouille|k:2192|Purée de citrouille|Pumpkin purée
+avocat|k:1512|Avocat|Avocado
+legasie|k:6612|Légumes asiatiques surgelés|Frozen Asian vegetables
+gingembre|k:2091|Gingembre frais|Fresh ginger
+salsa|k:1025|Salsa|Salsa
+olive|k:1613|Olives noires|Black olives
+cornichon|k:2338|Cornichons|Pickles
+# Fruits
+banane|k:1704|Banane|Banana|118|banane|banana
+pomme|k:1696|Pomme|Apple|180|pomme|apple
+poire|k:1731|Poire|Pear|180|poire|pear
+bleuet|k:1705|Bleuets|Blueberries
+fraise|k:1749|Fraises|Strawberries
+framboise|k:1747|Framboises|Raspberries
+mangue|k:1603|Mangue|Mango
+ananas|k:1734|Ananas|Pineapple
+peche|k:1728|Pêche|Peach
+kiwi|k:1585|Kiwi|Kiwi|75|kiwi|kiwi
+orange|k:1617|Orange|Orange|130|orange|orange
+citron|k:1589|Jus de citron|Lemon juice
+lime|k:1594|Jus de lime|Lime juice
+compote|k:1700|Compote de pommes non sucrée|Unsweetened applesauce
+canneberge|k:5390|Canneberges séchées|Dried cranberries
+raisinsec|k:1746|Raisins secs|Raisins
+datte|k:5401|Dattes Medjool|Medjool dates|24|datte|date
+# Noix, graines, gras
+amandes|k:2534|Amandes|Almonds
+noix|k:2590|Noix de Grenoble|Walnuts
+cajou|k:5709|Noix de cajou|Cashews
+arachide|k:3305|Arachides|Peanuts
+bpa|k:6289|Beurre d'arachide naturel|Natural peanut butter
+bamande|k:2605|Beurre d'amande|Almond butter
+chia|k:2511|Graines de chia|Chia seeds
+lin|k:4528|Graines de lin moulues|Ground flaxseed
+citrg|k:2516|Graines de citrouille|Pumpkin seeds
+huile|k:422|Huile d'olive|Olive oil
+huilec|k:451|Huile de canola|Canola oil
+huiles|k:424|Huile de sésame|Sesame oil
+coco|k:2565|Lait de coco en conserve|Canned coconut milk
+# Sauces et épicerie
+soya-s|k:3416|Sauce soya réduite en sodium|Reduced-sodium soy sauce
+teriyaki|k:5341|Sauce teriyaki réduite en sodium|Reduced-sodium teriyaki sauce
+bbq|k:1017|Sauce barbecue|Barbecue sauce
+sriracha|k:7593|Sriracha|Sriracha
+pesto|k:7591|Pesto|Pesto
+hummus|k:4870|Houmous|Hummus
+mayo|k:527|Mayonnaise légère|Light mayonnaise
+bouillonp|k:6541|Bouillon de poulet|Chicken broth
+bouillonl|k:7374|Bouillon de légumes|Vegetable broth
+bouillonb|k:927|Bouillon de bœuf|Beef broth
+vinaigre|k:13|Vinaigre de cidre|Cider vinegar
+balsamique|k:6196|Vinaigre balsamique|Balsamic vinegar
+miel|k:4294|Miel|Honey
+erable|k:4326|Sirop d'érable|Maple syrup
+sucre|g:sucre|Sucre|Sugar
+cassonade|k:4317|Cassonade|Brown sugar
+cacao|k:4223|Cacao non sucré|Unsweetened cocoa
+choconoir|k:6671|Chocolat noir 60-69 %|Dark chocolate 60-69%
+brisures|k:4830|Brisures de chocolat mi-sucré|Semi-sweet chocolate chips
+confiture|k:4295|Confiture|Jam
+vanille|k:216|Extrait de vanille|Vanilla extract
+levure|k:4003|Poudre à pâte|Baking powder
+# Épices et eau (0 kcal comptée)
+sel|0|Sel|Salt
+poivre|0|Poivre|Pepper
+cannelle|0|Cannelle|Cinnamon
+paprika|0|Paprika|Paprika
+cumin|0|Cumin|Cumin
+chili|0|Poudre de chili|Chili powder
+origan|0|Origan|Oregano
+curry|0|Poudre de cari|Curry powder
+gingm|0|Gingembre moulu|Ground ginger
+ailp|0|Ail en poudre|Garlic powder
+oignonp|0|Oignon en poudre|Onion powder
+italien|0|Fines herbes italiennes|Italian seasoning
+thym|0|Thym|Thyme
+basilic|0|Basilic|Basil
+persil|0|Persil|Parsley
+coriandre|0|Coriandre|Cilantro
+aneth|0|Aneth|Dill
+curcuma|0|Curcuma|Turmeric
+piment|0|Flocons de piment|Chili flakes
+moutarde|0|Moutarde de Dijon|Dijon mustard
+bicarb|0|Bicarbonate de soude|Baking soda
+eau|0|Eau|Water
+edulc|0|Édulcorant (au goût)|Sweetener (to taste)

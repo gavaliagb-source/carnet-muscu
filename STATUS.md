@@ -8,6 +8,7 @@ Ce qui est en cours et ce qui vient, rien d'autre. L'état de chaque domaine est
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
 ## En cours / En pause
+- **300 recettes de l'appli (26 déc. 2026)** : à tester par le propriétaire (Journal → Plus → Recettes). À suivre : recettes que les joueurs gardent ou trouvent mal dosées ; en ajouter se fait dans `scripts/recettes/`.
 - **Écran Jour refait, « séance en vedette » (26 déc. 2026)** : à juger par le propriétaire sur son téléphone (séance en haut, un seul gros bouton, activités non prévues cachées, alimentation sur une ligne, coach et Guilde en bas ; jour de repos).
 - **Copie fidèle d'une séance entre amis et identité des exercices créés (26 déc. 2026)** : à tester par le propriétaire avec son ami, les deux à jour : rejoindre des étirements en direct, « Faire cette séance » et « Faire ces étirements » dans le fil, renommer un exercice créé. Les séances finies avant cette version restent en copie simple. Détail : `.claude/audits/social.md`.
 - **Score du jour et jeu dans le journal alimentaire (26 déc. 2026)** : à tester par le propriétaire (Journal : carte Score, notes des repas, familier ; Plus → Progrès ; boss du mois : ligne « Bien manger »). À revoir avec de vraies journées : poids du score, Or des repas et des paliers à l'audit de l'économie.

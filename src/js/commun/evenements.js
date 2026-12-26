@@ -55,6 +55,7 @@ function onClickAct0(e) {
   if (act && act.startsWith('oj-') && ojAct(act, b)) return; /* suivi d'objectif par le coach (src/js/coach/suivi-*.js) */
   if (act && act.startsWith('jc-') && jcAct(act, b)) return; /* calendrier de Jour */
   if (act && act.startsWith('fs-') && fsAct(act, b)) return; /* score du jour et progrès nutrition */
+  if (act && act.startsWith('rq-') && rqAct(act, b)) return; /* recettes de l'appli (recettes-base.js) */
   if (act === 'ios-in') { iosPickAct(b); return; } /* iPhone : Apple ou Google */
   if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */

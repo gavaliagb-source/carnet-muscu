@@ -13,6 +13,8 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 
 - 26 déc. 2026, score du jour (`score-repas.js`) : `fdScore` est appelé par le Passe de saison (`trk0` → `fdGoodDays`, jusqu'à 31 jours) : il doit rester rapide (cache de 3 s par jour) et ne jamais lancer de lecture réseau pour un vieux jour (les pas ne sont lus que pour les 3 derniers jours). Changer les poids du score change les points du Passe déjà gagnés ce mois-ci. Les constantes `FS_*` sont en `var` : `trk0` peut tourner avant que le fichier soit lu.
 
+- 26 déc. 2026, recettes de l'appli : `recettes.json` est fabriqué ; une recette se change dans `scripts/recettes/*.txt` puis `node scripts/build_recettes.js` (le test `recettes-base.test.js` refuse un fichier pas à jour). Changer un code de `ingredients.txt` change toutes les recettes qui l'utilisent. Une copie gardée dans Mes recettes ne suit plus la recette de base (c'est voulu : le joueur peut la modifier).
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|

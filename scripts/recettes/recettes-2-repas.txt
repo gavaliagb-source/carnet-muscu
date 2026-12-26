@@ -1,0 +1,580 @@
+# Dîners et soupers (recettes originales de Runelift)
+= poulet-riz-brocoli | Poulet, riz et brocoli à l'ail | Garlic chicken, rice and broccoli | - | 1 | 1 | 5 | 15
+poulet 170
+riz 180
+brocoli 150
+ail 2u
+huile 7
+soya-s 10
+- Coupe le poulet en cubes et fais-le dorer dans l'huile 8 minutes. // Cut the chicken into cubes and brown it in the oil for 8 minutes.
+- Ajoute l'ail haché et le brocoli, couvre et cuis 5 minutes avec un peu d'eau. // Add the chopped garlic and broccoli, cover and cook 5 minutes with a splash of water.
+- Ajoute la sauce soya et sers sur le riz. // Add the soy sauce and serve over the rice.
+
+= poulet-citron-origan | Poulet citron et origan, patates rôties | Lemon oregano chicken with roasted potatoes | - | 1 | 2 | 10 | 30
+poulet 340
+pdt 400
+citron 30
+huile 15
+origan 2
+ail 2u
+hvert 200
+- Chauffe le four à 220 °C. Coupe les patates en quartiers et mélange avec la moitié de l'huile et l'origan. // Heat the oven to 425 °F. Cut the potatoes into wedges and toss with half the oil and the oregano.
+- Rôtis 10 minutes, puis ajoute le poulet frotté avec l'ail, le citron et le reste de l'huile, et les haricots. // Roast 10 minutes, then add the chicken rubbed with garlic, lemon and the rest of the oil, and the beans.
+- Cuis encore 20 minutes, jusqu'à ce que le poulet atteigne 74 °C. // Cook 20 more minutes, until the chicken reaches 165 °F.
+
+= saumon-teriyaki | Saumon teriyaki, riz et edamames | Teriyaki salmon, rice and edamame | - | 1 | 1 | 5 | 12
+saumon 150
+teriyaki 25
+riz 150
+edamame 60
+overt 10
+- Chauffe le four à 200 °C et badigeonne le saumon de sauce teriyaki. // Heat the oven to 400 °F and brush the salmon with teriyaki sauce.
+- Cuis 12 minutes. // Bake 12 minutes.
+- Sers sur le riz avec les edamames réchauffés et l'oignon vert. // Serve over the rice with the warmed edamame and green onion.
+
+= saumon-quinoa-asperges | Saumon, quinoa et asperges au citron | Lemon salmon, quinoa and asparagus | - | 1 | 2 | 5 | 15
+saumon 300
+quinoa 300
+asperge 300
+citron 20
+huile 10
+aneth 1
+- Chauffe le four à 200 °C. Mets le saumon et les asperges sur une plaque, arrose d'huile et de citron. // Heat the oven to 400 °F. Put the salmon and asparagus on a sheet, drizzle with oil and lemon.
+- Cuis 13 minutes et garnis d'aneth. // Bake 13 minutes and top with dill.
+- Sers avec le quinoa. // Serve with the quinoa.
+
+= boeuf-brocoli-saute | Sauté de bœuf et brocoli | Beef and broccoli stir-fry | - | 1 | 2 | 10 | 10
+boeufxm 300
+brocoli 300
+ail 2u
+gingembre 10
+soya-s 30
+fecule 8
+huiles 5
+riz 300
+- Fais dorer le bœuf haché dans l'huile de sésame 5 minutes. // Brown the ground beef in the sesame oil for 5 minutes.
+- Ajoute le brocoli, l'ail et le gingembre, cuis 4 minutes. // Add the broccoli, garlic and ginger, cook 4 minutes.
+- Mélange la sauce soya, la fécule et 60 ml d'eau, verse et laisse épaissir 1 minute. Sers sur le riz. // Mix the soy sauce, cornstarch and 60 ml water, pour in and let thicken 1 minute. Serve over the rice.
+
+= tacos-dinde | Tacos de dinde épicée | Spicy turkey tacos | - | 1 | 2 | 5 | 10
+dindeh 300
+tortm 6u
+salsa 100
+laitue 60
+cremes 40
+chili 3
+cumin 2
+- Fais dorer la dinde avec le chili et le cumin 8 minutes. // Brown the turkey with the chili and cumin for 8 minutes.
+- Réchauffe les tortillas dans une poêle sèche. // Warm the tortillas in a dry pan.
+- Garnis de dinde, de laitue, de salsa et de crème sure. // Fill with turkey, lettuce, salsa and sour cream.
+
+= tacos-poisson | Tacos de poisson et chou croquant | Fish tacos with crunchy slaw | - | 1 | 2 | 10 | 8
+tilapia 300
+tortm 6u
+chour 150
+cremes 50
+lime 20
+chili 2
+huile 8
+- Assaisonne le poisson de chili et cuis-le dans l'huile 3 minutes par côté. // Season the fish with chili and cook it in the oil 3 minutes per side.
+- Mélange le chou émincé avec la crème sure et la lime. // Mix the shredded cabbage with the sour cream and lime.
+- Sers le poisson émietté dans les tortillas avec le chou. // Serve the flaked fish in the tortillas with the slaw.
+
+= bol-burrito-poulet | Bol burrito au poulet | Chicken burrito bowl | - | 1 | 1 | 5 | 10
+poulet 150
+riz 150
+hnoir 80
+mais 60
+salsa 60
+avocat 40
+cumin 1
+chili 1
+- Assaisonne le poulet et cuis-le dans une poêle 8 minutes, puis tranche. // Season the chicken and cook it in a pan for 8 minutes, then slice.
+- Réchauffe les haricots et le maïs. // Warm the beans and corn.
+- Monte le bol : riz, haricots, maïs, poulet, salsa et avocat. // Build the bowl: rice, beans, corn, chicken, salsa and avocado.
+
+= poulet-cari-coco | Cari de poulet au lait de coco léger | Light coconut chicken curry | - | 1 | 3 | 10 | 20
+poulet 450
+coco 150
+tomdes 400
+oignon 100
+epinard 100
+curry 8
+ail 2u
+riz 450
+- Fais revenir l'oignon et l'ail 3 minutes, ajoute le poulet en cubes et le cari, cuis 5 minutes. // Cook the onion and garlic 3 minutes, add the cubed chicken and curry, cook 5 minutes.
+- Ajoute les tomates et le lait de coco, laisse mijoter 12 minutes. // Add the tomatoes and coconut milk, simmer 12 minutes.
+- Incorpore les épinards et sers sur le riz. // Stir in the spinach and serve over the rice.
+
+= pates-poulet-pesto | Pâtes au poulet et pesto | Chicken pesto pasta | - | 1 | 2 | 5 | 12
+patesbe 300
+poulet 280
+pesto 40
+tomate 150
+parmesan 15
+- Cuis le poulet en lanières dans une poêle 7 minutes. // Cook the chicken strips in a pan for 7 minutes.
+- Ajoute les pâtes cuites, le pesto et les tomates en dés. // Add the cooked pasta, pesto and diced tomatoes.
+- Mélange et garnis de parmesan. // Toss and top with parmesan.
+
+= spaghetti-bolognaise-legere | Spaghetti bolognaise légère | Light spaghetti bolognese | - | 1 | 3 | 10 | 25
+boeufxm 400
+tomconc 680
+oignon 100
+carotte 100
+champi 150
+ail 2u
+italien 3
+patesbe 480
+parmesan 30
+- Fais dorer le bœuf avec l'oignon, la carotte râpée et les champignons 8 minutes. // Brown the beef with the onion, grated carrot and mushrooms for 8 minutes.
+- Ajoute l'ail, les tomates et les fines herbes, laisse mijoter 15 minutes. // Add the garlic, tomatoes and herbs, simmer 15 minutes.
+- Sers sur les pâtes avec le parmesan. // Serve over the pasta with the parmesan.
+
+= crevettes-ail-nouilles | Crevettes à l'ail et nouilles de riz | Garlic shrimp with rice noodles | - | 1 | 2 | 5 | 8
+crevette 300
+nouille 300
+poivron 150
+ail 3u
+soya-s 25
+lime 15
+huiles 8
+- Fais sauter l'ail et le poivron dans l'huile de sésame 2 minutes. // Stir-fry the garlic and pepper in the sesame oil for 2 minutes.
+- Ajoute les crevettes et cuis 3 minutes, jusqu'à ce qu'elles soient roses. // Add the shrimp and cook 3 minutes, until pink.
+- Ajoute les nouilles, la sauce soya et la lime, mélange 1 minute. // Add the noodles, soy sauce and lime, toss 1 minute.
+
+= porc-pommes-patate | Filet de porc aux pommes et patate douce | Pork tenderloin with apples and sweet potato | - | 1 | 3 | 10 | 25
+porc 450
+pomme 2u
+pdouce 500
+huile 15
+thym 1
+moutarde 10
+- Chauffe le four à 200 °C. Coupe la patate douce et les pommes en quartiers. // Heat the oven to 400 °F. Cut the sweet potato and apples into wedges.
+- Frotte le porc avec la moutarde et le thym, mets-le sur la plaque avec les légumes huilés. // Rub the pork with the mustard and thyme, put it on the sheet with the oiled vegetables.
+- Rôtis 25 minutes, jusqu'à 63 °C au centre. Laisse reposer 5 minutes avant de trancher. // Roast 25 minutes, to 145 °F in the center. Rest 5 minutes before slicing.
+
+= wrap-poulet-cesar | Wrap au poulet façon César | Chicken Caesar wrap | - | 1 | 1 | 5 | 0
+tortilla 1u
+poulet 120
+laitue 60
+parmesan 10
+grec0 30
+citron 5
+moutarde 2
+- Mélange le yogourt, le citron, la moutarde et le parmesan pour la sauce. // Mix the yogurt, lemon, mustard and parmesan for the dressing.
+- Tranche le poulet cuit (un reste ou du poulet cuit d'avance). // Slice the cooked chicken (leftovers or pre-cooked chicken).
+- Roule le poulet, la laitue et la sauce dans la tortilla. // Roll the chicken, lettuce and dressing in the tortilla.
+
+= salade-thon-pois-chiches | Salade de thon et pois chiches | Tuna and chickpea salad | - | 1 | 1 | 8 | 0
+thon 100
+pchiche 100
+concombre 80
+tomate 80
+oignon 20
+huile 7
+citron 10
+persil 1
+- Égoutte le thon et les pois chiches. // Drain the tuna and chickpeas.
+- Coupe le concombre, la tomate et l'oignon en dés. // Dice the cucumber, tomato and onion.
+- Mélange tout avec l'huile, le citron et le persil. // Toss everything with the oil, lemon and parsley.
+
+= salade-poulet-grec | Salade grecque au poulet | Greek chicken salad | - | 1 | 1 | 10 | 0
+poulet 130
+laitue 80
+concombre 80
+tomate 80
+feta 25
+olive 15
+huile 8
+vinaigre 8
+origan 0.5
+- Tranche le poulet cuit. // Slice the cooked chicken.
+- Mets la laitue, le concombre, la tomate, la feta et les olives dans un bol. // Put the lettuce, cucumber, tomato, feta and olives in a bowl.
+- Arrose d'huile, de vinaigre et d'origan, puis ajoute le poulet. // Drizzle with oil, vinegar and oregano, then add the chicken.
+
+= bol-poke-saumon | Bol poké au saumon | Salmon poke bowl | - | 1 | 1 | 10 | 0
+saumonc 100
+riz 150
+edamame 60
+concombre 60
+carotte 40
+avocat 30
+soya-s 10
+sriracha 5
+- Mets le riz dans un bol. // Put the rice in a bowl.
+- Ajoute le saumon, les edamames, le concombre, la carotte râpée et l'avocat. // Add the salmon, edamame, cucumber, grated carrot and avocado.
+- Arrose de sauce soya et de sriracha. // Drizzle with soy sauce and sriracha.
+
+= tofu-sesame-legumes | Tofu croustillant au sésame et légumes | Crispy sesame tofu with vegetables | - | 1 | 2 | 10 | 15
+tofu 350
+fecule 15
+legasie 300
+soya-s 30
+miel 10
+huiles 10
+riz 300
+- Coupe le tofu en cubes, enrobe-le de fécule et dore-le dans l'huile 8 minutes. // Cube the tofu, coat it in cornstarch and brown it in the oil for 8 minutes.
+- Ajoute les légumes et cuis 5 minutes. // Add the vegetables and cook 5 minutes.
+- Ajoute la sauce soya et le miel, mélange et sers sur le riz. // Add the soy sauce and honey, toss and serve over the rice.
+
+= chili-express | Chili express aux haricots | Quick bean chili | - | 1 | 2 | 5 | 15
+boeufxm 250
+hrouge 200
+tomdes 400
+oignon 80
+chili 4
+cumin 2
+cheddar 30
+- Fais dorer le bœuf et l'oignon 5 minutes. // Brown the beef and onion for 5 minutes.
+- Ajoute les haricots, les tomates et les épices, laisse mijoter 10 minutes. // Add the beans, tomatoes and spices, simmer 10 minutes.
+- Sers garni de fromage. // Serve topped with cheese.
+
+= burger-dinde-patate | Burger de dinde et frites de patate douce | Turkey burger with sweet potato fries | - | 1 | 2 | 10 | 25
+dindeh 300
+chapelure 20
+oeuf 1u
+pdouce 400
+huile 12
+painbe 4u
+laitue 40
+tomate 80
+paprika 2
+- Chauffe le four à 220 °C. Coupe la patate douce en bâtonnets, mélange avec l'huile et le paprika, et cuis 25 minutes. // Heat the oven to 425 °F. Cut the sweet potato into sticks, toss with the oil and paprika, and bake 25 minutes.
+- Mélange la dinde, la chapelure et l'œuf, forme 2 galettes et cuis-les 5 minutes par côté. // Mix the turkey, breadcrumbs and egg, shape 2 patties and cook them 5 minutes per side.
+- Sers entre les tranches de pain avec la laitue et la tomate. // Serve between the bread slices with lettuce and tomato.
+
+= poulet-bbq-mais | Poulet BBQ, maïs et salade de chou | BBQ chicken, corn and coleslaw | - | 1 | 2 | 10 | 20
+poulet 340
+bbq 40
+mais 200
+chou 150
+grec0 50
+vinaigre 10
+- Badigeonne le poulet de sauce barbecue et cuis-le au four à 200 °C 20 minutes. // Brush the chicken with barbecue sauce and bake at 400 °F for 20 minutes.
+- Mélange le chou émincé avec le yogourt et le vinaigre. // Mix the shredded cabbage with the yogurt and vinegar.
+- Sers avec le maïs chaud. // Serve with hot corn.
+
+= morue-croustillante | Morue en croûte de parmesan | Parmesan-crusted cod | - | 1 | 2 | 8 | 15
+morue 340
+chapelure 25
+parmesan 20
+huile 8
+citron 15
+pdt 300
+hvert 200
+- Chauffe le four à 200 °C. Mélange la chapelure, le parmesan et l'huile. // Heat the oven to 400 °F. Mix the breadcrumbs, parmesan and oil.
+- Couvre la morue du mélange et cuis 15 minutes avec les patates en dés et les haricots. // Cover the cod with the mixture and bake 15 minutes with the diced potatoes and beans.
+- Arrose de citron avant de servir. // Drizzle with lemon before serving.
+
+= pizza-pita-poulet | Pizza pita au poulet | Chicken pita pizza | - | 1 | 1 | 5 | 8
+pita 1u
+tomconc 50
+poulet 90
+mozza 30
+poivron 40
+origan 0.5
+- Chauffe le four à 220 °C. // Heat the oven to 425 °F.
+- Étale les tomates sur la pita, garnis de poulet cuit, de poivron et de mozzarella. // Spread the tomatoes on the pita, top with cooked chicken, pepper and mozzarella.
+- Cuis 8 minutes et saupoudre d'origan. // Bake 8 minutes and sprinkle with oregano.
+
+= saute-porc-legumes | Sauté de porc au gingembre | Ginger pork stir-fry | - | 1 | 2 | 10 | 10
+porc 300
+legasie 300
+gingembre 10
+ail 2u
+soya-s 25
+miel 10
+huile 8
+riz 300
+- Tranche le porc finement et fais-le sauter dans l'huile 4 minutes. // Thinly slice the pork and stir-fry it in the oil for 4 minutes.
+- Ajoute les légumes, l'ail et le gingembre, cuis 4 minutes. // Add the vegetables, garlic and ginger, cook 4 minutes.
+- Ajoute la sauce soya et le miel et sers sur le riz. // Add the soy sauce and honey and serve over the rice.
+
+= quesadillas-poulet | Quesadillas au poulet et haricots | Chicken and bean quesadillas | - | 1 | 2 | 5 | 8
+tortilla 2u
+poulet 150
+hnoir 100
+cheddar 50
+salsa 60
+- Garnis la moitié de chaque tortilla de poulet cuit, de haricots et de fromage. // Fill half of each tortilla with cooked chicken, beans and cheese.
+- Plie et dore dans une poêle 3 minutes par côté. // Fold and brown in a pan 3 minutes per side.
+- Coupe et sers avec la salsa. // Cut and serve with the salsa.
+
+= lentilles-cari-epinards | Lentilles au cari et épinards | Curried lentils with spinach | - | 1 | 3 | 10 | 25
+lentr 250
+tomdes 400
+coco 100
+oignon 100
+epinard 150
+curry 8
+ail 2u
+bouillonl 600
+- Fais revenir l'oignon et l'ail 3 minutes, ajoute le cari. // Cook the onion and garlic 3 minutes, add the curry.
+- Ajoute les lentilles rincées, les tomates et le bouillon, laisse mijoter 20 minutes. // Add the rinsed lentils, tomatoes and broth, simmer 20 minutes.
+- Incorpore le lait de coco et les épinards. // Stir in the coconut milk and spinach.
+
+= gnocchi-poulet-tomate | Pâtes poulet, tomates et épinards | Chicken, tomato and spinach pasta | - | 1 | 2 | 5 | 12
+pates 300
+poulet 250
+tomdes 400
+epinard 80
+ail 2u
+parmesan 20
+huile 8
+- Dore le poulet en cubes dans l'huile 6 minutes avec l'ail. // Brown the cubed chicken in the oil for 6 minutes with the garlic.
+- Ajoute les tomates et laisse mijoter 5 minutes, puis les épinards. // Add the tomatoes and simmer 5 minutes, then the spinach.
+- Mélange avec les pâtes et le parmesan. // Toss with the pasta and parmesan.
+
+= saumon-sriracha-miel | Saumon miel et sriracha, légumes rôtis | Honey sriracha salmon with roasted vegetables | - | 1 | 2 | 8 | 15
+saumon 300
+miel 15
+sriracha 10
+brocoli 250
+poivron 150
+huile 8
+riz 300
+- Chauffe le four à 210 °C. Mets les légumes huilés sur une plaque et cuis 5 minutes. // Heat the oven to 410 °F. Put the oiled vegetables on a sheet and bake 5 minutes.
+- Ajoute le saumon badigeonné de miel et de sriracha, cuis 12 minutes. // Add the salmon brushed with honey and sriracha, bake 12 minutes.
+- Sers avec le riz. // Serve with the rice.
+
+= poulet-fajitas-plaque | Fajitas au poulet sur la plaque | Sheet pan chicken fajitas | - | 1 | 3 | 10 | 20
+poulet 450
+poivron 200
+poivronv 150
+oignon 150
+huile 15
+chili 4
+cumin 2
+tortilla 6u
+cremes 60
+- Chauffe le four à 220 °C. Tranche le poulet, les poivrons et l'oignon. // Heat the oven to 425 °F. Slice the chicken, peppers and onion.
+- Mélange avec l'huile et les épices, étale sur une plaque et cuis 20 minutes. // Toss with the oil and spices, spread on a sheet and bake 20 minutes.
+- Sers dans les tortillas avec la crème sure. // Serve in the tortillas with the sour cream.
+
+= crevettes-cajun-riz | Crevettes cajun et riz aux légumes | Cajun shrimp with veggie rice | - | 1 | 2 | 5 | 10
+crevette 300
+riz 300
+poivron 100
+mais 80
+paprika 3
+ailp 1
+huile 8
+- Assaisonne les crevettes de paprika et d'ail en poudre. // Season the shrimp with paprika and garlic powder.
+- Fais sauter le poivron et le maïs dans l'huile 3 minutes, ajoute les crevettes et cuis 3 minutes. // Stir-fry the pepper and corn in the oil for 3 minutes, add the shrimp and cook 3 minutes.
+- Ajoute le riz et mélange 2 minutes. // Add the rice and toss 2 minutes.
+
+= sandwich-dinde-avocat | Sandwich dinde, avocat et fromage | Turkey, avocado and cheese sandwich | - | 1 | 1 | 5 | 0
+painbe 2u
+dinde 90
+avocat 40
+cheddar 20
+laitue 20
+tomate 40
+moutarde 5
+- Étale la moutarde et l'avocat écrasé sur le pain. // Spread the mustard and mashed avocado on the bread.
+- Ajoute la dinde, le fromage, la laitue et la tomate. // Add the turkey, cheese, lettuce and tomato.
+- Ferme et coupe en deux. // Close and cut in half.
+
+= salade-quinoa-poulet | Salade de quinoa au poulet et légumes | Quinoa salad with chicken and vegetables | - | 1 | 1 | 10 | 0
+quinoa 150
+poulet 120
+concombre 60
+poivron 60
+feta 20
+huile 8
+citron 10
+- Coupe le poulet cuit et les légumes en dés. // Dice the cooked chicken and the vegetables.
+- Mélange avec le quinoa et la feta. // Mix with the quinoa and feta.
+- Arrose d'huile et de citron. // Drizzle with oil and lemon.
+
+= bol-buddha-pois-chiches | Bol buddha aux pois chiches rôtis | Roasted chickpea buddha bowl | - | 1 | 2 | 10 | 20
+pchiche 250
+pdouce 300
+quinoa 300
+epinard 80
+hummus 60
+huile 10
+paprika 2
+- Chauffe le four à 210 °C. Rôtis les pois chiches et la patate douce en dés avec l'huile et le paprika 20 minutes. // Heat the oven to 410 °F. Roast the chickpeas and diced sweet potato with the oil and paprika for 20 minutes.
+- Mets le quinoa et les épinards dans deux bols. // Put the quinoa and spinach in two bowls.
+- Ajoute les légumes rôtis et le houmous. // Add the roasted vegetables and hummus.
+
+= omelette-souper | Omelette souper pommes de terre et oignon | Potato and onion dinner omelet | - | 1 | 2 | 8 | 15
+oeuf 6u
+pdt 300
+oignon 100
+huile 12
+persil 1
+- Coupe la pomme de terre en fines tranches et cuis-la avec l'oignon dans l'huile 10 minutes, à couvert. // Thinly slice the potato and cook it with the onion in the oil for 10 minutes, covered.
+- Verse les œufs battus et cuis à feu doux 5 minutes. // Pour in the beaten eggs and cook over low heat 5 minutes.
+- Retourne avec une assiette et cuis 2 minutes de plus. Garnis de persil. // Flip with a plate and cook 2 more minutes. Top with parsley.
+
+= pates-thon-tomate | Pâtes au thon et tomates | Tuna and tomato pasta | - | 1 | 2 | 5 | 10
+pates 300
+thon 160
+tomdes 400
+ail 2u
+huile 8
+basilic 1
+- Fais revenir l'ail dans l'huile 1 minute, ajoute les tomates et laisse mijoter 6 minutes. // Cook the garlic in the oil 1 minute, add the tomatoes and simmer 6 minutes.
+- Ajoute le thon égoutté et le basilic. // Add the drained tuna and basil.
+- Mélange avec les pâtes. // Toss with the pasta.
+
+= poulet-parmesan-four | Poulet parmesan au four | Baked chicken parmesan | - | 1 | 2 | 10 | 25
+poulet 340
+chapelure 30
+parmesan 20
+oeuf 1u
+tomconc 200
+mozza 50
+patesbe 300
+- Chauffe le four à 210 °C. Trempe le poulet dans l'œuf battu puis dans la chapelure et le parmesan. // Heat the oven to 410 °F. Dip the chicken in beaten egg, then in the breadcrumbs and parmesan.
+- Cuis 18 minutes, couvre de tomates et de mozzarella, cuis 7 minutes de plus. // Bake 18 minutes, cover with tomatoes and mozzarella, bake 7 more minutes.
+- Sers avec les pâtes. // Serve with the pasta.
+
+= nouilles-arachides-poulet | Nouilles à l'arachide et au poulet | Peanut noodles with chicken | - | 1 | 2 | 10 | 10
+nouille 300
+poulet 250
+bpa 30
+soya-s 20
+lime 15
+carotte 80
+concombre 80
+sriracha 5
+- Cuis le poulet en lanières 7 minutes. // Cook the chicken strips for 7 minutes.
+- Fouette le beurre d'arachide, la sauce soya, la lime, la sriracha et 40 ml d'eau chaude. // Whisk the peanut butter, soy sauce, lime, sriracha and 40 ml hot water.
+- Mélange les nouilles, le poulet, la carotte râpée, le concombre et la sauce. // Toss the noodles, chicken, grated carrot, cucumber and sauce.
+
+= steak-poivre-patates | Bifteck de porc, patates et salade | Pork chop, potatoes and salad | - | 1 | 2 | 8 | 20
+porc 300
+pdt 400
+laitue 100
+tomate 100
+huile 15
+vinaigre 10
+poivre 1
+- Coupe les patates en dés et fais-les dorer dans la moitié de l'huile 15 minutes. // Dice the potatoes and brown them in half the oil for 15 minutes.
+- Tranche le porc en médaillons, poivre-les et saisis-les 3 minutes par côté. // Slice the pork into medallions, pepper them and sear 3 minutes per side.
+- Sers avec la laitue et la tomate arrosées du reste de l'huile et du vinaigre. // Serve with lettuce and tomato drizzled with the rest of the oil and vinegar.
+
+= bol-tofu-teriyaki | Bol tofu teriyaki et légumes | Teriyaki tofu bowl | - | 1 | 2 | 8 | 12
+tofu 350
+teriyaki 50
+brocoli 200
+carotte 100
+rizb 300
+huile 8
+- Dore le tofu en cubes dans l'huile 8 minutes. // Brown the cubed tofu in the oil for 8 minutes.
+- Ajoute le brocoli et la carotte, couvre 3 minutes, puis la sauce teriyaki. // Add the broccoli and carrot, cover 3 minutes, then the teriyaki sauce.
+- Sers sur le riz brun. // Serve over the brown rice.
+
+= salade-tiede-lentilles | Salade tiède de lentilles et feta | Warm lentil and feta salad | - | 1 | 2 | 10 | 0
+lentille 300
+poivron 100
+concombre 100
+oignon 30
+feta 50
+huile 10
+vinaigre 10
+moutarde 5
+- Réchauffe les lentilles cuites. // Warm the cooked lentils.
+- Ajoute les légumes en dés et la feta. // Add the diced vegetables and feta.
+- Fouette l'huile, le vinaigre et la moutarde, et verse. // Whisk the oil, vinegar and mustard, and pour over.
+
+= poulet-shawarma | Bol shawarma au poulet | Chicken shawarma bowl | - | 1 | 2 | 10 | 15
+cuisse 300
+grec0 80
+citron 15
+cumin 2
+paprika 2
+curcuma 1
+riz 300
+concombre 100
+tomate 100
+- Mélange le poulet avec la moitié du yogourt, le citron et les épices. // Toss the chicken with half the yogurt, lemon and spices.
+- Cuis-le dans une poêle 12 minutes, puis tranche. // Cook it in a pan for 12 minutes, then slice.
+- Sers sur le riz avec le concombre, la tomate et le reste du yogourt. // Serve over the rice with the cucumber, tomato and the rest of the yogurt.
+
+= saumon-galettes | Galettes de saumon et salade | Salmon cakes with salad | - | 1 | 2 | 10 | 10
+saumonc 300
+oeuf 1u
+chapelure 30
+overt 15
+citron 10
+huile 10
+laitue 100
+mayo 20
+- Mélange le saumon, l'œuf, la chapelure, l'oignon vert et le citron. // Mix the salmon, egg, breadcrumbs, green onion and lemon.
+- Forme 4 galettes et dore-les dans l'huile 4 minutes par côté. // Shape 4 cakes and brown them in the oil 4 minutes per side.
+- Sers sur la laitue avec la mayonnaise. // Serve on the lettuce with the mayonnaise.
+
+= pates-crevettes-citron | Pâtes crevettes, citron et épinards | Lemon shrimp spinach pasta | - | 1 | 2 | 5 | 10
+pates 300
+crevette 250
+epinard 80
+citron 20
+ail 2u
+huile 10
+parmesan 15
+- Fais sauter l'ail et les crevettes dans l'huile 4 minutes. // Sauté the garlic and shrimp in the oil for 4 minutes.
+- Ajoute les épinards, le citron et les pâtes. // Add the spinach, lemon and pasta.
+- Mélange et garnis de parmesan. // Toss and top with parmesan.
+
+= poulet-orange-sesame | Poulet à l'orange et au sésame | Orange sesame chicken | - | 1 | 2 | 10 | 12
+poulet 300
+orange 1u
+soya-s 20
+miel 15
+fecule 8
+huiles 8
+brocoli 200
+riz 300
+- Dore le poulet en cubes dans l'huile 7 minutes. // Brown the cubed chicken in the oil for 7 minutes.
+- Mélange le jus et le zeste de l'orange, la sauce soya, le miel et la fécule, verse et laisse épaissir. // Mix the orange juice and zest, soy sauce, honey and cornstarch, pour in and let thicken.
+- Sers avec le brocoli vapeur et le riz. // Serve with steamed broccoli and rice.
+
+= hamburger-steak-legumes | Galettes de bœuf, purée et haricots | Beef patties, mashed potatoes and green beans | - | 1 | 2 | 10 | 20
+boeufxm 300
+oignon 60
+pdt 400
+lait 60
+beurre 10
+hvert 200
+- Cuis les pommes de terre dans l'eau 15 minutes et écrase-les avec le lait et le beurre. // Boil the potatoes for 15 minutes and mash them with the milk and butter.
+- Forme 2 galettes avec le bœuf et l'oignon haché, cuis-les 5 minutes par côté. // Shape 2 patties with the beef and chopped onion, cook 5 minutes per side.
+- Sers avec la purée et les haricots vapeur. // Serve with the mash and steamed beans.
+
+= wrap-hummus-legumes | Wrap houmous, poulet et crudités | Hummus, chicken and veggie wrap | - | 1 | 1 | 5 | 0
+tortilla 1u
+hummus 40
+poulet 100
+carotte 40
+concombre 40
+epinard 20
+- Étale le houmous sur la tortilla. // Spread the hummus on the tortilla.
+- Ajoute le poulet cuit, la carotte râpée, le concombre et les épinards. // Add the cooked chicken, grated carrot, cucumber and spinach.
+- Roule serré et coupe en deux. // Roll tightly and cut in half.
+
+= tilapia-salsa-mangue | Tilapia et salsa de mangue | Tilapia with mango salsa | - | 1 | 2 | 8 | 8
+tilapia 300
+mangue 150
+poivron 60
+oignon 20
+lime 15
+coriandre 1
+riz 300
+huile 8
+- Cuis le tilapia dans l'huile 3 minutes par côté. // Cook the tilapia in the oil 3 minutes per side.
+- Mélange la mangue, le poivron et l'oignon en dés avec la lime et la coriandre. // Mix the diced mango, pepper and onion with the lime and cilantro.
+- Sers le poisson sur le riz avec la salsa. // Serve the fish over the rice with the salsa.
+
+= poivrons-farcis | Poivrons farcis à la dinde et au riz | Turkey and rice stuffed peppers | - | 1 | 2 | 10 | 30
+poivron 320
+dindeh 250
+riz 150
+tomconc 200
+mozza 40
+italien 2
+- Chauffe le four à 190 °C. Coupe les poivrons en deux et retire les graines. // Heat the oven to 375 °F. Cut the peppers in half and remove the seeds.
+- Fais dorer la dinde, ajoute le riz, la moitié des tomates et les fines herbes. // Brown the turkey, add the rice, half the tomatoes and the herbs.
+- Farcis les poivrons, couvre du reste des tomates et de fromage, cuis 25 minutes. // Stuff the peppers, top with the rest of the tomatoes and cheese, bake 25 minutes.

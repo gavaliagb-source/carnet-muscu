@@ -1,0 +1,707 @@
+# Collations et desserts légers (recettes originales de Runelift)
+= boules-energie-avoine | Boules d'énergie avoine et chocolat | Oat chocolate energy bites | ds | 3 | 8 | 15 | 0
+avoine 150
+bpa 120
+miel 60
+brisures 40
+lin 20
+vanille 3
+- Mélange tous les ingrédients dans un bol. // Mix all the ingredients in a bowl.
+- Laisse reposer 15 minutes au frigo pour que ce soit plus facile à rouler. // Chill 15 minutes so it is easier to roll.
+- Forme 24 boules. Garde au frigo 1 semaine, 3 boules par portion. // Shape 24 balls. Keep in the fridge 1 week, 3 balls per portion.
+
+= boules-proteine-vanille | Boules protéinées vanille et noix de coco | Vanilla coconut protein bites | ds | 3 | 8 | 15 | 0
+avoine 120
+whey 90
+bamande 100
+miel 50
+lait 60
+vanille 3
+- Mélange l'avoine et la protéine. // Mix the oats and protein.
+- Ajoute le beurre d'amande, le miel, le lait et la vanille, pétris à la main. // Add the almond butter, honey, milk and vanilla, knead by hand.
+- Forme 24 boules et garde au frigo. 3 boules par portion. // Shape 24 balls and keep in the fridge. 3 balls per portion.
+
+= boules-dattes-cacao | Boules dattes, noix et cacao | Date, walnut and cocoa bites | ds | 3 | 6 | 15 | 0
+datte 12u
+noix 100
+cacao 20
+avoine 60
+- Passe les dattes dénoyautées au robot jusqu'à obtenir une pâte. // Process the pitted dates into a paste.
+- Ajoute les noix, le cacao et l'avoine, pulse jusqu'à ce que ça colle. // Add the walnuts, cocoa and oats, pulse until it sticks together.
+- Forme 18 boules. 3 boules par portion. // Shape 18 balls. 3 balls per portion.
+
+= barres-proteine-maison | Barres protéinées maison sans cuisson | No-bake homemade protein bars | ds | 3 | 8 | 15 | 0
+avoine 160
+whey 120
+bpa 160
+miel 80
+lait 80
+choconoir 60
+- Mélange l'avoine et la protéine, puis ajoute le beurre d'arachide, le miel et le lait. // Mix the oats and protein, then add the peanut butter, honey and milk.
+- Presse dans un plat carré tapissé de papier parchemin. // Press into a square dish lined with parchment paper.
+- Fais fondre le chocolat, étale-le dessus et laisse figer au frigo 1 heure. Coupe en 8. // Melt the chocolate, spread it on top and chill 1 hour to set. Cut into 8.
+
+= barres-granola-maison | Barres granola maison | Homemade granola bars | ds | 3 | 10 | 10 | 25
+avoine 250
+amandes 80
+miel 100
+bpa 80
+canneberge 60
+cannelle 2
+- Chauffe le four à 170 °C. Mélange l'avoine, les amandes hachées, les canneberges et la cannelle. // Heat the oven to 325 °F. Mix the oats, chopped almonds, cranberries and cinnamon.
+- Chauffe le miel et le beurre d'arachide 30 secondes, verse et mélange. // Warm the honey and peanut butter for 30 seconds, pour in and mix.
+- Presse dans un plat tapissé et cuis 25 minutes. Laisse refroidir complètement avant de couper en 10. // Press into a lined dish and bake 25 minutes. Let cool completely before cutting into 10.
+
+= yogourt-glace-ecorce | Écorce de yogourt glacé aux petits fruits | Frozen yogurt berry bark | ds | 3 | 4 | 10 | 0
+grec2 500
+miel 30
+fraise 150
+bleuet 100
+choconoir 30
+- Mélange le yogourt et le miel, étale sur une plaque tapissée de papier parchemin. // Mix the yogurt and honey, spread on a parchment-lined sheet.
+- Parsème de petits fruits et de chocolat haché. // Sprinkle with berries and chopped chocolate.
+- Congèle 3 heures et casse en morceaux. // Freeze 3 hours and break into pieces.
+
+= mousse-chocolat-proteine | Mousse au chocolat protéinée | Protein chocolate mousse | s | 3 | 1 | 5 | 0
+grec0 170
+cacao 8
+whey 15
+erable 10
+framboise 50
+- Fouette le yogourt, le cacao, la protéine et le sirop d'érable jusqu'à ce que ce soit lisse. // Whisk the yogurt, cocoa, protein and maple syrup until smooth.
+- Mets au frigo 10 minutes si tu as le temps. // Chill 10 minutes if you have time.
+- Garnis de framboises. // Top with raspberries.
+
+= pouding-proteine-vanille | Pouding protéiné vanille et cannelle | Vanilla cinnamon protein pudding | s | 3 | 1 | 3 | 0
+cottage 150
+whey 15
+vanille 2
+cannelle 0.5
+fraise 60
+- Passe le cottage, la protéine et la vanille au mélangeur jusqu'à ce que ce soit crémeux. // Blend the cottage cheese, protein and vanilla until creamy.
+- Verse dans un bol et saupoudre de cannelle. // Pour into a bowl and sprinkle with cinnamon.
+- Garnis de fraises. // Top with strawberries.
+
+= gateau-tasse-proteine | Gâteau en tasse protéiné au chocolat | Chocolate protein mug cake | s | 3 | 1 | 3 | 1
+whey 25
+fravoine 15
+cacao 6
+oeuf 1u
+lait 30
+levure 2
+brisures 8
+- Mélange tous les ingrédients dans une grande tasse. // Mix all the ingredients in a large mug.
+- Cuis 60 à 70 secondes au micro-ondes. // Microwave 60 to 70 seconds.
+- Laisse tiédir 1 minute avant de manger. // Let cool 1 minute before eating.
+
+= cheesecake-yogourt-tasse | Gâteau au fromage express en pot | Quick cheesecake in a jar | s | 3 | 1 | 5 | 0
+grec0 120
+fcreme 30
+miel 10
+vanille 1
+fraise 60
+galriz 1u
+- Fouette le yogourt, le fromage à la crème, le miel et la vanille. // Whisk the yogurt, cream cheese, honey and vanilla.
+- Émiette la galette de riz au fond d'un pot. // Crumble the rice cake into the bottom of a jar.
+- Ajoute la crème et les fraises tranchées. // Add the cream and sliced strawberries.
+
+= pomme-four-cannelle | Pomme au four à la cannelle | Cinnamon baked apple | s | 3 | 1 | 5 | 25
+pomme 1u
+avoine 15
+erable 8
+cannelle 1
+noix 8
+grec0 60
+- Chauffe le four à 190 °C. Évide la pomme. // Heat the oven to 375 °F. Core the apple.
+- Remplis avec l'avoine, les noix, la cannelle et le sirop d'érable. // Fill with the oats, walnuts, cinnamon and maple syrup.
+- Cuis 25 minutes et sers avec le yogourt. // Bake 25 minutes and serve with the yogurt.
+
+= croustade-petits-fruits | Croustade légère aux petits fruits | Light berry crisp | ds | 3 | 6 | 10 | 35
+bleuet 300
+framboise 250
+fraise 250
+fecule 15
+avoine 120
+farinebe 40
+beurre 45
+cassonade 40
+cannelle 2
+- Chauffe le four à 180 °C. Mélange les fruits et la fécule dans un plat. // Heat the oven to 350 °F. Mix the fruit and cornstarch in a dish.
+- Mélange l'avoine, la farine, le beurre mou, la cassonade et la cannelle du bout des doigts. // Rub together the oats, flour, soft butter, brown sugar and cinnamon.
+- Parsème sur les fruits et cuis 35 minutes. // Sprinkle over the fruit and bake 35 minutes.
+
+= croustade-pommes | Croustade aux pommes et à l'érable | Maple apple crisp | ds | 3 | 6 | 15 | 40
+pomme 6u
+erable 40
+cannelle 3
+avoine 120
+farinebe 40
+beurre 45
+noix 40
+- Chauffe le four à 180 °C. Tranche les pommes et mélange avec le sirop d'érable et la cannelle. // Heat the oven to 350 °F. Slice the apples and toss with the maple syrup and cinnamon.
+- Mélange l'avoine, la farine, le beurre et les noix hachées. // Mix the oats, flour, butter and chopped walnuts.
+- Couvre les pommes et cuis 40 minutes. // Cover the apples and bake 40 minutes.
+
+= muffins-chocolat-courgette | Muffins chocolat et courgette | Chocolate zucchini muffins | ds | 3 | 6 | 15 | 22
+courgette 200
+farinebe 160
+cacao 30
+oeuf 2u
+grec0 120
+erable 80
+levure 8
+brisures 40
+- Chauffe le four à 180 °C et prépare 12 moules. // Heat the oven to 350 °F and line 12 cups.
+- Râpe la courgette et presse-la pour enlever l'eau. // Grate the zucchini and squeeze out the water.
+- Mélange tout, remplis les moules et cuis 22 minutes. 2 muffins par portion. // Mix everything, fill the cups and bake 22 minutes. 2 muffins per serving.
+
+= biscuits-avoine-banane | Biscuits avoine et banane, deux ingrédients et plus | Banana oat cookies | ds | 3 | 6 | 5 | 15
+banane 2u
+avoine 160
+brisures 40
+cannelle 1
+- Chauffe le four à 180 °C. Écrase les bananes. // Heat the oven to 350 °F. Mash the bananas.
+- Mélange avec l'avoine, les brisures et la cannelle. // Mix with the oats, chips and cinnamon.
+- Forme 12 biscuits sur une plaque et cuis 15 minutes. 2 par portion. // Shape 12 cookies on a sheet and bake 15 minutes. 2 per serving.
+
+= biscuits-beurre-arachide | Biscuits au beurre d'arachide sans farine | Flourless peanut butter cookies | ds | 3 | 6 | 10 | 10
+bpa 250
+cassonade 80
+oeuf 1u
+vanille 3
+bicarb 2
+- Chauffe le four à 180 °C. // Heat the oven to 350 °F.
+- Mélange le beurre d'arachide, la cassonade, l'œuf, la vanille et le bicarbonate. // Mix the peanut butter, brown sugar, egg, vanilla and baking soda.
+- Forme 18 petites boules, aplatis à la fourchette et cuis 10 minutes. 3 par portion. // Shape 18 small balls, flatten with a fork and bake 10 minutes. 3 per serving.
+
+= brownies-haricots-noirs | Brownies aux haricots noirs | Black bean brownies | ds | 3 | 9 | 10 | 22
+hnoir 400
+oeuf 3u
+cacao 40
+erable 100
+huilec 30
+vanille 5
+levure 4
+brisures 50
+- Chauffe le four à 180 °C. Passe tout sauf les brisures au robot jusqu'à ce que ce soit lisse. // Heat the oven to 350 °F. Process everything except the chips until smooth.
+- Verse dans un plat carré tapissé et parsème de brisures. // Pour into a lined square dish and sprinkle with chips.
+- Cuis 22 minutes, laisse refroidir et coupe en 9. // Bake 22 minutes, let cool and cut into 9.
+
+= carres-citrouille | Carrés à la citrouille épicée | Spiced pumpkin squares | ds | 3 | 9 | 10 | 30
+citrouille 400
+avoine 150
+oeuf 2u
+grec0 150
+erable 80
+levure 6
+cannelle 4
+gingm 1
+- Chauffe le four à 180 °C. Passe tout au mélangeur. // Heat the oven to 350 °F. Blend everything.
+- Verse dans un plat carré tapissé. // Pour into a lined square dish.
+- Cuis 30 minutes et coupe en 9. // Bake 30 minutes and cut into 9.
+
+= pain-banane-leger | Pain aux bananes léger | Light banana bread | ds | 3 | 10 | 10 | 50
+banane 3u
+farinebe 220
+oeuf 2u
+grec0 120
+erable 60
+huilec 30
+levure 6
+bicarb 3
+noix 50
+- Chauffe le four à 175 °C. Écrase les bananes avec les œufs, le yogourt, le sirop et l'huile. // Heat the oven to 350 °F. Mash the bananas with the eggs, yogurt, syrup and oil.
+- Ajoute la farine, la poudre à pâte, le bicarbonate et les noix. // Add the flour, baking powder, baking soda and walnuts.
+- Verse dans un moule à pain et cuis 50 minutes. Coupe en 10 tranches. // Pour into a loaf pan and bake 50 minutes. Cut into 10 slices.
+
+= popsicles-fruits-yogourt | Sucettes glacées yogourt et fruits | Yogurt fruit ice pops | ds | 3 | 6 | 10 | 0
+grec2 400
+mangue 200
+fraise 200
+miel 30
+- Passe la moitié du yogourt avec la mangue, et l'autre moitié avec les fraises et le miel. // Blend half the yogurt with the mango, and the other half with the strawberries and honey.
+- Remplis 6 moules en alternant les couleurs. // Fill 6 molds, alternating colors.
+- Congèle au moins 5 heures. // Freeze at least 5 hours.
+
+= creme-glacee-banane | Crème glacée minute à la banane | Instant banana ice cream | s | 3 | 1 | 5 | 0
+banane 1u
+bpa 10
+cacao 4
+lait 30
+- Coupe une banane mûre en rondelles et congèle-la d'avance. // Slice a ripe banana and freeze it ahead.
+- Passe la banane congelée au robot avec le lait jusqu'à ce que ce soit crémeux. // Process the frozen banana with the milk until creamy.
+- Ajoute le beurre d'arachide et le cacao, mélange et mange tout de suite. // Add the peanut butter and cocoa, mix and eat right away.
+
+= nice-cream-proteinee | Crème glacée protéinée aux fraises | Strawberry protein ice cream | s | 3 | 1 | 5 | 0
+fraise 150
+grec0 100
+whey 15
+erable 8
+- Utilise des fraises congelées. // Use frozen strawberries.
+- Passe tout au robot jusqu'à ce que ce soit crémeux. // Process everything until creamy.
+- Mange tout de suite ou congèle 20 minutes pour plus de tenue. // Eat right away or freeze 20 minutes for a firmer texture.
+
+= pois-chiches-croustillants | Pois chiches croustillants au paprika | Crispy paprika chickpeas | ds | 3 | 4 | 5 | 30
+pchiche 500
+huile 15
+paprika 3
+sel 2
+- Chauffe le four à 200 °C. Sèche bien les pois chiches. // Heat the oven to 400 °F. Dry the chickpeas well.
+- Mélange avec l'huile, le paprika et le sel. // Toss with the oil, paprika and salt.
+- Rôtis 30 minutes en brassant à mi-cuisson. Garde dans un pot ouvert. // Roast 30 minutes, stirring halfway. Keep in an open jar.
+
+= edamames-sel-citron | Edamames au sel et citron | Salt and lemon edamame | s | 3 | 1 | 2 | 5
+edamame 150
+citron 5
+sel 1
+- Réchauffe les edamames 4 minutes dans l'eau bouillante ou au micro-ondes. // Heat the edamame 4 minutes in boiling water or in the microwave.
+- Égoutte. // Drain.
+- Arrose de citron et saupoudre de sel. // Drizzle with lemon and sprinkle with salt.
+
+= popcorn-parmesan | Maïs soufflé au parmesan | Parmesan popcorn | s | 3 | 1 | 2 | 3
+pop 25
+huile 5
+parmesan 8
+ailp 0.5
+- Fais éclater le maïs à l'air chaud ou au micro-ondes dans un sac de papier. // Pop the corn with hot air or in the microwave in a paper bag.
+- Arrose d'un filet d'huile. // Drizzle with a little oil.
+- Saupoudre de parmesan et d'ail en poudre, secoue. // Sprinkle with parmesan and garlic powder, shake.
+
+= trempette-tzatziki | Tzatziki et crudités | Tzatziki with veggies | s | 3 | 2 | 10 | 0
+grec2 200
+concombre 100
+ail 1u
+citron 10
+aneth 1
+carotte 150
+poivron 150
+- Râpe le concombre et presse-le pour enlever l'eau. // Grate the cucumber and squeeze out the water.
+- Mélange avec le yogourt, l'ail haché, le citron et l'aneth. // Mix with the yogurt, chopped garlic, lemon and dill.
+- Sers avec la carotte et le poivron en bâtonnets. // Serve with the carrot and pepper sticks.
+
+= trempette-hummus-crudites | Houmous et crudités | Hummus and veggie sticks | s | 3 | 1 | 5 | 0
+hummus 60
+carotte 80
+concombre 80
+celeri 50
+- Coupe les légumes en bâtonnets. // Cut the vegetables into sticks.
+- Mets le houmous dans un petit pot. // Put the hummus in a small container.
+- Trempe et croque. // Dip and crunch.
+
+= houmous-maison | Houmous maison au citron | Homemade lemon hummus | ds | 3 | 6 | 10 | 0
+pchiche 500
+citron 40
+huile 25
+ail 2u
+cumin 2
+eau 60
+- Passe les pois chiches, le citron, l'ail et le cumin au robot. // Process the chickpeas, lemon, garlic and cumin.
+- Ajoute l'huile et l'eau petit à petit jusqu'à ce que ce soit crémeux. // Add the oil and water little by little until creamy.
+- Garde au frigo 5 jours. // Keep in the fridge 5 days.
+
+= galettes-riz-bpa | Galettes de riz, beurre d'arachide et banane | Rice cakes with peanut butter and banana | s | 3 | 1 | 3 | 0
+galriz 2u
+bpa 16
+banane 0.5u
+cannelle 0.5
+- Étale le beurre d'arachide sur les galettes. // Spread the peanut butter on the rice cakes.
+- Ajoute la banane en rondelles. // Add the sliced banana.
+- Saupoudre de cannelle. // Sprinkle with cinnamon.
+
+= galettes-riz-cottage | Galettes de riz au cottage et tomate | Rice cakes with cottage cheese and tomato | s | 3 | 1 | 3 | 0
+galriz 2u
+cottage 100
+tomate 60
+poivre 0.5
+- Étale le fromage cottage sur les galettes. // Spread the cottage cheese on the rice cakes.
+- Ajoute la tomate tranchée. // Add the sliced tomato.
+- Poivre au goût. // Pepper to taste.
+
+= roules-dinde-fromage | Roulés de dinde et fromage | Turkey and cheese roll-ups | s | 3 | 1 | 3 | 0
+dinde 80
+cheddar 20
+concombre 50
+moutarde 3
+- Étale un peu de moutarde sur les tranches de dinde. // Spread a little mustard on the turkey slices.
+- Ajoute un bâtonnet de fromage et de concombre. // Add a stick of cheese and cucumber.
+- Roule et pique d'un cure-dent. // Roll and secure with a toothpick.
+
+= oeufs-mimosa-legers | Œufs mimosa au yogourt | Yogurt deviled eggs | s | 3 | 2 | 10 | 12
+oeuf 4u
+grec0 40
+moutarde 5
+paprika 1
+- Fais cuire les œufs durs 11 minutes, refroidis et écale. // Hard-boil the eggs 11 minutes, cool and peel.
+- Coupe en deux, écrase les jaunes avec le yogourt et la moutarde. // Cut in half, mash the yolks with the yogurt and mustard.
+- Remplis les blancs et saupoudre de paprika. // Fill the whites and sprinkle with paprika.
+
+= melange-noix-maison | Mélange de noix et fruits maison | Homemade trail mix | ds | 3 | 8 | 5 | 0
+amandes 100
+cajou 80
+citrg 60
+canneberge 60
+brisures 40
+- Mélange tout dans un grand pot. // Mix everything in a large jar.
+- Répartis en 8 petits sacs de 43 g environ. // Divide into 8 small bags of about 43 g.
+- Parfait pour le sac de gym. // Perfect for the gym bag.
+
+= pomme-beurre-amande | Pomme et beurre d'amande | Apple with almond butter | s | 3 | 1 | 2 | 0
+pomme 1u
+bamande 16
+cannelle 0.5
+- Tranche la pomme. // Slice the apple.
+- Trempe dans le beurre d'amande. // Dip in the almond butter.
+- Saupoudre de cannelle si tu veux. // Sprinkle with cinnamon if you like.
+
+= shake-recuperation | Lait frappé de récupération au chocolat | Chocolate recovery shake | s | 3 | 1 | 2 | 0
+lait 350
+whey 30
+banane 1u
+cacao 5
+- Mets tout au mélangeur avec des glaçons. // Put everything in the blender with ice.
+- Mélange 30 secondes. // Blend 30 seconds.
+- Bois dans l'heure qui suit l'entraînement. // Drink within an hour after training.
+
+= yogourt-proteine-croquant | Yogourt protéiné croquant | Crunchy protein yogurt | s | 3 | 1 | 2 | 0
+grec0 175
+amandes 10
+bleuet 60
+miel 5
+- Mets le yogourt dans un bol. // Put the yogurt in a bowl.
+- Ajoute les bleuets et les amandes hachées. // Add the blueberries and chopped almonds.
+- Termine avec le miel. // Finish with the honey.
+
+= cottage-peche-cannelle | Cottage, pêche et cannelle | Cottage cheese, peach and cinnamon | s | 3 | 1 | 2 | 0
+cottage 150
+peche 120
+cannelle 0.5
+- Mets le cottage dans un bol. // Put the cottage cheese in a bowl.
+- Ajoute la pêche en dés. // Add the diced peach.
+- Saupoudre de cannelle. // Sprinkle with cinnamon.
+
+= craquelins-thon | Bouchées de thon sur concombre | Tuna cucumber bites | s | 3 | 1 | 5 | 0
+thon 80
+grec0 30
+concombre 150
+aneth 0.5
+citron 5
+- Mélange le thon, le yogourt, l'aneth et le citron. // Mix the tuna, yogurt, dill and lemon.
+- Coupe le concombre en rondelles épaisses. // Cut the cucumber into thick rounds.
+- Dépose une cuillerée de thon sur chaque rondelle. // Put a spoonful of tuna on each round.
+
+= pizza-mini-galette | Mini-pizzas sur galettes de riz | Rice cake mini pizzas | s | 3 | 1 | 3 | 3
+galriz 2u
+tomconc 30
+mozza 25
+origan 0.5
+- Étale les tomates sur les galettes. // Spread the tomatoes on the rice cakes.
+- Ajoute la mozzarella et l'origan. // Add the mozzarella and oregano.
+- Passe 3 minutes au four grille-pain. // Toast 3 minutes in the toaster oven.
+
+= fraises-chocolat | Fraises trempées dans le chocolat noir | Dark chocolate dipped strawberries | s | 3 | 2 | 10 | 0
+fraise 300
+choconoir 40
+- Fais fondre le chocolat 30 secondes à la fois au micro-ondes. // Melt the chocolate 30 seconds at a time in the microwave.
+- Trempe les fraises à moitié. // Dip the strawberries halfway.
+- Dépose sur du papier parchemin et laisse figer au frigo 10 minutes. // Place on parchment paper and chill 10 minutes to set.
+
+= bananes-chocolat-congelees | Bouchées de banane glacée au chocolat | Frozen chocolate banana bites | ds | 3 | 4 | 10 | 0
+banane 3u
+choconoir 60
+bpa 40
+- Coupe les bananes en rondelles et étale un peu de beurre d'arachide sur la moitié. // Slice the bananas and spread a little peanut butter on half of them.
+- Ferme avec une autre rondelle et trempe dans le chocolat fondu. // Top with another slice and dip in melted chocolate.
+- Congèle 2 heures. // Freeze 2 hours.
+
+= gelee-chia-framboise | Confiture de chia aux framboises et yogourt | Raspberry chia jam with yogurt | s | 3 | 2 | 5 | 5
+framboise 250
+chia 20
+erable 15
+grec0 300
+- Chauffe les framboises 5 minutes en les écrasant. // Heat the raspberries 5 minutes, mashing them.
+- Ajoute le chia et le sirop d'érable, laisse épaissir 10 minutes. // Add the chia and maple syrup, let thicken 10 minutes.
+- Sers sur le yogourt. // Serve over the yogurt.
+
+= cookies-proteine-poele | Biscuit géant protéiné à la poêle | Giant skillet protein cookie | s | 3 | 1 | 3 | 6
+fravoine 25
+whey 20
+bpa 10
+lait 30
+brisures 8
+levure 1
+- Mélange tous les ingrédients en pâte épaisse. // Mix all the ingredients into a thick dough.
+- Aplatis dans une petite poêle antiadhésive. // Flatten in a small nonstick pan.
+- Cuis à feu doux 3 minutes par côté, à couvert. // Cook over low heat 3 minutes per side, covered.
+
+= smoothie-collation-vert | Petit smoothie vert de collation | Green snack smoothie | s | 3 | 1 | 3 | 0
+epinard 30
+ananas 80
+grec0 100
+eau 150
+- Mets tout au mélangeur avec des glaçons. // Put everything in the blender with ice.
+- Mélange jusqu'à ce que ce soit lisse. // Blend until smooth.
+- Bois tout de suite. // Drink right away.
+
+= tartinade-ricotta-miel | Ricotta au miel et noix sur rôtie | Honey walnut ricotta toast | s | 3 | 1 | 3 | 2
+painbe 1u
+ricotta 60
+miel 6
+noix 8
+- Grille le pain. // Toast the bread.
+- Étale la ricotta. // Spread the ricotta.
+- Ajoute les noix et le miel. // Add the walnuts and honey.
+
+= mug-gruau-cru | Petit pot avoine et cacao | Cocoa oat snack jar | s | 3 | 1 | 3 | 0
+avoine 30
+grec0 100
+cacao 4
+lait 50
+erable 6
+- Mélange tout dans un petit pot. // Mix everything in a small jar.
+- Laisse au frigo au moins 2 heures. // Refrigerate at least 2 hours.
+- Mange froid à la cuillère. // Eat cold with a spoon.
+
+= chips-chou-frise | Croustilles de chou au four | Baked cabbage chips | s | 3 | 2 | 5 | 20
+chou 200
+huile 8
+sel 1
+paprika 1
+- Chauffe le four à 150 °C. Défais le chou en grandes feuilles et sèche-les bien. // Heat the oven to 300 °F. Separate the cabbage into large leaves and dry them well.
+- Mélange avec l'huile, le sel et le paprika, étale sur une plaque. // Toss with the oil, salt and paprika, spread on a sheet.
+- Cuis 20 minutes, jusqu'à ce que ce soit croustillant. // Bake 20 minutes, until crispy.
+
+= frites-patate-douce-collation | Bouchées de patate douce rôtie | Roasted sweet potato bites | s | 3 | 2 | 5 | 25
+pdouce 300
+huile 8
+cannelle 1
+sel 1
+- Chauffe le four à 210 °C. Coupe la patate douce en cubes. // Heat the oven to 410 °F. Cut the sweet potato into cubes.
+- Mélange avec l'huile, la cannelle et le sel. // Toss with the oil, cinnamon and salt.
+- Rôtis 25 minutes. // Roast 25 minutes.
+
+= salade-fruits-menthe | Salade de fruits et yogourt | Fruit salad with yogurt | s | 3 | 2 | 10 | 0
+fraise 150
+kiwi 2u
+mangue 150
+bleuet 100
+lime 10
+grecv 200
+- Coupe les fruits en morceaux. // Cut the fruit into pieces.
+- Arrose de jus de lime. // Drizzle with lime juice.
+- Sers avec le yogourt vanille. // Serve with the vanilla yogurt.
+
+= poire-pochee-erable | Poire pochée à l'érable | Maple poached pear | s | 3 | 2 | 5 | 15
+poire 2u
+erable 20
+cannelle 1
+vanille 2
+eau 300
+grec0 120
+- Pèle les poires et coupe-les en deux. // Peel the pears and cut them in half.
+- Fais-les mijoter 15 minutes dans l'eau avec le sirop, la cannelle et la vanille. // Simmer them 15 minutes in the water with the syrup, cinnamon and vanilla.
+- Sers tiède avec le yogourt. // Serve warm with the yogurt.
+
+= tapioca-chia-coco | Pouding chia, coco et ananas | Coconut chia pineapple pudding | s | 3 | 2 | 5 | 0
+chia 40
+coco 80
+amande 200
+ananas 120
+erable 10
+- Mélange le chia, le lait de coco, la boisson d'amande et le sirop. // Mix the chia, coconut milk, almond drink and syrup.
+- Laisse au frigo au moins 4 heures. // Refrigerate at least 4 hours.
+- Sers avec l'ananas en dés. // Serve with diced pineapple.
+
+= gaufrettes-yogourt | Biscuits au yogourt et canneberges | Yogurt cranberry cookies | ds | 3 | 6 | 10 | 14
+farinebe 150
+avoine 60
+grec0 100
+oeuf 1u
+miel 60
+canneberge 50
+levure 5
+- Chauffe le four à 180 °C. Mélange la farine, l'avoine et la poudre à pâte. // Heat the oven to 350 °F. Mix the flour, oats and baking powder.
+- Ajoute le yogourt, l'œuf, le miel et les canneberges. // Add the yogurt, egg, honey and cranberries.
+- Forme 12 biscuits et cuis 14 minutes. 2 par portion. // Shape 12 cookies and bake 14 minutes. 2 per serving.
+
+= truffes-proteine | Truffes protéinées au chocolat | Chocolate protein truffles | ds | 3 | 6 | 15 | 0
+whey 60
+cacao 25
+bamande 80
+miel 40
+lait 30
+- Mélange la protéine et le cacao. // Mix the protein and cocoa.
+- Ajoute le beurre d'amande, le miel et le lait, pétris. // Add the almond butter, honey and milk, knead.
+- Forme 18 truffes et roule-les dans un peu de cacao. 3 par portion. // Shape 18 truffles and roll them in a little cocoa. 3 per serving.
+
+= pudding-riz-leger | Pouding au riz léger | Light rice pudding | ds | 3 | 4 | 5 | 25
+riz 300
+lait 600
+erable 40
+vanille 4
+cannelle 2
+raisinsec 40
+- Mets le riz cuit, le lait, le sirop et la vanille dans une casserole. // Put the cooked rice, milk, syrup and vanilla in a pot.
+- Laisse mijoter 25 minutes en brassant souvent, jusqu'à ce que ce soit crémeux. // Simmer 25 minutes, stirring often, until creamy.
+- Ajoute les raisins secs et la cannelle. Se mange chaud ou froid. // Add the raisins and cinnamon. Eat warm or cold.
+
+= sandwich-glace-yogourt | Sandwichs glacés au yogourt | Frozen yogurt sandwiches | ds | 3 | 4 | 10 | 0
+galriz 8u
+grecv 300
+bpa 40
+choconoir 20
+- Mélange le yogourt et le beurre d'arachide. // Mix the yogurt and peanut butter.
+- Étale entre deux galettes de riz. // Spread between two rice cakes.
+- Trempe un côté dans le chocolat fondu et congèle 2 heures. // Dip one side in melted chocolate and freeze 2 hours.
+
+= bouchees-coco-amande | Bouchées amande et canneberges | Almond cranberry bites | ds | 3 | 6 | 10 | 0
+amandes 120
+datte 8u
+canneberge 40
+avoine 40
+cannelle 1
+- Passe les amandes au robot en morceaux fins. // Process the almonds into fine pieces.
+- Ajoute les dattes, les canneberges, l'avoine et la cannelle, pulse jusqu'à ce que ça colle. // Add the dates, cranberries, oats and cinnamon, pulse until it sticks together.
+- Forme 18 bouchées. 3 par portion. // Shape 18 bites. 3 per serving.
+
+= chocolat-chaud-proteine | Chocolat chaud protéiné | Protein hot chocolate | s | 3 | 1 | 3 | 2
+lait 300
+cacao 8
+whey 15
+erable 8
+- Chauffe le lait sans le faire bouillir. // Heat the milk without boiling.
+- Fouette le cacao et le sirop d'érable. // Whisk in the cocoa and maple syrup.
+- Retire du feu et fouette la protéine. // Remove from the heat and whisk in the protein.
+
+= latte-glace-proteine | Café glacé protéiné | Protein iced coffee | s | 3 | 1 | 3 | 0
+lait 250
+whey 25
+eau 120
+cannelle 0.5
+- Prépare un café fort et laisse-le refroidir (l'eau de la recette). // Make a strong coffee and let it cool (the water in the recipe).
+- Agite le lait et la protéine dans un pot fermé. // Shake the milk and protein in a closed jar.
+- Verse sur des glaçons avec le café et la cannelle. // Pour over ice with the coffee and cinnamon.
+
+= parfait-citron-bleuets | Parfait citron et bleuets | Lemon blueberry parfait | s | 3 | 1 | 4 | 0
+grec0 170
+citron 10
+miel 8
+bleuet 80
+granola 15
+- Mélange le yogourt, le jus de citron et le miel. // Mix the yogurt, lemon juice and honey.
+- Monte en couches avec les bleuets. // Layer with the blueberries.
+- Garnis de granola. // Top with granola.
+
+= muffins-carotte-epices | Muffins carotte et épices | Spiced carrot muffins | ds | 3 | 6 | 15 | 22
+carotte 200
+farinebe 180
+oeuf 2u
+grec0 120
+erable 70
+huilec 25
+levure 8
+cannelle 3
+raisinsec 50
+- Chauffe le four à 180 °C. Râpe les carottes. // Heat the oven to 350 °F. Grate the carrots.
+- Mélange tous les ingrédients. // Mix all the ingredients.
+- Remplis 12 moules et cuis 22 minutes. 2 par portion. // Fill 12 cups and bake 22 minutes. 2 per serving.
+
+= baton-fromage-raisins | Collation fromage, raisins secs et amandes | Cheese, raisin and almond snack | s | 3 | 1 | 2 | 0
+cheddar 25
+raisinsec 20
+amandes 15
+- Coupe le fromage en cubes. // Cut the cheese into cubes.
+- Mets dans un petit contenant avec les raisins secs et les amandes. // Put in a small container with the raisins and almonds.
+- À emporter. // To go.
+
+= tortilla-cannelle-croustille | Croustilles de tortilla à la cannelle et yogourt | Cinnamon tortilla chips with yogurt dip | s | 3 | 1 | 3 | 8
+tortilla 1u
+huile 3
+cannelle 1
+sucre 4
+grecv 100
+- Chauffe le four à 190 °C. Badigeonne la tortilla d'huile et saupoudre de cannelle et de sucre. // Heat the oven to 375 °F. Brush the tortilla with oil and sprinkle with cinnamon and sugar.
+- Coupe en 8 pointes et cuis 8 minutes. // Cut into 8 wedges and bake 8 minutes.
+- Trempe dans le yogourt vanille. // Dip in the vanilla yogurt.
+
+= bouchees-oeufs-epinards | Bouchées œufs et épinards à emporter | Grab-and-go egg spinach bites | ds | 3 | 6 | 10 | 18
+oeuf 6u
+cottage 200
+epinard 100
+parmesan 30
+poivre 1
+- Chauffe le four à 180 °C et huile 12 moules à mini-muffins ou à muffins. // Heat the oven to 350 °F and oil 12 mini or regular muffin cups.
+- Passe les œufs et le cottage au mélangeur, ajoute les épinards hachés et le parmesan. // Blend the eggs and cottage cheese, add the chopped spinach and parmesan.
+- Remplis et cuis 18 minutes. 2 bouchées par portion. // Fill and bake 18 minutes. 2 bites per serving.
+
+= tarte-yogourt-glace | Tarte glacée au yogourt et fraises | Frozen yogurt strawberry pie | ds | 3 | 8 | 15 | 0
+avoine 120
+datte 6u
+bpa 40
+grec2 600
+fraise 300
+miel 40
+- Passe l'avoine, les dattes et le beurre d'arachide au robot et presse au fond d'une assiette à tarte. // Process the oats, dates and peanut butter and press into the bottom of a pie plate.
+- Passe le yogourt, la moitié des fraises et le miel, verse sur la croûte. // Blend the yogurt, half the strawberries and the honey, pour over the crust.
+- Garnis du reste des fraises et congèle 4 heures. Coupe en 8. // Top with the rest of the strawberries and freeze 4 hours. Cut into 8.
+
+= gelato-mangue-yogourt | Sorbet minute mangue et yogourt | Instant mango yogurt sorbet | s | 3 | 2 | 5 | 0
+mangue 300
+grec0 150
+lime 10
+miel 15
+- Utilise de la mangue congelée. // Use frozen mango.
+- Passe tout au robot jusqu'à ce que ce soit crémeux. // Process everything until creamy.
+- Sers tout de suite. // Serve right away.
+
+= kiwi-yogourt-chia | Kiwis, yogourt et chia | Kiwi, yogurt and chia | s | 3 | 1 | 3 | 0
+kiwi 2u
+grec0 125
+chia 5
+- Pèle et tranche les kiwis. // Peel and slice the kiwis.
+- Mets-les sur le yogourt. // Put them on the yogurt.
+- Saupoudre de chia. // Sprinkle with chia.
+
+= carres-riz-croustillants | Carrés croustillants arachide et miel | Peanut honey crispy squares | ds | 3 | 9 | 10 | 0
+pop 60
+avoine 100
+bpa 120
+miel 90
+vanille 3
+- Mélange le maïs soufflé et l'avoine dans un grand bol. // Mix the popcorn and oats in a large bowl.
+- Chauffe le beurre d'arachide et le miel 40 secondes, ajoute la vanille et verse. // Warm the peanut butter and honey for 40 seconds, add the vanilla and pour over.
+- Presse dans un plat carré tapissé, laisse figer au frigo 1 heure et coupe en 9. // Press into a lined square dish, chill 1 hour to set and cut into 9.
+
+= mangue-chili-lime | Mangue au chili et à la lime | Chili lime mango | s | 3 | 1 | 3 | 0
+mangue 200
+lime 10
+chili 0.5
+grec0 80
+- Coupe la mangue en cubes. // Cut the mango into cubes.
+- Arrose de lime et saupoudre de chili. // Drizzle with lime and sprinkle with chili.
+- Sers avec le yogourt pour plus de protéines. // Serve with the yogurt for extra protein.
+
+= cottage-bleuets-amandes | Cottage, bleuets et amandes | Cottage cheese, blueberries and almonds | s | 3 | 1 | 2 | 0
+cottage 150
+bleuet 80
+amandes 12
+- Mets le cottage dans un bol. // Put the cottage cheese in a bowl.
+- Ajoute les bleuets. // Add the blueberries.
+- Garnis d'amandes hachées. // Top with chopped almonds.
+
+= pain-pita-houmous-oeuf | Demi-pita, houmous et œuf dur | Half pita with hummus and egg | s | 3 | 1 | 3 | 0
+pita 0.5u
+hummus 30
+oeuf 1u
+paprika 0.5
+- Prépare un œuf dur d'avance. // Make a hard-boiled egg ahead.
+- Étale le houmous dans la demi-pita. // Spread the hummus in the half pita.
+- Ajoute l'œuf tranché et le paprika. // Add the sliced egg and paprika.
+
+= yogourt-cacao-framboises | Yogourt cacao et framboises | Cocoa yogurt with raspberries | s | 3 | 1 | 2 | 0
+grec0 170
+cacao 5
+erable 8
+framboise 80
+- Mélange le yogourt, le cacao et le sirop d'érable. // Mix the yogurt, cocoa and maple syrup.
+- Ajoute les framboises. // Add the raspberries.
+- Mange tout de suite ou garde au frigo. // Eat right away or keep in the fridge.

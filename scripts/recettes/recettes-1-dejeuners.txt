@@ -1,0 +1,712 @@
+# Déjeuners (recettes originales de Runelift)
+= gruau-proteine-bleuets | Gruau protéiné aux bleuets | Blueberry protein oatmeal | - | 0 | 1 | 2 | 3
+avoine 50
+lait 250
+whey 25
+bleuet 75
+- Fais cuire l'avoine dans le lait 3 minutes au micro-ondes, en brassant à mi-temps. // Cook the oats in the milk for 3 minutes in the microwave, stirring halfway.
+- Laisse tiédir 1 minute, puis incorpore la protéine en poudre. // Let cool for 1 minute, then stir in the protein powder.
+- Garnis de bleuets. // Top with blueberries.
+
+= gruau-banane-arachide | Gruau banane et beurre d'arachide | Banana peanut butter oatmeal | - | 0 | 1 | 2 | 4
+avoine 50
+lait 250
+banane 1u
+bpa 16
+cannelle 1
+- Écrase la moitié de la banane dans une casserole avec l'avoine et le lait. // Mash half the banana in a pot with the oats and milk.
+- Cuis à feu moyen 4 minutes en brassant. // Cook over medium heat for 4 minutes, stirring.
+- Sers avec le reste de la banane en rondelles, le beurre d'arachide et la cannelle. // Serve with the rest of the banana sliced, the peanut butter and cinnamon.
+
+= gruau-pomme-cannelle | Gruau pomme et cannelle | Apple cinnamon oatmeal | - | 0 | 1 | 3 | 4
+avoine 50
+lait 200
+eau 50
+pomme 0.5u
+cannelle 1
+erable 10
+grec0 75
+- Coupe la pomme en petits dés et fais-la cuire avec l'avoine, le lait, l'eau et la cannelle 4 minutes. // Dice the apple and cook it with the oats, milk, water and cinnamon for 4 minutes.
+- Ajoute le sirop d'érable. // Add the maple syrup.
+- Sers avec une cuillerée de yogourt grec. // Serve with a spoonful of Greek yogurt.
+
+= gruau-nuit-chocolat | Gruau de nuit chocolat et banane | Chocolate banana overnight oats | - | 0 | 1 | 5 | 0
+avoine 45
+lait 180
+grec0 100
+cacao 8
+banane 0.5u
+erable 10
+chia 8
+- Mélange l'avoine, le lait, le yogourt, le cacao, le chia et le sirop d'érable dans un pot. // Mix the oats, milk, yogurt, cocoa, chia and maple syrup in a jar.
+- Ferme et laisse au frigo toute la nuit. // Close and refrigerate overnight.
+- Le matin, garnis de banane tranchée. // In the morning, top with sliced banana.
+
+= gruau-nuit-fraises | Gruau de nuit aux fraises et vanille | Strawberry vanilla overnight oats | - | 0 | 1 | 5 | 0
+avoine 45
+lait 150
+grecv 150
+fraise 100
+chia 8
+- Mélange l'avoine, le lait, le yogourt vanille et le chia dans un pot. // Mix the oats, milk, vanilla yogurt and chia in a jar.
+- Ajoute la moitié des fraises coupées, ferme et laisse au frigo toute la nuit. // Add half the chopped strawberries, close and refrigerate overnight.
+- Garnis du reste des fraises le matin. // Top with the rest of the strawberries in the morning.
+
+= gruau-nuit-lot | Gruaux de nuit pour la semaine | Overnight oats for the week | d | 0 | 5 | 10 | 0
+avoine 225
+lait 750
+grec0 500
+chia 40
+erable 50
+bleuet 250
+- Mélange l'avoine, le lait, le yogourt, le chia et le sirop d'érable dans un grand bol. // Mix the oats, milk, yogurt, chia and maple syrup in a large bowl.
+- Répartis dans 5 pots et ajoute les bleuets sur le dessus. // Divide into 5 jars and add the blueberries on top.
+- Ferme et garde au frigo jusqu'à 5 jours. // Close and keep in the fridge for up to 5 days.
+
+= gruau-cuit-four | Gruau cuit au four aux petits fruits | Baked berry oatmeal | d | 0 | 6 | 10 | 35
+avoine 300
+lait 600
+oeuf 2u
+erable 60
+levure 5
+cannelle 3
+bleuet 200
+framboise 150
+- Chauffe le four à 190 °C et graisse un plat de 20 x 30 cm. // Heat the oven to 375 °F and grease a 9 x 13 inch dish.
+- Mélange l'avoine, la poudre à pâte et la cannelle, puis ajoute le lait, les œufs battus et le sirop d'érable. // Mix the oats, baking powder and cinnamon, then add the milk, beaten eggs and maple syrup.
+- Incorpore les petits fruits et verse dans le plat. // Fold in the berries and pour into the dish.
+- Cuis 35 minutes, jusqu'à ce que le centre soit pris. Coupe en 6. // Bake 35 minutes, until the center is set. Cut into 6.
+
+= omelette-epinards-feta | Omelette épinards et feta | Spinach feta omelet | - | 0 | 1 | 3 | 5
+oeuf 2u
+blanc 100
+epinard 40
+feta 20
+huile 3
+poivre 0.5
+- Bats les œufs et les blancs avec le poivre. // Beat the eggs and whites with the pepper.
+- Fais tomber les épinards dans l'huile chaude 1 minute. // Wilt the spinach in the hot oil for 1 minute.
+- Verse les œufs, cuis 3 minutes, ajoute la feta et plie l'omelette. // Pour in the eggs, cook 3 minutes, add the feta and fold the omelet.
+
+= omelette-jambon-fromage | Omelette jambon et fromage | Ham and cheese omelet | - | 0 | 1 | 3 | 5
+oeuf 3u
+jambon 40
+cheddar 20
+overt 10
+huile 3
+- Bats les œufs. Coupe le jambon et l'oignon vert. // Beat the eggs. Chop the ham and green onion.
+- Verse les œufs dans la poêle huilée et cuis 2 minutes. // Pour the eggs into the oiled pan and cook 2 minutes.
+- Ajoute le jambon, le fromage et l'oignon vert, plie et cuis encore 1 minute. // Add the ham, cheese and green onion, fold and cook 1 more minute.
+
+= omelette-legumes | Omelette aux légumes du jardin | Garden veggie omelet | - | 0 | 1 | 5 | 6
+oeuf 2u
+blanc 120
+poivron 50
+champi 50
+tomate 50
+mozza 20
+huile 4
+- Fais sauter le poivron et les champignons dans l'huile 3 minutes. // Sauté the pepper and mushrooms in the oil for 3 minutes.
+- Ajoute les œufs et les blancs battus, puis la tomate en dés. // Add the beaten eggs and whites, then the diced tomato.
+- Cuis 3 minutes, garnis de mozzarella et plie. // Cook 3 minutes, top with mozzarella and fold.
+
+= brouillade-tex-mex | Brouillade tex-mex | Tex-Mex scramble | - | 0 | 1 | 4 | 5
+oeuf 2u
+blanc 100
+hnoir 60
+salsa 40
+cheddar 15
+tortilla 1u
+- Réchauffe les haricots noirs dans la poêle 1 minute. // Warm the black beans in the pan for 1 minute.
+- Ajoute les œufs et les blancs battus et brouille 3 minutes. // Add the beaten eggs and whites and scramble 3 minutes.
+- Sers dans la tortilla avec la salsa et le fromage. // Serve in the tortilla with the salsa and cheese.
+
+= brouillade-tofu | Brouillade de tofu au curcuma | Turmeric tofu scramble | - | 0 | 2 | 5 | 8
+tofu 300
+poivron 80
+epinard 60
+oignon 50
+huile 8
+curcuma 1
+ailp 1
+sel 1
+- Fais revenir l'oignon et le poivron dans l'huile 3 minutes. // Cook the onion and pepper in the oil for 3 minutes.
+- Émiette le tofu dans la poêle avec le curcuma, l'ail en poudre et le sel. // Crumble the tofu into the pan with the turmeric, garlic powder and salt.
+- Cuis 4 minutes, ajoute les épinards et brasse jusqu'à ce qu'ils tombent. // Cook 4 minutes, add the spinach and stir until wilted.
+
+= muffins-oeufs | Muffins aux œufs pour la semaine | Egg muffins for the week | d | 0 | 6 | 10 | 22
+oeuf 8u
+blanc 250
+poivron 120
+epinard 80
+jambon 120
+cheddar 60
+poivre 1
+- Chauffe le four à 180 °C et huile un moule à 12 muffins. // Heat the oven to 350 °F and oil a 12-cup muffin pan.
+- Répartis le poivron, les épinards et le jambon hachés dans les moules. // Divide the chopped pepper, spinach and ham among the cups.
+- Bats les œufs, les blancs et le poivre, verse dans les moules et garnis de fromage. // Beat the eggs, whites and pepper, pour into the cups and top with cheese.
+- Cuis 22 minutes. Garde au frigo 5 jours, 2 muffins par portion. // Bake 22 minutes. Keep in the fridge 5 days, 2 muffins per serving.
+
+= burritos-dejeuner | Burritos déjeuner à congeler | Freezer breakfast burritos | d | 0 | 6 | 15 | 15
+oeuf 8u
+blanc 200
+pdt 300
+dindeh 300
+cheddar 90
+salsa 120
+tortilla 6u
+huile 10
+paprika 2
+- Coupe la pomme de terre en petits dés et fais-la dorer dans l'huile 10 minutes avec le paprika. // Dice the potato and brown it in the oil for 10 minutes with the paprika.
+- Ajoute la dinde et cuis 5 minutes, puis les œufs et les blancs battus, et brouille. // Add the turkey and cook 5 minutes, then the beaten eggs and whites, and scramble.
+- Répartis sur les tortillas avec le fromage et la salsa, roule serré. // Divide over the tortillas with the cheese and salsa, roll tightly.
+- Emballe chacun et congèle. Réchauffe 2 minutes au micro-ondes. // Wrap each one and freeze. Reheat 2 minutes in the microwave.
+
+= sandwich-oeuf-muffin | Sandwich déjeuner œuf et bacon | Egg and bacon breakfast sandwich | - | 0 | 1 | 3 | 5
+muffina 1u
+oeuf 1u
+blanc 60
+bacond 30
+cheddar 15
+- Grille le muffin anglais. // Toast the English muffin.
+- Cuis l'œuf et les blancs en petite galette dans une poêle huilée, et réchauffe le bacon. // Cook the egg and whites as a small patty in an oiled pan, and warm the bacon.
+- Monte le sandwich avec le fromage. // Build the sandwich with the cheese.
+
+= sandwichs-dejeuner-lot | Sandwichs déjeuner à congeler | Freezer breakfast sandwiches | d | 0 | 6 | 10 | 20
+muffina 6u
+oeuf 6u
+blanc 300
+bacond 150
+cheddar 90
+- Chauffe le four à 180 °C. Bats les œufs et les blancs et verse dans un plat carré huilé. // Heat the oven to 350 °F. Beat the eggs and whites and pour into an oiled square dish.
+- Cuis 20 minutes et coupe en 6 carrés. // Bake 20 minutes and cut into 6 squares.
+- Monte 6 sandwichs avec le bacon et le fromage, emballe et congèle. // Build 6 sandwiches with the bacon and cheese, wrap and freeze.
+- Réchauffe 90 secondes au micro-ondes, emballé dans un essuie-tout. // Reheat 90 seconds in the microwave, wrapped in a paper towel.
+
+= toast-avocat-oeuf | Rôtie avocat et œuf | Avocado toast with egg | - | 0 | 1 | 4 | 4
+painbe 2u
+avocat 60
+oeuf 2u
+citron 5
+piment 0.5
+sel 0.5
+- Grille le pain et fais cuire les œufs à ton goût. // Toast the bread and cook the eggs as you like.
+- Écrase l'avocat avec le jus de citron et le sel. // Mash the avocado with the lemon juice and salt.
+- Étale sur les rôties, ajoute les œufs et les flocons de piment. // Spread on the toast, add the eggs and chili flakes.
+
+= toast-cottage-fruits | Rôties au cottage et petits fruits | Cottage cheese and berry toast | - | 0 | 1 | 3 | 2
+painbe 2u
+cottage 150
+fraise 80
+miel 8
+- Grille le pain. // Toast the bread.
+- Étale le fromage cottage. // Spread the cottage cheese.
+- Garnis de fraises tranchées et d'un filet de miel. // Top with sliced strawberries and a drizzle of honey.
+
+= toast-ricotta-peche | Rôties ricotta et pêche | Ricotta and peach toast | - | 0 | 1 | 4 | 2
+painbe 2u
+ricotta 100
+peche 120
+miel 8
+cannelle 0.5
+- Grille le pain et tranche la pêche. // Toast the bread and slice the peach.
+- Étale la ricotta, ajoute la pêche. // Spread the ricotta, add the peach.
+- Termine avec le miel et la cannelle. // Finish with the honey and cinnamon.
+
+= pain-dore-proteine | Pain doré protéiné | Protein French toast | - | 0 | 1 | 4 | 6
+painbe 2u
+oeuf 1u
+blanc 80
+lait 30
+cannelle 1
+fraise 80
+erable 15
+- Bats l'œuf, les blancs, le lait et la cannelle dans une assiette creuse. // Beat the egg, whites, milk and cinnamon in a shallow dish.
+- Trempe les tranches de pain des deux côtés. // Dip the bread slices on both sides.
+- Dore-les 3 minutes par côté dans une poêle antiadhésive. // Brown them 3 minutes per side in a nonstick pan.
+- Sers avec les fraises et le sirop d'érable. // Serve with the strawberries and maple syrup.
+
+= crepes-proteinees | Crêpes protéinées à la banane | Banana protein pancakes | - | 0 | 1 | 5 | 6
+banane 1u
+oeuf 1u
+blanc 60
+avoine 40
+whey 15
+levure 2
+bleuet 50
+- Mélange tout sauf les bleuets au mélangeur jusqu'à ce que ce soit lisse. // Blend everything except the blueberries until smooth.
+- Verse en petites crêpes dans une poêle antiadhésive chaude. // Pour small pancakes into a hot nonstick pan.
+- Cuis 2 minutes par côté et sers avec les bleuets. // Cook 2 minutes per side and serve with the blueberries.
+
+= crepes-cottage | Crêpes au fromage cottage | Cottage cheese pancakes | - | 0 | 2 | 5 | 10
+cottage 250
+oeuf 3u
+fravoine 80
+levure 4
+vanille 3
+erable 20
+framboise 120
+- Mélange le cottage, les œufs, la farine d'avoine, la poudre à pâte et la vanille au mélangeur. // Blend the cottage cheese, eggs, oat flour, baking powder and vanilla.
+- Cuis en petites crêpes à feu moyen, 2 minutes par côté. // Cook as small pancakes over medium heat, 2 minutes per side.
+- Sers avec les framboises et le sirop d'érable. // Serve with the raspberries and maple syrup.
+
+= crepes-lot-congeler | Crêpes de blé entier à congeler | Freezer whole wheat pancakes | d | 0 | 6 | 10 | 20
+farinebe 250
+levure 12
+oeuf 2u
+lait 450
+erable 30
+huilec 20
+vanille 5
+- Mélange la farine et la poudre à pâte dans un bol. // Mix the flour and baking powder in a bowl.
+- Dans un autre bol, bats les œufs, le lait, le sirop d'érable, l'huile et la vanille, puis verse sur les ingrédients secs. // In another bowl, beat the eggs, milk, maple syrup, oil and vanilla, then pour over the dry ingredients.
+- Cuis 18 petites crêpes, laisse refroidir sur une grille. // Cook 18 small pancakes, let cool on a rack.
+- Congèle à plat, puis en sac. Réchauffe au grille-pain. // Freeze flat, then in a bag. Reheat in the toaster.
+
+= gaufres-proteinees | Gaufres protéinées | Protein waffles | - | 0 | 2 | 5 | 8
+fravoine 80
+whey 30
+oeuf 2u
+lait 120
+levure 5
+grec0 120
+bleuet 100
+- Mélange la farine d'avoine, la protéine, les œufs, le lait et la poudre à pâte. // Mix the oat flour, protein, eggs, milk and baking powder.
+- Cuis dans le gaufrier chaud selon l'appareil. // Cook in the hot waffle iron as your machine says.
+- Sers avec le yogourt grec et les bleuets. // Serve with the Greek yogurt and blueberries.
+
+= bol-yogourt-granola | Bol de yogourt, granola et petits fruits | Yogurt, granola and berry bowl | - | 0 | 1 | 3 | 0
+grec2 200
+granola 30
+fraise 60
+bleuet 50
+miel 8
+- Mets le yogourt grec dans un bol. // Put the Greek yogurt in a bowl.
+- Ajoute les petits fruits et le granola. // Add the berries and granola.
+- Termine avec un filet de miel. // Finish with a drizzle of honey.
+
+= bol-cottage-ananas | Bol cottage, ananas et noix | Cottage cheese, pineapple and nut bowl | - | 0 | 1 | 3 | 0
+cottage 200
+ananas 100
+noix 15
+cannelle 0.5
+- Mets le fromage cottage dans un bol. // Put the cottage cheese in a bowl.
+- Ajoute l'ananas en morceaux et les noix hachées. // Add the pineapple chunks and chopped walnuts.
+- Saupoudre de cannelle. // Sprinkle with cinnamon.
+
+= parfait-proteine | Parfait protéiné chocolat et framboises | Chocolate raspberry protein parfait | - | 0 | 1 | 4 | 0
+grec0 200
+whey 15
+cacao 5
+framboise 80
+granola 25
+- Mélange le yogourt, la protéine et le cacao. // Mix the yogurt, protein and cocoa.
+- Monte en couches dans un verre avec les framboises et le granola. // Layer in a glass with the raspberries and granola.
+- Mange tout de suite pour garder le granola croquant. // Eat right away to keep the granola crunchy.
+
+= smoothie-bowl-acai | Bol smoothie aux petits fruits | Berry smoothie bowl | - | 0 | 1 | 5 | 0
+framboise 100
+bleuet 80
+banane 0.5u
+grec0 150
+amande 60
+granola 20
+chia 5
+- Passe les petits fruits congelés, la banane, le yogourt et la boisson d'amande au mélangeur, épais. // Blend the frozen berries, banana, yogurt and almond drink until thick.
+- Verse dans un bol. // Pour into a bowl.
+- Garnis de granola et de chia. // Top with granola and chia.
+
+= smoothie-proteine-banane | Smoothie protéiné banane et arachide | Banana peanut butter protein smoothie | - | 0 | 1 | 3 | 0
+banane 1u
+lait 300
+whey 30
+bpa 16
+- Mets tout au mélangeur avec quelques glaçons. // Put everything in the blender with a few ice cubes.
+- Mélange 30 secondes, jusqu'à ce que ce soit lisse. // Blend 30 seconds, until smooth.
+- Bois tout de suite. // Drink right away.
+
+= smoothie-vert | Smoothie vert mangue et épinards | Green mango spinach smoothie | - | 0 | 1 | 3 | 0
+mangue 120
+epinard 40
+banane 0.5u
+grec0 150
+amande 200
+lin 8
+- Mets les épinards et la boisson d'amande au mélangeur, mélange 15 secondes. // Blend the spinach and almond drink for 15 seconds.
+- Ajoute la mangue, la banane, le yogourt et le lin. // Add the mango, banana, yogurt and flax.
+- Mélange jusqu'à ce que ce soit lisse. // Blend until smooth.
+
+= smoothie-moka | Smoothie moka protéiné | Protein mocha smoothie | - | 0 | 1 | 3 | 0
+lait 250
+whey 30
+cacao 8
+banane 0.5u
+eau 100
+- Prépare un café fort et laisse-le refroidir (l'eau de la recette). // Make a strong coffee and let it cool (the water in the recipe).
+- Mets tout au mélangeur avec des glaçons. // Put everything in the blender with ice.
+- Mélange et bois froid. // Blend and drink cold.
+
+= smoothie-fraise-avoine | Smoothie fraises et avoine | Strawberry oat smoothie | - | 0 | 1 | 3 | 0
+fraise 150
+avoine 30
+grec0 150
+lait 200
+miel 8
+- Mets l'avoine au mélangeur et réduis en poudre. // Blend the oats into a powder.
+- Ajoute le reste et des glaçons. // Add the rest and some ice.
+- Mélange jusqu'à ce que ce soit lisse. // Blend until smooth.
+
+= sachets-smoothie | Sachets à smoothie pour le congélateur | Freezer smoothie packs | d | 0 | 5 | 15 | 0
+banane 5u
+fraise 400
+epinard 150
+avoine 150
+lin 40
+- Coupe les bananes et les fraises en morceaux. // Cut the bananas and strawberries into pieces.
+- Répartis les fruits, les épinards, l'avoine et le lin dans 5 sacs. // Divide the fruit, spinach, oats and flax among 5 bags.
+- Congèle. Le matin, vide un sac au mélangeur avec 250 ml de lait ou de boisson végétale (non compté ici). // Freeze. In the morning, empty a bag into the blender with 250 ml of milk or plant drink (not counted here).
+
+= bagel-saumon | Bagel au saumon et fromage à la crème | Salmon and cream cheese bagel | - | 0 | 1 | 4 | 2
+bagel 1u
+fcreme 30
+saumonc 60
+concombre 40
+aneth 0.5
+- Grille le bagel. // Toast the bagel.
+- Étale le fromage à la crème. // Spread the cream cheese.
+- Garnis de saumon émietté, de concombre tranché et d'aneth. // Top with flaked salmon, sliced cucumber and dill.
+
+= wrap-dejeuner-dinde | Wrap déjeuner à la dinde | Turkey breakfast wrap | - | 0 | 1 | 4 | 5
+tortilla 1u
+blanc 150
+dinde 50
+epinard 30
+salsa 30
+- Brouille les blancs d'œufs 3 minutes. // Scramble the egg whites for 3 minutes.
+- Réchauffe la tortilla et étale les épinards. // Warm the tortilla and spread the spinach.
+- Ajoute les blancs, la dinde tranchée et la salsa, puis roule. // Add the whites, sliced turkey and salsa, then roll.
+
+= hash-patate-douce | Poêlée patate douce, dinde et œufs | Sweet potato turkey hash with eggs | - | 0 | 2 | 8 | 15
+pdouce 300
+dindeh 200
+oignon 80
+poivron 100
+oeuf 4u
+huile 10
+paprika 2
+cumin 1
+- Coupe la patate douce en petits dés et fais-la cuire dans l'huile 8 minutes, à couvert. // Dice the sweet potato and cook it in the oil for 8 minutes, covered.
+- Ajoute l'oignon, le poivron, la dinde et les épices, cuis 5 minutes. // Add the onion, pepper, turkey and spices, cook 5 minutes.
+- Fais 4 puits, casse un œuf dans chacun, couvre et cuis 3 minutes. // Make 4 wells, crack an egg into each, cover and cook 3 minutes.
+
+= shakshuka | Shakshuka aux œufs | Shakshuka eggs | - | 0 | 2 | 5 | 18
+tomconc 400
+poivron 120
+oignon 80
+ail 2u
+oeuf 4u
+feta 30
+huile 10
+cumin 1
+paprika 2
+- Fais revenir l'oignon, le poivron et l'ail dans l'huile 5 minutes. // Cook the onion, pepper and garlic in the oil for 5 minutes.
+- Ajoute les tomates et les épices, laisse mijoter 8 minutes. // Add the tomatoes and spices, simmer 8 minutes.
+- Casse les œufs dans la sauce, couvre et cuis 5 minutes. // Crack the eggs into the sauce, cover and cook 5 minutes.
+- Garnis de feta émiettée. // Top with crumbled feta.
+
+= frittata-legumes | Frittata aux légumes rôtis | Roasted vegetable frittata | d | 0 | 4 | 10 | 25
+oeuf 8u
+blanc 200
+courgette 200
+poivron 150
+oignon 80
+parmesan 30
+huile 10
+italien 2
+- Chauffe le four à 190 °C. Fais revenir les légumes coupés dans l'huile 6 minutes dans une poêle allant au four. // Heat the oven to 375 °F. Cook the chopped vegetables in the oil for 6 minutes in an ovenproof pan.
+- Bats les œufs, les blancs, les fines herbes et le parmesan, verse sur les légumes. // Beat the eggs, whites, herbs and parmesan, pour over the vegetables.
+- Cuis au four 18 minutes. Coupe en 4 et garde au frigo 4 jours. // Bake 18 minutes. Cut into 4 and keep in the fridge 4 days.
+
+= quiche-sans-croute | Quiche sans croûte jambon et brocoli | Crustless ham and broccoli quiche | d | 0 | 6 | 10 | 35
+oeuf 8u
+lait 250
+jambon 200
+brocoli 250
+cheddar 90
+oignon 60
+poivre 1
+- Chauffe le four à 180 °C et huile une assiette à tarte profonde. // Heat the oven to 350 °F and oil a deep pie plate.
+- Répartis le brocoli en petits bouquets, le jambon et l'oignon hachés. // Spread the broccoli in small florets, the chopped ham and onion.
+- Bats les œufs, le lait et le poivre, verse et garnis de fromage. // Beat the eggs, milk and pepper, pour and top with cheese.
+- Cuis 35 minutes. Coupe en 6. // Bake 35 minutes. Cut into 6.
+
+= oeufs-cocotte-epinards | Œufs cocotte épinards et parmesan | Baked eggs with spinach and parmesan | - | 0 | 1 | 4 | 12
+oeuf 2u
+epinard 50
+cremes 30
+parmesan 10
+painbe 1u
+- Chauffe le four à 190 °C. Mets les épinards et la crème sure dans un ramequin. // Heat the oven to 375 °F. Put the spinach and sour cream in a ramekin.
+- Casse les œufs dessus et ajoute le parmesan. // Crack the eggs on top and add the parmesan.
+- Cuis 12 minutes et sers avec la rôtie. // Bake 12 minutes and serve with the toast.
+
+= oeufs-durs-lot | Œufs durs pour la semaine | Hard-boiled eggs for the week | d | 0 | 6 | 2 | 12
+oeuf 12u
+sel 1
+- Mets les œufs dans une casserole et couvre d'eau froide. // Put the eggs in a pot and cover with cold water.
+- Porte à ébullition, éteins, couvre et laisse 11 minutes. // Bring to a boil, turn off the heat, cover and wait 11 minutes.
+- Refroidis dans l'eau glacée. Garde au frigo 7 jours, 2 œufs par portion. // Cool in ice water. Keep in the fridge 7 days, 2 eggs per serving.
+
+= pouding-chia-mangue | Pouding de chia à la mangue | Mango chia pudding | - | 0 | 2 | 5 | 0
+chia 50
+amande 300
+grecv 150
+mangue 150
+- Mélange le chia, la boisson d'amande et le yogourt dans un pot. // Mix the chia, almond drink and yogurt in a jar.
+- Laisse au frigo au moins 4 heures, en brassant une fois après 15 minutes. // Refrigerate at least 4 hours, stirring once after 15 minutes.
+- Sers avec la mangue en dés. // Serve with diced mango.
+
+= pouding-chia-lot | Poudings de chia pour la semaine | Chia puddings for the week | ds | 0 | 5 | 10 | 0
+chia 150
+lait 1000
+erable 50
+vanille 5
+framboise 300
+- Mélange le chia, le lait, le sirop d'érable et la vanille. // Mix the chia, milk, maple syrup and vanilla.
+- Répartis dans 5 pots, brasse après 15 minutes. // Divide into 5 jars, stir after 15 minutes.
+- Ajoute les framboises et garde au frigo 5 jours. // Add the raspberries and keep in the fridge 5 days.
+
+= muffins-banane-avoine | Muffins banane et avoine | Banana oat muffins | ds | 0 | 6 | 10 | 20
+banane 3u
+avoine 200
+oeuf 2u
+grec0 150
+erable 40
+levure 8
+cannelle 2
+- Chauffe le four à 180 °C et prépare 12 moules à muffins. // Heat the oven to 350 °F and line 12 muffin cups.
+- Passe tous les ingrédients au mélangeur jusqu'à ce que ce soit lisse. // Blend all the ingredients until smooth.
+- Remplis les moules et cuis 20 minutes. 2 muffins par portion. // Fill the cups and bake 20 minutes. 2 muffins per serving.
+
+= muffins-bleuets-proteine | Muffins protéinés aux bleuets | Blueberry protein muffins | ds | 0 | 6 | 10 | 22
+farinebe 180
+whey 60
+levure 10
+oeuf 2u
+grec0 200
+lait 120
+erable 60
+bleuet 200
+- Chauffe le four à 180 °C. Mélange la farine, la protéine et la poudre à pâte. // Heat the oven to 350 °F. Mix the flour, protein and baking powder.
+- Ajoute les œufs, le yogourt, le lait et le sirop d'érable, mélange sans trop brasser. // Add the eggs, yogurt, milk and maple syrup, mix without overstirring.
+- Incorpore les bleuets, remplis 12 moules et cuis 22 minutes. // Fold in the blueberries, fill 12 cups and bake 22 minutes.
+
+= bol-quinoa-dejeuner | Bol de quinoa déjeuner aux pommes | Apple breakfast quinoa bowl | - | 0 | 1 | 3 | 2
+quinoa 150
+lait 120
+pomme 0.5u
+amandes 15
+erable 10
+cannelle 1
+- Réchauffe le quinoa cuit dans le lait 2 minutes. // Warm the cooked quinoa in the milk for 2 minutes.
+- Ajoute la pomme en dés, la cannelle et le sirop d'érable. // Add the diced apple, cinnamon and maple syrup.
+- Garnis d'amandes hachées. // Top with chopped almonds.
+
+= toast-beurre-amande | Rôties beurre d'amande et banane | Almond butter banana toast | - | 0 | 1 | 3 | 2
+painbe 2u
+bamande 20
+banane 1u
+chia 5
+- Grille le pain. // Toast the bread.
+- Étale le beurre d'amande. // Spread the almond butter.
+- Ajoute la banane en rondelles et le chia. // Add the sliced banana and chia.
+
+= pita-oeuf-hummus | Pita œufs et houmous | Egg and hummus pita | - | 0 | 1 | 4 | 10
+pita 1u
+oeuf 2u
+hummus 30
+tomate 60
+concombre 50
+- Fais cuire les œufs durs 10 minutes et tranche-les. // Hard-boil the eggs for 10 minutes and slice them.
+- Ouvre la pita et étale le houmous. // Open the pita and spread the hummus.
+- Garnis d'œufs, de tomate et de concombre. // Fill with egg, tomato and cucumber.
+
+= gruau-sale-oeuf | Gruau salé à l'œuf et aux épinards | Savory oatmeal with egg and spinach | - | 0 | 1 | 3 | 6
+avoine 45
+bouillonp 250
+epinard 40
+oeuf 1u
+parmesan 8
+poivre 0.5
+- Cuis l'avoine dans le bouillon 4 minutes. // Cook the oats in the broth for 4 minutes.
+- Ajoute les épinards et brasse jusqu'à ce qu'ils tombent. // Add the spinach and stir until wilted.
+- Garnis d'un œuf poché ou au miroir, du parmesan et du poivre. // Top with a poached or fried egg, the parmesan and pepper.
+
+= burrito-bol-dejeuner | Bol burrito déjeuner | Breakfast burrito bowl | - | 0 | 1 | 5 | 8
+pdt 150
+oeuf 2u
+blanc 80
+hnoir 60
+salsa 40
+avocat 30
+huile 5
+- Coupe la pomme de terre en dés et fais-la dorer dans l'huile 7 minutes. // Dice the potato and brown it in the oil for 7 minutes.
+- Brouille les œufs et les blancs. // Scramble the eggs and whites.
+- Monte le bol avec les haricots chauds, la salsa et l'avocat. // Build the bowl with warm beans, salsa and avocado.
+
+= crepe-fine-ricotta | Crêpes fines à la ricotta et aux fraises | Thin crepes with ricotta and strawberries | - | 0 | 2 | 5 | 10
+farine 60
+oeuf 2u
+lait 200
+ricotta 150
+fraise 200
+erable 15
+- Mélange la farine, les œufs et le lait jusqu'à ce que ce soit lisse. // Whisk the flour, eggs and milk until smooth.
+- Cuis 4 crêpes fines dans une poêle antiadhésive. // Cook 4 thin crepes in a nonstick pan.
+- Garnis de ricotta et de fraises, roule et arrose de sirop d'érable. // Fill with ricotta and strawberries, roll and drizzle with maple syrup.
+
+= bol-skyr-kiwi | Bol de yogourt, kiwi et graines | Yogurt, kiwi and seed bowl | - | 0 | 1 | 3 | 0
+grec0 200
+kiwi 2u
+citrg 15
+miel 8
+- Mets le yogourt dans un bol. // Put the yogurt in a bowl.
+- Ajoute les kiwis pelés en tranches. // Add the peeled, sliced kiwis.
+- Garnis des graines de citrouille et du miel. // Top with the pumpkin seeds and honey.
+
+= tortilla-pizza-dejeuner | Pizza déjeuner sur tortilla | Breakfast tortilla pizza | - | 0 | 1 | 4 | 8
+tortilla 1u
+oeuf 2u
+tomate 60
+mozza 25
+epinard 20
+- Chauffe le four à 200 °C et précuis la tortilla 2 minutes. // Heat the oven to 400 °F and bake the tortilla for 2 minutes.
+- Garnis d'épinards, de tomate et de fromage, casse les œufs au centre. // Top with spinach, tomato and cheese, crack the eggs in the center.
+- Cuis 6 minutes, jusqu'à ce que les blancs soient pris. // Bake 6 minutes, until the whites are set.
+
+= barres-dejeuner-avoine | Barres déjeuner avoine et dattes | Oat and date breakfast bars | ds | 0 | 8 | 15 | 20
+avoine 250
+datte 8u
+bpa 100
+oeuf 1u
+lait 100
+cannelle 2
+- Chauffe le four à 180 °C. Hache finement les dattes. // Heat the oven to 350 °F. Finely chop the dates.
+- Mélange l'avoine, les dattes, le beurre d'arachide, l'œuf, le lait et la cannelle. // Mix the oats, dates, peanut butter, egg, milk and cinnamon.
+- Presse dans un plat carré tapissé de papier parchemin. // Press into a square dish lined with parchment paper.
+- Cuis 20 minutes, laisse refroidir et coupe en 8. // Bake 20 minutes, let cool and cut into 8.
+
+= gruau-citrouille | Gruau épicé à la citrouille | Pumpkin spice oatmeal | - | 0 | 1 | 2 | 4
+avoine 50
+lait 220
+citrouille 80
+erable 10
+cannelle 1
+gingm 0.5
+noix 10
+- Cuis l'avoine dans le lait avec la purée de citrouille 4 minutes. // Cook the oats in the milk with the pumpkin purée for 4 minutes.
+- Ajoute le sirop d'érable, la cannelle et le gingembre. // Add the maple syrup, cinnamon and ginger.
+- Garnis de noix hachées. // Top with chopped walnuts.
+
+= toast-thon-oeuf | Rôties thon et œuf | Tuna and egg toast | - | 0 | 1 | 4 | 0
+painbe 2u
+thon 80
+mayo 10
+oeuf 1u
+moutarde 3
+poivre 0.5
+- Mélange le thon, la mayonnaise, la moutarde et le poivre. // Mix the tuna, mayonnaise, mustard and pepper.
+- Grille le pain et étale le thon. // Toast the bread and spread the tuna.
+- Ajoute l'œuf dur tranché (prépare-le d'avance). // Add the sliced hard-boiled egg (make it ahead).
+
+= gaufre-cottage-erable | Bol cottage, érable et noix | Cottage cheese, maple and walnut bowl | - | 0 | 1 | 2 | 0
+cottage 200
+erable 10
+noix 15
+pomme 0.5u
+- Mets le cottage dans un bol. // Put the cottage cheese in a bowl.
+- Ajoute la pomme en dés et les noix. // Add the diced apple and walnuts.
+- Arrose de sirop d'érable. // Drizzle with maple syrup.
+
+= mini-quiches-blanc | Mini-quiches aux blancs d'œufs | Egg white mini quiches | d | 0 | 6 | 10 | 20
+blanc 700
+champi 150
+poivron 150
+feta 75
+overt 20
+poivre 1
+- Chauffe le four à 180 °C et huile un moule à 12 muffins. // Heat the oven to 350 °F and oil a 12-cup muffin pan.
+- Répartis les légumes hachés et la feta. // Divide the chopped vegetables and feta.
+- Verse les blancs avec le poivre et cuis 20 minutes. 2 par portion. // Pour in the whites with the pepper and bake 20 minutes. 2 per serving.
+
+= bol-dejeuner-mediterraneen | Bol déjeuner méditerranéen | Mediterranean breakfast bowl | - | 0 | 1 | 5 | 10
+oeuf 2u
+quinoa 100
+concombre 60
+tomate 60
+feta 20
+hummus 30
+olive 15
+- Fais cuire les œufs mollets 7 minutes, puis écale-les. // Soft-boil the eggs for 7 minutes, then peel them.
+- Mets le quinoa dans un bol avec le concombre et la tomate en dés. // Put the quinoa in a bowl with the diced cucumber and tomato.
+- Ajoute les œufs, la feta, les olives et le houmous. // Add the eggs, feta, olives and hummus.
+
+= muffin-anglais-pb | Muffin anglais beurre d'arachide et pomme | Peanut butter and apple English muffin | - | 0 | 1 | 2 | 2
+muffina 1u
+bpa 16
+pomme 0.5u
+cannelle 0.5
+- Grille le muffin anglais. // Toast the English muffin.
+- Étale le beurre d'arachide. // Spread the peanut butter.
+- Ajoute la pomme en fines tranches et la cannelle. // Add thin apple slices and cinnamon.
+
+= crepe-sarrasin-oeuf | Galette tortilla, œuf et jambon | Tortilla galette with egg and ham | - | 0 | 1 | 3 | 5
+tortilla 1u
+oeuf 1u
+jambon 30
+cheddar 15
+- Pose la tortilla dans une poêle chaude. // Place the tortilla in a hot pan.
+- Casse l'œuf au centre, ajoute le jambon et le fromage autour. // Crack the egg in the center, add the ham and cheese around it.
+- Couvre 3 minutes et replie les bords en carré. // Cover for 3 minutes and fold the edges into a square.
+
+= yogourt-pomme-croustille | Yogourt aux pommes croustillantes | Yogurt with crispy apples | - | 0 | 1 | 4 | 4
+grec0 200
+pomme 1u
+avoine 15
+erable 8
+cannelle 1
+beurre 3
+- Coupe la pomme en dés et fais-la dorer dans le beurre 3 minutes avec l'avoine et la cannelle. // Dice the apple and brown it in the butter for 3 minutes with the oats and cinnamon.
+- Ajoute le sirop d'érable et retire du feu. // Add the maple syrup and remove from the heat.
+- Verse sur le yogourt. // Spoon over the yogurt.
+
+= oeufs-brouilles-saumon | Œufs brouillés au saumon et à l'aneth | Scrambled eggs with salmon and dill | - | 0 | 1 | 3 | 4
+oeuf 3u
+saumonc 50
+fcreme 15
+aneth 0.5
+painbe 1u
+- Bats les œufs avec le fromage à la crème. // Beat the eggs with the cream cheese.
+- Brouille-les à feu doux 3 minutes. // Scramble over low heat for 3 minutes.
+- Ajoute le saumon émietté et l'aneth, sers avec la rôtie. // Add the flaked salmon and dill, serve with the toast.
+
+= smoothie-tropical | Smoothie tropical protéiné | Tropical protein smoothie | - | 0 | 1 | 3 | 0
+ananas 100
+mangue 80
+grec0 150
+coco 30
+eau 150
+- Mets tout au mélangeur avec des glaçons. // Put everything in the blender with ice.
+- Mélange jusqu'à ce que ce soit lisse. // Blend until smooth.
+- Bois tout de suite. // Drink right away.
+
+= dejeuner-boite-proteine | Boîte déjeuner œufs, fromage et fruits | Egg, cheese and fruit breakfast box | - | 0 | 1 | 3 | 0
+oeuf 2u
+cheddar 25
+painbe 1u
+raisinsec 15
+amandes 10
+pomme 0.5u
+- Prépare les œufs durs d'avance. // Make the hard-boiled eggs ahead.
+- Mets dans une boîte les œufs, le fromage en cubes, la rôtie, la pomme tranchée, les amandes et les raisins secs. // Pack the eggs, cubed cheese, toast, sliced apple, almonds and raisins in a box.
+- Parfait à manger sur la route. // Perfect to eat on the go.
