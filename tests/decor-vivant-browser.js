@@ -65,6 +65,11 @@ const vif = p => p.waitForFunction(() => !!document.querySelector('#app .inpan.v
     /* 6. Chaque saison et chaque heure démarre (la nuit et l'hiver ont leurs propres textures) */
     for (const th of ['night', 'spring-day', 'spring-night', 'autumn-day', 'autumn-night', 'winter-day', 'winter-night']) { await ouvre(p, 'pres', th); await vif(p); assert.equal(await p.evaluate(th => DVI.src.includes(th.includes('-') ? th : 'summer-' + th), th), true, th); }
     assert.deepEqual(await p.evaluate(() => [DVI.F.eau, DVI.F.pollen, DVI.F.nuit, DVI.F.sol]), [.3, 0, 1, 0], 'hiver, nuit : étang presque figé, pas de pollen ni d\'ombre de nuage');
+    /* 6 bis. Les autres lieux démarrent aussi, chacun avec ce qui lui est propre */
+    await ouvre(p, 'bois', 'day'); await vif(p); assert.deepEqual(await p.evaluate(() => [DVI.F.flux > 0, DVI.F.eau, !!DVI.C.ciel, DVI.F.pollen]), [true, 0, false, 1], 'bois : un ruisseau qui coule, pas de ciel qui défile');
+    await ouvre(p, 'carriere', 'winter-night'); await vif(p); assert.deepEqual(await p.evaluate(() => [DVI.F.flux > 0 && DVI.F.flux < .5, DVI.F.eau, !!DVI.C.ciel, DVI.F.nuit]), [true, .3, true, 1], 'carrière en hiver : cascade et bassin presque figés');
+    await p.evaluate(() => { closeAll(); Village.theme = () => 'day'; setRoot('village'); render(); Village.open('mine'); }); await vif(p);
+    assert.deepEqual(await p.evaluate(() => [DVI.F.vent, DVI.F.eau, DVI.F.nuit, DVI.F.pollen, DVI.src]), [0, 1, 1, 0, 'assets/village/lieux/mine.webp'], 'mine : sous terre, pas de vent');
     /* 7. Quitter le lieu arrête le dessin */
     await p.evaluate(() => { closeAll(); setRoot('village'); render(); }); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => DVI.raf), 0);
     /* 8. Le téléphone peine : on dessine plus petit, puis l'image fixe revient et le bouton disparaît */

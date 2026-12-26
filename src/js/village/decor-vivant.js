@@ -15,6 +15,29 @@ const DV_LIEUX = {
     pend: [701, 33, 500],
     lueurs: [[1183, 508, 46, 1, [.22, .95, .48], .17, 0]],
     vol: [1183, 388, 516, 24]
+  },
+  /* Bois d'Ambre : le ruisseau coule, les feuillages frémissent, l'ambre du vieil arbre respire. Le ciel, caché par les branches, ne défile pas. */
+  bois: {
+    t: [1344, 756], atlas: [104, 92], vent: 1, brume: .45, sol: 400, pollen: 1,
+    lant: {piv: [267.2, 295], s: [249, 294, 40, 76], f: [240, 292, 58, 87], as: [0, 0, 40, 76], af: [42, 0, 58, 87], feu: [267.5, 346, 10], amp: .04},
+    flux: {dir: [-.75, .66], v: 1.2, fin: .16, hiver: .35},
+    lueurs: [[988, 323, 26, 1, [1, .72, .25], .11, 0], [1052, 329, 24, 1, [1, .72, .25], .11, 2.1]]
+  },
+  /* Vieille Carrière : la cascade tombe dans le bassin, les cristaux respirent, les nuages passent derrière les montagnes et la grue */
+  carriere: {
+    t: [1600, 900], atlas: [152, 180], vent: 1, brume: .45, sol: 560, pollen: 1,
+    lant: {piv: [280.5, 343], s: [257, 342, 48, 103], f: [248, 340, 66, 114], as: [0, 0, 82, 175], af: [84, 0, 66, 114], feu: [281, 415, 11], amp: .04},
+    ciel: {h: 288, l: 1400, v: 1.5}, lune: {'winter-night': [197.9, 85.7, 35.5]},
+    eau: {y: [690, 795], s: .6, hiver: .3, ondes: [[1405, 703, 2.7], [1425, 706, 3.5], [1300, 742, 7.6], [1385, 700, 4.3]]},
+    flux: {dir: [0, 1], v: 3.2, fin: .3, f: 1.25, hiver: .2},
+    lueurs: [[1005, 469, 48, 1, [.45, .75, 1], .16, 0], [1262, 264, 44, 1, [.45, .75, 1], .16, 1.7], [1330, 485, 44, 1, [.45, .75, 1], .16, 3.1]]
+  },
+  /* La mine : une seule image, sous terre. Le bassin frémit, des gouttes y font des ronds, les cristaux respirent, la lanterne bouge à peine. */
+  mine: {
+    t: [1344, 756], atlas: [144, 176], sombre: true,
+    lant: {piv: [316.5, 128], s: [283, 127, 61, 160], f: [274, 125, 79, 171], as: [0, 0, 61, 160], af: [63, 0, 79, 171], feu: [316, 252, 13], amp: .04},
+    eau: {y: [540, 685], s: .55, ondes: [[1000, 610, 5.2], [1120, 590, 6.8], [1210, 622, 8.4], [940, 626, 7.3]]},
+    lueurs: [[1010, 365, 70, 1, [.4, .72, 1], .075, 0], [1060, 150, 55, 1, [.4, .72, 1], .075, 2.4], [1236, 420, 30, 2, [1, .62, .25], .8, 1.1], [150, 372, 60, 1, [1, .95, .8], .03, 4.2]]
   }
 };
 
@@ -118,10 +141,11 @@ void main() {
     col += reflet * (0.35 + 0.65 * clair) * mix(vec3(0.26, 0.26, 0.23), vec3(0.14, 0.18, 0.28), uNuit);
   }
   if (flux > 0.003) {
-    float f1 = bruit(vec2(tr * uFlux.w, le * 0.05 - t * uFlux.z));
-    float f2 = bruit(vec2(tr * uFlux.w * 2.3 + 7.0, le * 0.11 - t * uFlux.z * 1.7));
-    float f = f1 * 0.62 + f2 * 0.38;
-    col += flux * (smoothstep(0.52, 0.86, f) * 0.34 - (1.0 - smoothstep(0.14, 0.48, f)) * 0.07) * mix(vec3(1.0), vec3(0.6, 0.72, 1.0), uNuit);
+    /* des éclats qui descendent le courant, plus vifs là où l'eau est déjà blanche d'écume */
+    float f1 = bruit(vec2(tr * uFlux.w, le * 0.07 - t * uFlux.z));
+    float f2 = bruit(vec2(tr * uFlux.w * 2.1 + 7.0, le * 0.15 - t * uFlux.z * 1.6));
+    float f = f1 * 0.6 + f2 * 0.4, cl = smoothstep(0.3, 0.8, dot(col, vec3(0.3, 0.6, 0.1)));
+    col += flux * (smoothstep(0.56, 0.9, f) * (0.10 + 0.24 * cl) - (1.0 - smoothstep(0.1, 0.44, f)) * 0.05) * mix(vec3(1.0), vec3(0.6, 0.72, 1.0), uNuit);
   }
 
   /* l'ombre des nuages qui passe sur le sol (de jour) */
@@ -235,7 +259,7 @@ function dvBruit() { const d = new Uint8Array(64 * 64 * 4); let s = 20261226; fo
 /* Forces selon la saison et l'heure : l'étang gèle l'hiver, le pollen ne vole qu'aux beaux jours */
 function dvForces(C, se, h) {
   const hiver = se === 'winter', nuit = h === 'night';
-  return {eau: C.eau ? (hiver && C.eau.hiver != null ? C.eau.hiver : 1) : 0, vent: (C.vent || 0) * (hiver ? .55 : 1), flux: C.flux ? (hiver && C.flux.hiver != null ? C.flux.hiver : 1) : 0,
+  return {eau: C.eau ? (hiver && C.eau.hiver != null ? C.eau.hiver : 1) : 0, vent: (C.vent || 0) * (hiver ? .55 : 1), flux: C.flux ? (C.flux.f || 1) * (hiver && C.flux.hiver != null ? C.flux.hiver : 1) : 0,
     pollen: C.pollen && !nuit && (se === 'summer' || se === 'spring') ? 1 : 0, sol: nuit ? 0 : (C.sol || 0), nuit: nuit || C.sombre ? 1 : 0};
 }
 

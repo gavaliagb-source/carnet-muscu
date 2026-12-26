@@ -17,8 +17,3 @@ def eau(im):
     nenu = np.clip((cv2.GaussianBlur(bc, (0, 0), 1.5) - 145.0) / 4.0, 0, 1) * (yy <= 588) * (xx >= 1400)     # nénuphars : bougent moins
     w *= (1 - 0.55 * cv2.GaussianBlur(nenu.astype(np.float32), (0, 0), 1.5))
     return np.clip(w, 0, 1).astype(np.float32)
-if __name__ == '__main__':
-    import sys
-    im = cv2.resize(cv2.imread(sys.argv[1]), (1600, 900), interpolation=cv2.INTER_AREA); w = eau(im)
-    x0, y0, x1, y1 = 1300, 480, 1600, 820; ov = im.astype(np.float32); ov[..., 2] = ov[..., 2] * (1 - 0.55 * w) + 255 * 0.55 * w; ov[..., 0] *= (1 - 0.3 * w)
-    cv2.imwrite(sys.argv[2], cv2.resize(np.hstack([im[y0:y1, x0:x1], ov[y0:y1, x0:x1].astype(np.uint8)]), None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])

@@ -64,9 +64,3 @@ def bande(im, m, hs, larg=1400, graine=5, nuit=False):
     O = W - larg; t = (np.arange(O) / float(O))[None, :, None]; t = t * t * (3 - 2 * t)
     tu = out[:, :larg].copy(); tu[:, :O] = out[:, larg:larg + O] * (1 - t) + out[:, :O] * t                  # le bord droit se fond dans le bord gauche
     return (np.clip(tu, 0, 255).astype(np.uint8), lune) if nuit else np.clip(tu, 0, 255).astype(np.uint8)
-if __name__ == '__main__':
-    import sys
-    im = cv2.imread(sys.argv[1]); im = cv2.resize(im, (int(sys.argv[3]), int(sys.argv[4])), interpolation=cv2.INTER_AREA) if len(sys.argv) > 4 else im
-    ymax = int(sys.argv[5]) if len(sys.argv) > 5 else 300
-    m, ys = masque(im, ymax); o = im.astype(np.float32); k = m[..., None] * 0.6; o = o * (1 - k) + np.array((0, 0, 255), np.float32) * k
-    cv2.imwrite(sys.argv[2], cv2.resize(o[:ymax + 40].astype(np.uint8), None, fx=0.62, fy=0.62, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85]); print('ciel', round(float(m.mean()), 3), 'hs', int(ys.max()))

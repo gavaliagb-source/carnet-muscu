@@ -10,13 +10,16 @@ Ces scripts Python fabriquent ce que lit `src/js/village/decor-vivant.js` dans `
 ```
 RL_SOURCES=/chemin/des/images python3 scripts/decor-vivant/prepare.py pres_cfg masques            # tout le lieu
 RL_SOURCES=/chemin/des/images python3 scripts/decor-vivant/prepare.py pres_cfg masques winter day # une seule image
+RL_SOURCES=… python3 scripts/decor-vivant/prepare.py bois_cfg bois_masques           # Bois d'Ambre
+RL_SOURCES=… python3 scripts/decor-vivant/prepare.py carriere_cfg carriere_masques   # Vieille Carrière
+RL_SOURCES=… python3 scripts/decor-vivant/prepare.py mine_cfg mine_masques           # la mine (une seule image, nommée mine.jpg)
 ```
 Le script affiche à la fin les rectangles de l'atlas et la position de la lune : ils se recopient dans `DV_LIEUX` (`src/js/village/decor-vivant.js`).
 
 ## Qui fait quoi
 - `prepare.py` : enchaîne tout pour un lieu et écrit les fichiers `-m1`, `-m2`, `-a` (atlas) et `-c` (ciel).
 - `<lieu>_cfg.py` : les images du lieu, la lanterne (contour, point d'attache), le ciel (crêtes des montagnes tracées à la main).
-- `masques.py` (Prés de Brume) et les autres fichiers de masques : où est l'eau, ce que le vent fait bouger, ce qui reste rigide.
+- `masques.py` (Prés de Brume), `bois_masques.py`, `carriere_masques.py`, `mine_masques.py` : où est l'eau (calme ou qui coule), ce que le vent fait bouger, ce qui reste rigide. Les contours sont tracés à la main sur l'image d'été de jour.
 - `moulin.py`, `geo.py`, `crim.py`, `moulin-cache.png`, `moulin-large.png` : le moulin des Prés de Brume. Le cache des ailes a été fait une fois sur l'image d'été de jour (les huit images ont le même dessin) ; le décor est repeint derrière les ailes, zone par zone.
 - `lanterne.py` : découpe la lanterne suspendue et repeint derrière elle.
 - `ciel.py` : trouve le ciel visible, fabrique la bande de ciel qui défile (étoiles et lune retirées la nuit), raccordée bord à bord.
