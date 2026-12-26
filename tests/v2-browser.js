@@ -67,7 +67,8 @@ const old = now => ({
     const lift = await page.evaluate(() => {
       const ore0 = S.mats.ore, wood0 = S.mats.wood, herb0 = S.mats.herb;
       S.active = {start: new Date(Date.now() - 40 * 60000).toISOString(), routineName: 'Test', exercises: [{name: 'Squat (Barre)', sets: Array.from({length: 6}, () => ({w: 100, r: 5, done: true}))}]};
-      finishWorkout(); closeAll();
+      /* Le Passe de saison peut payer un niveau (des matériaux) selon la date : mis de côté, on ne compte que la séance */
+      const ps = window.psSync; window.psSync = () => []; finishWorkout(); closeAll(); window.psSync = ps;
       return [S.mats.ore - ore0, S.mats.wood - wood0, S.mats.herb - herb0, S.history.length];
     });
     assert.deepEqual(lift, [6, 3, 3, 13]); /* 12.137.0 : 2 + séries / 5 de bois et d'herbes */
