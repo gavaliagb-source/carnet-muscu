@@ -1,6 +1,0 @@
-type: correctif
-fr: Dans les bâtiments, ce qui bouge ne fait plus bouger le mur : les bannières de la Guilde, les lanternes, les bouquets d’herbes et les cordes se balancent seuls.
-fr: Les flammes des torches dansent sans tordre ce qui les entoure, et leur lumière sur les murs est plus douce, sans tache vive.
-en: Inside the buildings, moving things no longer drag the wall along: the Guild banners, the lanterns, the herb bundles and the ropes now sway on their own.
-en: Torch flames dance without bending what is around them, and their light on the walls is softer, with no bright spot.
-journal: Retour du propriétaire (« un drapeau dans la guilde, le mur bouge aussi », « des points de lumière »). Moteur src/js/village/decor-scene.js : bloc PENDULES refait (objet découpé posé sur le mur repeint ; planche uAt, uniformes uPendR et uPendA), flamme nue qui ne déplace que ce qui est flamme (flammeC, tache), lueur de type 3 sans cœur vif. src/js/village/decor-pieces.js : pendules à 12 ou 13 nombres et planche par pièce (assets/village/interiors/vif/<pièce>-p.webp), dvpPrepare charge la planche. Outil : scripts/decor-vivant/pieces/pendules.py et pendules_cfg.py (26 objets ; les racines de l'Alchimiste et le rouleau de corde de Barnabé restent fixes). tests/decor-pieces-browser.js : mur immobile à la Forge et au Monument.
