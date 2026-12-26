@@ -50,6 +50,7 @@ css/village/barres-messages.css
 css/village/effets.css
 css/village/decor.css
 css/village/lieux.css
+css/village/decor-vivant.css
 page/corps.html
 js/commun/demarrage.js
 js/profil/langue.js
@@ -222,6 +223,7 @@ js/village/aventure.js
 js/village/effets.js
 js/village/decor.js
 js/village/lieux.js
+js/village/decor-vivant.js
 js/social/ensembles-cartes.js
 js/jeu-hebdo/boss-legendes.js
 js/progres/calendrier.js

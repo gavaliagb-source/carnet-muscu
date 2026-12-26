@@ -4,6 +4,7 @@ La carte du Village, les bâtiments, les intérieurs, l'Alchimiste, le modèle d
 Comment c'est fait : `.claude/domaines/village.md`.
 
 ## Fragile (à lire avant de toucher)
+- Décor vivant (`decorVif`, `src/js/village/decor-vivant.js`) : le shader `DV_FS` tourne sur des puces de téléphone très différentes. Pas de `pow()` sur un nombre qui peut être négatif, pas de `smoothstep` aux bornes inversées, pas de boucle à borne variable : ce qui marche ici peut donner du noir ailleurs. Les mesures de `DV_LIEUX` sont en pixels de l'image du lieu : une image refaite avec un autre cadrage casse le moulin, la lanterne et le ciel, et les textures de `assets/village/lieux/vif/` sont à refaire (`scripts/decor-vivant/`). Le canvas laisse voir l'image dessous là où il n'a pas encore dessiné : il ne faut jamais retirer l'image. Test : `tests/decor-vivant-browser.js`.
 - Lieux (`LIEUX`) : ils passent par la vue des intérieurs (`Interiors`), qui remplace leur image à chaque rendu. Leurs zones sont en % d'une image 16:9 dont les 8 versions ont le même cadrage : une image refaite doit le garder. Test : `tests/lieux-browser.js`.
 - `vueDecor` enveloppe le contenu de 10 écrans du jeu (liste `VUE_SCENE`) : leur premier élément n'est plus leur carte mais `vparch`, et la scène prend environ 240 px en haut. Un écran où l'on joue ou où l'on écrit (chat, raid) ne doit pas entrer dans la liste, ni un écran qui remplit tout l'écran avec un pied fixe : le Grimoire y perdait ses boutons sous la barre du bas (vu par `tests/maison-browser.js` avant la mise en ligne). La scène dépend de la liste des intérieurs (`Interiors.ART`) : tant qu'elle n'est pas arrivée, l'écran s'affiche sans scène, puis se redessine. Test : `tests/vues-scene-browser.js`.
 - `runelift-v2.js` contient les règles de presque tout le jeu et la migration des vieilles sauvegardes : le modifier touche plusieurs domaines.
@@ -15,6 +16,12 @@ Comment c'est fait : `.claude/domaines/village.md`.
 | Bâtiment payé mais pas construit | `buildCheck`, `S.village` | `tests/village.test.js` |
 | Image noire ou manquante | `assets/village/layers/manifest.json` | `tests/village-browser.js` |
 | Zone qui ne répond pas | `village.js`, taille d'écran | Fold ouvert et fermé |
+| Lieu noir, taches noires sur l'eau, décor figé sur un téléphone | `DV_FS`, `dvPrepare` (`src/js/village/decor-vivant.js`) | Bouton du vent dans la barre du lieu pour couper ; en urgence, vider `DV_LIEUX` (l'image fixe revient pour tous) |
+| Moulin ou lanterne décalés, ciel qui mord sur une montagne | `DV_LIEUX`, textures `assets/village/lieux/vif/` | Refaire les textures du lieu (`scripts/decor-vivant/`) |
+
+## Ce que les tests ne voient pas (décor vivant)
+- Le test vérifie le branchement (textures présentes, canvas posé, mouvement, bouton, repli), pas la beauté : un mouvement trop fort, une couture, une tache se jugent à l'œil, sur une capture ou un vrai téléphone.
+- Rien n'a tourné sur un vrai téléphone avant la mise en ligne du 26 déc. 2026 : fluidité et batterie à juger par le propriétaire. Le navigateur des tests dessine sans carte graphique.
 
 ## Trouvé par les audits
 - 22 déc. 2026 (12.289.0) : Constructions, achats, Forge, Atelier, Sanctuaire, Refuge (toutes les actions de `village.js`) relus : rien à corriger.
