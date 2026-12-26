@@ -56,6 +56,9 @@ ta['SystemCapabilities'] = {
   'com.apple.BackgroundModes' => { 'enabled' => '1' }
 }
 target.add_system_framework('HealthKit') rescue nil
+# Déclaration de confidentialité exigée par Apple (UserDefaults pour Apple Santé, dates de fichiers pour le GPS gardé dans un fichier)
+FileUtils.cp(File.join(__dir__, 'assets/PrivacyInfo.xcprivacy'), File.join(app, 'PrivacyInfo.xcprivacy'))
+target.add_resources([group.new_reference('PrivacyInfo.xcprivacy')]) unless group.files.any? { |f| f.path == 'PrivacyInfo.xcprivacy' }
 # Notifications push : fichier Firebase de l'appli iOS (seulement s'il a été mis en place par le flux de fabrication)
 gsi = File.join(app, 'GoogleService-Info.plist')
 if File.exist?(gsi) && group.files.none? { |f| f.path == 'GoogleService-Info.plist' }

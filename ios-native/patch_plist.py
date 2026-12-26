@@ -16,7 +16,10 @@ p.update({
     'NSMotionUsageDescription': 'Runelift lit tes pas pour compter ta marche.',
     # Pas de mode « audio » : Apple refuse l'appli si elle ne joue pas vraiment de son écran éteint
     'UIBackgroundModes': ['location', 'remote-notification'] if os.environ.get('FCM') == '1' else ['location'],
-    'WKAppBoundDomains': ['gavaliagb-source.github.io'],
+    # Domaines de l'appli (10 au plus) : nécessaires pour le travail hors ligne (service worker) ; les vidéos intégrées et la connexion
+    # Firebase y sont aussi, sinon l'iPhone bloque leurs cadres. Toute nouvelle vidéo intégrée d'un autre site doit être ajoutée ici.
+    'WKAppBoundDomains': ['gavaliagb-source.github.io', 'www.youtube-nocookie.com', 'www.youtube.com', 'player.vimeo.com', 'www.tiktok.com',
+                          'www.instagram.com', 'runelift.web.app', 'carnet-muscu-d4a6a.firebaseapp.com'],
     'LSApplicationQueriesSchemes': ['x-apple-health'],
     'ITSAppUsesNonExemptEncryption': False,
     'UISupportedInterfaceOrientations': ['UIInterfaceOrientationPortrait'],
