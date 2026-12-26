@@ -232,7 +232,7 @@ cheddar 180
 fecule 25
 moutarde 10
 - Cuis le chou-fleur dans l'eau 10 minutes, puis passe-le au mélangeur avec le lait. // Boil the cauliflower 10 minutes, then blend it with the milk.
-- Chauffe la purée avec la fécule jusqu'à ce qu'elle épaississe, ajoute le fromage et la moutarde. // Heat the purée with the cornstarch until it thickens, add the cheese and mustard.
+- Chauffe la purée avec la fécule jusqu'à ce qu'elle épaississe, ajoute le fromage et la moutarde. // Heat the puree with the cornstarch until it thickens, add the cheese and mustard.
 - Mélange avec les pâtes cuites. // Toss with the cooked pasta.
 
 = cigares-chou-paresseux | Cigares au chou paresseux | Lazy cabbage roll casserole | d | 1 | 6 | 15 | 50

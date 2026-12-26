@@ -106,7 +106,7 @@ champi 50
 tomate 50
 mozza 20
 huile 4
-- Fais sauter le poivron et les champignons dans l'huile 3 minutes. // Sauté the pepper and mushrooms in the oil for 3 minutes.
+- Fais sauter le poivron et les champignons dans l'huile 3 minutes. // Saute the pepper and mushrooms in the oil for 3 minutes.
 - Ajoute les œufs et les blancs battus, puis la tomate en dés. // Add the beaten eggs and whites, then the diced tomato.
 - Cuis 3 minutes, garnis de mozzarella et plie. // Cook 3 minutes, top with mozzarella and fold.
 
@@ -604,7 +604,7 @@ erable 10
 cannelle 1
 gingm 0.5
 noix 10
-- Cuis l'avoine dans le lait avec la purée de citrouille 4 minutes. // Cook the oats in the milk with the pumpkin purée for 4 minutes.
+- Cuis l'avoine dans le lait avec la purée de citrouille 4 minutes. // Cook the oats in the milk with the pumpkin puree for 4 minutes.
 - Ajoute le sirop d'érable, la cannelle et le gingembre. // Add the maple syrup, cinnamon and ginger.
 - Garnis de noix hachées. // Top with chopped walnuts.
 

@@ -98,7 +98,7 @@ tomate 150
 ail 2u
 parmesan 20
 huile 10
-- Fais sauter la courgette et l'ail dans l'huile 5 minutes. // Sauté the zucchini and garlic in the oil for 5 minutes.
+- Fais sauter la courgette et l'ail dans l'huile 5 minutes. // Saute the zucchini and garlic in the oil for 5 minutes.
 - Ajoute les tomates en dés et cuis 2 minutes. // Add the diced tomatoes and cook 2 minutes.
 - Mélange avec les pâtes, la ricotta et le parmesan. // Toss with the pasta, ricotta and parmesan.
 
@@ -125,7 +125,7 @@ riz 300
 - Ajoute le brocoli et un peu d'eau, couvre 3 minutes. // Add the broccoli and a splash of water, cover 3 minutes.
 - Mélange le beurre d'arachide, la sauce soya, la lime et 40 ml d'eau chaude, verse. Sers sur le riz. // Mix the peanut butter, soy sauce, lime and 40 ml hot water, pour over. Serve over the rice.
 
-= salade-nicoise-thon | Salade niçoise au thon | Tuna niçoise salad | - | 1 | 1 | 10 | 12
+= salade-nicoise-thon | Salade niçoise au thon | Tuna Nicoise salad | - | 1 | 1 | 10 | 12
 thon 100
 oeuf 1u
 pdt 120
@@ -205,7 +205,7 @@ blanc 100
 poivron 50
 epinard 30
 feta 15
-- Fais sauter le poivron 2 minutes. // Sauté the pepper for 2 minutes.
+- Fais sauter le poivron 2 minutes. // Saute the pepper for 2 minutes.
 - Ajoute les œufs et les blancs battus, brouille, puis les épinards. // Add the beaten eggs and whites, scramble, then the spinach.
 - Mets dans la tortilla avec la feta et roule. // Put in the tortilla with the feta and roll.
 
@@ -516,14 +516,14 @@ aneth 1
 - Mélange le yogourt, la moutarde et l'aneth. // Mix the yogurt, mustard and dill.
 - Mélange tout avec le saumon émietté. // Toss everything with the flaked salmon.
 
-= oeufs-poches-legumes | Œufs pochés sur légumes sautés | Poached eggs over sautéed vegetables | - | 1 | 1 | 5 | 10
+= oeufs-poches-legumes | Œufs pochés sur légumes sautés | Poached eggs over sauteed vegetables | - | 1 | 1 | 5 | 10
 oeuf 3u
 courgette 150
 champi 100
 epinard 40
 painbe 1u
 huile 6
-- Fais sauter la courgette et les champignons dans l'huile 6 minutes, puis les épinards. // Sauté the zucchini and mushrooms in the oil for 6 minutes, then the spinach.
+- Fais sauter la courgette et les champignons dans l'huile 6 minutes, puis les épinards. // Saute the zucchini and mushrooms in the oil for 6 minutes, then the spinach.
 - Poche les œufs 3 minutes dans l'eau frémissante. // Poach the eggs 3 minutes in simmering water.
 - Sers les œufs sur les légumes avec la rôtie. // Serve the eggs over the vegetables with the toast.
 
@@ -710,7 +710,7 @@ tomate 150
 parmesan 15
 pates 200
 - Coupe les courgettes en fines lanières. // Cut the zucchini into thin strips.
-- Fais sauter les crevettes 3 minutes, ajoute les courgettes et la tomate 3 minutes. // Sauté the shrimp 3 minutes, add the zucchini and tomato for 3 minutes.
+- Fais sauter les crevettes 3 minutes, ajoute les courgettes et la tomate 3 minutes. // Saute the shrimp 3 minutes, add the zucchini and tomato for 3 minutes.
 - Ajoute le pesto et les pâtes, garnis de parmesan. // Add the pesto and pasta, top with parmesan.
 
 = poulet-erable-soya-cuisses | Hauts de cuisse érable et soya | Maple soy chicken thighs | - | 1 | 2 | 5 | 25

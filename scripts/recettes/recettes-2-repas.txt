@@ -516,7 +516,7 @@ citron 20
 ail 2u
 huile 10
 parmesan 15
-- Fais sauter l'ail et les crevettes dans l'huile 4 minutes. // Sauté the garlic and shrimp in the oil for 4 minutes.
+- Fais sauter l'ail et les crevettes dans l'huile 4 minutes. // Saute the garlic and shrimp in the oil for 4 minutes.
 - Ajoute les épinards, le citron et les pâtes. // Add the spinach, lemon and pasta.
 - Mélange et garnis de parmesan. // Toss and top with parmesan.
 

@@ -100,7 +100,7 @@ pois|k:2409|Petits pois|Green peas
 celeri|k:2386|Céleri|Celery
 asperge|k:1990|Asperges|Asparagus
 courge|k:2451|Courge musquée|Butternut squash
-citrouille|k:2192|Purée de citrouille|Pumpkin purée
+citrouille|k:2192|Purée de citrouille|Pumpkin puree
 avocat|k:1512|Avocat|Avocado
 legasie|k:6612|Légumes asiatiques surgelés|Frozen Asian vegetables
 gingembre|k:2091|Gingembre frais|Fresh ginger
