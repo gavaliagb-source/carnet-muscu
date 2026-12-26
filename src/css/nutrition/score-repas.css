@@ -1,0 +1,19 @@
+/* Score du jour, notes des repas, familier du journal, progrès nutrition (score-repas.js) */
+.fsday{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.fsrg{flex:none;line-height:0}.fsdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.fsdt>b{font-size:15px}
+.fsbars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fsbars span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fsbars i{display:block;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.fsbars i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--acc,#22c55e);border-radius:3px}
+.fsbars small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fschip{flex:none;min-width:34px;height:26px;padding:0 7px;border-radius:13px;border:2px solid var(--c);background:transparent;color:var(--c);font:inherit;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-right:4px}
+.fjrow .fschip{margin-right:0}
+.fsbig{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:4px 0 12px}.fsbig b{font-size:18px}.fsbig p{margin:0}
+.fspart{margin:8px 0}.fspart .fjmh span{display:inline-flex;align-items:center;gap:6px}
+.fsw{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.fsw.ok svg{color:#22c55e}.fsw.no svg{color:#f97316}.fsw svg{flex:none;margin-top:2px}
+.fsfam{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:color-mix(in srgb,var(--line) 45%,transparent);border:0;border-radius:14px;padding:8px 10px;margin:-4px 0 12px;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
+.fsfam img{width:46px;height:46px;object-fit:contain;flex:none}.fsfam span{display:flex;flex-direction:column;gap:1px;min-width:0}.fsfam b{font-size:12px;color:var(--muted)}
+.fsch{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:96px;margin-top:10px}
+.fsch span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}.fsch i{display:block;width:100%;min-height:3px;border-radius:4px 4px 2px 2px}.fsch small{font-size:10px;color:var(--muted)}
+.fspath{display:flex;flex-wrap:wrap;gap:5px}.fspath i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}.fspath i.on{background:#22c55e;border-color:#22c55e}
+.fsreg{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.fsreg i{aspect-ratio:1;border-radius:4px;background:var(--line)}.fsreg i.on{background:#22c55e}.fsreg i.td{outline:2px solid var(--text);outline-offset:1px}
+@media (max-width:360px){.fsbars{grid-template-columns:repeat(2,1fr);gap:4px 8px}.fschip{min-width:30px;height:24px;padding:0 5px;font-size:12px;margin-right:2px}}

@@ -54,6 +54,7 @@ function onClickAct0(e) {
   if (act && act.startsWith('pg-') && pgAct(act, b)) return; /* programmes du coach */
   if (act && act.startsWith('oj-') && ojAct(act, b)) return; /* suivi d'objectif par le coach (src/js/coach/suivi-*.js) */
   if (act && act.startsWith('jc-') && jcAct(act, b)) return; /* calendrier de Jour */
+  if (act && act.startsWith('fs-') && fsAct(act, b)) return; /* score du jour et progrès nutrition */
   if (act === 'ios-in') { iosPickAct(b); return; } /* iPhone : Apple ou Google */
   if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
@@ -135,7 +136,7 @@ function onClickAct0(e) {
       const d = dkey(new Date()); let e = S.body.find(x => x.d === d); if (!e) { e = {id: uid(), d, w: null, m: {}}; S.body.push(e); }
       e.n = Object.assign(e.n || {}, k != null ? {kcal: k} : {}, pr != null ? {prot: pr} : {}); save(); closeAll(); render(); toast(T('Noté', 'Logged')); break; }
     case 'nck-ok': S.settings.nckSeen = S.settings.nck && S.settings.nck.wk; save(); render(); break;
-    case 'bw-quick-ok': { const v = ($('#bwq').value || '').replace(',', '.').trim(), d = $('#bwqd').value || dkey(new Date()); if (!okKg(v)) { toast(T('Entre ton poids', 'Enter your weight')); break; } let e2 = S.body.find(x => x.d === d); if (!e2) { e2 = {id: uid(), d, w: null, m: {}}; S.body.push(e2); } e2.w = +v; save(); closeAll(); render(); toast(T('✅ Poids enregistré', '✅ Weight saved')); try { ojAfter(); } catch (e) {} break; }
+    case 'bw-quick-ok': { const v = ($('#bwq').value || '').replace(',', '.').trim(), d = $('#bwqd').value || dkey(new Date()); if (!okKg(v)) { toast(T('Entre ton poids', 'Enter your weight')); break; } let e2 = S.body.find(x => x.d === d); if (!e2) { e2 = {id: uid(), d, w: null, m: {}}; S.body.push(e2); } e2.w = +v; save(); closeAll(); render(); toast(T('✅ Poids enregistré', '✅ Weight saved')); try { ojAfter(); } catch (e) {} try { fdPayWeigh(); } catch (e) {} break; }
     case 'ph-add': addProgressPhoto(); break;
     case 'ph-all': phPage = 30; phAll(); break;
     case 'ph-more': phPage += 30; closeAll(); phAll(); break;

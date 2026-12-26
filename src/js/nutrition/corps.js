@@ -179,6 +179,6 @@ function saveBody() {
   if (w != null) e.w = w;
   e.m = Object.assign(e.m || {}, m);
   if (Object.keys(nn).length) e.n = Object.assign(e.n || {}, nn);
-  save(); render(); scrollTo({top: 0}); toast('✅ Mesure enregistrée');
+  save(); render(); scrollTo({top: 0}); toast('✅ Mesure enregistrée'); if (w != null) try { fdPayWeigh(); } catch (er) {}
 }
 

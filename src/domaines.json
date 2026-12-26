@@ -30,7 +30,8 @@
   "racine": [
    "food.js",
    "food-import.js",
-   "restos.js"
+   "restos.js",
+   "food-score.js"
   ]
  },
  "progres": {

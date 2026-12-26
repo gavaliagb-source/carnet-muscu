@@ -11,6 +11,8 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 
 - 25 déc. 2026, suivi d'objectif par le coach (`src/js/coach/suivi-*.js`) : `nutriPlan` met le déficit en pause pendant une semaine de maintien (`ojPause`), `nAdjust` ne bouge plus seul pendant un suivi de poids, `fdTarget` remonte un objectif entré à la main pendant cette semaine-là, et `wGoalCard` laisse le conseil au bilan. Ces crochets sont dans des `try` : sans le suivi, rien ne change. Ne pas les retirer sans lire `.claude/audits/coach.md`.
 
+- 26 déc. 2026, score du jour (`score-repas.js`) : `fdScore` est appelé par le Passe de saison (`trk0` → `fdGoodDays`, jusqu'à 31 jours) : il doit rester rapide (cache de 3 s par jour) et ne jamais lancer de lecture réseau pour un vieux jour (les pas ne sont lus que pour les 3 derniers jours). Changer les poids du score change les points du Passe déjà gagnés ce mois-ci. Les constantes `FS_*` sont en `var` : `trk0` peut tourner avant que le fichier soit lu.
+
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|

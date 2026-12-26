@@ -38,6 +38,7 @@ css/social/course.css
 css/entraineur/entraineur.css
 css/nutrition/selection.css
 css/nutrition/partage-repas.css
+css/nutrition/score-repas.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/jeu-hebdo/passe-saison.css
@@ -99,6 +100,7 @@ js/progres/prediction.js
 js/heros/evenements-xp.js
 js/profil/disposition.js
 js/nutrition/plan-nutrition.js
+js/nutrition/score-repas.js
 js/nutrition/recettes.js
 js/nutrition/partage-repas.js
 js/profil/guide-depart.js

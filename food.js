@@ -177,7 +177,7 @@ function fdSync(d, quiet) {
   else if (e && e.n && e.n.j) delete e.n;
   if (d === dkey(new Date())) { clearTimeout(fdRemT); fdRemT = setTimeout(() => { try { remindSync(); } catch (e) {} }, 3000); }
   if (!quiet && d === dkey(new Date()) && list.length >= 3 && GAME()) { giveXp('food', d, 15, T('Journée notée : +15 XP', 'Day logged: +15 XP')); giveGold('food', d, 5); }
-  if (!quiet && d === dkey(new Date()) && list.length) { try { fdStreakPay(); } catch (er) {} }
+  if (!quiet && d === dkey(new Date()) && list.length) { try { fdStreakPay(); } catch (er) {} try { fdPayMeals(d); } catch (er) {} }
 }
 /* ---------- Open Food Facts (sans clé ; réponses gardées en mémoire le temps de la session) ---------- */
 const OFF = 'https://world.openfoodfacts.org';
@@ -726,7 +726,7 @@ function fdNav(d, menu) {
     `; /* 12.151.0 : « Aujourd'hui » est dans notre calendrier (dpOpen) */
 }
 function vFood() {
-  fdCatch(); caLoad();
+  fdCatch(); caLoad(); try { fdPayScore(); fdPayWeigh(); } catch (e) {} /* 26 déc. 2026 : score-repas.js */
   const c = stack[stack.length - 1], d = c.d || fdToday(), list = fdDay(d), t = fdSum(list), n = fdGoalFor(d), sel = c.sel || null, y = fdDay(fdShift(d, -1));
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
@@ -734,10 +734,11 @@ function vFood() {
     ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${fdPlOn() ? T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.') : T('Journée planifiée d’avance : elle comptera le moment venu.', 'Day planned ahead: it will count once it arrives.')}</p>` : ''}
     ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
     ${fdDash(d, t, n)}
+    ${sel ? '' : fdScoreCard(d)}
     ${sel ? '' : fdPlLine(d, t, n)}
     ${sel ? '' : fdFastCard()}
     ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length, mi = fdMI(m), g = fdMealGoal(m, n), np2 = sel ? 0 : fdPlan(d).filter(e => e.m === m).length, hy = !sel && !L.length && !np2 && y.some(e => e.m === m);
-      return `<div class="card fjmeal${L.length || np2 ? '' : ' mt'}" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}">${fdTl(mi[0], mi[1], 22)}<span class="fjn"><b>${esc(T(...mn))}${np ? ' ' + ic('camera', 13) : ''}</b><span class="small muted">${L.length ? `<span class="fjmk"${g && s.k > g * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k).toLocaleString(LOC())}${g ? ' / ' + g : ''} kcal</span> · ${Math.round(s.p)} g ${T('prot.', 'protein')}` : np2 ? T('Rien de coché pour l’instant', 'Nothing checked off yet') : g ? T(`Rien de noté · ${g} kcal visées`, `Nothing logged · ${g} kcal target`) : T('Rien de noté', 'Nothing logged')}</span></span></button>${sel ? '' : `<button class="fjdots" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button><button class="fjplus" data-act="fd-add" data-d="${d}" data-m="${m}" aria-label="${T(`Ajouter : ${mn[0]}`, `Add to ${mn[1]}`)}">${ic('plus', 20)}</button>`}</div>
+      return `<div class="card fjmeal${L.length || np2 ? '' : ' mt'}" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}">${fdTl(mi[0], mi[1], 22)}<span class="fjn"><b>${esc(T(...mn))}${np ? ' ' + ic('camera', 13) : ''}</b><span class="small muted">${L.length ? `<span class="fjmk"${g && s.k > g * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k).toLocaleString(LOC())}${g ? ' / ' + g : ''} kcal</span> · ${Math.round(s.p)} g ${T('prot.', 'protein')}` : np2 ? T('Rien de coché pour l’instant', 'Nothing checked off yet') : g ? T(`Rien de noté · ${g} kcal visées`, `Nothing logged · ${g} kcal target`) : T('Rien de noté', 'Nothing logged')}</span></span></button>${sel ? '' : `${fdMealChip(d, m, L)}<button class="fjdots" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button><button class="fjplus" data-act="fd-add" data-d="${d}" data-m="${m}" aria-label="${T(`Ajouter : ${mn[0]}`, `Add to ${mn[1]}`)}">${ic('plus', 20)}</button>`}</div>
       ${L.length ? `<div class="fjls">${L.map(row).join('')}</div>` : ''}
       ${sel ? '' : fdPlBlock(d, m)}
       ${hy ? `<button class="fjhy" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 14)} ${T('Comme hier', 'Same as yesterday')} · ${fdKc(fdSum(y.filter(e => e.m === m)).k)} kcal</button>` : ''}</div>`; }).join('')}
@@ -750,7 +751,7 @@ function vFood() {
     ${(() => { if (!fdO('ins')) return ''; const I = fdInsights(); return I.length ? `<div class="card"><b>${T('Ce qu’on remarque', 'What we noticed')}</b>${I.map(x => `<div class="fjinr">${fdTl('bulb', '#a78bfa', 16)}<span>${esc(x)}</span></div>`).join('')}<p class="small muted" style="margin:8px 0 0">${T('D’après tes journées notées des 4 dernières semaines.', 'From your logged days of the last 4 weeks.')}</p></div>` : ''; })()}
     <div class="card"><b>${T('Note du jour', 'Day note')}</b><textarea class="fjnote" data-fdnote="${d}" rows="1" maxlength="500" placeholder="${T('ex. restaurant, fête, maladie…', 'e.g. restaurant, party, sick…')}">${esc(note)}</textarea></div>
     <h3 class="fjh">${T('Plus', 'More')}</h3>
-    <div class="fjtls">${[['go', 'book', '#60a5fa', T('Mes aliments', 'My foods'), 'data-v="foodmine"'], ['go', 'calendar', '#34d399', T('Mes journées', 'My days'), 'data-v="foodh"'], ['go', 'package', '#fb923c', T('Épicerie', 'Groceries'), 'data-v="foodshop"'], ['fd-ai', 'spark', '#a78bfa', T('Avec le coach', 'With the coach'), `data-d="${d}"`], ['fd-goal', 'target', '#f472b6', T('Objectifs', 'Goals'), ''], ['fd-optm', 'gear', '#94a3b8', T('Options', 'Options'), '']].map(([a, i, c, l, x]) => `<button data-act="${a}" ${x}>${fdTl(i, c)}<span>${l}</span></button>`).join('')}</div>
+    <div class="fjtls">${[['go', 'book', '#60a5fa', T('Mes aliments', 'My foods'), 'data-v="foodmine"'], ['go', 'calendar', '#34d399', T('Mes journées', 'My days'), 'data-v="foodh"'], ...(fdO('day') ? [['fs-prog', 'chart', '#22c55e', T('Progrès', 'Progress'), '']] : []), ['go', 'package', '#fb923c', T('Épicerie', 'Groceries'), 'data-v="foodshop"'], ['fd-ai', 'spark', '#a78bfa', T('Avec le coach', 'With the coach'), `data-d="${d}"`], ['fd-goal', 'target', '#f472b6', T('Objectifs', 'Goals'), ''], ['fd-optm', 'gear', '#94a3b8', T('Options', 'Options'), '']].map(([a, i, c, l, x]) => `<button data-act="${a}" ${x}>${fdTl(i, c)}<span>${l}</span></button>`).join('')}</div>
     <div style="height:110px"></div>`}`;
 }
 /* Scan et « Ajouter un aliment » toujours visibles, dans une bande pleine au-dessus du menu (12.286.0 : les anciens boutons ronds cachaient les calories). Hors de #app, sinon ils suivent le défilement. */
@@ -873,7 +874,7 @@ function fdDash(d, t, n) {
     return `<div class="fjmb" style="--c:${c}"><div class="fjmh"><b>${lab}</b><span><b>${Math.round(v)}</b>${g ? ` / ${g}` : ''} g</span></div><div class="fjbar"><i style="width:${g ? Math.min(100, v / g * 100) : 0}%${rest != null && rest < 0 ? ';background:#f97316' : ''}"></i></div>${rest == null ? '' : `<small${rest < 0 ? ' style="color:#f97316"' : ''}>${rest >= 0 ? T(`reste ${rest} g`, `${rest} g left`) : T(`${-rest} g de trop`, `${-rest} g over`)}</small>`}</div>`; };
   const ex = fdExo(d), st = fdSteps(d), stat = (l, v, a) => a ? `<button data-act="${a}"><b>${v}</b><span>${l}</span></button>` : `<div><b>${v}</b><span>${l}</span></div>`;
   const miss = !n && (() => { try { return !!(nutriPlan() || {}).miss; } catch (e) { return true; } })();
-  return `<div class="card fjdash"><div class="fjdg"><div class="fjrc">${ring}${mid}</div><div class="fjmacs">${mac(T('Protéines', 'Protein'), t.p, n && n.prot, FD_MC.p)}${mac(T('Glucides', 'Carbs'), t.c, n && n.carb, FD_MC.c)}${mac(T('Lipides', 'Fat'), t.f, n && n.fat, FD_MC.f)}</div></div>
+  return `<div class="card fjdash">${fdFamLine(d, t, n)}<div class="fjdg"><div class="fjrc">${ring}${mid}</div><div class="fjmacs">${mac(T('Protéines', 'Protein'), t.p, n && n.prot, FD_MC.p)}${mac(T('Glucides', 'Carbs'), t.c, n && n.carb, FD_MC.c)}${mac(T('Lipides', 'Fat'), t.f, n && n.fat, FD_MC.f)}</div></div>
     ${!n ? `<button class="fjset" data-act="${miss ? 'ob-edit' : 'fd-goal'}">${fdTl('target', '#22c55e')}<span class="fjn"><b>${T('Calculer mon objectif', 'Work out my goal')}</b><span class="small muted">${T('Tes calories et tes protéines par jour, en quelques questions.', 'Your daily calories and protein, in a few questions.')}</span></span>${ic('chevr', 18)}</button>` : `<div class="fjst">${stat(T('Mangées', 'Eaten'), N(t.k))}${stat(T('Objectif', 'Goal'), N(goal), 'fd-goal')}${ex ? stat(T('Exercice', 'Exercise'), N(ex)) : ''}${st != null ? stat(T('Pas', 'Steps'), st >= 10000 ? DN(Math.round(st / 100) / 10) + 'k' : N(st)) : ''}</div>`}
     ${n && n.fx ? `<p class="small muted" style="margin:6px 0 0;text-align:center">${[n.fx.cyc ? (n.fx.cyc > 0 ? T(`Jour d’entraînement : +${n.fx.cyc} kcal`, `Training day: +${n.fx.cyc} kcal`) : T(`Jour de repos : ${n.fx.cyc} kcal`, `Rest day: ${n.fx.cyc} kcal`)) : '', n.fx.wk ? (n.fx.wk > 0 ? T(`Report de la semaine : +${n.fx.wk} kcal`, `Weekly carry-over: +${n.fx.wk} kcal`) : T(`Rattrapage de la semaine : ${n.fx.wk} kcal`, `Weekly catch-up: ${n.fx.wk} kcal`)) : '', n.fx.nd ? (n.fx.nd > 0 ? T(`Reste d’hier : +${n.fx.nd} kcal`, `Left from yesterday: +${n.fx.nd} kcal`) : T(`Écart d’hier : ${n.fx.nd} kcal`, `Over yesterday: ${n.fx.nd} kcal`)) : '', n.fx.rz ? T('Report remis à zéro', 'Carry-over reset') : ''].filter(Boolean).join(' · ')}${n.fx.wk || n.fx.nd ? ` <button class="fjrz" data-act="fd-rz" data-d="${d}">${T('Repartir à zéro', 'Reset')}</button>` : n.fx.rz ? ` <button class="fjrz" data-act="fd-rz-off" data-d="${d}">${T('Annuler', 'Undo')}</button>` : ''}</p>` : ''}
     ${fdO('streak') && fdStreak() >= 2 ? `<p class="fjstk">${ic('flame', 15)} ${T(`${fdStreak()} jours notés de suite`, `${fdStreak()} days logged in a row`)}</p>` : ''}</div>`;
@@ -1283,9 +1284,10 @@ function fdEdOpen(d, id) {
 }
 /* ===================== 12.113.0 : journal alimentaire, options au choix =====================
    S.settings.fdOpt = {clé: 0|1} (défauts FD_OPT) : chacun active ce qu'il veut. */
-const FD_OPT = {plan: 1, streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
+const FD_OPT = {day: 1, plan: 1, streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
 const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!FD_OPT[k]; };
 const FD_OPT_TXT = () => [
+  ['day', T('Score du jour et notes des repas', 'Daily score and meal scores'), T('Une note sur 100 pour ta journée (manger, protéines, qualité, bouger) et pour chaque repas, avec ce qui l’a fait monter ou baisser, et tes progrès', 'A score out of 100 for your day (eating, protein, quality, moving) and for each meal, with what raised or lowered it, and your progress')],
   ['plan', T('Plan de repas', 'Meal plan'), T('Prévoir ce que tu vas manger, puis le cocher quand c’est mangé. Un jour à venir se planifie. Désactivé : un aliment noté d’avance compte le jour venu', 'Plan what you’ll eat, then check it off once eaten. Upcoming days are planned. When off, food logged ahead counts on that day')],
   ['streak', T('Série de jours notés', 'Logging streak'), T('Compte les jours notés de suite et donne de l’Or à 7, 30 et 100 jours', 'Counts days logged in a row and gives Gold at 7, 30 and 100 days')],
   ['ins', T('Constats', 'Insights'), T('Ce que tes journées montrent (fin de semaine, protéines, repas)', 'What your days show (weekends, protein, meals)')],
