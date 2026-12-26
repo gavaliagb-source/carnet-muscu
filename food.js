@@ -1287,8 +1287,8 @@ function fdEdOpen(d, id) {
 const FD_OPT = {day: 1, plan: 1, streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
 const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!FD_OPT[k]; };
 const FD_OPT_TXT = () => [
-  ['day', T('Score du jour et notes des repas', 'Daily score and meal scores'), T('Une note sur 100 pour ta journée (manger, protéines, qualité, bouger) et pour chaque repas, avec ce qui l’a fait monter ou baisser, et tes progrès', 'A score out of 100 for your day (eating, protein, quality, moving) and for each meal, with what raised or lowered it, and your progress')],
   ['plan', T('Plan de repas', 'Meal plan'), T('Prévoir ce que tu vas manger, puis le cocher quand c’est mangé. Un jour à venir se planifie. Désactivé : un aliment noté d’avance compte le jour venu', 'Plan what you’ll eat, then check it off once eaten. Upcoming days are planned. When off, food logged ahead counts on that day')],
+  ['day', T('Score du jour et notes des repas', 'Daily score and meal scores'), T('Une note sur 100 pour ta journée (manger, protéines, qualité, bouger) et pour chaque repas, avec ce qui l’a fait monter ou baisser, et tes progrès', 'A score out of 100 for your day (eating, protein, quality, moving) and for each meal, with what raised or lowered it, and your progress')],
   ['streak', T('Série de jours notés', 'Logging streak'), T('Compte les jours notés de suite et donne de l’Or à 7, 30 et 100 jours', 'Counts days logged in a row and gives Gold at 7, 30 and 100 days')],
   ['ins', T('Constats', 'Insights'), T('Ce que tes journées montrent (fin de semaine, protéines, repas)', 'What your days show (weekends, protein, meals)')],
   ['sug', T('Quoi manger pour finir la journée', 'What to eat to finish the day'), T('Des repas complets selon ce qui te reste, l’heure et tes goûts', 'Complete meals based on what’s left, the time and your tastes')],
