@@ -1,4 +1,0 @@
-type: nouveau
-fr: Le Bois d'Ambre, la Vieille Carrière et la mine prennent vie à leur tour : le ruisseau coule, la cascade tombe dans son bassin, les cristaux respirent et les lanternes se balancent.
-en: The Amber Woods, the Old Quarry and the mine come alive too: the stream flows, the waterfall drops into its pool, the crystals breathe and the lanterns sway.
-journal: Décor vivant pour les trois autres lieux (DV_LIEUX.bois, .carriere, .mine dans src/js/village/decor-vivant.js) : eau qui coule (canal B du masque m1, uFlux), lueurs des cristaux et de l'ambre, ciel de la carrière avec lune fixe l'hiver, lanterne découpée dans chaque lieu. Textures assets/village/lieux/vif/ (bois, carriere, mine), scripts scripts/decor-vivant/*_cfg.py et *_masques.py. tests/decor-vivant-browser.js ouvre les quatre lieux.
