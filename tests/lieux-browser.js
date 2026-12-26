@@ -31,7 +31,18 @@ const {APP_VERSION} = require('../runelift-config');
   await p.evaluate(() => { S.expe.at -= 5 * 36e5; closeAll(); setRoot('village'); render(); }); assert.equal(await p.locator('.vlpin.lieu[data-id="carriere"] .vldot').count(), 1);
   await p.evaluate(() => { const d = notifByText('Lutin est de retour d’expédition au Refuge'); notifShow(d); }); await p.waitForSelector('.lifam.back'); await p.click('.lifam'); await p.click('#vlst [data-act="in-lt"]');
   await p.waitForFunction(() => !document.querySelector('.lifam')); assert.deepEqual(await p.evaluate(() => { lieuAct('in-lt', {dataset: {}}); return [S.mats.ore, S.mats.wood]; }), [14, 0]);
-  /* 6. L'arche ramène au Village */
+  /* 6. La mine : on y entre par la Carrière, les cristaux répondent, Sortir ramène à la Carrière */
+  await p.evaluate(() => { closeAll(); Interiors.station('carriere', 'mine'); }); await p.waitForFunction(() => { const m = document.querySelector('.intw[data-b="mine"] .inpan > img'); return m && m.naturalWidth > 0; });
+  await p.evaluate(() => Interiors.station('mine', 'cristal')); assert.equal(await p.evaluate(() => modals.length), 0); await p.evaluate(() => Interiors.station('mine', 'door')); await p.waitForSelector('.intw[data-b="carriere"]');
+  /* 7. Souvenirs : rien avant 3 touches, trouvé une fois, relu ensuite d'une seule touche, exposé au Mur des trophées, gardé quand deux appareils se rejoignent */
+  const or0 = await p.evaluate(() => S.gold);
+  for (const id of ['bois', 'mine', 'pres']) { await p.evaluate(id => { closeAll(); setRoot('village'); render(); Village.open(id); }, id); const tap = () => p.evaluate(() => document.querySelector('#app [data-act="in-ls"]').click());
+    await tap(); await tap(); assert.equal(await p.evaluate(id => souvHas(id) || modals.length > 0, id), false, id); await tap(); await p.waitForSelector('.souv'); await p.waitForFunction(() => document.querySelector('.souv img').naturalWidth > 0);
+    await p.evaluate(() => closeAll()); await tap(); assert.equal(await p.locator('.souv').count(), 1, id + ' : relu'); }
+  assert.equal(await p.evaluate(() => S.gold), or0, 'aucun gain'); await p.evaluate(() => { closeAll(); go('trophies', {k: 'tro'}); }); assert.match(await p.textContent('.souvw'), /3 \/ 3/);
+  assert.deepEqual(await p.evaluate(() => { const C = o => JSON.parse(JSON.stringify(o)), base = C(S), ici = C(S), la = C(S); base.secrets = {}; ici.secrets = {'l-bois': 'x'}; la.secrets = {'l-mine': 'y'}; const r = reconcileAccount(base, ici, la); return Object.keys((r.data || r.value || r).secrets).sort(); }), ['l-bois', 'l-mine']);
+  await p.evaluate(() => { closeAll(); setRoot('village'); render(); Village.open('carriere'); });
+  /* 8. L'arche ramène au Village */
   await p.evaluate(() => { closeAll(); Interiors.station('carriere', 'door'); }); assert.equal(await p.evaluate(() => cur().v), 'village');
-  assert.deepEqual(perdues, []); assert.deepEqual(errors, []); await b.close(); console.log('Lieux : 3 repères, 24 images, visite libre, familier sur place, butin versé une fois, avis et retour : OK');
+  assert.deepEqual(perdues, []); assert.deepEqual(errors, []); await b.close(); console.log('Lieux : 3 repères, 24 images, visite libre, familier sur place, butin versé une fois, avis et retour, mine, 3 souvenirs : OK');
 })().catch(e => { console.error(e); process.exit(1); });

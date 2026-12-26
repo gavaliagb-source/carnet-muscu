@@ -77,7 +77,12 @@ const Interiors = (() => {
     ],
     carriere: [
       ['door', 'back', ['Village', 'Village'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }],
-      ['trip', 'pickaxe', ['Wagonnet', 'Mine cart'], ['Envoyer un familier chercher du butin ici', 'Send a familiar here to look for loot'], 0]
+      ['trip', 'pickaxe', ['Wagonnet', 'Mine cart'], ['Envoyer un familier chercher du butin ici', 'Send a familiar here to look for loot'], 0],
+      ['mine', 'compass', ['Entrer dans la mine', 'Enter the mine'], ['Ce qui reste sous la montagne', 'What is left under the mountain'], 0, () => { closeAll(); go('vint', {k: 'mine'}); }]
+    ],
+    mine: [
+      ['door', 'back', ['Sortir', 'Exit'], ['Retour à la Carrière', 'Back to the Quarry'], 0, () => { closeAll(); back(); }],
+      ['cristal', 'sparkles', ['Cristaux', 'Crystals'], ['Ils tintent quand on les touche', 'They ring when touched'], 0, () => { const z = document.querySelector('#app .inzone[data-k="cristal"]'); if (z) halo(z); try { haptic(12); sfx('orb'); } catch (e) {} }]
     ],
     pres: [
       ['door', 'back', ['Village', 'Village'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }],
@@ -290,7 +295,7 @@ const Interiors = (() => {
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
-    if (/^in-l[wgtv]$/.test(a)) lieuAct(a, b);
+    if (/^in-l[wgtvsm]$/.test(a)) lieuAct(a, b);
     if (a === 'in-trap') trapTap(b);
     if (a === 'in-egg') eggTake();
     if (a === 'in-cel') celUp(+b.dataset.i);

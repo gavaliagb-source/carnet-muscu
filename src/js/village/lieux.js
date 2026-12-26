@@ -4,30 +4,35 @@
    seules les règles de l'Expédition (RuneliftV2.expe…) donnent quelque chose. 8 images par lieu : 4 saisons, jour et nuit, comme la carte.
    Ajouter un lieu = une ligne ici, ses postes dans POSTS (interiors.js), 8 images assets/village/lieux/<id>-<saison>-<day|night>.webp */
 const LIEUX = {
-  bois: {to: 'wood', map: [15, 67.5], zone: {door: [10, 38, 18, 40], trip: [44, 62, 17, 16]}, pos: {door: [20, 37], trip: [53, 61]}, glow: {lampe: [20, 49, 7]}, fam: [44, 84],
+  bois: {to: 'wood', map: [15, 67.5], zone: {door: [10, 38, 18, 40], trip: [44, 62, 17, 16]}, pos: {door: [20, 37], trip: [53, 61]}, glow: {lampe: [20, 49, 7]}, fam: [44, 84], sec: [68, 52, 11, 20],
     fx: [{t: 'mote', x: 76, y: 48, w: 10, r: .6, c: '#ffb84a'}]},
-  carriere: {to: 'ore', map: [17, 21], zone: {door: [8, 34, 18, 42], trip: [44, 54, 17, 22]}, pos: {door: [17.5, 33], trip: [52, 53]}, glow: {lampe: [17.5, 47, 7]}, fam: [41, 87],
+  carriere: {to: 'ore', map: [17, 21], zone: {door: [8, 34, 18, 42], trip: [44, 54, 17, 22], mine: [64, 34, 18, 32]}, pos: {door: [17.5, 33], trip: [52, 53], mine: [73, 45]}, glow: {lampe: [17.5, 47, 7]}, fam: [41, 87],
     fx: [{t: 'steam', x: 89, y: 78, w: 7, r: .8}, {t: 'mote', x: 82, y: 52, w: 7, r: .5, c: '#8fe3ff'}, {t: 'mote', x: 62, y: 53, w: 4, r: .4, c: '#8fe3ff'}]},
-  pres: {to: 'herb', map: [84, 96], zone: {door: [8, 30, 21, 46], trip: [41, 44, 19, 30]}, pos: {door: [19.5, 29], trip: [49, 43]}, glow: {lampe: [19.5, 44, 7]}, fam: [46, 86],
-    fx: [{t: 'mote', x: 75, y: 60, w: 6, r: .8, c: '#8dffb0'}]}
+  pres: {to: 'herb', map: [84, 96], zone: {door: [8, 30, 21, 46], trip: [41, 44, 19, 30]}, pos: {door: [19.5, 29], trip: [49, 43]}, glow: {lampe: [19.5, 44, 7]}, fam: [46, 86], sec: [67, 41, 17, 33],
+    fx: [{t: 'mote', x: 75, y: 60, w: 6, r: .8, c: '#8dffb0'}]},
+  /* Dans la mine de la Carrière (demande du propriétaire, 26 déc. 2026 : « qu'on peut entrer dedans ») : une seule image, sous terre il n'y a ni saison ni nuit */
+  mine: {nom: ['La mine', 'The mine'], img: 'assets/village/lieux/mine.webp', zone: {door: [8, 38, 24, 32], cristal: [67, 28, 16, 32]}, pos: {door: [17, 41]}, glow: {lampe: [23.5, 32.5, 8]}, sec: [86, 43, 9, 28],
+    fx: [{t: 'mote', x: 75, y: 50, w: 14, r: 1.2, c: '#8fe3ff'}, {t: 'mote', x: 90, y: 62, w: 4, r: .6, c: '#ffc96b'}, {t: 'smoke', x: 60, y: 92, w: 70, r: .3}]}
 };
 const lieuDe = to => Object.keys(LIEUX).find(id => LIEUX[id].to === to) || '';
-const lieuNom = id => T(...RuneliftV2.EXPE[LIEUX[id].to].n);
+const lieuNom = id => LIEUX[id].nom ? T(...LIEUX[id].nom) : T(...RuneliftV2.EXPE[LIEUX[id].to].n);
 /* Même saison et même heure que la carte : « winter-night » ; l'été, le thème de la carte est « day » ou « night » tout court */
 const lieuTh = () => { const p = Village.theme().split('-'); return p.length > 1 ? p : ['summer', p[0]]; };
+const fxLieu = (emit, dust) => ({dust, emit});
 function lieuArt(id) {
+  if (LIEUX[id].img) { const M = LIEUX[id]; return {s: [M.img, M.img, M.img, M.img], ar: [16, 9], start: .42, zone: M.zone, pos: M.pos, glow: M.glow, fx: fxLieu(M.fx, 40)}; }
   const L = LIEUX[id], [se, h] = lieuTh(), s = `assets/village/lieux/${id}-${se}-${h}.webp`;
   const temps = se === 'winter' ? [{t: 'snow', x: 50, y: 0, w: 104, r: 9}] : se === 'autumn' ? [{t: 'leaf', x: 50, y: 0, w: 104, r: 1.1}] : h === 'night' ? [{t: 'mote', x: 50, y: 70, w: 80, r: 1.4, c: '#e6ff9a'}] : [];
-  return {s: [s, s, s, s], ar: [16, 9], start: .42, zone: L.zone, pos: L.pos, glow: L.glow, fx: {dust: se === 'winter' ? 0 : 24, emit: [...L.fx, ...temps]}};
+  return {s: [s, s, s, s], ar: [16, 9], start: .42, zone: L.zone, pos: L.pos, glow: L.glow, fx: fxLieu([...L.fx, ...temps], se === 'winter' ? 0 : 24)};
 }
 /* Le familier parti ici : dans la scène (toucher = sa fiche) et en portrait sur le repère de la carte */
 const lieuFam = id => { try { const E = encTripSt(); return E.run && E.to === LIEUX[id].to && COMP[E.sp] ? {k: compOfSp(E.sp), back: E.back} : null; } catch (e) { return null; } };
 function lieuScene(id) {
-  const f = lieuFam(id), [x, y] = LIEUX[id].fam;
-  return f ? `<button class="lifam${f.back ? ' back' : ''}" style="left:${x}%;top:${y}%" data-act="in-st" data-b="${id}" data-k="trip" aria-label="${esc(f.k.name)}"><img src="${f.k.img}" alt="" decoding="async" draggable="false"></button>` : '';
+  const f = lieuFam(id), [x, y] = LIEUX[id].fam || [50, 85];
+  return lieuSec(id) + (f ? `<button class="lifam${f.back ? ' back' : ''}" style="left:${x}%;top:${y}%" data-act="in-st" data-b="${id}" data-k="trip" aria-label="${esc(f.k.name)}"><img src="${f.k.img}" alt="" decoding="async" draggable="false"></button>` : '');
 }
 const lieuTodo = id => { const f = lieuFam(id); return f && f.back ? 1 : 0; };
-const lieuPins = () => Object.keys(LIEUX).map(id => { const f = lieuFam(id), [x, y] = LIEUX[id].map;
+const lieuPins = () => Object.keys(LIEUX).filter(id => LIEUX[id].map).map(id => { const f = lieuFam(id), [x, y] = LIEUX[id].map;
   return `<button class="vlpin lieu" data-act="vl-open" data-id="${id}" style="left:${x}%;top:${y}%">${f ? `<img src="${f.k.img}" alt="">` : resIcV(LIEUX[id].to, 11)}<b>${esc(lieuNom(id))}</b>${lieuTodo(id) ? '<span class="vldot"></span>' : ''}</button>`; }).join('');
 /* Fiche du lieu : qui part, le butin, ou où en est l'expédition */
 function lieuFiche(id) {
@@ -50,5 +55,40 @@ function lieuAct(a, b) {
   if (a === 'in-lw') { encTripWho = b.dataset.k; Interiors.station(b.dataset.b, 'trip'); }
   if (a === 'in-lg') { encTripGo(LIEUX[b.dataset.b].to, 1); closeAll(); render(); }
   if (a === 'in-lt') { encTripTake(1); closeAll(); render(); }
+  if (a === 'in-ls') secTap(b.dataset.b);
+  if (a === 'in-lm' && SOUVENIRS[b.dataset.k]) souvOpen(b.dataset.k);
   if (a === 'in-lv' && LIEUX[b.dataset.k]) { closeAll(); setRoot('village'); render(); Village.open(b.dataset.k); }
+}
+
+/* ---------- Souvenirs cachés (26 déc. 2026, choix du propriétaire : un souvenir exposé dans la Maison et un bout d'histoire) ----------
+   Un par lieu, sans repère : l'arbre creux, le fond de la mine, le puits. Trois touches de suite (moins de 4 s entre deux) le trouvent, comme la trappe du grenier.
+   Gardé dans S.secrets (l-bois, l-mine, l-pres) ; ne donne rien d'autre. Exposé sur le Mur des trophées (souvenirsCard). */
+const SOUVENIRS = {
+  bois: {n: ['Goutte d’ambre', 'Amber drop'], ou: ['dans un arbre', 'in a tree'], t: ['Une feuille verte est prise dans l’ambre. Elle vient de Sylve, la seule forêt que le brouillard n’a jamais osé traverser. Quelqu’un l’a cachée ici le matin où personne ne s’est levé, pour que le Bois se souvienne de sa couleur.', 'A green leaf is caught in the amber. It comes from Sylve, the only forest the fog never dared to cross. Someone hid it here the morning nobody got up, so the Woods would remember their color.']},
+  mine: {n: ['Lampe de mineur', 'Miner’s lamp'], ou: ['sous la montagne', 'under the mountain'], t: ['Elle brûle encore. Les mineurs taillaient ici la pierre des Runes de force. Quand la Grande Lassitude est venue, ils ont posé leurs pics un à un. Le dernier à sortir a laissé sa lampe allumée. Une phrase est gravée dessous : « Pour celui qui se lèvera. »', 'It is still burning. Miners once cut the stone for the Runes of strength here. When the Great Weariness came, they put down their picks one by one. The last one out left this lamp lit. A line is carved underneath: “For the one who gets up.”']},
+  pres: {n: ['Pièce du puits', 'Well coin'], ou: ['au fond de l’eau', 'deep in the water'], t: ['Avant un long chemin, on lançait une pièce dans ce puits. Celle-ci n’est jamais tombée au fond. Les Soigneurs disent que l’eau rejoint une de leurs Sources, et que le brouillard n’a jamais pu la troubler. D’où la lueur.', 'Before a long road, people tossed a coin into this well. This one never reached the bottom. Healers say the water runs to one of their Springs, and that the fog could never cloud it. Hence the glow.']}
+};
+const souvHas = id => !!(S.secrets || {})['l-' + id];
+function lieuSec(id) {
+  const z = LIEUX[id].sec; if (!z) return '';
+  const st = `left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%`;
+  return `<i class="intrap lisec" style="${st}"></i><button class="inzone" style="${st}" data-act="in-ls" data-b="${id}" aria-label="${souvHas(id) ? esc(T(...SOUVENIRS[id].n)) : T('Un recoin sombre', 'A dark corner')}"></button>`;
+}
+let secN = 0, secT = 0, secId = '';
+function secTap(id) {
+  if (!SOUVENIRS[id]) return; if (souvHas(id)) { souvOpen(id); return; }
+  const now = Date.now(); secN = secId === id && now - secT < 4000 ? secN + 1 : 1; secT = now; secId = id;
+  const g = document.querySelector('#app .lisec'); if (g) { g.classList.remove('t1', 't2'); void g.offsetWidth; g.classList.add(secN === 1 ? 't1' : 't2'); }
+  try { haptic(secN >= 3 ? [30, 40, 60] : 15); sfx(secN === 1 ? 'trap' : secN === 2 ? 'shadow' : 'bless'); } catch (e) {}
+  if (secN < 3) return;
+  secN = 0; (S.secrets = S.secrets || {})['l-' + id] = new Date().toISOString(); save(); try { confetti(60); } catch (e) {} render(); souvOpen(id, 1);
+}
+function souvOpen(id, neuf) {
+  const v = SOUVENIRS[id];
+  modal(`<div class="souv"><img src="assets/village/lieux/souvenir-${id}.webp" alt=""><h2>${esc(T(...v.n))}</h2><small>${esc(lieuNom(id))}</small><p>${esc(T(...v.t))}</p>${neuf ? `<p class="small muted">${T('Souvenir exposé sur le Mur des trophées de ta Maison.', 'Keepsake displayed on the Trophy wall in your House.')}</p>` : ''}<button class="btn primary block" data-act="close">${T('Fermer', 'Close')}</button></div>`);
+}
+/* Mur des trophées : trois cadres, l'indice reste vague tant que le souvenir n'est pas trouvé */
+function souvenirsCard() {
+  if (!GAME()) return ''; const ks = Object.keys(SOUVENIRS), n = ks.filter(souvHas).length;
+  return `<div class="card sysw souvw"><div class="row between"><span class="sysh">${T('Souvenirs', 'Keepsakes')}</span><b class="small">${n} / ${ks.length}</b></div><p class="small muted" style="margin:6px 0 12px">${T('Les lieux autour du Village en cachent un chacun.', 'The places around the Village each hide one.')}</p><div class="souvg">${ks.map(id => souvHas(id) ? `<button data-act="in-lm" data-k="${id}"><img src="assets/village/lieux/souvenir-${id}.webp" alt="" loading="lazy"><b>${esc(T(...SOUVENIRS[id].n))}</b></button>` : `<div class="lk"><span>${ic('lock', 20)}</span><b>${esc(T(...SOUVENIRS[id].ou))}</b></div>`).join('')}</div></div>`;
 }
