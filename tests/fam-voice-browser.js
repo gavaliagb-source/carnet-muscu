@@ -26,7 +26,7 @@ async function main() {
   /* stades : un bébé ne dit que ses phrases (et celles de tous les stades), jamais celles de l'adulte */
   const babyRest = await pool('rest', 0), adultRest = await pool('rest', 2);
   assert.ok(babyRest.length >= 24 && adultRest.length >= 30, `assez de phrases de repos (${babyRest.length}, ${adultRest.length})`);
-  assert.ok(!babyRest.some(x => /\{|Brasmont brille/.test(x)), 'pas de phrase d’adulte pour un bébé');
+  assert.ok(!babyRest.some(x => /\{|de plus sur Sombreval/.test(x)), 'pas de phrase d’adulte pour un bébé');
 
   /* anti-répétition : sur un tour complet, toutes les phrases sortent une fois */
   const many = await page.evaluate(() => { const n = FamVoice.pool(FamVoice._data.panda, 'set', 0).length, got = []; for (let i = 0; i < n; i++) got.push(FamVoice.line('set')[0]); return {n, uniq: new Set(got).size}; });
@@ -63,7 +63,7 @@ async function main() {
   await page.evaluate(() => compInfo());
   assert.match(await page.locator('.modal .cpftrait').textContent(), /renard de nuit/);
   await page.click('.modal [data-act="lore-f"]');
-  assert.match(await page.locator('.modal .lore p').last().textContent(), /Brasmont/);
+  assert.match(await page.locator('.modal .lore p').last().textContent(), /Sombreval/);
   await page.evaluate(() => closeAll());
 
   /* méditation : un mot pendant la préparation, sans bulle ; rien pendant ; un mot écrit sans son à la fin */
@@ -78,7 +78,7 @@ async function main() {
 
   /* coach : il reçoit le caractère du familier et parle avec sa voix */
   const per = await page.evaluate(() => coachPerTxt());
-  assert.match(per, /forgeron surexcité/); assert.match(per, /encore bébé/);
+  assert.match(per, /renard de nuit surexcité/); assert.match(per, /encore bébé/);
   assert.deepEqual(await page.evaluate(() => [coachPitch(), coachTimbre()]), [1, 4]);
 
   /* sans le mode Aventure, aucun familier ne parle */
