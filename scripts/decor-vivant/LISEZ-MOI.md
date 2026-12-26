@@ -44,4 +44,10 @@ python3 scripts/decor-vivant/village/fabrique.py verifier   # écrit dans /tmp/d
 Les points des cheminées, du foyer, des cristaux et des drapeaux (`DV_CARTE`) se relèvent à la main sur les images, et se vérifient sur les huit thèmes : les calques d'hiver ne sont pas les dessins de l'été. Une texture refaite garde son nom : augmenter `DV_VER`.
 
 ## L'intérieur des bâtiments
-Rien à fabriquer : `src/js/village/decor-pieces.js` décrit chaque image de pièce par des mesures (flammes, pendules, lueurs). `scripts/decor-vivant/pieces/flammes.py` aide à les relever : on lui donne des points à l'œil, il rend la boîte de chaque flamme et une image de contrôle.
+`src/js/village/decor-pieces.js` décrit chaque image de pièce par des mesures (flammes, lueurs, bassins). `scripts/decor-vivant/pieces/flammes.py` aide à les relever : on lui donne des points à l'œil, il rend la boîte de chaque flamme et une image de contrôle.
+
+Ce qui pend (bannières, lanternes, bouquets, cordes, sacs) se balance seul, devant le mur repeint : `scripts/decor-vivant/pieces/pendules.py` découpe chaque objet et écrit une planche par pièce, `assets/village/interiors/vif/<pièce>-p.webp` (pour chaque objet, le mur repeint puis sa forme en gris).
+- `pieces/pendules_cfg.py` : pour chaque objet, le point d'attache et un contour tracé à la main, quelques pixels autour de lui (les réglages sont expliqués en tête du fichier). Pour relever un contour : agrandir la zone avec une grille tous les 10 pixels.
+- `python3 scripts/decor-vivant/pieces/pendules.py [pièce ...]` : affine chaque contour (les couleurs de l'objet et celles du mur décident dans une bande autour du tracé ; ce qui ressemble au mur deviné derrière est retiré), repeint le mur, écrit la planche et affiche la ligne `pendules` et la taille `planche` à recopier dans `DV_PIECES`. Il écrit aussi deux images à regarder dans `$RL_TMP` (ou `/tmp/decor-vivant/pieces`) : les contours (rouge : le tracé ; vert : la forme gardée ; à côté, l'objet seul et le mur repeint), puis chaque objet poussé à gauche, au repos et à droite comme le jeu le dessinera.
+- Un objet à jour, où le mur se voit au travers (racines, rouleau de corde), ne se découpe pas proprement : le laisser fixe.
+- Une planche refaite garde son nom : augmenter `DV_VER`.
