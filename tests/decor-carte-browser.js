@@ -36,8 +36,8 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     for (const th of Object.keys(Village.THEMES)) await taille(base + '-' + th + '-c', C.bande, C.hs * (th.endsWith('night') ? 2 : 1));
     if (!(C.bande > C.t[0] && C.bande <= 2048)) out.push('bande de ciel : plus large que la carte (le pont), et pas trop pour les vieilles puces');
     for (const n of ['', '-ruine', '-ruine-hiver']) await taille(base + '-ciel' + n, C.t[0], C.hs);
-    for (const id of C.ciel) for (const f of ['', '-hiver']) await taille(base + '-ciel-' + id + f, B[id][2] * 5, Math.min(B[id][3], C.hs - B[id][1]));
-    for (const f of ['', '-hj', '-hn']) { await taille(base + '-m1' + f, C.t[0] / 2, C.t[1] / 2); for (const id of Village.ORDER) await taille(base + '-m1-' + id + f, B[id][2] / 2 * 5, B[id][3] / 2); }
+    for (const id of C.ciel) for (const f of ['', '-hiver']) { const l = B[id][2] * 3, h = Math.min(B[id][3], C.hs - B[id][1]) * 2; await taille(base + '-silh-' + id + f, l, h); if (l > 2048 || h > 2048) out.push(id + ' : planche de silhouettes trop grande pour le moteur de Safari'); }
+    for (const f of ['', '-hj', '-hn']) { await taille(base + '-m1' + f, C.t[0] / 2, C.t[1] / 2); for (const id of Village.ORDER) { await taille(base + '-m1-' + id + f, B[id][2] / 2 * 5, B[id][3] / 2); if (B[id][2] / 2 * 5 > 2048) out.push(id + ' : planche du sol trop large pour le moteur de Safari'); } }
     for (const r of C.ruine) if (!Village.THEMES[r]) out.push('ruine : thème inconnu ' + r);
     /* au plus 6 cheminées, 6 lueurs et 4 drapeaux à la fois, quels que soient les niveaux ; et tout dans la carte */
     for (const th of ['day', 'winter-day']) for (const [type, max] of [['fumee', 6], ['lueurs', 6], ['drapeaux', 4]]) {

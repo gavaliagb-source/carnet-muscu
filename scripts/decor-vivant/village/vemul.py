@@ -10,8 +10,8 @@ def ciel(out, th, niv, suffixe=None):
     m = lit(f'{out}/village-ciel' + ('-ruine' + ('-hiver' if hiver else '') if th in RUINE else '') + '.webp', True).astype(np.float32) / 255
     for b in ORDRE:
         if b not in CIEL or not niv.get(b): continue
-        x, y, w, h = BOX[b]; hh = min(h, HS - y); pl = lit(f'{out}/village-ciel-{b}{suf}.webp', True).astype(np.float32) / 255
-        t = pl[:hh, (niv[b] - 1) * w:niv[b] * w]; a = calque(th, b, niv[b])[:hh, :, 3].astype(np.float32) / 255
+        x, y, w, h = BOX[b]; hh = min(h, HS - y); pl = lit(f'{out}/village-silh-{b}{suf}.webp', True).astype(np.float32) / 255
+        c, r = (niv[b] - 1) % 3, (niv[b] - 1) // 3; t = pl[r * hh:(r + 1) * hh, c * w:(c + 1) * w]; a = calque(th, b, niv[b])[:hh, :, 3].astype(np.float32) / 255
         m[y:y + hh, x:x + w] = m[y:y + hh, x:x + w] * (1 - a) + t * a
     return m
 def sol(out, th, niv):

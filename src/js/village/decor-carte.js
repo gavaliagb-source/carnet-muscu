@@ -61,7 +61,7 @@ async function dvcPrepare(map, th, niv, calq) {
   /* une image de la page : on attend qu'elle soit chargée (au plus 10 s) */
   const pret = im => new Promise(ok => { if (im.complete) { ok(im.naturalWidth ? im : null); return; } const fin = v => { clearTimeout(tm); ok(v); }, tm = setTimeout(() => fin(null), 10000); im.addEventListener('load', () => fin(im), {once: true}); im.addEventListener('error', () => fin(null), {once: true}); });
   const tout = await Promise.all([dvcImage(base + '-' + th + '-c' + q), dvcImage(base + '-ciel' + (C0.ruine.includes(th) ? '-ruine' + (hiver ? '-hiver' : '') : '') + q), dvcImage(base + '-m1' + fSol + q),
-    ...cielIds.map(id => dvcImage(base + '-ciel-' + id + fCiel + q)), ...ids.map(id => dvcImage(base + '-m1-' + id + fSol + q)), pret(fondI), ...ids.map(id => pret(calq[id]))]);
+    ...cielIds.map(id => dvcImage(base + '-silh-' + id + fCiel + q)), ...ids.map(id => dvcImage(base + '-m1-' + id + fSol + q)), pret(fondI), ...ids.map(id => pret(calq[id]))]);
   if (tout.some(x => !x)) return false;
   const bande = tout[0], cielF = tout[1], m1F = tout[2], ciels = tout.slice(3, 3 + cielIds.length), m1s = tout.slice(3 + cielIds.length, 3 + cielIds.length + ids.length);
   if (!dv2Moteur(E, ['VENT', 'DRAPEAUX', 'EAU', 'FLUX', 'CIEL', 'FENETRES', 'LUEURS', 'FUMEE'])) return false;
@@ -70,18 +70,19 @@ async function dvcPrepare(map, th, niv, calq) {
   /* 1. l'image entière, comme la page l'empile */
   const f = cz.fond.getContext('2d'); f.clearRect(0, 0, W, H); f.drawImage(fondI, 0, 0, W, H);
   ids.forEach(id => { const b = B[id]; f.drawImage(calq[id], b[0], b[1], b[2], b[3]); });
-  /* un morceau d'une planche de caches (une case par niveau), découpé par la transparence du calque, puis posé à sa place */
-  const colle = (ctx, planche, sx, sw, sh, im, ih, dx, dy, dw, dh) => {
+  /* un morceau d'une planche de caches (une case par niveau), découpé par la transparence du calque, puis posé à sa place. Aucune planche ne dépasse 2048 pixels
+     de côté : au-delà, le moteur de Safari la dessine en noir */
+  const colle = (ctx, planche, sx, sy, sw, sh, im, ih, dx, dy, dw, dh) => {
     const t = cz.tmp; t.width = dw; t.height = dh; const x = t.getContext('2d');
-    x.drawImage(planche, sx, 0, sw, sh, 0, 0, dw, dh); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, im.naturalWidth, ih, 0, 0, dw, dh);
+    x.drawImage(planche, sx, sy, sw, sh, 0, 0, dw, dh); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, im.naturalWidth, ih, 0, 0, dw, dh);
     ctx.drawImage(t, dx, dy);
   };
   /* 2. le sol : vent, eau calme, eau qui tombe (à demi-taille) */
   const m = cz.m1.getContext('2d'); m.clearRect(0, 0, W / 2, H / 2); m.drawImage(m1F, 0, 0, W / 2, H / 2);
-  ids.forEach((id, i) => { const b = B[id], w2 = b[2] / 2, h2 = b[3] / 2; colle(m, m1s[i], (niv[id] - 1) * w2, w2, h2, calq[id], calq[id].naturalHeight, b[0] / 2, b[1] / 2, w2, h2); });
-  /* 3. le ciel : les crêtes du fond (et sa ruine), puis la silhouette de chaque calque à son niveau */
+  ids.forEach((id, i) => { const b = B[id], w2 = b[2] / 2, h2 = b[3] / 2; colle(m, m1s[i], (niv[id] - 1) * w2, 0, w2, h2, calq[id], calq[id].naturalHeight, b[0] / 2, b[1] / 2, w2, h2); });
+  /* 3. le ciel : les crêtes du fond (et sa ruine), puis la silhouette de chaque calque à son niveau (planche de deux rangées : niveaux 1 à 3, puis 4 et 5) */
   const c = cz.ciel.getContext('2d'); c.clearRect(0, 0, W, C0.hs); c.drawImage(cielF, 0, 0, W, C0.hs);
-  cielIds.forEach((id, i) => { const b = B[id], hh = Math.min(b[3], C0.hs - b[1]); colle(c, ciels[i], (niv[id] - 1) * b[2], b[2], hh, calq[id], calq[id].naturalHeight * hh / b[3], b[0], b[1], b[2], hh); });
+  cielIds.forEach((id, i) => { const b = B[id], hh = Math.min(b[3], C0.hs - b[1]); colle(c, ciels[i], (niv[id] - 1) % 3 * b[2], Math.floor((niv[id] - 1) / 3) * hh, b[2], hh, calq[id], calq[id].naturalHeight * hh / b[3], b[0], b[1], b[2], hh); });
   dv2Texture(E, 0, cz.fond); dv2Texture(E, 1, cz.m1); dv2Texture(E, 2, cz.ciel); dv2Texture(E, 3, bande);
   Object.values(cz).forEach(x => { x.width = x.height = 0; });   /* les canvas de travail rendent leur mémoire tout de suite (un téléphone en a peu) */
   const fum = [], lu = [], dr = [];

@@ -13,7 +13,9 @@ def caches(out):
         for suf, th in (('', 'day'), ('-hiver', 'winter-day')):
             S = [vciel.silhouette(th, b, lv) for lv in range(1, 6)]
             if suf == '' and max(float(s_.sum()) for s_ in S) < 400: break          # ce bâtiment ne touche pas le ciel
-            gris(f'{out}/village-ciel-{b}{suf}.webp', np.hstack(S), 101); infos[b] = [w, h2]
+            # les cinq niveaux en deux rangées (3 + 2) : une planche de cinq cases de front dépasserait 2048 pixels de large, et le moteur de Safari la dessine alors en noir
+            # dans un canvas (vu le 26 déc. 2026 : le ciel restait figé autour du château)
+            gris(f'{out}/village-silh-{b}{suf}.webp', np.vstack([np.hstack(S[:3]), np.hstack(S[3:] + [np.zeros_like(S[0])])]), 101); infos[b] = [w, h2]
     return infos
 def lune_et_halo(A, brut, ok, lune, graine=3):
     """La lune et sa lueur ne voyagent pas avec les nuages : on les sort de la bande. La lueur est ronde : pour chaque distance à la lune, la teinte du ciel dégagé
