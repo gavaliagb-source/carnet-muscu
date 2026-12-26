@@ -10,8 +10,9 @@ const {APP_VERSION} = require('../runelift-config');
    Usage : node tests/decor-carte-browser.js http://localhost:8770/   (NAVIGATEUR=webkit pour le moteur de Safari) */
 const URL0 = process.argv[2] || 'http://localhost:8770/';
 const ETAT = v => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({routines: [], history: [], gold: 300, ecoSeen: 1, goldVet: 1, eco2: {t: '2026-01-01T00:00:00Z', med: []}, village: {house: 5, forge: 5, alchemy: 5, runes: 5, sanctuary: 5, refuge: 5, monument: 5}, settings: {onboarded: true, game: true, lang: 'fr', unit: 'lb', seenVer: v, newsDay: '2099-01-01'}})); };
-/* Le thème de la carte suit la date et l'heure : on règle l'horloge de la page (les minuteries continuent de tourner) */
-const DATES = {day: '2026-07-15T14:00:00', night: '2026-07-15T23:00:00', 'spring-day': '2026-04-15T14:00:00', 'spring-night': '2026-04-15T23:00:00', 'autumn-day': '2026-10-15T14:00:00', 'autumn-night': '2026-10-15T23:00:00', 'winter-day': '2026-01-15T14:00:00', 'winter-night': '2026-01-15T23:00:00'};
+/* Le thème de la carte suit la date et l'heure : on règle l'horloge de la page (les minuteries continuent de tourner). La page est à l'heure de Toronto : chaque date
+   porte son décalage (14 h et 23 h là-bas), sinon la machine de GitHub, à l'heure universelle, donnerait 19 h pour la « nuit » (26 déc. 2026 : le test y a raté ainsi) */
+const DATES = {day: '2026-07-15T14:00:00-04:00', night: '2026-07-15T23:00:00-04:00', 'spring-day': '2026-04-15T14:00:00-04:00', 'spring-night': '2026-04-15T23:00:00-04:00', 'autumn-day': '2026-10-15T14:00:00-04:00', 'autumn-night': '2026-10-15T23:00:00-04:00', 'winter-day': '2026-01-15T14:00:00-05:00', 'winter-night': '2026-01-15T23:00:00-05:00'};
 async function page(b, opt, avant) {
   const errors = [], perdues = [];
   const p = await (await b.newContext({viewport: {width: 390, height: 844}, locale: 'fr-CA', timezoneId: 'America/Toronto', serviceWorkers: 'block', ...opt})).newPage(); p.setDefaultTimeout(10000);
@@ -22,7 +23,9 @@ async function page(b, opt, avant) {
   return {p, errors, perdues};
 }
 const carte = async (p, th, niv) => { if (th) await p.clock.setFixedTime(new Date(DATES[th])); await p.evaluate(niv => { closeAll(); if (niv) { for (const k of Village.ORDER) S.village[k] = niv; save(); } setRoot('village'); render(); }, niv || 0); };
-const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .vlmap > canvas.dv2') && DVC.pret && DVC.cv.isConnected && DVC.n > 1 && (!th || DVC.cle.startsWith(th + '|')), th || '', {timeout: 20000}); /* posé, et au moins deux images dessinées */
+/* posé, et au moins deux images dessinées ; sinon l'erreur dit où en est le moteur (c'est tout ce qu'on a quand le test rate sur la machine de GitHub) */
+const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .vlmap > canvas.dv2') && DVC.pret && DVC.cv.isConnected && DVC.n > 1 && (!th || DVC.cle.startsWith(th + '|')), th || '', {timeout: 20000})
+  .catch(async e => { const etat = await p.evaluate(() => JSON.stringify({cle: DVC.cle, attend: DVC.attend, pret: DVC.pret, mort: DVC.mort, lieux: DVI.mort, n: DVC.n, q: DVC.q, moy: Math.round(DVC.moy), canvas: !!document.querySelector('#app .vlmap > canvas.dv2'), theme: (document.querySelector('#app .vlmap') || {dataset: {}}).dataset.theme || '', heure: new Date().toString()})).catch(() => '?'); throw new Error('le décor vivant de la carte ne démarre pas (' + (th || 'sans thème') + ') : ' + etat + ' ; ' + e.message.split('\n')[0]); });
 (async () => {
   const b = await chromium.launch();
   /* 1. Les textures existent, à la bonne taille, pour chaque thème et chaque famille de dessins ; les réglages tiennent dans ce que le moteur sait dessiner */

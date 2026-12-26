@@ -1,0 +1,4 @@
+type: correctif
+fr: Village : le décor animé démarre aussi quand une image tarde à arriver.
+en: Village: the living scenery now also starts when an image is slow to load.
+journal: Décor vivant de la carte : tests/decor-carte-browser.js réglait l'horloge de la page avec des dates sans décalage horaire (sur la machine de GitHub, à l'heure universelle, la « nuit » tombait à 19 h de Toronto : le test attendait un thème de nuit qui ne venait pas ; raté sur le moteur de Safari, et il aurait bloqué la vérification) : chaque date porte maintenant son décalage, et l'erreur de « vif » dit où en est le moteur. src/js/village/decor-carte.js : dvcPrepare attend le chargement des images de la page par leurs événements (au plus 10 s) au lieu de decode(), decorCarte réessaie une fois 4 s plus tard si une image manquait (DVC.essai), et refaire les caches remet à zéro la mesure du téléphone qui peine (n, moy).

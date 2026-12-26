@@ -37,7 +37,7 @@ const DV_CARTE = {
   /* points où rien ne bouge jamais, à aucun niveau ni en aucune saison (le chemin pavé, une colline au loin) : si quelque chose y est dessiné, pareil */
   fixes: [[524, 1527], [338, 1880], [1032, 658]]
 };
-const DVC = dv2Cree('carte', '.vlscr'); DVC.garde = 180000; DVC.jeton = 0; DVC.attend = ''; DVC.travail = null;
+const DVC = dv2Cree('carte', '.vlscr'); DVC.garde = 180000; DVC.jeton = 0; DVC.attend = ''; DVC.travail = null; DVC.essai = '';
 const dvcImgs = new Map();
 const dvcImage = url => { if (!dvcImgs.has(url)) dvcImgs.set(url, dvImage(url)); return dvcImgs.get(url); };
 const dvcCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -58,7 +58,8 @@ async function dvcPrepare(map, th, niv, calq) {
   const fSol = th === 'winter-day' ? '-hj' : th === 'winter-night' ? '-hn' : '', fCiel = th === 'winter-day' ? '-hiver' : '';   /* les familles de dessins (voir en tête) */
   const ids = Village.ORDER.filter(id => niv[id] >= 1 && calq[id]).sort((a, b) => Village.MAN[a].z - Village.MAN[b].z), cielIds = ids.filter(id => C0.ciel.includes(id));
   if (!fondI) return false;
-  const pret = im => (im.complete && im.naturalWidth ? Promise.resolve() : im.decode()).then(() => (im.naturalWidth ? im : null), () => null);
+  /* une image de la page : on attend qu'elle soit chargée (au plus 10 s) */
+  const pret = im => new Promise(ok => { if (im.complete) { ok(im.naturalWidth ? im : null); return; } const fin = v => { clearTimeout(tm); ok(v); }, tm = setTimeout(() => fin(null), 10000); im.addEventListener('load', () => fin(im), {once: true}); im.addEventListener('error', () => fin(null), {once: true}); });
   const tout = await Promise.all([dvcImage(base + '-' + th + '-c' + q), dvcImage(base + '-ciel' + (C0.ruine.includes(th) ? '-ruine' + (hiver ? '-hiver' : '') : '') + q), dvcImage(base + '-m1' + fSol + q),
     ...cielIds.map(id => dvcImage(base + '-ciel-' + id + fCiel + q)), ...ids.map(id => dvcImage(base + '-m1-' + id + fSol + q)), pret(fondI), ...ids.map(id => pret(calq[id]))]);
   if (tout.some(x => !x)) return false;
@@ -108,9 +109,10 @@ function decorCarte() {
   return E.travail = dvcPrepare(map, th, niv, calq).then(ok => {
     if (E.jeton !== jeton) return;
     E.attend = '';
-    if (!ok) return;
+    /* une image n'est pas arrivée (réseau lent) : la carte reste fixe, et l'on réessaie une fois un peu plus tard si elle est toujours à l'écran */
+    if (!ok) { if (!E.mort && !DVI.mort && E.essai !== cle) { E.essai = cle; setTimeout(() => { if (document.querySelector('#app .vlmap')) decorCarte(); }, 4000); } return; }
     if (autreTheme) { E.dernDessin = 0; E.dejaVu = false; }
-    E.cle = cle; E.pret = true;
+    E.cle = cle; E.pret = true; E.essai = ''; E.n = 0; E.moy = 40;   /* refaire les caches bloque la page un instant : on ne le compte pas comme un téléphone qui peine */
     const m2 = document.querySelector('#app .vlmap');
     if (m2 && m2.dataset.theme === th) dv2Pose(E, m2, avant());
   }).catch(() => { if (E.jeton === jeton) E.attend = ''; });
