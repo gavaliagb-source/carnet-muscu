@@ -45,8 +45,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S 
 function clStop() { if (clW != null) { try { navigator.geolocation.clearWatch(clW); } catch (e) {} clW = null; } clLast = null; clearInterval(clTi); clTi = null; clearInterval(clRecTi); clRecTi = null; clTrKeep();
   if (clNat) { clNat = 0; try { const N = GPSN(); if (N) N.stop().catch(() => {}); } catch (e) {} } }
 function clStart(k, gps) {
+  if (k === 'sport' && !sportChoisi()) { sportSheet(); return; } /* pas encore de sport choisi : la liste d'abord */
   if (S.active && !S.active.cl && !ask(T('Une séance est déjà en cours. La remplacer?', 'A workout is already in progress. Replace it?'))) { openWorkout(); return; }
-  const nm = (CL_NAMES[k] || CL_NAMES.run), name = CL_GPSK.includes(k) ? nm[gps ? 1 : 0] : nm[0];
+  const nm = (CL_NAMES[k] || CL_NAMES.run), name = k === 'sport' ? SPORT_PRE + sportChoisi() : CL_GPSK.includes(k) ? nm[gps ? 1 : 0] : nm[0];
   S.active = {routineId: null, routineName: 'Cardio', start: new Date().toISOString(), exercises: [{name, sets: [{w: '', r: '', done: false}]}], cl: {k, t0: Date.now(), pms: 0, pat: 0, m: 0, gps: gps && CL_GPSK.includes(k) ? 1 : 0}};
   clTrDrop(); clNat = 0; save(); clLast = null; setRoot('cardio'); go('clive'); clGps();
   setTimeout(() => { try { if (cur().v === 'clive') FamVoice.say('cd_start'); } catch (e) {} }, 1200); /* 12.208.0 */
@@ -76,7 +77,7 @@ function vCLive() {
   const a = S.active, c = a && a.cl; if (!c) { setTimeout(() => { if (stack.length > 1) back(); else render(); }, 0); return ''; }
   clGps(); clearInterval(clTi); clTi = setInterval(clTick, 1000); setTimeout(clTick, 30);
   const st = (id, lab, unit, uid) => `<div class="clst"><span class="muted small">${lab}</span><b id="${id}">–</b><i${uid ? ` id="${uid}"` : ''}>${unit}</i></div>`;
-  return `<div class="card clcard"><div class="muted small" style="text-align:center">${c.pn ? esc(c.pn) + ' · ' : ''}${esc(a.exercises[0].name)}${c.goal ? ' · ' + T(`objectif ${c.goal} min`, `goal ${c.goal} min`) : ''}</div>${c.ws ? `<div id="cl-iv" class="cliv">${cdpHtml(cdpTick(c, clMs(), clKm()))}</div><button class="btn sm block" data-act="cl-next" style="margin-top:6px">${ic('skipf', 14)} ${T('Étape suivante', 'Next step')}</button>` : ''}${c.note ? `<div class="small" style="text-align:center;margin-top:2px">${esc(c.note)}</div>` : ''}
+  return `<div class="card clcard"><div class="muted small" style="text-align:center">${c.pn ? esc(c.pn) + ' · ' : ''}${esc(cdNom(a.exercises[0].name))}${c.goal ? ' · ' + T(`objectif ${c.goal} min`, `goal ${c.goal} min`) : ''}</div>${c.ws ? `<div id="cl-iv" class="cliv">${cdpHtml(cdpTick(c, clMs(), clKm()))}</div><button class="btn sm block" data-act="cl-next" style="margin-top:6px">${ic('skipf', 14)} ${T('Étape suivante', 'Next step')}</button>` : ''}${c.note ? `<div class="small" style="text-align:center;margin-top:2px">${esc(c.note)}</div>` : ''}
     <div id="cl-t" class="clbig">0:00</div>
     <div class="clhr"><span class="clheart">${IC('heart', '♥', 30)}</span><b id="cl-b" class="clbpm">–</b><span class="muted">bpm</span></div>
     <div id="cl-z" class="small" style="text-align:center;margin:2px 0 8px"></div><div class="clzb" id="cl-zb"><i></i></div>
@@ -88,18 +89,19 @@ function vCLive() {
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn" id="cl-pause" style="flex:1" data-act="cl-pause">${T('Pause', 'Pause')}</button><button class="btn primary" style="flex:1.4" data-act="cl-finish">${T('Terminer', 'Finish')}</button></div>
     <button class="linkbtn" style="margin:10px auto 0;display:block;color:var(--bad)" data-act="cl-cancel">${T('Abandonner', 'Discard')}</button></div>`;
 }
-function clSave(min, km, inc) {
+function clSave(min, km, inc, eff) { /* eff : effort d'un sport, 1 léger ou 3 intense (sports.js) */
   const a = S.active; if (!a || !a.cl) return;
   let tk = null; try { const tr = clTr && clTr.id === a.start ? clTr : null; if (tr && (tr.p.length > 2 || tr.h.length > 2 || (tr.s || []).length > 2)) { const cc = a.cl; tk = CardioTrack.summary(tr, {unit: kmU() === 'mi' ? 1609.344 : 1000, maxHr: clMaxHr(), stride: cc.k === 'run' ? strideR() : strideW(), dm: clStepsOn(cc) ? cc.m : 0}); tk.u = kmU(); tk.k = cc.k; if (cc.wd > 0) tk.wd = 1; if (!tk.m && !tk.hr && !tk.st) tk = null; } } catch (e) { tk = null; }
   const c = a.cl, auto = clStepsOn(c) && (!(km > 0) || Math.abs(km - Math.round(clKm() * 100) / 100) < .011); // distance tirée des pas de la montre, ou vide
   if (tk && km > 0 && !auto) { tk.dm = Math.round(km * (kmU() === 'mi' ? 1609.344 : 1000)); delete tk.wd; tk.dk = 1; } /* distance du tapis entrée à la main */
-  a.exercises[0].sets = [{w: '', r: min, done: true, ...(km > 0 ? {km} : {}), ...(inc > 0 ? {inc} : {}), ...(auto ? {ka: 1, k: c.k, steps: Math.round(c.steps || 0)} : {}), ...(tk ? {tk} : {})}]; delete a.cl; clStop(); clTrDrop(); save();
+  a.exercises[0].sets = [{w: '', r: min, done: true, ...(km > 0 ? {km} : {}), ...(inc > 0 ? {inc} : {}), ...(eff === 1 || eff === 3 ? {eff} : {}), ...(auto ? {ka: 1, k: c.k, steps: Math.round(c.steps || 0)} : {}), ...(tk ? {tk} : {})}]; delete a.cl; clStop(); clTrDrop(); save();
   fakeAct('finish', {});
 }
 function clFinish(fromWatch) {
   const a = S.active, c = a && a.cl; if (!c) return;
   const min = Math.max(1, Math.round(clMs() / 60000)), km = Math.round(clKm() * 100) / 100;
   const skm = clStepsOn(c) && c.steps > 30 ? km : 0;
+  if (c.k === 'sport') { if (fromWatch) clSave(min, 0, 0, sportEffPouls(sportPouls()) || 2); else sportFin(min); return; } /* un sport : l'effort (demandé, ou tiré du pouls si la montre termine) */
   if (fromWatch || c.gps || !['walk', 'run'].includes(c.k)) { clSave(min, c.gps ? km : skm, 0); return; }
   if (!c.pat) c.pat = Date.now(); clStop(); save(); window._clPend = null;
   const n = v => { v = String(v || '').replace(',', '.').trim(); return v !== '' && !isNaN(v) && +v > 0 ? +v : 0; };
@@ -125,9 +127,10 @@ function cardioLiveCard() {
   const a = S.active;
   if (a && a.cl) return `<div class="card sh-card cd-live"><div class="cd-h"><b>${T('Cardio en direct', 'Live cardio')}</b><span class="sh-sub">${T('Une séance cardio est en cours.', 'A cardio session is in progress.')}</span></div><button class="btn primary block cd-go" data-act="go" data-v="clive">${ic('play', 18)} ${T('Reprendre la séance', 'Resume the session')}</button></div>`;
   try { wearNodesChk(); } catch (e) {}
-  const gpsOk = CL_GPSK.includes(cv.k);
+  const gpsOk = CL_GPSK.includes(cv.k), kinds = CV_KINDS.map(([k, emo, n, ik]) => `<button class="cd-k${cv.k === k ? ' on' : ''}" data-act="cv-kind" data-k="${k}" role="radio" aria-checked="${cv.k === k}"><span>${IC(ik, emo, 24)}</span>${T(n[0], n[1])}</button>`);
+  kinds.splice(3, 0, `<button class="cd-k${cv.k === 'sport' ? ' on' : ''}" data-act="cv-kind" data-k="sport" role="radio" aria-checked="${cv.k === 'sport'}"><span>${ic('csport', 24)}</span>${T('Sport', 'Sport')}</button>`); /* 4e : visible sans faire glisser la rangée */
   return `<div class="card sh-card cd-live"><div class="cd-h"><b>${T('Cardio en direct', 'Live cardio')}</b><span class="sh-sub">${T('Durée, distance (GPS), pouls et calories', 'Time, distance (GPS), heart rate and calories')}</span></div>
-    <div class="cvkinds cd-kinds" role="radiogroup" aria-label="${T('Activité', 'Activity')}">${CV_KINDS.map(([k, emo, n, ik]) => `<button class="cd-k${cv.k === k ? ' on' : ''}" data-act="cv-kind" data-k="${k}" role="radio" aria-checked="${cv.k === k}"><span>${IC(ik, emo, 24)}</span>${T(n[0], n[1])}</button>`).join('')}</div>
+    <div class="cvkinds cd-kinds" role="radiogroup" aria-label="${T('Activité', 'Activity')}">${kinds.join('')}</div>${cv.k === 'sport' ? sportRow() : ''}
     ${gpsOk ? `<div class="cd-gps"><span class="cd-gt"><b>${T('GPS extérieur', 'Outdoor GPS')}</b><span class="sh-sub">${clGpsOn ? T('Activé (distance et allure)', 'On (distance and pace)') : T('Désactivé (intérieur)', 'Off (indoor)')}</span></span><button class="cd-sw${clGpsOn ? ' on' : ''}" data-act="cl-gpsopt" role="switch" aria-checked="${clGpsOn}" aria-label="${T('GPS extérieur', 'Outdoor GPS')}"><i></i></button></div>` : ''}
     <button class="btn primary block cd-go" data-act="cl-start">${ic('play', 18)} ${T('Démarrer la séance', 'Start the session')}</button></div>`;
 }
@@ -144,7 +147,7 @@ const trSeg = v => {
 function vCardio() {
   const _m = ME(); setTimeout(() => hcxFetch(false), 0);
   return `${cdSeg('cardio')}<div class="sthome cdhome">${cvWeek()}${S.history.some(h => h.routineName === 'Cardio') ? `<div style="margin:0 0 10px">${coachQBtn('cd')}</div>` : ''}${cardioLiveCard()}${cdpMine()}${cdRecCard()}
-    <div class="card sh-card cd-conv"><div class="cd-h"><b>${T('Convertisseur et saisie', 'Converter and log')}</b><span class="sh-sub">${T('Ajoute une séance ou convertis tes pas de machine', 'Add a session or convert your machine steps')} · <b class="cd-kn">${T(...CV_KINDS.find(x => x[0] === cv.k)[2])}</b></span></div>
+    <div class="card sh-card cd-conv"><div class="cd-h"><b>${T('Convertisseur et saisie', 'Converter and log')}</b><span class="sh-sub">${T('Ajoute une séance ou convertis tes pas de machine', 'Add a session or convert your machine steps')} · <b class="cd-kn">${cv.k === 'sport' ? esc(sportNom(sportChoisi())) || T('Sport', 'Sport') : T(...CV_KINDS.find(x => x[0] === cv.k)[2])}</b></span></div>
       <div id="cvin">${cvInputs()}</div>
       <div id="cvres">${cvResult()}</div>
       <button class="btn block cd-save" data-act="cv-save">${ic('save', 18)} ${T('Ajouter à mon historique', 'Add to my history')}</button></div>
@@ -152,9 +155,10 @@ function vCardio() {
 }
 function cvSave() {
   const r = window._cvR; if (!r) { toast(T('Entre d\'abord tes valeurs', 'Enter your values first')); return; }
-  const n = T(...CV_KINDS.find(x => x[0] === cv.k)[2]), names = {walk: 'Tapis roulant (marche)', run: 'Tapis roulant (course)', bike: 'Vélo stationnaire', ell: 'Elliptique', stair: 'Escaliers (StairMaster)', row: 'Rameur', rope: 'Corde à sauter'};
+  const spo = cv.k === 'sport'; if (spo && !sportChoisi()) { sportSheet(); return; }
+  const n = spo ? SPORT_PRE + sportChoisi() : T(...CV_KINDS.find(x => x[0] === cv.k)[2]), names = {walk: 'Tapis roulant (marche)', run: 'Tapis roulant (course)', bike: 'Vélo stationnaire', ell: 'Elliptique', stair: 'Escaliers (StairMaster)', row: 'Rameur', rope: 'Corde à sauter'};
   const set = {w: '', r: Math.round(r.min), u: 'c', kc: r.kcal, st: Math.round(r.steps / 10) * 10};
-  if (['walk', 'run'].includes(cv.k)) { set.km = Math.round((kmU() === 'mi' ? r.realKm / 1.609 : r.realKm) * 100) / 100; if (+cv.inc) set.inc = +cv.inc; if (r.realSteps) set.steps = r.realSteps; } else if (+cv.level) set.inc = +cv.level;
+  if (['walk', 'run'].includes(cv.k)) { set.km = Math.round((kmU() === 'mi' ? r.realKm / 1.609 : r.realKm) * 100) / 100; if (+cv.inc) set.inc = +cv.inc; if (r.realSteps) set.steps = r.realSteps; } else if (spo) { if (cv.eff === 1 || cv.eff === 3) set.eff = cv.eff; } else if (+cv.level) set.inc = +cv.level;
   S.history.push({id: uid(), routineName: 'Cardio', date: new Date(Date.now() - r.min * 60000).toISOString(), duration: Math.round(r.min), exercises: [{name: names[cv.k] || n, sets: [set]}]}); RC = {}; DV++;
   try { actWorkout(S.history.at(-1)); } catch (e) {}
   S.history.sort((a, b) => a.date.localeCompare(b.date));

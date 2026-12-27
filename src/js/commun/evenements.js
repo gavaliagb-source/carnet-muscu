@@ -52,6 +52,7 @@ function onClickAct0(e) {
   if (b.closest('#daypv') && ['start', 'st-go', 'cdp-go', 'md-day', 'open-routine'].includes(act)) closeAll(); /* 12.133.0 : aperçu de Jour */
   if (act && act.startsWith('fd-') && fdAct(act, b)) return;
   if (act && act.startsWith('pg-') && pgAct(act, b)) return; /* programmes du coach */
+  if (act && act.startsWith('sport-') && sportAct(act, b)) return; /* sports du cardio (src/js/cardio/sports.js) */
   if (act && act.startsWith('oj-') && ojAct(act, b)) return; /* suivi d'objectif par le coach (src/js/coach/suivi-*.js) */
   if (act && act.startsWith('jc-') && jcAct(act, b)) return; /* calendrier de Jour */
   if (act && act.startsWith('fs-') && fsAct(act, b)) return; /* score du jour et progrès nutrition */
@@ -438,7 +439,7 @@ break; }
       if (!me && fbIs(c)) { const sh = document.querySelector('.modal:last-child .sheet') || document.querySelector('.sheet'); if (sh) sh.insertAdjacentHTML('beforeend', `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="usr-rep" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}" data-x="profile">${T('Signaler', 'Report')}</button><button class="btn sm" style="flex:1;color:var(--bad)" data-act="usr-blk" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}">${T('Bloquer', 'Block')}</button></div>`); }
       setTimeout(phFill, 0); break; }
     case 'fr-del': { const fr = FRS(); fr.list = fr.list.filter(x => x.c !== b.dataset.c); fr.re = (fr.re || []).filter(x => x.to !== b.dataset.c); delete frData[b.dataset.c]; frSaveCache(); save(); closeAll(); render(); if (frOn()) frQueue(false); fbAllowSync(); fbWatch(); break; }
-    case 'cv-kind': { cv.k = clK = b.dataset.k; const y = scrollY, sl = ($('.cd-kinds') || {}).scrollLeft || 0; render(); window.scrollTo(0, y); const kk = $('.cd-kinds'); if (kk) kk.scrollLeft = sl; break; }
+    case 'cv-kind': { cv.k = clK = b.dataset.k; const y = scrollY, sl = ($('.cd-kinds') || {}).scrollLeft || 0; render(); window.scrollTo(0, y); const kk = $('.cd-kinds'); if (kk) kk.scrollLeft = sl; if (cv.k === 'sport' && !sportChoisi()) sportSheet(); /* premier toucher : choisir le sport */ break; }
     case 'med-dur': medSet({dur: +b.dataset.v}); render(); break;
     case 'med-bell': { const L = MED_BELLS.map(x => x[0]), i = L.indexOf(medPref().bell); medSet({bell: L[(i + 1) % L.length]}); if (medPref().bell !== 'none') medBell(.6); render(); break; }
     case 'med-snd': medSndMenu(); break;

@@ -109,7 +109,7 @@ function jcInfo(x) {
 }
 function jcDay(dk) {
   const pl = jcPlan(dk), dn = jcDone(dk), W = jcWeights(), G = jcGoal(), past = dk < dkey(new Date());
-  const li = (x, st) => `<div class="pgday"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><div class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${T(JC_K[x.k][1], JC_K[x.k][2])}${st ? ' · ' + st : ''}</small></div></div>`;
+  const li = (x, st) => `<div class="pgday"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><div class="pgdt"><b>${esc(x.k === 'cd' ? cdNom(x.n) : x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${T(JC_K[x.k][1], JC_K[x.k][2])}${st ? ' · ' + st : ''}</small></div></div>`;
   const plan = x => { const i = jcInfo(x); if (!i) return li(x); return `<button class="pgday jcpv" data-act="day-pv" data-k="${x.k}" data-id="${esc(i.id)}"><span class="pgdk pg-${x.k === 'med' ? 'st' : x.k}">${ic(JC_K[x.k][0], 14)}</span><span class="pgdt"><b>${esc(x.n)}${x.l ? ` <span class="pgl">${T('allégée', 'lighter')}</span>` : ''}</b><small>${esc(i.a)}</small>${i.b ? `<small class="jcex">${esc(i.b)}</small>` : ''}</span>${ic('chevr', 16)}</button>`; };
   const cov = pl.filter(x => !dn.some(y => y.k === x.k) && jcCovOf(dk, x.k)), left = pl.filter(x => !cov.includes(x));
   const miss = past ? left.filter(x => !dn.some(y => y.k === x.k)) : [], todo = past ? [] : left.filter(x => !dn.some(y => y.k === x.k && norm(y.n) === norm(x.n)));

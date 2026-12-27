@@ -42,7 +42,7 @@ async function main() {
       assert.equal(await page.locator('.cd-bars span.on').count(), 3, 'jours actifs mis en valeur');
       assert.equal(await page.locator('.cd-bars span.td.on').count(), 1, 'aujourd’hui, dernier jour');
       /* 2. Une seule rangée d'activités, partagée */
-      assert.equal(await page.locator('.cd-k').count(), 7);
+      assert.equal(await page.locator('.cd-k').count(), 8, 'sept machines et la tuile Sport (tests/sports-browser.js)');
       assert.equal(await page.locator('[data-act="cl-kind"]').count(), 0, 'plus de sélecteur en double');
       assert.equal(await page.locator('.cd-conv .cd-k').count(), 0);
       await page.locator('.cd-k[data-k="walk"]').click();

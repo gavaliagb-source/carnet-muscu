@@ -1,7 +1,7 @@
 /* ===================== Cardio : calories et pas ===================== */
 const CARDIO_RE = /tapis roulant|treadmill|v[ée]lo stationnaire|stationary bike|spinning|elliptique|elliptical|stairmaster|stepmill|escaliers \(|corde à sauter|jump rope|rameur|rowing machine|ergom|^course\b|^marche ext|^v[ée]lo ext|^run\b|^walk(ing)?\b(?!.*lunge)|cardio/i;
 const isCardio = e => !!(e && (e.cardio || (e.target && e.target.cardio) || CARDIO_RE.test(e.name || '')));
-const CARDIO_KIND = n => /course|run|jog/i.test(n) && !/v[ée]lo|bike/i.test(n) ? 'run' : /tapis|treadmill|marche|walk/i.test(n) ? 'walk' : /v[ée]lo|bike|spin/i.test(n) ? 'bike' : /ellipti/i.test(n) ? 'ell' : /escalier|stair|step/i.test(n) ? 'stair' : /corde|rope/i.test(n) ? 'rope' : /rameur|row/i.test(n) ? 'row' : 'other';
+const CARDIO_KIND = n => sportReste(n) ? (sportDe(n) || ['other'])[0] /* « Cardio · Hockey » : le sport, ou « other » pour un nom libre (jamais marche ni course : son effort n'est pas une pente) */ : /course|run|jog/i.test(n) && !/v[ée]lo|bike/i.test(n) ? 'run' : /tapis|treadmill|marche|walk/i.test(n) ? 'walk' : /v[ée]lo|bike|spin/i.test(n) ? 'bike' : /ellipti/i.test(n) ? 'ell' : /escalier|stair|step/i.test(n) ? 'stair' : /corde|rope/i.test(n) ? 'rope' : /rameur|row/i.test(n) ? 'row' : 'other';
 const CARDIO_MET = {bike: 7, ell: 5, stair: 9, rope: 11, row: 7, other: 6, walk: 3.5, run: 9};
 function bodyKg() { const L = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)).pop(); const w = L ? +L.w : (+S.settings.bwDefault || (U() === 'kg' ? 75 : 170)); return U() === 'kg' ? w : w / 2.20462; }
 const kmU = () => S.settings.dist || 'km';
@@ -38,8 +38,8 @@ function cardioCompute(o) {
     return {kcal: Math.round(kcal), steps: eq, km: eq * strideW() / 1000, realSteps: Math.round(steps), realKm: dist / 1000, min, ratio: steps ? eq / steps : 0};
   }
   const min = +o.min || 0; if (!min) return null;
-  let met = CARDIO_MET[k] || 6; const lv = +o.level || 0;
-  if (lv) met *= 0.7 + Math.min(20, lv) / 33;
+  let met = CARDIO_MET[k] || 6; const lv = +o.level || 0, sm = sportMet(k, lv); /* un sport : sa dépense selon l'effort (sports.js) */
+  if (sm) met = sm; else if (lv) met *= 0.7 + Math.min(20, lv) / 33;
   const kcal = kcalOf(met * 3.5, min, kg), eq = Math.round(kcal / flatStepKcal(kg));
   return {kcal: Math.round(kcal), steps: eq, km: eq * strideW() / 1000, min};
 }

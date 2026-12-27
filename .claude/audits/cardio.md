@@ -7,12 +7,18 @@ Comment c'est fait : `.claude/domaines/cardio.md`.
 - Sur le web et l'iPhone, le GPS s'arrête quand l'écran s'éteint : normal, l'appli Android seule continue.
 - Le résumé `set.tk` part dans la sauvegarde de chaque séance : il doit rester petit.
 - Le GPS écran éteint n'a été vérifié que sur l'émulateur, jamais par une vraie marche.
+- Sports (`sports.js`) : le nom « Cardio · <nom français> » est une clé de données, partagée avec les séances venues d'une montre (`HCX_T`). Ne jamais renommer un sport de `SPORTS` (ajouter l'ancien nom dans `SPORT_ALIAS`), ni changer une clé (`CARDIO_KIND` la rend, l'historique s'en sert). Un nom libre rend toujours « other » : jamais marche ni course, sinon son effort serait lu comme une pente.
+- L'effort d'un sport est le champ `eff` de la série (1 léger, 3 intense, rien = modéré), pas `inc` : `inc` reste la pente ou le niveau d'une machine, affiché en « % ».
+- La tuile « Sport » doit rester visible sans faire glisser la rangée (4e place) : une tuile ajoutée avant elle la cache sur un téléphone de 360 px.
+- Les sports se lancent du téléphone ; la montre suit (chrono, pouls, calories) mais son propre menu de départ ne les propose pas (branche `android`, pas faite).
 
 ## Si ça casse
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | Pas de la montre absents de l'historique | `seance-generee.js` (fin de séance : chaque champ de la série est recopié à la main) | Tout nouveau champ de série cardio doit y être recopié, sinon il disparaît ; `tests/cardio-track-browser.js` partie 4 |
 | Vitesse ou distance du tapis fausses | message montre `sp` (`montre.js`), fonction spHs de HrService.kt (branche `android`) ; sans lui, pas × longueur de pas (`strideR`) | Vieille montre : vitesse marquée « ≈ » ; voir la ligne « Montre : suivi actif … » en direct |
+| Un sport compte trop ou trop peu de calories | `SPORTS` (trois MET par sport), `sportMet`, `cardioCompute` ; l'effort : `eff` recopié par `seance-generee.js` | `tests/sports-browser.js` partie 11 (un MET par effort) ; les numéros en commentaire sont les lignes du Compendium 2024 |
+| Un sport n'est plus compté comme un cardio, ou s'affiche « Cardio · … » | `sportReste` (le séparateur est « · », U+00B7, entre deux espaces), `CARDIO_RE` (mot « cardio »), `cdNom` | `tests/sports-browser.js` parties 3, 4 et 11 |
 | Distance folle ou à zéro | `CardioTrack.add` (points écartés), `clPoint` | `tests/cardio-track.test.js` avec les vraies positions |
 | Tracé perdu après rechargement | `localStorage` `rl-cltr`, `clTr` | `tests/cardio-track-browser.js` |
 | Score du matin absent | `recScore`, `formeData`, accès Health Connect | Vérifier les permissions sur le téléphone |

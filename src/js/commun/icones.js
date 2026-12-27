@@ -138,6 +138,7 @@ ICP.cell = '<ellipse cx="12" cy="15" rx="9" ry="4.5"/><circle cx="5" cy="13.6" r
 ICP.cstair = '<path d="M3 20h5v-5h5v-5h5V5h3"/>';
 ICP.crow = '<path d="M3 13h18l-2.5 3.5h-13z"/><path d="m16 3-6 13"/><path d="M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/>';
 ICP.crope = '<path d="M6.5 14C6.5 7 9 3 12 3s5.5 4 5.5 11"/><rect x="5" y="14" width="3" height="7" rx="1"/><rect x="16" y="14" width="3" height="7" rx="1"/>';
+ICP.csport = '<path d="M19 4.9 5 19.1"/><path d="M2 12A10 10 0 0 0 12 2"/><path d="M22 12a10 10 0 0 0-10 10"/><path d="m5 4.9 14 14.2"/><circle cx="12" cy="12" r="10"/>'; /* Lucide « basketball » : la tuile Sport du cardio */
 ICP.yoga = '<circle cx="12" cy="4.5" r="2"/><path d="M12 7v6"/><path d="m5 10 7 2 7-2"/><path d="m8 20 4-7 4 7"/>';
 
 /* ---------- Icônes au trait partout : chaque emoji connu, où qu'il soit dans le texte, devient une icône dessinée ---------- */

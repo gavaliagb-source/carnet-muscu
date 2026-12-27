@@ -1,6 +1,6 @@
 /* ===================== Onglet Cardio ===================== */
 const CV_KINDS = [['walk', '🚶', ['Tapis / marche', 'Treadmill / walk'], 'cwalk'], ['run', '🏃', ['Course', 'Run'], 'crun'], ['bike', '🚴', ['Vélo', 'Bike'], 'cbike'], ['ell', '⛷️', ['Elliptique', 'Elliptical'], 'cell'], ['stair', '🪜', ['Escaliers', 'Stairs'], 'cstair'], ['row', '🚣', ['Rameur', 'Rower'], 'crow'], ['rope', '🪢', ['Corde à sauter', 'Jump rope'], 'crope']];
-let cv = {k: 'run', mode: 'time', steps: '', min: '', kmh: '', inc: '', level: ''};
+let cv = {k: 'run', mode: 'time', steps: '', min: '', kmh: '', inc: '', level: '', eff: 2}; /* k « sport » : cv.sp = le sport choisi, cv.eff = l'effort 1, 2 ou 3 (sports.js) */
 const spdU = () => kmU() === 'mi' ? 'mph' : 'km/h';
 function meLine() {
   const m = ME(), kgv = bodyKg(), wv = U() === 'kg' ? Math.round(kgv) : Math.round(kgv * 2.20462);
@@ -22,20 +22,22 @@ function saveMe() {
 function cvInputs() {
   const k = cv.k, wr = k === 'walk' || k === 'run';
   const fld = (key, lab, ph) => `<div class="cd-f"><label>${lab}</label><input inputmode="decimal" data-cv="${key}" value="${esc(cv[key])}" placeholder="${ph}"></div>`;
+  if (k === 'sport') return `${fld('min', T('Durée (min)', 'Time (min)'), 'ex. 60')}<div class="cd-f cdsp-ef"><label>${T('Effort', 'Effort')}</label>${sportSeg('sport-eff', cv.eff || 2)}</div>`;
   if (wr) return `<div class="seg cd-seg"><button class="${cv.mode === 'steps' ? 'on' : ''}" data-act="cv-mode" data-m="steps" aria-pressed="${cv.mode === 'steps'}">${T('Par pas', 'By steps')}</button><button class="${cv.mode === 'time' ? 'on' : ''}" data-act="cv-mode" data-m="time" aria-pressed="${cv.mode === 'time'}">${T('Temps et vitesse', 'Time and speed')}</button></div>
     <div class="cd-grid">${cv.mode === 'steps' ? fld('steps', T('Pas faits', 'Steps done'), 'ex. 1000') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), 'ex. 15') + fld('kmh', `${T('Vitesse', 'Speed')} (${spdU()})`, T('facult.', 'optional'))
       : fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20') + fld('kmh', `${T('Vitesse', 'Speed')} (${spdU()})`, k === 'run' ? 'ex. 9.5' : 'ex. 5') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), '0')}</div>`;
   return `<div class="cd-grid two">${fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20')}${fld('level', T('Niveau (1-20)', 'Level (1-20)'), T('facultatif', 'optional'))}</div>`;
 }
 function cvResult() {
-  const sp = +String(cv.kmh).replace(',', '.') || 0;
-  const r = cardioCompute({kind: cv.k, steps: cv.mode === 'steps' ? +String(cv.steps).replace(',', '.') : 0, min: cv.mode === 'time' || !['walk', 'run'].includes(cv.k) ? +String(cv.min).replace(',', '.') : 0,
-    kmh: kmU() === 'mi' ? sp * 1.609 : sp, inc: +String(cv.inc).replace(',', '.') || 0, level: +String(cv.level).replace(',', '.') || 0});
+  const sp = +String(cv.kmh).replace(',', '.') || 0, spo = cv.k === 'sport';
+  const r = cardioCompute({kind: spo ? sportKind() : cv.k, steps: cv.mode === 'steps' ? +String(cv.steps).replace(',', '.') : 0, min: cv.mode === 'time' || !['walk', 'run'].includes(cv.k) ? +String(cv.min).replace(',', '.') : 0,
+    kmh: kmU() === 'mi' ? sp * 1.609 : sp, inc: +String(cv.inc).replace(',', '.') || 0, level: spo ? SPORT_NIV[cv.eff || 2] : +String(cv.level).replace(',', '.') || 0});
   window._cvR = r;
-  const info = ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta taille, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner des résultats légèrement différents. Les pas équivalents ramènent ton effort (pente, vitesse, autre machine) à des pas de marche à plat.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may give slightly different numbers. Equivalent steps turn your effort (incline, speed, other machine) into flat walking steps.'));
+  const info = spo ? ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta taille, ton âge, ton sexe et la dépense moyenne de ce sport à l’effort choisi (Compendium of Physical Activities 2024). Une montre peut donner des résultats différents. Les pas équivalents ramènent ton effort à des pas de marche à plat.', 'Estimates from your weight, height, age, sex and this sport’s average energy cost at the effort you picked (2024 Compendium of Physical Activities). A watch may give different numbers. Equivalent steps turn your effort into flat walking steps.'))
+    : ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta taille, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner des résultats légèrement différents. Les pas équivalents ramènent ton effort (pente, vitesse, autre machine) à des pas de marche à plat.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may give slightly different numbers. Equivalent steps turn your effort (incline, speed, other machine) into flat walking steps.'));
   if (!r) return `<div class="cd-est"><span>${T('Entre tes valeurs pour voir l’estimation', 'Enter your values to see the estimate')}</span>${info}</div>`;
   const d = x => dec1(kmU() === 'mi' ? x / 1.609 : x), N = x => Math.round(x / 10) * 10, wr = ['walk', 'run'].includes(cv.k);
-  return `<div class="cd-est"><span>${T('Valeurs estimées', 'Estimated values')}${CLN()} <b>~${r.kcal.toLocaleString(LOC())} kcal</b> · <b>${d(wr ? r.realKm : r.km)} ${kmU()}</b> · <b>${N(r.steps).toLocaleString(LOC())}</b> ${T('pas éq.', 'eq. steps')}</span>${info}</div>
+  return `<div class="cd-est"><span>${T('Valeurs estimées', 'Estimated values')}${CLN()} <b>~${r.kcal.toLocaleString(LOC())} kcal</b>${spo ? '' : ` · <b>${d(wr ? r.realKm : r.km)} ${kmU()}</b>`} · <b>${N(r.steps).toLocaleString(LOC())}</b> ${T('pas éq.', 'eq. steps')}</span>${info}</div>
     ${wr && r.realSteps && +cv.inc ? `<p class="cd-eq">${r.realSteps.toLocaleString(LOC())} ${T('pas', 'steps')} ${T('à', 'at')} ${DN(+cv.inc)} % ≈ <b>${N(r.steps).toLocaleString(LOC())} ${T('pas à plat', 'flat steps')}</b>${r.ratio > 1.05 ? ` (×${dec1(r.ratio)})` : ''}</p>` : ''}`;
 }
 function cvWeek() {

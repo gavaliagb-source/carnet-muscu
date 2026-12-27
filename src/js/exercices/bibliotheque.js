@@ -362,7 +362,7 @@ function sessionExercises(exercises) {
 }
 function exerciseLabel(name) {
   const labels = EX_LABELS.get(exerciseId(name));
-  if (labels) return T(...labels); const c = cusOf(name); return c ? c.name : name;
+  if (labels) return T(...labels); const c = cusOf(name); return c ? c.name : cdNom(name); /* « Cardio · Natation » se lit « Natation » (src/js/cardio/sports.js) */
 }
 function exercisePreference(map, name) {
   if (!map) return undefined;

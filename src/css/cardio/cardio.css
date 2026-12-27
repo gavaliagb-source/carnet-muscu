@@ -31,3 +31,10 @@
 .cdk-ch{position:relative;background:var(--card2);border-radius:12px;padding:16px 8px 18px}.cdk-ch svg{display:block;width:100%;height:90px}
 .cdk-ax{position:absolute;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.cdk-ax.t{top:3px;left:10px}.cdk-ax.b{bottom:2px;left:10px}.cdk-ax.r{bottom:2px;right:10px}
 .cdk-share{margin-top:16px}
+/* Sports (src/js/cardio/sports.js) : ligne du sport choisi, liste, effort */
+.cdsp-row{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.cdsp-ch{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:13px;font-weight:600}
+.cdsp-h{margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--muted)}.cdsp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.cdsp-b{min-height:46px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+.cdsp-b.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card2))}.cdsp-autre{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+.cdsp-ef{margin-top:12px}.cdsp-seg{margin:0}
+#sportfin .cdsp-seg{margin-bottom:12px}

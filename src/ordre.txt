@@ -164,6 +164,7 @@ js/profil/selecteur-couleur.js
 js/etirements/lecture-selection.js
 js/etirements/chronometre.js
 js/musculation/fin-seance-routines.js
+js/cardio/sports.js
 js/cardio/calories-pas.js
 js/profil/photos.js
 js/cardio/onglet-cardio.js
