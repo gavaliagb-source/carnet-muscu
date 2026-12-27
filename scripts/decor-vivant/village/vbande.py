@@ -13,7 +13,7 @@ def caches(out):
         for suf, th in (('', 'day'), ('-hiver', 'winter-day')):
             S = [vciel.silhouette(th, b, lv) for lv in range(1, 6)]
             if suf == '' and max(float(s_.sum()) for s_ in S) < 400: break          # ce bâtiment ne touche pas le ciel
-            # les cinq niveaux en deux rangées (3 + 2) : une planche de cinq cases de front dépasserait 2048 pixels de large, et le moteur de Safari la dessine alors en noir
+            # les cinq niveaux en deux rangées (3 + 2) : une planche de cinq cases de front dépasserait 2048 pixels de large (limite gardée par précaution ; le moteur de Safari n'y est pour rien, voir l'audit du village)
             # dans un canvas (vu le 26 déc. 2026 : le ciel restait figé autour du château)
             gris(f'{out}/village-silh-{b}{suf}.webp', np.vstack([np.hstack(S[:3]), np.hstack(S[3:] + [np.zeros_like(S[0])])]), 101); infos[b] = [w, h2]
     return infos
