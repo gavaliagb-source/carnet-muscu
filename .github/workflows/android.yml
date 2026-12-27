@@ -24,7 +24,8 @@ jobs:
           GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
         run: |
           if [ -n "$GS" ]; then
-            npm install --no-save @capacitor-firebase/messaging@8.6.0 firebase@12.19.0
+            # sans « --no-save » : Capacitor ne prend que les modules écrits dans package.json (jusqu'au 27 déc. 2026, le module n'était jamais dans l'APK)
+            npm install --save-exact @capacitor-firebase/messaging@8.6.0 firebase@12.19.0
             echo "FCM=1" >> "$GITHUB_ENV"
           else
             echo "Pas de secret GOOGLE_SERVICES_B64 : APK sans notifications push (comme avant)"
@@ -47,6 +48,9 @@ jobs:
           python3 -c "import json;d=json.load(open('android/app/google-services.json'));assert any(c['client_info']['android_client_info']['package_name']=='app.runelift' for c in d['client']), 'google-services.json ne contient pas app.runelift'"
           echo "google-services.json en place"
       - run: npx cap sync android
+      - name: Le module de notifications est bien inclus
+        if: env.FCM == '1'
+        run: grep -q "capacitor-firebase-messaging" android/app/capacitor.build.gradle || { echo "::error::Module FirebaseMessaging absent de l'APK"; exit 1; }
       - name: Activité principale, connexion Google et Health Connect
         run: |
           python3 native/patch_android.py
