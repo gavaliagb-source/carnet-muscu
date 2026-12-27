@@ -23,6 +23,7 @@ if (!must(await api(S)).some(x => x.name === 'VAPID_JWK')) { /* une seule fois :
   const k = await webcrypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']), {kty, crv, x, y, d} = await webcrypto.subtle.exportKey('jwk', k.privateKey);
   must(await api(S, 'PUT', {name: 'VAPID_JWK', type: 'secret_text', text: JSON.stringify({kty, crv, x, y, d})}));
 }
-const url = `https://${NAME}.${sub.res.subdomain}.workers.dev`; let ok = false;
-for (let i = 0; i < 20 && !ok; i++) { try { const j = await (await fetch(url + '/k')).json(); ok = typeof j.k === 'string' && j.k.length === 87; } catch (e) {} if (!ok) await new Promise(r => setTimeout(r, 6000)); }
-console.log(ok ? `::notice::Serveur prêt : ${url}` : `::error::Publié, mais ${url}/k ne répond pas encore.`); process.exit(ok ? 0 : 1);
+const url = `https://${NAME}.${sub.res.subdomain}.workers.dev`; let ok = false, why = '';
+/* une adresse workers.dev toute neuve peut mettre plusieurs minutes à avoir son certificat */
+for (let i = 0; i < 60 && !ok; i++) { try { const r = await fetch(url + '/k'), t = await r.text(); why = r.status + ' ' + t.slice(0, 120); const j = JSON.parse(t); ok = typeof j.k === 'string' && j.k.length === 87; } catch (e) { why = why && !e.cause ? why : String((e.cause && (e.cause.code || e.cause.message)) || e.message); } if (!ok) await new Promise(r => setTimeout(r, 6000)); }
+console.log(ok ? `::notice::Serveur prêt : ${url}` : `::error::Publié, mais ${url}/k ne répond pas encore (${why}).`); process.exit(ok ? 0 : 1);
