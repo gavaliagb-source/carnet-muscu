@@ -285,7 +285,8 @@ class RLLivePlugin : Plugin() {
     @PluginMethod
     fun status(call: PluginCall) {
         val nm = NotificationManagerCompat.from(context)
-        call.resolve(JSObject().put("notif", nm.areNotificationsEnabled()).put("bg", prefs(context).contains("bg")).put("bgErr", prefs(context).getString("bgErr", ""))
+        call.resolve(JSObject().put("notif", nm.areNotificationsEnabled()).put("ami", try { Class.forName("app.runelift.RLPushService"); 1 } catch (e: Throwable) { 0 }) // cet APK sait afficher les notifications d'amis
+            .put("bg", prefs(context).contains("bg")).put("bgErr", prefs(context).getString("bgErr", ""))
             .put("bgLast", prefs(context).getLong("bgLast", 0)).put("widgets", AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, RLWidget::class.java)).size))
     }
 }

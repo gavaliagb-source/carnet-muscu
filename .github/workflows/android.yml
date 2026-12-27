@@ -100,6 +100,11 @@ jobs:
               if "$AAPT" dump badging "$f" | grep -q 'application-debuggable'; then echo "::error::$f est encore débogable"; exit 1; fi
             done
           fi
+          if [ "$FCM" = "1" ]; then
+            M=$("$AAPT" dump xmltree runelift-test.apk AndroidManifest.xml)
+            echo "$M" | grep -q 'app.runelift.RLPushService' || { echo "::error::RLPushService absent : pas de notification d'ami"; exit 1; }
+            if echo "$M" | grep -q 'firebase.messaging.MessagingService"'; then echo "::error::Deux services reçoivent les messages de Google"; exit 1; fi
+          fi
           echo "APK vérifiés"
       - name: Version Play Store (.aab signé, pas de débogage)
         if: env.PLAY == '1'

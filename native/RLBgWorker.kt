@@ -28,6 +28,54 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             try { NotificationManagerCompat.from(ctx).notify(nid, b.build()) } catch (e: SecurityException) {}
         }
 
+        /* Un ami m'a envoyé quelque chose, annoncé tout de suite par le serveur de notifications (RLPushService, serveur/notifications/worker.js).
+           Le message ne porte que la sorte (y), l'identifiant de l'ami (f), le genre de partage (k) et le numéro du message (m) :
+           le nom vient de MA liste d'amis, comme dans la vérification aux 2 heures, et les bloqués ne passent pas. */
+        fun friendPush(ctx: Context, d: Map<String, String>) {
+            val c = cfg(ctx) ?: return
+            val y = d["y"].orEmpty(); val from = d["f"].orEmpty(); val mid = d["m"].orEmpty()
+            if (from.isEmpty()) return
+            c.optJSONArray("bl")?.let { b -> for (i in 0 until b.length()) if (b.optString(i) == from) return }
+            var nm: String? = null
+            c.optJSONArray("fr")?.let { a -> for (i in 0 until a.length()) a.optJSONArray(i)?.let { if (it.optString(0) == from) nm = it.optString(1) } }
+            if (nm == null && y != "req") return // un inconnu ne peut envoyer qu'une demande d'ami
+            val fr = RLLivePlugin.lang(ctx) != "en"
+            val n = nm.orEmpty().filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '\'' || it == '.' || it == '_' }.trim().take(24)
+                .ifEmpty { if (nm != null) (if (fr) "Un ami" else "A friend") else (if (fr) "Un joueur" else "A player") }
+            val t = when (y) {
+                "sh" -> when (d["k"]) {
+                    "f" -> if (fr) "$n te partage un programme" else "$n shared a program with you"
+                    "t" -> if (fr) "$n te partage un minuteur" else "$n shared a timer with you"
+                    "s" -> if (fr) "$n te partage des étirements" else "$n shared a stretching routine with you"
+                    "c" -> if (fr) "$n te partage une recette" else "$n shared a recipe with you"
+                    "m" -> if (fr) "$n te partage un repas" else "$n shared a meal with you"
+                    else -> if (fr) "$n te partage une routine" else "$n shared a routine with you"
+                }
+                "req" -> if (fr) "$n veut être ton ami" else "$n wants to be your friend"
+                "add" -> if (fr) "$n t'a ajouté en ami" else "$n added you as a friend"
+                "acc" -> if (fr) "$n a accepté ta demande" else "$n accepted your request"
+                "cheer" -> if (fr) "$n t'encourage" else "$n cheered you on"
+                "ch" -> if (fr) "$n te lance un défi" else "$n challenged you"
+                "cha" -> if (fr) "$n a accepté ton défi" else "$n accepted your challenge"
+                "go" -> if (fr) "$n commence sa séance" else "$n is starting a workout"
+                else -> return
+            }
+            // Déjà annoncé : la vérification aux 2 heures ne le répète pas (sauf « go », qu'elle doit lire pour guetter la fin de la séance : voir doWork)
+            val p = RLLivePlugin.prefs(ctx)
+            if (mid.isNotEmpty()) {
+                val a = try { JSONArray(p.getString("bgPushed", "[]")) } catch (e: Exception) { JSONArray() }
+                for (i in 0 until a.length()) if (a.optString(i) == mid) return
+                a.put(mid); while (a.length() > 100) a.remove(0)
+                p.edit().putString("bgPushed", a.toString()).apply()
+            }
+            if (RLLivePlugin.fg) return // appli ouverte : elle l'affiche elle-même
+            RLLivePlugin.channels(ctx)
+            val b = NotificationCompat.Builder(ctx, RLLivePlugin.CH_SOCIAL)
+                .setSmallIcon(R.drawable.ic_stat_rl).setContentTitle(t).setContentText(if (fr) "Touche pour ouvrir Runelift" else "Tap to open Runelift")
+                .setContentIntent(RLLivePlugin.openIntent(ctx, "friends", 30)).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            try { NotificationManagerCompat.from(ctx).notify("ami-$y-$from", NID_BASE, b.build()) } catch (e: SecurityException) {}
+        }
+
         private fun ymd(c: java.util.Calendar) = String.format("%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
 
         /* Rappel du journal alimentaire (12.112.0) : une fois par jour après l'heure choisie, si rien n'est noté aujourd'hui */
@@ -154,6 +202,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             val friends = c.optJSONArray("fr") ?: JSONArray()
             val frIds = HashSet<String>(); val frName = HashMap<String, String>()
             for (i in 0 until friends.length()) friends.optJSONArray(i)?.let { a -> a.optString(0).takeIf { it.isNotEmpty() }?.let { frIds.add(it); frName[it] = a.optString(1) } }
+            val pushed = HashSet<String>(); try { JSONArray(p.getString("bgPushed", "[]")).let { a -> for (i in 0 until a.length()) pushed.add(a.optString(i)) } } catch (e: Exception) {}
             val blocked = HashSet<String>(); c.optJSONArray("bl")?.let { b -> for (i in 0 until b.length()) blocked.add(b.optString(i)) }
             fun clean(x: String) = x.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '\'' || it == '.' || it == '_' }.trim().take(24)
             fun txt(x: String) = x.filter { !it.isISOControl() }.trim().take(40)   // texte libre d'un ami (nom de routine) : une ligne, 40 caractères
@@ -205,6 +254,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                         "acc" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n a accepté ta demande" else "$n accepted your request")
                         "add" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n t'a ajouté en ami" else "$n added you as a friend")
                         "cheer" -> (if (fr) "Encouragement" else "Cheer") to (if (fr) "$n t'encourage" else "$n cheered you on")
+                        "sh" -> (if (fr) "Partage reçu" else "Shared with you") to (if (fr) "$n te partage quelque chose" else "$n shared something with you")
                         "ch" -> (if (fr) "Nouveau défi" else "New challenge") to (if (fr) "$n te lance un défi" else "$n challenged you")
                         "cm" -> (if (fr) "Commentaire" else "Comment") to (if (fr) "$n a commenté ta séance" else "$n commented on your workout")
                         "go" -> {
@@ -216,7 +266,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                         }
                         else -> null
                     }
-                    if (msg != null) notes.add(msg)
+                    if (msg != null && !pushed.contains(id)) notes.add(msg) // déjà annoncé tout de suite : pas une deuxième fois
                 }
                 while (seen.length() > 200) seen.remove(0)
                 p.edit().putString("bgSeen", seen.toString()).apply()
