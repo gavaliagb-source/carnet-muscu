@@ -41,6 +41,7 @@ css/nutrition/selection.css
 css/nutrition/partage-repas.css
 css/nutrition/score-repas.css
 css/nutrition/recettes-base.css
+css/nutrition/raccourcis.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/jeu-hebdo/passe-saison.css
@@ -107,6 +108,7 @@ js/nutrition/score-repas.js
 js/nutrition/recettes-base.js
 js/nutrition/recettes.js
 js/nutrition/partage-repas.js
+js/nutrition/raccourcis.js
 js/profil/guide-depart.js
 js/progres/statistiques.js
 js/exercices/liste-exercices.js

@@ -1,0 +1,14 @@
+/* Journal alimentaire : micro de la dictée, bouton « Ajouter » à droite et roue de raccourcis (src/js/nutrition/raccourcis.js) */
+.fjfab{justify-content:space-between}
+.fjfb.add{flex:none;min-width:132px;padding:0 22px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.fdx-tx{position:relative}.fdx-tx textarea{display:block;width:100%;padding-right:60px}
+.fdx-mic{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.fdx-mic.on{background:var(--accent);border-color:var(--accent);color:#111;animation:fdxp 1.2s ease-in-out infinite}
+@keyframes fdxp{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 22%,transparent)}}
+.fdx-roue{position:fixed;inset:0;z-index:14;touch-action:none}
+.fdx-voile{position:absolute;inset:0;background:#000a}
+.fdx-c{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:2px solid var(--accent);opacity:.55;pointer-events:none}
+.fdx-it{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:10.5px;font-weight:700;line-height:1.1;cursor:pointer;box-shadow:0 6px 18px #0008;transition:transform .12s,background .12s}
+.fdx-it.on{background:var(--accent);border-color:var(--accent);color:#111;transform:scale(1.16)}
+.fdx-tip{position:absolute;right:16px;bottom:calc(100% - 8px);max-width:min(300px,calc(100% - 32px));padding:8px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--accent);color:var(--text);font-size:13px;line-height:1.3;box-shadow:0 6px 18px #0008;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fdx-mic.on{animation:none}.fdx-it{transition:none}}

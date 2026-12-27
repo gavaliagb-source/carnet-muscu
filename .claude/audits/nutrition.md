@@ -8,6 +8,9 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 - Open Food Facts refuse souvent la recherche par nom (503) : l'appli doit rester utilisable avec Santé Canada, les restos et Mes aliments.
 - `foods-ca.json` et `restos.js` : valeurs officielles, jamais arrondies ni modifiées à la main.
 - Une étiquette ou un repas lu par l'IA est une estimation : l'écran doit toujours laisser corriger.
+- Roue de raccourcis (`raccourcis.js`) : juste après un appui long, le téléphone envoie un clic à ce qui se trouve alors sous le doigt (le voile de la roue, ou un bouton de la fenêtre qu'un raccourci vient d'ouvrir). Ce clic-là est ignoré (`fdxSk`, 450 ms, clics « de confiance » seulement) : sans lui la roue se referme toute seule et un bouton peut partir par accident. La souris ne montre pas ce défaut : le test envoie de vrais touchers.
+- La bande du bas est redessinée à chaque rendu : la roue n'écoute donc pas le bouton mais le document (`pointerdown`, `pointermove`, `pointerup`), et le bouton a « touch-action: none » pour que le doigt puisse glisser.
+- Dictée : jamais vérifiée avec une vraie voix (ni dans un navigateur, ni dans l'appli Android). Le test joue une fausse reconnaissance vocale et un faux module RLVoice. Une écoute appartient à la fenêtre ouverte (`fdxOn`) : fermer la fenêtre ne doit rien écrire ni rien envoyer ensuite.
 
 - 25 déc. 2026, suivi d'objectif par le coach (`src/js/coach/suivi-*.js`) : `nutriPlan` met le déficit en pause pendant une semaine de maintien (`ojPause`), `nAdjust` ne bouge plus seul pendant un suivi de poids, `fdTarget` remonte un objectif entré à la main pendant cette semaine-là, et `wGoalCard` laisse le conseil au bilan. Ces crochets sont dans des `try` : sans le suivi, rien ne change. Ne pas les retirer sans lire `.claude/audits/coach.md`.
 
@@ -19,6 +22,8 @@ Comment c'est fait : `.claude/domaines/nutrition.md`.
 | Signe | Où regarder | Quoi faire |
 |---|---|---|
 | La recherche ne trouve rien | `offSearch` (réseau), `caSearch`, `fdShSearch` | `tests/cnf-browser.js`, `tests/food-browser.js` |
+| La roue ne s'ouvre pas, se referme toute seule, ou « Ajouter » ouvre la liste après un appui long | `raccourcis.js` : écouteurs du document, `fdxSk` ; classe `add` du bouton dans `fdFab` | `tests/raccourcis-journal-browser.js` partie 11 bis (vrais touchers) |
+| Le micro ne fait rien ou reste allumé | `fdxVoix` (module RLVoice : `fdxNat`), `fdxVoixWeb`, `fdxOn` ; appli Android : module absent d'un vieil APK → message « Mets à jour l'appli Android » | `tests/raccourcis-journal-browser.js` parties 9 à 11 et 14 |
 | Le scan ne s'ouvre pas | `assets/lib/zxing.min.js`, permission caméra | Essayer sur un vrai téléphone |
 | Totaux du jour faux | `fdSync`, `S.food.log` | `tests/food-browser.js` |
 

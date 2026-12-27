@@ -50,6 +50,7 @@ function onClickAct0(e) {
   const A = S.active;
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
   if (b.closest('#daypv') && ['start', 'st-go', 'cdp-go', 'md-day', 'open-routine'].includes(act)) closeAll(); /* 12.133.0 : aperçu de Jour */
+  if (act && act.startsWith('fdx-') && fdxAct(act, b)) return; /* dictée et roue de raccourcis du journal (src/js/nutrition/raccourcis.js) */
   if (act && act.startsWith('fd-') && fdAct(act, b)) return;
   if (act && act.startsWith('pg-') && pgAct(act, b)) return; /* programmes du coach */
   if (act && act.startsWith('sport-') && sportAct(act, b)) return; /* sports du cardio (src/js/cardio/sports.js) */
