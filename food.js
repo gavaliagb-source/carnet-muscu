@@ -755,13 +755,13 @@ function vFood() {
     <div class="fjtls">${[['go', 'bookopen', '#fb923c', T('Recettes', 'Recipes'), 'data-v="foodrec"'], ['go', 'book', '#60a5fa', T('Mes aliments', 'My foods'), 'data-v="foodmine"'], ['go', 'calendar', '#34d399', T('Mes journées', 'My days'), 'data-v="foodh"'], ...(fdO('day') ? [['fs-prog', 'chart', '#22c55e', T('Progrès', 'Progress'), '']] : []), ['go', 'package', '#fb923c', T('Épicerie', 'Groceries'), 'data-v="foodshop"'], ['fd-ai', 'spark', '#a78bfa', T('Avec le coach', 'With the coach'), `data-d="${d}"`], ['fd-goal', 'target', '#f472b6', T('Objectifs', 'Goals'), ''], ['fd-optm', 'gear', '#94a3b8', T('Options', 'Options'), '']].map(([a, i, c, l, x]) => `<button data-act="${a}" ${x}>${fdTl(i, c)}<span>${l}</span></button>`).join('')}</div>
     <div style="height:110px"></div>`}`;
 }
-/* Scan et « Ajouter » toujours visibles, dans une bande pleine au-dessus du menu (12.286.0 : les anciens boutons ronds cachaient les calories). Hors de #app, sinon ils suivent le défilement.
-   27 déc. 2026 (demande du propriétaire) : « Ajouter » plus petit et à droite ; un appui long dessus ouvre la roue de raccourcis (src/js/nutrition/raccourcis.js). */
+/* Scan et « Ajouter un aliment » toujours visibles, dans une bande pleine au-dessus du menu (12.286.0 : les anciens boutons ronds cachaient les calories). Hors de #app, sinon ils suivent le défilement.
+   27 déc. 2026 (demande du propriétaire) : un appui long sur « Ajouter un aliment » fait apparaître quatre raccourcis en rangée au-dessus (src/js/nutrition/raccourcis.js). */
 const fdKc = v => Math.round(v).toLocaleString(LOC());
 function fdFab(c) {
   const old = document.getElementById('fdfab'); if (old) old.remove();
   if (!c || c.v !== 'food' || c.sel) { try { fdxFerme(); } catch (e) {} return; } const d = c.d || fdToday(), el = document.createElement('div'); el.id = 'fdfab'; el.className = 'fjfab';
-  el.innerHTML = `<button class="fjfb s" data-act="fd-scan0" data-d="${d}" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 22)}</button><button class="fjfb add" data-act="fd-add" data-d="${d}" aria-label="${T('Ajouter un aliment. Appui long : raccourcis', 'Add a food. Press and hold: shortcuts')}">${ic('plus', 20)} ${T('Ajouter', 'Add')}</button>`;
+  el.innerHTML = `<button class="fjfb s" data-act="fd-scan0" data-d="${d}" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 22)}</button><button class="fjfb add" data-act="fd-add" data-d="${d}" aria-label="${T('Ajouter un aliment. Appui long : raccourcis', 'Add a food. Press and hold: shortcuts')}">${ic('plus', 20)} ${T('Ajouter un aliment', 'Add a food')}</button>`;
   document.body.appendChild(el); try { iconize(el); } catch (e) {} try { fdxTip(el); } catch (e) {}
 }
 /* Résumé de la semaine (lundi à dimanche de la journée affichée) */

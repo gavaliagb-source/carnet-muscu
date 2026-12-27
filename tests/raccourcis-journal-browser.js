@@ -3,8 +3,8 @@ const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
 /* Journal alimentaire : dictée et roue de raccourcis (src/js/nutrition/raccourcis.js).
-   Bande du bas : « Ajouter » plus petit et à droite (un toucher ouvre la liste comme avant) ; appui long : quatre raccourcis en
-   éventail, on glisse et on relâche, ou on relâche sur place et on en touche un. Micro dans « Noter avec le coach » : dictée du
+   Bande du bas : « Ajouter un aliment » en grand (un toucher ouvre la liste comme avant) ; appui long : quatre raccourcis en rangée
+   au-dessus du bouton, on glisse et on relâche ; relâcher sans en viser un referme tout (demande du propriétaire). Micro dans « Noter avec le coach » : dictée du
    navigateur (fausse reconnaissance vocale ici), module de l'appli Android (faux module), sinon le clavier. Astuce montrée
    quatre fois au plus. 320, 360 et 390 px, fr et en.
    Usage : node tests/raccourcis-journal-browser.js http://localhost:8770/ */
@@ -48,39 +48,53 @@ async function main() {
   try {
     for (const [w, h] of [[320, 640], [360, 760], [390, 844]]) {
       const {ctx, page, errors} = await open(browser, w, h);
-      /* 1. Bande du bas : scan à gauche, « Ajouter » plus petit, à droite */
+      /* 1. Bande du bas : scan à gauche, « Ajouter un aliment » en grand sur tout le reste de la largeur (choix du propriétaire, 27 déc. 2026) */
       assert.equal(await page.locator('.fjfab .fjfb').count(), 2);
       const band = await page.evaluate(() => { const a = document.querySelector('.fjfb.add').getBoundingClientRect(), s = document.querySelector('.fjfb.s').getBoundingClientRect(); return {txt: document.querySelector('.fjfb.add').textContent.trim(), aw: Math.round(a.width), ar: Math.round(innerWidth - a.right), sl: Math.round(s.left), h: Math.round(a.height), entre: Math.round(a.left - s.right)}; });
-      assert.equal(band.txt, 'Ajouter'); assert.ok(band.aw >= 120 && band.aw <= w * .5, `${w} px : bouton plus petit (${band.aw})`); assert.ok(band.ar >= 12 && band.ar <= 20, 'collé à droite'); assert.ok(band.sl >= 12 && band.sl <= 20, 'scan à gauche'); assert.ok(band.h >= 44 && band.entre > 40);
+      assert.equal(band.txt, 'Ajouter un aliment'); assert.ok(band.aw >= w * .6, `${w} px : bouton en grand (${band.aw})`); assert.ok(band.ar >= 12 && band.ar <= 20, 'jusqu’au bord droit'); assert.ok(band.sl >= 12 && band.sl <= 20, 'scan à gauche'); assert.ok(band.h >= 44 && band.entre >= 6 && band.entre <= 16, 'collé au scan');
+      assert.equal(await page.evaluate(() => { const b = document.querySelector('.fjfb.add'); return b.scrollWidth <= b.clientWidth + 1; }), true, `${w} px : le texte du bouton tient`);
       /* 2. Astuce au premier passage, sans gêner les touchers */
-      assert.equal(await page.locator('.fdx-tip').count(), 1); assert.match(await page.locator('.fdx-tip').textContent(), /Garde le doigt sur « Ajouter »/);
+      assert.equal(await page.locator('.fdx-tip').count(), 1); assert.match(await page.locator('.fdx-tip').textContent(), /Garde le doigt sur « Ajouter un aliment »/);
       assert.equal(await page.locator('.fdx-tip').evaluate(t => getComputedStyle(t).pointerEvents + '|' + (t.getBoundingClientRect().right <= innerWidth) + '|' + (t.getBoundingClientRect().left >= 0)), 'none|true|true');
       /* 3. Un toucher : la liste des aliments, comme avant */
       await page.locator('.fjfb.add').click(); await page.waitForSelector('#fdq'); assert.equal(await page.locator('#fdxroue').count(), 0);
       await page.evaluate(() => closeAll());
       /* 4. Glisser tout de suite (avant l'appui long) : pas de roue */
       { const [x, y] = await centre(page, '.fjfb.add'); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 40, y - 30, {steps: 3}); await page.waitForTimeout(500); assert.equal(await page.locator('#fdxroue').count(), 0); await page.mouse.up(); await page.evaluate(() => closeAll()); }
-      /* 5. Appui long : quatre raccourcis en éventail, tous à l'écran, sans se chevaucher, au-dessus de la bande */
+      /* 5. Appui long : quatre ronds en rangée au-dessus du bouton, sur toute la largeur, tous à l'écran, sans se chevaucher */
       await appuiLong(page);
       assert.deepEqual(await page.locator('.fdx-it').evaluateAll(g => g.map(b => b.dataset.k + ':' + b.textContent.trim())), ['voix:Dicter', 'photo:Photo', 'scan:Scanner', 'kcal:Calories']);
       const geo = await page.evaluate(() => { const R = [...document.querySelectorAll('.fdx-it')].map(e => e.getBoundingClientRect()), touche = (a, b) => Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) < (a.width + b.width) / 2 + 2; /* des ronds : distance entre les centres */
-        return {dedans: R.every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), libres: R.every((a, i) => R.every((b, j) => i >= j || !touche(a, b))), taille: R.every(r => r.width >= 56 && r.height >= 56), texte: [...document.querySelectorAll('.fdx-it span')].every(s => s.scrollWidth <= s.parentNode.clientWidth), dessus: document.elementFromPoint(R[0].left + 30, R[0].top + 30).closest('.fdx-it') != null}; });
-      assert.deepEqual(geo, {dedans: true, libres: true, taille: true, texte: true, dessus: true}, `${w} px : roue`);
-      assert.equal(await page.locator('.fdx-tip').count(), 0, 'l’astuce s’efface dès que la roue s’ouvre');
-      /* relâché sur place : la roue reste ouverte, la liste des aliments ne s'ouvre pas */
+        const bt = document.querySelector('.fjfb.add').getBoundingClientRect(), cx = R.map(r => r.left + r.width / 2), pas = cx.slice(1).map((x, i) => x - cx[i]);
+        return {dedans: R.every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), libres: R.every((a, i) => R.every((b, j) => i >= j || !touche(a, b))), taille: R.every(r => r.width >= 56 && r.height >= 56), texte: [...document.querySelectorAll('.fdx-it span')].every(s => s.scrollWidth <= s.parentNode.clientWidth), dessus: document.elementFromPoint(R[0].left + 30, R[0].top + 30).closest('.fdx-it') != null,
+          rangee: R.every(r => Math.abs(r.top - R[0].top) < 1), auDessus: R.every(r => r.bottom <= bt.top - 8 && r.bottom >= bt.top - 60), reguliers: pas.every(p => p > 0 && Math.abs(p - pas[0]) <= 1), large: cx[0] < innerWidth * .25 && cx[3] > innerWidth * .75}; });
+      assert.deepEqual(geo, {dedans: true, libres: true, taille: true, texte: true, dessus: true, rangee: true, auDessus: true, reguliers: true, large: true}, `${w} px : rangée de raccourcis`);
+      assert.equal(await page.locator('.fdx-tip').count(), 0, 'l’astuce s’efface dès que les raccourcis s’ouvrent');
+      /* relâché sans rien viser : tout se referme (demande du propriétaire), et la liste des aliments ne s'ouvre pas */
       await page.mouse.up(); await page.waitForTimeout(150);
-      assert.equal(await page.locator('#fdxroue').count(), 1); assert.equal(await page.locator('#fdq').count(), 0, 'pas de liste après un appui long');
-      /* toucher à côté ferme la roue */
-      await page.mouse.click(20, 80); assert.equal(await page.locator('#fdxroue').count(), 0);
-      /* 6. Roue ouverte, puis toucher « Calories » : ajout rapide */
-      await appuiLong(page); await page.mouse.up(); await page.waitForTimeout(750); /* passé le délai du clic ignoré */
-      await page.locator('.fdx-it[data-k="kcal"]').click(); await page.waitForSelector('#fdqk'); assert.equal(await page.locator('#fdxroue').count(), 0);
-      await page.evaluate(() => closeAll());
+      assert.equal(await page.locator('#fdxroue').count(), 0, 'relâché sans choisir : les raccourcis se ferment'); assert.equal(await page.locator('#fdq').count(), 0, 'pas de liste après un appui long'); assert.equal(await page.evaluate(() => modals.length), 0);
+      await page.waitForTimeout(500);
+      /* 6. Glisser vers « Calories » et relâcher : ajout rapide */
+      await appuiLong(page, 'kcal'); assert.equal(await page.locator('.fdx-it.on').getAttribute('data-k'), 'kcal'); await page.mouse.up(); await page.waitForSelector('#fdqk'); assert.equal(await page.locator('#fdxroue').count(), 0);
+      await page.evaluate(() => closeAll()); await page.waitForTimeout(500);
       /* 7. Glisser vers « Scanner » et relâcher */
       await appuiLong(page, 'scan'); assert.equal(await page.locator('.fdx-it.on').getAttribute('data-k'), 'scan'); await page.mouse.up();
       assert.equal(await page.evaluate(() => window.__n.scan), 1); assert.equal(await page.locator('#fdxroue').count(), 0);
-      /* revenir au centre éteint le raccourci : relâcher ne lance rien */
-      { const [x, y] = await appuiLong(page, 'kcal'); await page.mouse.move(x, y, {steps: 4}); assert.equal(await page.locator('.fdx-it.on').count(), 0); await page.mouse.up(); assert.equal(await page.locator('#fdqk').count(), 0); await page.keyboard.press('Escape'); assert.equal(await page.locator('#fdxroue').count(), 0); }
+      /* revenir sur le bouton éteint le raccourci : relâcher ne lance rien et referme tout */
+      { const [x, y] = await appuiLong(page, 'kcal'); await page.mouse.move(x, y, {steps: 4}); assert.equal(await page.locator('.fdx-it.on').count(), 0); await page.mouse.up(); await page.waitForTimeout(150);
+        assert.equal(await page.locator('#fdqk').count(), 0); assert.equal(await page.locator('#fdxroue').count(), 0); assert.equal(await page.evaluate(() => modals.length), 0); await page.waitForTimeout(500); }
+      /* ouverts, la touche Échap ferme aussi */
+      await appuiLong(page); await page.keyboard.press('Escape'); assert.equal(await page.locator('#fdxroue').count(), 0); await page.mouse.up(); await page.waitForTimeout(600); assert.equal(await page.evaluate(() => modals.length), 0);
+      /* 7 bis. Le bouton est large : où que le doigt se pose, glisser droit vers le haut allume le rond de sa colonne ; plus haut que les ronds, plus rien */
+      { const bb = await page.locator('.fjfb.add').boundingBox(), y = bb.y + bb.height / 2, cy = (await centre(page, '.fjfb.add'))[1];
+        for (const [fx, fixe] of [[bb.x + 14, ''], [bb.x + bb.width / 2, ''], [bb.x + bb.width - 14, 'kcal']]) {
+          await page.mouse.move(fx, y); await page.mouse.down(); await page.waitForSelector('#fdxroue'); const iy = (await centre(page, '.fdx-it[data-k="voix"]'))[1];
+          /* le rond attendu : celui dont le centre est le plus près du doigt, à l'horizontale (à droite du bouton : toujours « Calories ») */
+          const k = await page.evaluate(fx => [...document.querySelectorAll('.fdx-it')].map(e => { const r = e.getBoundingClientRect(); return [Math.abs(r.left + r.width / 2 - fx), e.dataset.k]; }).sort((a, b) => a[0] - b[0])[0][1], fx); if (fixe) assert.equal(k, fixe);
+          await page.mouse.move(fx, cy - 10, {steps: 2}); assert.equal(await page.locator('.fdx-it.on').count(), 0, 'encore sur le bouton : rien d’allumé');
+          await page.mouse.move(fx, iy + 20, {steps: 4}); assert.equal(await page.locator('.fdx-it.on').getAttribute('data-k'), k, `doigt à x = ${Math.round(fx)} : ${k}`);
+          await page.mouse.move(fx, iy - 140, {steps: 4}); assert.equal(await page.locator('.fdx-it.on').count(), 0, 'bien plus haut que les ronds : rien');
+          await page.mouse.up(); await page.waitForTimeout(150); assert.equal(await page.locator('#fdxroue').count(), 0, 'relâché au-dessus des ronds, rien de visé : fermé'); assert.equal(await page.evaluate(() => modals.length), 0); await page.waitForTimeout(500); } }
       /* 8. Glisser vers « Photo » : « Noter avec le coach » s'ouvre et l'appareil photo est demandé */
       await appuiLong(page, 'photo'); await page.mouse.up(); await page.waitForSelector('#fdai');
       assert.equal(await page.evaluate(() => window.__n.photo), 1); assert.equal(await page.evaluate(() => !!fdxV), false, 'pas d’écoute pour la photo');
@@ -136,12 +150,17 @@ async function main() {
       await page.evaluate(() => { window.Capacitor.Plugins.RLVoice.listen = () => new Promise(() => {}); }); await page.locator('.fdx-mic').click(); await page.waitForSelector('.fdx-mic.on'); await page.locator('.fdx-mic').click();
       assert.equal(await page.evaluate(() => !!fdxV + '|' + document.querySelectorAll('.fdx-mic.on').length), 'false|0');
       await page.evaluate(() => { window.Capacitor = window.__cap; closeAll(); });
-      /* 11 bis. Avec un vrai doigt (toucher envoyé au navigateur) : l'appui long ouvre la roue, relâcher sur place n'ouvre pas la liste
-         des aliments, glisser allume un raccourci et relâcher le lance ; un toucher bref ouvre toujours la liste */
-      { const cdp = await ctx.newCDPSession(page), [x, y] = await centre(page, '.fjfb.add'), doigt = (type, px, py) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x: Math.round(px), y: Math.round(py)}]});
+      /* 11 bis. Avec un vrai doigt (toucher envoyé au navigateur) : l'appui long ouvre les raccourcis, relâcher sur place les referme sans
+         ouvrir la liste des aliments, glisser allume un raccourci et relâcher le lance ; un toucher bref ouvre toujours la liste */
+      { const cdp = await ctx.newCDPSession(page), [x, y] = await centre(page, '.fjfb.add'), doigt = (type, px, py) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{x: Math.round(px), y: Math.round(py)}]});
         await doigt('touchStart', x, y); await page.waitForSelector('#fdxroue'); await doigt('touchEnd'); await page.waitForTimeout(450);
-        assert.equal(await page.locator('#fdxroue').count(), 1, 'doigt : la roue reste après un appui long'); assert.equal(await page.locator('#fdq').count(), 0, 'doigt : pas de liste après un appui long');
-        await page.evaluate(() => fdxFerme()); await page.waitForTimeout(750);
+        assert.equal(await page.locator('#fdxroue').count(), 0, 'doigt : relâché sans choisir, les raccourcis se ferment'); assert.equal(await page.locator('#fdq').count(), 0, 'doigt : pas de liste après un appui long'); assert.equal(await page.evaluate(() => modals.length), 0);
+        await page.waitForTimeout(400);
+        /* le téléphone reprend le geste (toucher annulé, le doigt ne peut plus glisser) : les ronds restent, on en touche un ; ou à côté pour fermer */
+        await doigt('touchStart', x, y); await page.waitForSelector('#fdxroue'); await doigt('touchCancel'); await page.waitForTimeout(600);
+        assert.equal(await page.locator('#fdxroue').count(), 1, 'toucher annulé : les ronds restent'); await page.mouse.click(20, 80); assert.equal(await page.locator('#fdxroue').count(), 0, 'toucher à côté ferme');
+        await doigt('touchStart', x, y); await page.waitForSelector('#fdxroue'); await doigt('touchCancel'); await page.waitForTimeout(600);
+        await page.locator('.fdx-it[data-k="kcal"]').click(); await page.waitForSelector('#fdqk'); assert.equal(await page.locator('#fdxroue').count(), 0); await page.evaluate(() => closeAll()); await page.waitForTimeout(600);
         await doigt('touchStart', x, y); await page.waitForSelector('#fdxroue'); const [ix, iy] = await centre(page, '.fdx-it[data-k="kcal"]');
         for (let i = 1; i <= 5; i++) await doigt('touchMove', x + (ix - x) * i / 5, y + (iy - y) * i / 5);
         assert.equal(await page.locator('.fdx-it.on').getAttribute('data-k'), 'kcal', 'doigt : le raccourci visé s’allume'); await doigt('touchEnd'); await page.waitForSelector('#fdqk');
@@ -160,8 +179,8 @@ async function main() {
       await appuiLong(page, 'voix'); await page.mouse.up(); await page.waitForSelector('#fdai .fdx-mic.on');
       assert.deepEqual(await page.evaluate(() => [fdAI.d > fdToday(), fdAI.pl || 0]), [true, 1]);
       await page.evaluate(() => { closeAll(); back(); });
-      /* 13. Quitter le journal avec la roue ouverte : elle se ferme ; mode sélection : plus de bande */
-      await appuiLong(page); await page.mouse.up(); await page.evaluate(() => { setRoot('train'); render(); }); assert.equal(await page.locator('#fdxroue').count(), 0); assert.equal(await page.locator('#fdfab').count(), 0);
+      /* 13. Quitter le journal avec les raccourcis ouverts (doigt encore posé) : ils se ferment ; plus de bande hors du journal */
+      await appuiLong(page); await page.evaluate(() => { setRoot('train'); render(); }); assert.equal(await page.locator('#fdxroue').count(), 0); assert.equal(await page.locator('#fdfab').count(), 0); await page.mouse.up();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.deepEqual(errors, []);
       await ctx.close();
@@ -186,7 +205,7 @@ async function main() {
     /* 15. Anglais, 320 px */
     const en = await open(browser, 320, 640, 'en');
     await en.page.evaluate(() => { S.settings.lang = 'en'; applyLang(); render(); });
-    assert.equal((await en.page.locator('.fjfb.add').textContent()).trim(), 'Add'); assert.match(await en.page.locator('.fjfb.add').getAttribute('aria-label'), /Press and hold: shortcuts/);
+    assert.equal((await en.page.locator('.fjfb.add').textContent()).trim(), 'Add a food'); assert.match(await en.page.locator('.fjfb.add').getAttribute('aria-label'), /Press and hold: shortcuts/);
     await appuiLong(en.page, 'voix');
     assert.deepEqual(await en.page.locator('.fdx-it').evaluateAll(g => g.map(b => b.textContent.trim())), ['Dictate', 'Photo', 'Scan', 'Calories']);
     assert.equal(await en.page.evaluate(() => [...document.querySelectorAll('.fdx-it')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && e.querySelector('span').scrollWidth <= e.clientWidth; })), true);
@@ -195,7 +214,7 @@ async function main() {
     assert.match(await en.page.locator('#fdaib').textContent(), /dictate it with the mic/);
     await dire(en.page, 'two eggs and toast', true); assert.equal(await en.page.locator('#fdaitx').inputValue(), 'two eggs and toast');
     assert.deepEqual(en.errors, []); await en.ctx.close();
-    console.log('Raccourcis du journal : « Ajouter » à droite, roue (glisser ou toucher), dictée du navigateur, de l’appli Android et repli sur le clavier, jour à venir, astuce, anglais (320, 360 et 390 px).');
+    console.log('Raccourcis du journal : « Ajouter un aliment » en grand, quatre raccourcis en rangée à l’appui long (glisser et relâcher ; relâcher sans choisir referme), dictée du navigateur, de l’appli Android et repli sur le clavier, jour à venir, astuce, anglais (320, 360 et 390 px).');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

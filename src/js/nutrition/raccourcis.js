@@ -5,14 +5,16 @@
         aucun accès au micro. Réponse : {ok, text} ou {ok: false, err: 'cancel' | 'none' | 'unavailable'} ; iPhone : {ok: false, ios: true} ;
      2. sinon la reconnaissance vocale du navigateur (SpeechRecognition : Chrome, Edge, Safari) ;
      3. sinon on ouvre le clavier et on dit d'y toucher le micro.
-   Roue : le bouton « Ajouter » de la bande du bas (fdFab, food.js) est plus petit et à droite. Un toucher ajoute un aliment comme
-   avant ; un appui long ouvre quatre raccourcis en éventail (Dicter, Photo, Scanner, Calories). On glisse vers l'un d'eux et on
-   relâche, ou on relâche sur place et on en touche un. Rien n'est gardé dans S : seul l'appareil retient que l'astuce a été vue. */
+   Raccourcis : garder le doigt sur « Ajouter un aliment » (bande du bas, fdFab dans food.js) fait apparaître quatre ronds en rangée
+   au-dessus du bouton : Dicter, Photo, Scanner, Calories. On glisse vers l'un d'eux et on relâche ; relâcher sans en viser un
+   referme tout (demande du propriétaire). Un toucher bref ajoute un aliment comme avant. (D'abord un éventail autour d'un bouton plus petit, à droite : le
+   propriétaire a préféré le bouton en grand et les ronds en rangée, le 27 déc. 2026 ; d'où les noms « roue » restés dans le code.)
+   Rien n'est gardé dans S : seul l'appareil retient que l'astuce a été vue. */
 let fdxV = null;  /* dictée en cours : {nat} ou {rec, fin, tmp, err}, avec auto = envoyer au coach dès la fin */
-let fdxP = null;  /* doigt posé sur « Ajouter » : {id, x, y, tm, on} */
-let fdxR = null;  /* roue ouverte : {cx, cy, sel} */
+let fdxP = null;  /* doigt posé sur « Ajouter un aliment » : {id, x, y, tm, on} */
+let fdxR = null;  /* raccourcis ouverts : {xs: centres des ronds, cy: leur hauteur, top: haut du bouton, pas: écart entre deux ronds, sel} */
 let fdxSk = 0, fdxTipT = 0;
-const FDX_R = 124, FDX_IT = () => [['voix', 'mic', T('Dicter', 'Dictate'), 88], ['photo', 'camera', T('Photo', 'Photo'), 119], ['scan', 'scan', T('Scanner', 'Scan'), 150], ['kcal', 'zap', T('Calories', 'Calories'), 181]];
+const FDX_IT = () => [['voix', 'mic', T('Dicter', 'Dictate')], ['photo', 'camera', T('Photo', 'Photo')], ['scan', 'scan', T('Scanner', 'Scan')], ['kcal', 'zap', T('Calories', 'Calories')]]; /* de gauche à droite */
 const fdxNat = () => { try { return (isNative() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RLVoice) || null; } catch (e) { return null; } };
 const fdxWeb = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const fdxLang = () => isEN() ? 'en-US' : 'fr-CA', fdxRien = () => T('Je n’ai rien entendu. Réessaie, ou écris-le.', 'I didn’t catch that. Try again, or type it.');
@@ -70,21 +72,22 @@ function fdxVoixWeb(auto) {
   try { rec.start(); } catch (e) { fdxClavier(); return; }
   fdxEtat();
 }
-/* ---------- Roue de raccourcis ---------- */
+/* ---------- Raccourcis de l'appui long ---------- */
 function fdxFerme() { const el = document.getElementById('fdxroue'); if (el) el.remove(); fdxR = null; }
-function fdxOuvre(x, y) {
-  fdxFerme(); const cx = Math.max(FDX_R + 42, Math.min(innerWidth - 46, x)), cy = Math.max(FDX_R + 44, y), el = document.createElement('div');
-  el.id = 'fdxroue'; el.className = 'fdx-roue'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', T('Raccourcis', 'Shortcuts'));
-  el.innerHTML = `<div class="fdx-voile" data-act="fdx-ferme"></div><div class="fdx-c" style="left:${cx}px;top:${cy}px"></div>` + FDX_IT().map(([k, icn, lab, a]) => { const r = a * Math.PI / 180;
-    return `<button class="fdx-it" role="menuitem" data-act="fdx-go" data-k="${k}" style="left:${Math.round(cx + FDX_R * Math.cos(r))}px;top:${Math.round(cy - FDX_R * Math.sin(r))}px">${ic(icn, 22)}<span>${lab}</span></button>`; }).join('');
-  document.body.appendChild(el); fdxR = {cx, cy, sel: ''};
+/* Quatre ronds en rangée au-dessus du bouton, sur toute la largeur de la bande (sur un grand écran : 384 px au plus, autour du doigt) */
+function fdxOuvre(x) {
+  fdxFerme(); const IT = FDX_IT(), bd = document.getElementById('fdfab'), bt = bd && bd.querySelector('.fjfb.add'), rb = bd ? bd.getBoundingClientRect() : {left: 0, right: innerWidth}, r = bt ? bt.getBoundingClientRect() : {top: innerHeight - 120};
+  const L = rb.left + 16, W = Math.min(rb.right - 16 - L, 384), x0 = Math.max(L, Math.min(rb.right - 16 - W, x - W / 2)), pas = W / IT.length, cy = Math.max(40, Math.round(r.top - 52)), xs = IT.map((it, i) => Math.round(x0 + (i + .5) * pas));
+  const el = document.createElement('div'); el.id = 'fdxroue'; el.className = 'fdx-roue'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', T('Raccourcis', 'Shortcuts'));
+  el.innerHTML = `<div class="fdx-voile" data-act="fdx-ferme"></div>` + IT.map(([k, icn, lab], i) => `<button class="fdx-it" role="menuitem" data-act="fdx-go" data-k="${k}" style="left:${xs[i]}px;top:${cy}px">${ic(icn, 22)}<span>${lab}</span></button>`).join('');
+  document.body.appendChild(el); fdxR = {xs, cy, top: r.top, pas, sel: ''};
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   try { localStorage.setItem('rl-fdx', 'vu'); } catch (e) {} const tp = document.querySelector('.fdx-tip'); if (tp) tp.remove(); fdxTipT = 0;
 }
-/* Le doigt glisse : le raccourci visé s'allume (au moins 40 px du centre, à 26° près) */
+/* Le doigt glisse : dès qu'il sort du bouton par le haut, le rond de sa colonne s'allume ; revenu sur le bouton, ou parti bien plus haut que les ronds, plus rien */
 function fdxVise(x, y) {
-  const R = fdxR; if (!R) return; const dx = x - R.cx, dy = R.cy - y; let sel = '';
-  if (Math.hypot(dx, dy) > 40) { let a = Math.atan2(dy, dx) * 180 / Math.PI, best = 999; if (a < -90) a += 360; FDX_IT().forEach(it => { const df = Math.abs(a - it[3]); if (df < best) { best = df; sel = it[0]; } }); if (best > 26) sel = ''; }
+  const R = fdxR; if (!R) return; let sel = '';
+  if (y < R.top - 6 && y > R.cy - 84) { let best = 1e9, bi = -1; R.xs.forEach((cx, i) => { const d = Math.abs(x - cx); if (d < best) { best = d; bi = i; } }); if (bi >= 0 && best <= R.pas / 2 + 24) sel = FDX_IT()[bi][0]; }
   if (sel === R.sel) return; R.sel = sel; document.querySelectorAll('#fdxroue .fdx-it').forEach(b => b.classList.toggle('on', b.dataset.k === sel));
   if (sel) try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
 }
@@ -109,16 +112,17 @@ function fdxTip(band) {
   if (!band) return; let left = fdxTipT ? 6000 - (Date.now() - fdxTipT) : 0;
   if (!fdxTipT) { try { const v = localStorage.getItem('rl-fdx'); if (v === 'vu' || +v >= 4) { fdxTipT = -1; return; } localStorage.setItem('rl-fdx', String((+v || 0) + 1)); } catch (e) { fdxTipT = -1; return; } fdxTipT = Date.now(); left = 6000; }
   if (left <= 0) return;
-  const t = document.createElement('div'); t.className = 'fdx-tip'; t.textContent = T('Garde le doigt sur « Ajouter » : dicter, photo, scanner, calories.', 'Press and hold “Add”: dictate, photo, scan, calories.');
+  const t = document.createElement('div'); t.className = 'fdx-tip'; t.textContent = T('Garde le doigt sur « Ajouter un aliment » : dicter, photo, scanner, calories.', 'Press and hold “Add a food”: dictate, photo, scan, calories.');
   band.appendChild(t); setTimeout(() => t.remove(), left);
 }
 (function () {
   document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.fjfb.add'); if (!b || fdxR || (e.pointerType === 'mouse' && e.button !== 0)) return; if (fdxP) clearTimeout(fdxP.tm);
-    const P = fdxP = {id: e.pointerId, x: e.clientX, y: e.clientY, on: false, tm: setTimeout(() => { if (fdxP !== P) return; P.on = true; fdxOuvre(P.x, P.y); }, 380)}; });
+    const P = fdxP = {id: e.pointerId, x: e.clientX, y: e.clientY, on: false, tm: setTimeout(() => { if (fdxP !== P) return; P.on = true; fdxOuvre(P.x); }, 380)}; });
   document.addEventListener('pointermove', e => { const P = fdxP; if (!P || e.pointerId !== P.id) return;
     if (!P.on) { if (Math.hypot(e.clientX - P.x, e.clientY - P.y) > 14) { clearTimeout(P.tm); fdxP = null; } return; } fdxVise(e.clientX, e.clientY); });
   const fin = e => { const P = fdxP; if (!P || e.pointerId !== P.id) return; clearTimeout(P.tm); fdxP = null; if (!P.on) return;
-    const k = fdxR && fdxR.sel; if (e.type === 'pointerup' && k) fdxGo(k); /* relâché sur place : la roue reste, on touche un raccourci ou à côté */ fdxSk = Date.now(); };
+    const k = fdxR && fdxR.sel; if (e.type === 'pointerup') { if (k) fdxGo(k); else fdxFerme(); } /* relâché sans rond visé : tout se referme (demande du propriétaire, 27 déc. 2026) */
+    fdxSk = Date.now(); }; /* pointercancel (le téléphone a repris le geste, le doigt ne peut plus glisser) : les ronds restent, on en touche un, ou à côté pour fermer */
   document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
   /* Le clic que le téléphone envoie juste après un appui long tombe sur ce qui se trouve alors sous le doigt : le voile de la roue (elle se
      fermerait), « Ajouter », ou un bouton de la fenêtre que le raccourci vient d'ouvrir. On ignore ce clic-là, et lui seul (les clics lancés par
