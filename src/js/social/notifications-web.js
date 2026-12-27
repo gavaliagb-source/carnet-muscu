@@ -2,7 +2,7 @@
    Un ami m'envoie quelque chose : son appli passe par le petit serveur PUSH_URL (serveur/notifications/worker.js), qui dépose le message dans ma boîte
    avec SON jeton (les règles Firestore décident) puis réveille mon téléphone. sw.js écrit le texte ici, avec le nom pris dans MA liste d'amis.
    PUSH_URL vide (runelift-config.js) : rien ne change, les messages partent comme avant. Le choix est propre à l'appareil : localStorage « rl-wp »
-   {on, ep adresse, u compte, sig réglages envoyés, t}. Appli Android et iPhone natives : pas concernées (pas de Push API dans la coquille). */
+   {on, ep adresse, u compte, sig réglages envoyés, t}. Appli Android : waSync (jeton Google, réglage « Nouvelles de mes amis » qui existait déjà). Coquille iPhone : pas concernée. */
 const WP_T = ['sh', 'req', 'add', 'acc', 'cheer', 'ch', 'cha', 'go'];
 const wpGet = () => { try { return JSON.parse(localStorage.getItem('rl-wp') || '{}') || {}; } catch (e) { return {}; } };
 const wpPut = o => { try { localStorage.setItem('rl-wp', JSON.stringify(o)); } catch (e) {} };
@@ -58,6 +58,21 @@ async function wpSync(now) {
     if (o.ep && o.u && (o.u !== u.uid || o.ep !== s.endpoint)) await wpCall('/u', {u: o.u, e: o.ep}).catch(() => {});
     const r = await wpCall('/s', {s: s.toJSON(), no}, true); if (!r.ok) return false; wpPut({on: 1, ask: 1, ep: s.endpoint, u: u.uid, sig, t: Date.now()}); return true;
   } catch (e) { console.warn('wp', e); return false; } finally { wpBusy = false; }
+}
+/* Appli Android : même serveur, livré par Google et écrit par l'APK (RLPushService.kt, status().ami = 1 ; un APK plus vieux garde sa vérification aux 2 heures). Appelé par bgSync (telephone.js), donc au démarrage,
+   à la connexion, à la déconnexion et quand le réglage change. Rend true si les notifications rapides marchent. */
+async function waSync(on) {
+  try {
+    if (!PUSH_URL || !isNative() || isIOSApp()) return false; const FM = Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging, o = wpGet(); if (!FM || !FM.getToken) return false;
+    if (on) { const st = await LV().status(); if (!st || st.ami !== 1) return false; }
+    if (on) { const p = await FM.checkPermissions(); on = !!p && p.receive === 'granted'; }
+    if (!on) { if (o.ep && o.u) { wpPut({}); await wpCall('/u', {u: o.u, e: o.ep}); } return false; }
+    const u = firebase.auth().currentUser; if (!u) return false;
+    const g = (await FM.getToken()).token, no = S.settings.wpGo === false ? ['go'] : [], sig = u.uid + '|' + no;
+    if (o.ep === g && o.sig === sig && Date.now() - o.t < (o.g ? 720 : 1) * 36e5) return !!o.g;
+    if (o.ep && o.u && (o.u !== u.uid || o.ep !== g)) await wpCall('/u', {u: o.u, e: o.ep}).catch(() => {});
+    const r = await wpCall('/s', {g, no}, true); if (!r.ok) return !!o.g; const j = await r.json(); wpPut({ep: g, u: u.uid, sig, g: j.g ? 1 : 0, t: Date.now()}); return !!j.g;
+  } catch (e) { return !!wpGet().g; }
 }
 /* Carte dans Amis et dans les notifications, tant que ce n'est pas réglé */
 function wpCard() {

@@ -21,4 +21,5 @@ jobs:
       - name: Publier
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FCM_ENVOI_SA: ${{ secrets.FCM_ENVOI_SA }}
         run: node serveur/notifications/publier.mjs

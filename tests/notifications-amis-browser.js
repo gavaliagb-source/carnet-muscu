@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..'), MIME = {html: 'text/html', js: 'text/ja
 (async () => {
   const calls = []; let mst = 200;
   const srv = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = decodeURIComponent(u.pathname);
-    if (p.startsWith('/__p')) { let b = ''; q.on('data', c => b += c); q.on('end', () => { calls.push([p.slice(4), b ? JSON.parse(b) : null, q.headers.authorization || '']); r.writeHead(p === '/__p/m' ? mst : 200, {'Content-Type': 'application/json'}); r.end('{"k":"BAAA"}'); }); return; }
+    if (p.startsWith('/__p')) { let b = ''; q.on('data', c => b += c); q.on('end', () => { calls.push([p.slice(4), b ? JSON.parse(b) : null, q.headers.authorization || '']); r.writeHead(p === '/__p/m' ? mst : 200, {'Content-Type': 'application/json'}); r.end('{"k":"BAAA","g":1}'); }); return; }
     const f = path.join(ROOT, p === '/' ? 'index.html' : p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     let d = fs.readFileSync(f); if (p === '/runelift-config.js') d = String(d).replace(/const PUSH_URL = '[^']*'/, `const PUSH_URL = 'http://localhost:${srv.address().port}/__p'`); r.writeHead(200, {'Content-Type': MIME[f.split('.').pop()] || 'application/octet-stream'}); r.end(d); });
   await new Promise(r => srv.listen(0, r)); const BASE = `http://localhost:${srv.address().port}/`, browser = await chromium.launch(), errors = [];
@@ -34,6 +34,10 @@ const ROOT = path.join(__dirname, '..'), MIME = {html: 'text/html', js: 'text/ja
     await page.goto(BASE + '?go=friends'); await page.waitForFunction(() => window.rlBoot && cur().v === 'friends'); await boot();
     /* Arrêt : le serveur oublie cet appareil */
     calls.length = 0; await page.evaluate(() => wpOff()); assert.equal(calls[0][0], '/u'); assert.equal(await page.evaluate(() => wpState()), 'off'); await cx.close();
+    /* Appli Android : un vieil APK ne s'abonne pas ; un récent une seule fois ; réglage coupé = oublié ; déconnexion aussi */
+    const an = await open(); calls.length = 0; const A = await an.page.evaluate(async () => { let ami = 0; const w = () => new Promise(r => setTimeout(r, 200)); window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {RLLive: {bg: async () => {}, status: async () => ({ami}), addListener: () => {}, widget: async () => {}, live: async () => {}, pending: async () => ({items: []}), launch: async () => ({})}, FirebaseMessaging: {checkPermissions: async () => ({receive: 'granted'}), getToken: async () => ({token: 'JETONGOOGLE'}), addListener: () => {}}}}; fbReady = async () => {};
+      await bgSync(); await w(); const old = wpGet().ep || ''; ami = 1; await bgSync(); await w(); await bgSync(); await w(); const st = [wpCard(), wpGet().g]; S.settings.bgNotif = false; await bgSync(); await w(); return [old, ...st, wpGet().ep || '']; });
+    assert.deepEqual(A, ['', '', 1, '']); assert.deepEqual(calls.map(c => [c[0], c[1].g || c[1].e]), [['/s', 'JETONGOOGLE'], ['/u', 'JETONGOOGLE']]); await an.cx.close();
     /* iPhone dans Safari : on explique l'écran d'accueil au lieu d'échouer ; « Non merci » est respecté */
     const ip = await open({userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'}, 'en'); await ip.page.evaluate(() => { closeAll(); S.settings.iosHintOff = true; setRoot('friends'); render(); });
     await ip.page.click('.wpc [data-act="wp-on"]'); await ip.page.waitForFunction(() => /Add to Home Screen/.test(document.querySelector('.modal').textContent)); await ip.page.evaluate(() => closeAll()); await ip.page.click('.wpc [data-act="wp-no"]'); assert.equal(await ip.page.locator('.wpc').count(), 0);

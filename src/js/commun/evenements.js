@@ -1280,7 +1280,7 @@ document.addEventListener('input', e => {
     if (t.dataset.set === 'goShare' && t.checked) { S.settings.goShare = true; delete S.settings.invis; save(); render(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* montrer à mes amis : quitte aussi le mode invisible */
     if (t.dataset.set === 'invis') { S.settings.invis = !!t.checked; save(); try { liveSync(true); if (frOn()) frQueue(false); } catch (e) {} return; } /* mode invisible : retire tout de suite « En direct » chez les amis */
     if (t.dataset.set === 'wpush') { if (t.checked) wpOn(); else wpOff().then(render); return; } /* propre à l'appareil : jamais dans S */
-    if (t.dataset.set === 'wpGo') { S.settings.wpGo = !!t.checked; save(); wpSync(true); return; }
+    if (t.dataset.set === 'wpGo') { S.settings.wpGo = !!t.checked; save(); if (isNative()) bgSync(); else wpSync(true); return; }
     if (t.dataset.set === 'dist') { convertDist(t.value); render(); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }

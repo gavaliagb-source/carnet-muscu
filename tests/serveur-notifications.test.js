@@ -11,10 +11,11 @@ test('serveur de notifications', async () => {
   const W = await load(), w = W.default, vk = await C.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']), rsa = await C.subtle.generateKey({name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256'}, true, ['sign', 'verify']);
   const kv = new Map(), env = {PROJECT: 'p', VAPID_JWK: JSON.stringify(await C.subtle.exportKey('jwk', vk.privateKey)), SUBS: {get: async k => kv.has(k) ? JSON.parse(kv.get(k)) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); }}};
   const now = Math.floor(Date.now() / 1000), token = async (sub, o = {}, key = rsa.privateKey) => { const s = b64(JSON.stringify({alg: 'RS256', kid: 'a'})) + '.' + b64(JSON.stringify({aud: 'p', iss: 'https://securetoken.google.com/p', sub, iat: now, exp: now + 3600, ...o})); return s + '.' + b64(await C.subtle.sign('RSASSA-PKCS1-v1_5', key, Buffer.from(s))); };
-  let fire = 200, gone = [], sent = [], fsReq = []; const real = globalThis.fetch;
+  let fire = 200, oauth = [], gone = [], sent = [], fsReq = []; const real = globalThis.fetch;
   globalThis.fetch = async (u, o = {}) => { u = String(u);
     if (u.includes('/jwk/')) return new Response(JSON.stringify({keys: [{...await C.subtle.exportKey('jwk', rsa.publicKey), kid: 'a'}]}));
     if (u.startsWith('https://firestore.')) { fsReq.push([u, o]); return new Response('{}', {status: fire}); }
+    if (u.includes('oauth2.googleapis')) { oauth.push(o.body); return new Response('{"access_token":"ACCES"}'); }
     sent.push([u, o]); return new Response('', {status: gone.includes(u) ? 410 : 201}); };
   const call = async (p, body, tk) => { const wait = [], r = await w.fetch(new Request('https://x.dev' + p, {method: body ? 'POST' : 'GET', headers: tk ? {authorization: 'Bearer ' + tk} : {}, body: body && JSON.stringify(body)}), env, {waitUntil: x => wait.push(x)}); await Promise.all(wait); return [r.status, await r.json()]; };
   try {
@@ -39,5 +40,11 @@ test('serveur de notifications', async () => {
     fsReq = []; for (const o of [{type: 'pub'}, {name: {a: 1}}]) assert.equal((await m(o))[0], 400); assert.equal((await call('/m', {to: 'zoe/../x', id: 'a', d}, 'J'))[0], 400); assert.equal(fsReq.length, 0);
     /* Appareil disparu : effacé. Désabonnement : seulement avec la bonne adresse */
     gone = [eb]; await m(); assert.deepEqual(JSON.parse(kv.get('s:zoe')).d.map(x => x.e), [ea]); await call('/u', {u: 'zoe', e: 'https://web.push.apple.com/autre'}); assert.ok(kv.has('s:zoe')); await call('/u', {u: 'zoe', e: ea}); assert.ok(!kv.has('s:zoe'));
+    /* Appli Android : rien sans clé ; avec elle, envoyé par Google avec un jeton limité aux notifications, gardé une heure */
+    const tok = 'abc:' + 'x'.repeat(120); gone = []; sent = []; assert.equal((await call('/s', {g: 'court'}, z))[0], 400); assert.deepEqual(await call('/s', {g: tok}, z), [200, {ok: 1, g: 0}]); await m(); assert.equal(sent.length, 0);
+    const sa = await C.subtle.exportKey('pkcs8', rsa.privateKey); env.FCM_SA = JSON.stringify({client_email: 'n@p', private_key: '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(sa).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----\n'}); assert.equal((await call('/k'))[1].g, 1);
+    await m({name: 'Zoé'}); await m({type: 'req', name: 'Pirate'}); assert.equal(oauth.length, 1); const as = new URLSearchParams(oauth[0]).get('assertion').split('.'); assert.equal(JSON.parse(Buffer.from(as[1], 'base64url')).scope, 'https://www.googleapis.com/auth/firebase.messaging'); assert.ok(await C.subtle.verify('RSASSA-PKCS1-v1_5', rsa.publicKey, Buffer.from(as[2], 'base64url'), Buffer.from(as[0] + '.' + as[1])));
+    const g = JSON.parse(sent[0][1].body).message; assert.equal(sent.length, 2); assert.deepEqual([g.token, g.data, g.android.priority, g.notification], [tok, {rl: 'ami', y: 'sh', f: 'moi', k: 'r', m: 'moi_1766707200000_0'}, 'HIGH', undefined]); assert.ok(!sent[0][1].body.includes('Zoé')); assert.equal(sent[0][1].headers.Authorization, 'Bearer ACCES');
+    await call('/u', {u: 'zoe', e: tok}); assert.ok(!kv.has('s:zoe'));
   } finally { globalThis.fetch = real; }
 });

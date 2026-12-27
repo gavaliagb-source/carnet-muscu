@@ -3,7 +3,7 @@
    adresse workers.dev, rangement KV, clé d'envoi (jamais affichée, jamais dans le dépôt). */
 import {execFileSync} from 'node:child_process';
 import {writeFileSync, rmSync} from 'node:fs';
-import {webcrypto, randomBytes} from 'node:crypto';
+import {webcrypto, randomBytes, createSign} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const NAME = 'runelift-notifs', dir = fileURLToPath(new URL('.', import.meta.url)), tk = process.env.CLOUDFLARE_API_TOKEN;
 if (!tk) { console.log('::warning::Secret CLOUDFLARE_API_TOKEN absent : serveur non publié.'); process.exit(0); }
@@ -23,6 +23,18 @@ if (!must(await api(S)).some(x => x.name === 'VAPID_JWK')) { /* une seule fois :
   const k = await webcrypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']), {kty, crv, x, y, d} = await webcrypto.subtle.exportKey('jwk', k.privateKey);
   must(await api(S, 'PUT', {name: 'VAPID_JWK', type: 'secret_text', text: JSON.stringify({kty, crv, x, y, d})}));
 }
+/* Appli Android : secret GitHub FCM_ENVOI_SA = compte de service qui a SEULEMENT le rôle « Administrateur de l'API Firebase Cloud Messaging ».
+   Une clé qui peut aussi toucher à la base ou aux comptes est refusée : elle n'a rien à faire chez un deuxième hébergeur (l'ancienne, FCM_SA_JSON, peut tout effacer). */
+if (process.env.FCM_ENVOI_SA) {
+  let sa; try { sa = JSON.parse(process.env.FCM_ENVOI_SA); } catch (e) {} if (!sa || !sa.private_key || !sa.client_email) { console.log('::error::FCM_ENVOI_SA : colle tout le contenu du fichier JSON, de { à }.'); process.exit(1); }
+  const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000), aud = 'https://oauth2.googleapis.com/token', t = b({alg: 'RS256', typ: 'JWT'}) + '.' + b({iss: sa.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud, iat: now, exp: now + 600});
+  const r = await (await fetch(aud, {method: 'POST', body: new URLSearchParams({grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: t + '.' + createSign('RSA-SHA256').update(t).sign(sa.private_key, 'base64url')})})).json();
+  if (!r.access_token) { console.log('::error::Google refuse la clé FCM_ENVOI_SA : ' + (r.error_description || r.error)); process.exit(1); }
+  const bad = ['datastore.entities.get', 'datastore.entities.delete', 'firebaseauth.users.delete', 'firebaserules.releases.update', 'storage.objects.delete', 'iam.serviceAccountKeys.create', 'resourcemanager.projects.setIamPolicy'], q = await fetch('https://cloudresourcemanager.googleapis.com/v1/projects/carnet-muscu-d4a6a:testIamPermissions', {method: 'POST', headers: {Authorization: 'Bearer ' + r.access_token, 'Content-Type': 'application/json'}, body: JSON.stringify({permissions: ['cloudmessaging.messages.create', ...bad]})}), has = (await q.json()).permissions || [];
+  if (!q.ok || !has.includes('cloudmessaging.messages.create')) { console.log('::error::Cette clé ne peut pas envoyer de notifications : donne-lui le rôle « Administrateur de l\'API Firebase Cloud Messaging » (' + q.status + ').'); process.exit(1); }
+  if (has.some(x => bad.includes(x))) { console.log('::error::Clé trop puissante, refusée : elle peut aussi toucher à la base ou aux comptes. Il faut un compte de service à part, avec un seul rôle.'); process.exit(1); }
+  must(await api(S, 'PUT', {name: 'FCM_SA', type: 'secret_text', text: JSON.stringify({client_email: sa.client_email, private_key: sa.private_key})})); console.log('::notice::Clé Android en place (envoi seulement).');
+} else console.log('Pas de secret FCM_ENVOI_SA : pas de notification sur l\'appli Android.');
 const url = `https://${NAME}.${sub.res.subdomain}.workers.dev`; let ok = false, why = '';
 /* une adresse workers.dev toute neuve peut mettre plusieurs minutes à avoir son certificat */
 for (let i = 0; i < 60 && !ok; i++) { try { const r = await fetch(url + '/k'), t = await r.text(); why = r.status + ' ' + t.slice(0, 120); const j = JSON.parse(t); ok = typeof j.k === 'string' && j.k.length === 87; } catch (e) { why = why && !e.cause ? why : String((e.cause && (e.cause.code || e.cause.message)) || e.message); } if (!ok) await new Promise(r => setTimeout(r, 6000)); }
