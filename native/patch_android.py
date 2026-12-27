@@ -22,7 +22,8 @@ def man(s):
     ps += '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
     # Cardio en direct : GPS écran éteint (service de premier plan RLGpsService)
     ps += '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
-    ps += '    <queries>\n        <package android:name="com.google.android.apps.healthdata" />\n    </queries>\n'
+    # Dictée du journal alimentaire (RLVoicePlugin) : savoir si le téléphone a une fenêtre de dictée. Aucune permission : c'est elle qui écoute, pas Runelift.
+    ps += '    <queries>\n        <package android:name="com.google.android.apps.healthdata" />\n        <intent>\n            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />\n        </intent>\n    </queries>\n'
     s = s.replace('</manifest>', ps + '</manifest>', 1)
     act = '''        <activity android:name=".HealthPrivacyActivity" android:exported="true">
             <intent-filter>
@@ -87,7 +88,7 @@ def man(s):
     return s.replace('    </application>', act + '    </application>', 1)
 rw(f'{A}/app/src/main/AndroidManifest.xml', man)
 d = f'{A}/app/src/main/java/app/runelift/'
-for f in ['MainActivity.java', 'RLHealthPlugin.kt', 'HealthPrivacyActivity.kt', 'RLWearPlugin.kt', 'PhoneWearListener.kt', 'RLLivePlugin.kt', 'RLLiveReceiver.kt', 'RLWidget.kt', 'RLBgWorker.kt', 'RLGpsPlugin.kt', 'RLGpsService.kt'] + (['RLPushService.kt'] if FCM else []):
+for f in ['MainActivity.java', 'RLHealthPlugin.kt', 'HealthPrivacyActivity.kt', 'RLWearPlugin.kt', 'PhoneWearListener.kt', 'RLLivePlugin.kt', 'RLLiveReceiver.kt', 'RLWidget.kt', 'RLBgWorker.kt', 'RLGpsPlugin.kt', 'RLGpsService.kt', 'RLVoicePlugin.kt'] + (['RLPushService.kt'] if FCM else []):
     shutil.copy(f'native/{f}', d + f)
 print('Health Connect ajouté')
 

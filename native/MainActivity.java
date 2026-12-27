@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         registerPlugin(RLWearPlugin.class);
         registerPlugin(RLLivePlugin.class);
         registerPlugin(RLGpsPlugin.class);
+        registerPlugin(RLVoicePlugin.class); // dictée du journal alimentaire (fenêtre de dictée du téléphone)
         super.onCreate(savedInstanceState);
         // Geste / bouton « retour » : on remonte dans l'historique de l'appli (la page gère ses fenêtres et sous-pages), on ne quitte qu'à la racine.
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {

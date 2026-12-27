@@ -72,6 +72,8 @@ else:
       log('extensions :', ev('Object.keys(Capacitor.Plugins).join(", ")'))
       log('Health Connect status :', ev('Capacitor.Plugins.RLHealth.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
       log('Montre status :', ev('Capacitor.Plugins.RLWear.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
+      # Dictée du journal (RLVoice) : le module répond (ok = le téléphone a une fenêtre de dictée ; l'émulateur peut ne pas en avoir). On n'ouvre pas la fenêtre : elle bloquerait la suite.
+      log('Dictée (RLVoice) :', ev('Capacitor.Plugins.RLVoice.available().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'), '(attendu : {"ok":true ou false,"ver":1})')
       # GPS du cardio écran éteint (service RLGps) : départ, positions de l'émulateur, écran éteint, relevé, arrêt
       log('GPS status :', ev('Capacitor.Plugins.RLGps.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
       log('GPS départ :', ev('Capacitor.Plugins.RLGps.start({keep:false}).then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
