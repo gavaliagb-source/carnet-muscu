@@ -223,6 +223,27 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         case .yoga: return 83
         case .traditionalStrengthTraining, .functionalStrengthTraining: return 70
         case .jumpRope: return 46
+        /* Sports (27 déc. 2026) : mêmes numéros que Health Connect, pour que le site leur donne les mêmes noms (HCX_T, src/js/cardio/sports.js sur main) */
+        case .basketball: return 5
+        case .soccer: return 64
+        case .tennis: return 76
+        case .badminton: return 2
+        case .baseball: return 4
+        case .softball: return 65
+        case .americanFootball: return 28
+        case .golf: return 32
+        case .hockey: return 38
+        case .martialArts, .kickboxing: return 44
+        case .boxing: return 11
+        case .climbing: return 51
+        case .rugby: return 55
+        case .snowboarding: return 62
+        case .downhillSkiing, .crossCountrySkiing, .snowSports: return 61
+        case .skatingSports: return 60
+        case .squash: return 66
+        case .tableTennis: return 75
+        case .volleyball: return 78
+        case .cardioDance, .socialDance: return 16
         default: return 0
         }
     }

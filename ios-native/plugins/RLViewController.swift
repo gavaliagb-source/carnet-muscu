@@ -7,5 +7,6 @@ class RLViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RLHealthPlugin())
         bridge?.registerPluginInstance(RLGpsPlugin())
         bridge?.registerPluginInstance(RLLivePlugin())
+        bridge?.registerPluginInstance(RLVoicePlugin())
     }
 }

@@ -12,6 +12,8 @@ GitHub fabrique l'appli sur un Mac à chaque changement de cette branche (onglet
 - Apple Santé (HealthKit) : même module que Health Connect pour le site (`RLHealth`) : séances, calories, pouls, repas enregistrés ; poids, pouls, pas, sommeil, pouls au repos, VFC et séances des autres applis lus.
 - GPS du cardio qui continue écran éteint (`RLGps`).
 - Partage de fichiers et de texte, impression, enregistrement d'images dans Photos (`RLLive`).
+- Sports d'Apple Forme et des montres (basketball, soccer, hockey, tennis, ski…) : envoyés au site avec les mêmes numéros que Health Connect, il leur donne donc les mêmes noms que sur Android (27 déc. 2026).
+- Dictée du journal alimentaire (`RLVoice`, 27 déc. 2026) : sur Android ce module ouvre la fenêtre de dictée du téléphone ; l'iPhone n'en a pas, le module répond donc `{ok: false, ios: true}` et la page utilise la dictée du navigateur (textes d'autorisation du micro et de la reconnaissance vocale ajoutés), sinon le micro du clavier.
 - Connexion Google native et connexion avec Apple (exigée par Apple dès qu'une appli offre la connexion Google).
 - Textes d'autorisation (caméra, photos, position, Santé, mouvement), icône, numéro de version automatique, envoi sur TestFlight par clé d'API (aucun certificat à fabriquer à la main).
 
@@ -37,3 +39,4 @@ GitHub fabrique l'appli sur un Mac à chaque changement de cette branche (onglet
 ## Pas encore fait (après le compte, quand on pourra essayer sur un vrai iPhone)
 - Appli Apple Watch (remplace Wear OS) et widget / minuteur sur l'écran verrouillé (Live Activities).
 - Rappels appli fermée (sur iPhone, le site garde ses notifications web).
+- Dictée : jamais essayée sur un vrai iPhone. Si la reconnaissance vocale du navigateur ne répond pas dans l'appli, écrire une vraie dictée dans `RLVoicePlugin.swift` (SFSpeechRecognizer) avec les mêmes réponses qu'Android (`{ok, text}`).

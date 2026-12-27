@@ -12,7 +12,9 @@ p.update({
     'NSCameraUsageDescription': 'Runelift utilise la caméra pour scanner des codes-barres, photographier des étiquettes et analyser ta technique.',
     'NSPhotoLibraryUsageDescription': 'Runelift ouvre tes photos et vidéos pour les ajouter à ton journal ou analyser ta technique.',
     'NSPhotoLibraryAddUsageDescription': 'Runelift enregistre tes images de progression dans Photos.',
-    'NSMicrophoneUsageDescription': 'Runelift utilise le micro seulement si tu filmes une vidéo de ta technique avec le son.',
+    'NSMicrophoneUsageDescription': 'Runelift utilise le micro seulement quand tu dictes un repas ou que tu filmes une vidéo de ta technique avec le son.',
+    # Dictée du journal alimentaire : c'est la reconnaissance vocale du navigateur (WebKit) qui écoute ; sans ce texte, l'iPhone la refuse à la page
+    'NSSpeechRecognitionUsageDescription': 'Runelift écrit ce que tu dictes dans ton journal alimentaire.',
     'NSMotionUsageDescription': 'Runelift lit tes pas pour compter ta marche.',
     # Pas de mode « audio » : Apple refuse l'appli si elle ne joue pas vraiment de son écran éteint
     'UIBackgroundModes': ['location', 'remote-notification'] if os.environ.get('FCM') == '1' else ['location'],
