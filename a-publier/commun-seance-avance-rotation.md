@@ -1,6 +1,0 @@
-type: correctif
-fr: Écran Jour, avec une rotation de routines : le dernier jour d’entraînement de la semaine, ta séance du jour ne s’affiche plus « faite d’avance » quand tu ne l’as pas faite. Le bouton Démarrer est de retour.
-en: Day screen, with a routine rotation: on the last training day of the week, today’s workout no longer shows as “done ahead” when you haven’t done it. The Start button is back.
-fr: Étirements, cardio et méditation prévus plusieurs jours de suite : ceux de la veille ne comptent plus pour ceux d’aujourd’hui.
-en: Stretching, cardio and meditation planned several days in a row: yesterday’s session no longer counts for today’s.
-journal: jcCover (src/js/commun/calendrier-jour.js) : la rotation se demande à l’horaire lui-même (cycleOn pour la musculation, mode rotation du planning pour le reste) et non plus aux jours à venir de la semaine ; pour les étirements, le cardio et la méditation, l’horaire fixe des jours passés de la semaine est relu (jcPlan ne le liste qu’à partir d’aujourd’hui). Tests : tests/seance-avance-browser.js (un dimanche en rotation, étirements de la veille). tests/muscu-browser.js ratait le dimanche en heure universelle à cause de la première panne, ce qui bloquait toutes les publications.
