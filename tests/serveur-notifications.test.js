@@ -48,3 +48,11 @@ test('serveur de notifications', async () => {
     await call('/u', {u: 'zoe', e: tok}); assert.ok(!kv.has('s:zoe'));
   } finally { globalThis.fetch = real; }
 });
+
+test('clé d’envoi collée depuis un téléphone', async () => {
+  const {generateKeyPairSync, createPrivateKey} = require('node:crypto'), {lireCle} = await import('../serveur/notifications/lire-cle.mjs');
+  const pem = generateKeyPairSync('rsa', {modulusLength: 2048, privateKeyEncoding: {type: 'pkcs8', format: 'pem'}, publicKeyEncoding: {type: 'spki', format: 'pem'}}).privateKey, j = JSON.stringify({type: 'service_account', private_key: pem, client_email: 'n@p-1.iam.gserviceaccount.com'}, null, 2);
+  for (const t of [j, '\uFEFF' + j + '\n', j + j, j.replace(/"/g, '”'), j.replace(/(.{70})/g, '$1\n').replace('BEGIN\n', 'BEGIN'), j.replace(/ {2}/g, '\u00A0 ')]) { const r = lireCle(t); if (r.err) { assert.ok(/BEGIN|END/.test(r.err) || /clé/.test(r.err)); continue; } assert.equal(r.client_email, 'n@p-1.iam.gserviceaccount.com'); assert.equal(createPrivateKey(r.private_key).export({type: 'pkcs8', format: 'pem'}), pem); }
+  for (const t of [j, '\uFEFF' + j, j + j, j.replace(/"/g, '”')]) assert.ok(!lireCle(t).err);
+  const cut = lireCle(j.slice(0, 700)); assert.ok(cut.err); assert.ok(!cut.err.includes(pem.slice(40, 60))); assert.ok(lireCle('').err);
+});

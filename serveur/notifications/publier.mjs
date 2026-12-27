@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {writeFileSync, rmSync} from 'node:fs';
 import {webcrypto, randomBytes, createSign} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {lireCle} from './lire-cle.mjs';
 const NAME = 'runelift-notifs', dir = fileURLToPath(new URL('.', import.meta.url)), tk = process.env.CLOUDFLARE_API_TOKEN;
 if (!tk) { console.log('::warning::Secret CLOUDFLARE_API_TOKEN absent : serveur non publié.'); process.exit(0); }
 const api = async (p, method = 'GET', body) => { const r = await fetch('https://api.cloudflare.com/client/v4' + p, {method, headers: {Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: body && JSON.stringify(body)}), j = await r.json().catch(() => ({}));
@@ -26,7 +27,7 @@ if (!must(await api(S)).some(x => x.name === 'VAPID_JWK')) { /* une seule fois :
 /* Appli Android : secret GitHub FCM_ENVOI_SA = compte de service qui a SEULEMENT le rôle « Administrateur de l'API Firebase Cloud Messaging ».
    Une clé qui peut aussi toucher à la base ou aux comptes est refusée : elle n'a rien à faire chez un deuxième hébergeur (l'ancienne, FCM_SA_JSON, peut tout effacer). */
 if (process.env.FCM_ENVOI_SA) {
-  let sa; try { sa = JSON.parse(process.env.FCM_ENVOI_SA); } catch (e) {} if (!sa || !sa.private_key || !sa.client_email) { console.log('::error::FCM_ENVOI_SA : colle tout le contenu du fichier JSON, de { à }.'); process.exit(1); }
+const sa = lireCle(process.env.FCM_ENVOI_SA); if (sa.err) { console.log('::error::FCM_ENVOI_SA illisible : ' + sa.err); process.exit(1); }
   const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000), aud = 'https://oauth2.googleapis.com/token', t = b({alg: 'RS256', typ: 'JWT'}) + '.' + b({iss: sa.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud, iat: now, exp: now + 600});
   const r = await (await fetch(aud, {method: 'POST', body: new URLSearchParams({grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: t + '.' + createSign('RSA-SHA256').update(t).sign(sa.private_key, 'base64url')})})).json();
   if (!r.access_token) { console.log('::error::Google refuse la clé FCM_ENVOI_SA : ' + (r.error_description || r.error)); process.exit(1); }
