@@ -698,13 +698,28 @@ function fdWSet() {
 /* ---------- Pas et exercice du jour (affichés seulement : le plan compte déjà tes séances) ---------- */
 const fdStepC = {};
 function fdExo(d) { return Math.round(S.history.filter(h => h.date && dkey(h.date) === d).reduce((a, h) => { const e = h.exercises && h.exercises.length === 1 ? h.exercises[0] : null, s = e && e.sets.length === 1 ? e.sets[0] : null; return a + (s && +s.kc ? +s.kc : (typeof hcKcal === 'function' ? hcKcal(h) : 0)); }, 0)); }
+/* 27 déc. 2026 (le propriétaire : 2 661 pas ici, 3 607 dans Samsung Health à 18 h 11). La journée ENTIÈRE est demandée, de minuit à minuit, même pour aujourd'hui.
+   Health Connect donne à chaque enregistrement la part de sa durée qui tombe dans la période demandée : s'arrêter à « maintenant » ne rendait que les trois quarts
+   des pas à 18 h quand une appli (Samsung Health) écrit ceux du jour d'un seul bloc. Rien n'est écrit dans l'avenir, donc rien n'est compté en trop.
+   Le jour va jusqu'au minuit suivant (un jour de 25 heures perdait sa dernière heure). Si le téléphone refuse une fin dans l'avenir, on relit jusqu'à maintenant, comme avant. */
+function fdStepsRead(d) {
+  const a = new Date(d + 'T00:00:00'), b = new Date(a); b.setDate(b.getDate() + 1);
+  const lire = fin => { try { return Promise.resolve(HC().readSteps({start: a.toISOString(), end: fin.toISOString()})); } catch (e) { return Promise.reject(e); } };
+  return lire(b).catch(e => { const n = new Date(); if (b <= n || n <= a) throw e; return lire(n); });
+}
 function fdSteps(d) {
-  try { if (typeof hcSteps !== 'function' || !hcSteps()) return null; } catch (e) { return null; }
-  const c = fdStepC[d]; if (c && (c.busy || Date.now() - c.t < 10 * 60000)) return c.n;
-  fdStepC[d] = {n: c ? c.n : null, t: c ? c.t : 0, busy: 1}; const a = new Date(d + 'T00:00:00'), b = new Date(Math.min(Date.now(), a.getTime() + 864e5));
-  HC().readSteps({start: a.toISOString(), end: b.toISOString()}).then(r => { const n = Math.round(+(r && r.steps) || 0), old = c ? c.n : null; fdStepC[d] = {n, t: Date.now()}; if (n !== old && ['food', 'foodm'].includes(cur().v)) render(); }, () => { fdStepC[d] = {n: c ? c.n : null, t: Date.now()}; });
+  try { if (typeof hcSteps !== 'function' || !hcSteps() || d > fdToday()) return null; } catch (e) { return null; } /* un jour à venir n'a pas de pas : rien à lire, rien à montrer */
+  const c = fdStepC[d]; if (c && (c.busy || Date.now() - c.t < (d === fdToday() ? 2 : 10) * 60000)) return c.n; /* aujourd'hui : relu au plus toutes les 2 minutes (les pas montent) ; un autre jour : 10 */
+  fdStepC[d] = {n: c ? c.n : null, t: c ? c.t : 0, busy: 1};
+  fdStepsRead(d).then(r => { const n = Math.round(+(r && r.steps) || 0), old = c ? c.n : null; fdStepC[d] = {n, t: Date.now()}; if (n !== old && ['food', 'foodm'].includes(cur().v)) render(); }, () => { fdStepC[d] = {n: c ? c.n : null, t: Date.now()}; });
   return c ? c.n : null;
 }
+/* Retour dans l'appli (27 déc. 2026) : le journal resté ouvert montrait les pas de son dernier dessin, parfois vieux de plusieurs heures.
+   Ceux du jour affiché sont relus tout de suite, sans attendre les 10 minutes ; l'écran ne se redessine que si le nombre a changé. */
+document.addEventListener('visibilitychange', () => {
+  try { if (document.visibilityState !== 'visible' || !['food', 'foodm'].includes(cur().v)) return;
+    const d = cur().d || fdToday(), c = fdStepC[d]; if (c && !c.busy) c.t = 0; fdSteps(d); } catch (e) {}
+});
 /* ---------- Pointe de tarte des macros ---------- */
 function fdPie(t, sz = 92) {
   const a = [[t.c * 4, '#34d399'], [t.p * 4, '#60a5fa'], [t.f * 9, '#f472b6']].filter(x => x[0] > 0), tot = a.reduce((s, x) => s + x[0], 0);

@@ -1,0 +1,6 @@
+type: correctif
+fr: Journal alimentaire : les pas du jour sont lus pour la journée entière. Avant, selon l’appli de ta montre, il pouvait en manquer une partie tant que la journée n’était pas finie.
+en: Food diary: today’s steps are read for the whole day. Before, depending on your watch’s app, part of them could be missing until the day was over.
+fr: Quand tu reviens dans l’appli, les pas du journal se mettent à jour tout de suite.
+en: When you come back to the app, the diary’s steps update right away.
+journal: Pas du journal (fdSteps, food.js) : nouvelle fdStepsRead qui demande à RLHealth.readSteps la journée entière, de minuit au minuit suivant, au lieu de « minuit à maintenant » (Health Connect partage un enregistrement selon la durée : un bloc écrit pour toute la journée ne revenait qu'en partie ; rapport du propriétaire, 2 661 pas contre 3 607 dans Samsung Health à 18 h 11) ; repli sur « jusqu'à maintenant » si la lecture est refusée ; un jour à venir n'est plus lu. Relecture au retour dans l'appli (visibilitychange) et délai de 2 minutes pour aujourd'hui, 10 pour un autre jour. Test tests/pas-journal-browser.js. Sur la branche android, phonetest.py note que Health Connect accepte une fin dans l'avenir (émulateur Android 14 : oui).
