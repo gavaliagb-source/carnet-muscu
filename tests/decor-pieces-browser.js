@@ -64,7 +64,10 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVP.t = 20 + t; DVP.pose = -9; return DVP.n; }, t); await p.waitForFunction(n => DVP.n >= n + 2, n0); } const o = []; for (const z of ZONES) { await zone(z); if (t == null) await p.waitForTimeout(200); else await frais(); o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); } return o; };
     const cache = await p.addStyleTag({content: '.infx,.inpin,.inglow,.lifam,#toast{visibility:hidden!important}'});   /* les poussières, les halos et les étiquettes ne font pas partie de ce qu'on mesure */
     const v1 = await prise(0), v2 = await prise(.4), v3 = await prise(1.9);
-    await p.evaluate(() => dvBascule()); await p.waitForFunction(() => !document.querySelector('canvas.dv2')); const fixe = await prise(null); await p.evaluate(() => dvBascule()); await vif(p, 'forge'); await cache.evaluate(e => e.remove());
+    /* l'image fixe : la page sous le canvas, caché le temps des captures sans éteindre le décor. La page garde ainsi exactement la même mise en place pour les deux
+       mesures : éteindre le décor la redessine, et sur le moteur de Safari de GitHub le sol, pourtant jamais touché par le moteur (lu dans son canvas : rien), différait
+       alors de 2,69 de l'image animée, soit un point de décalage sur un sol à gros grain (27 déc. 2026 ; canvas seulement caché : 0 sur 14 navigateurs) */
+    const voile = await p.addStyleTag({content: 'canvas.dv2{visibility:hidden!important}'}); const fixe = await prise(null); await voile.evaluate(e => e.remove()); await cache.evaluate(e => e.remove());
     const mes = await p.evaluate(async ([v1, v2, v3, fixe]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
       const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
@@ -95,8 +98,9 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     const ZG = [[384, 470, 44, 100], [353, 470, 13, 80], [445, 470, 12, 60]];   /* la grande bannière ; le mur à sa gauche ; le mur à sa droite */
     const guilde = async t => { await p.evaluate(t => { DVP.fige = t; DVP.pose = -9; DVP.q = 1; DVP.n = 0; DVP.moy = 40; }, t); await p.waitForFunction(() => DVP.n >= 2 && DVP.q === 1); const o = []; for (const z of ZG) { await zone(z); await frais(); o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); } return o; };
     const g1 = await guilde(30), g2 = await guilde(30.8), g3 = await guilde(31.7);
-    await p.evaluate(() => { DVP.fige = null; dvBascule(); }); await p.waitForFunction(() => !document.querySelector('canvas.dv2')); const gf = []; for (const z of ZG) { await zone(z); await p.waitForTimeout(150); gf.push((await p.screenshot({clip: await zone(z)})).toString('base64')); }
-    await p.evaluate(() => dvBascule()); await vif(p, 'monument'); await cacheG.evaluate(e => e.remove());
+    /* l'image fixe : canvas caché, décor toujours en place (voir l'étape 3) */
+    const voileG = await p.addStyleTag({content: 'canvas.dv2{visibility:hidden!important}'}); const gf = []; for (const z of ZG) { await zone(z); await p.waitForTimeout(150); gf.push((await p.screenshot({clip: await zone(z)})).toString('base64')); }
+    await voileG.evaluate(e => e.remove()); await p.evaluate(() => { DVP.fige = null; }); await cacheG.evaluate(e => e.remove());
     const mg = await p.evaluate(async ([g1, g2, g3, gf]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
       const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
