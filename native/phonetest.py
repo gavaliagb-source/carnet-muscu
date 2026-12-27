@@ -24,6 +24,8 @@ log('installation :', adb('install', '-r', '-g', APK, timeout=300).decode()[-200
 sh('logcat -c')
 sh(f'am start -n {PKG}/.MainActivity')
 time.sleep(30); shot('lancement')
+# Les services Google de l'émulateur se mettent parfois à jour dans la première minute et ferment l'appli avec eux : on attend, puis on la rouvre
+time.sleep(60); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(15)
 
 # Accès à la page de l'appli (WebView) par les outils de développement
 ws = None
