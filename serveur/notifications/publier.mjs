@@ -26,4 +26,9 @@ if (!must(await api(S)).some(x => x.name === 'VAPID_JWK')) { /* une seule fois :
 const url = `https://${NAME}.${sub.res.subdomain}.workers.dev`; let ok = false, why = '';
 /* une adresse workers.dev toute neuve peut mettre plusieurs minutes à avoir son certificat */
 for (let i = 0; i < 60 && !ok; i++) { try { const r = await fetch(url + '/k'), t = await r.text(); why = r.status + ' ' + t.slice(0, 120); const j = JSON.parse(t); ok = typeof j.k === 'string' && j.k.length === 87; } catch (e) { why = why && !e.cause ? why : String((e.cause && (e.cause.code || e.cause.message)) || e.message); } if (!ok) await new Promise(r => setTimeout(r, 6000)); }
+if (ok) { /* faux jeton : le vrai serveur (et Firestore derrière) doit refuser */
+  const st = async (p, b) => (await fetch(url + p, {method: 'POST', headers: {Authorization: 'Bearer a.b.c', 'Content-Type': 'application/json'}, body: JSON.stringify(b)})).status;
+  const got = [await st('/m', {to: 'essai', id: 'a_1_0', d: {from: 'a', type: 'sh', name: 'x', t: 'x'}}), await st('/s', {s: {}}), await st('/m', {to: 'essai', id: 'a_1_0', d: {type: 'autre'}})];
+  if (got.join() !== '401,401,400') { console.log('::error::Refus inattendus : ' + got.join()); process.exit(1); }
+}
 console.log(ok ? `::notice::Serveur prêt : ${url}` : `::error::Publié, mais ${url}/k ne répond pas encore (${why}).`); process.exit(ok ? 0 : 1);

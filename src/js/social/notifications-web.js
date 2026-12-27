@@ -14,6 +14,8 @@ function wpState() {
   if (Notification.permission === 'denied') return 'no';
   return wpGet().on && Notification.permission === 'granted' ? 'on' : 'off';
 }
+/* « ready » ne répond jamais sans service worker : sans limite, la suppression du compte restait figée */
+const wpReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 8000))]);
 async function wpCall(path, body, auth) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 8000), h = {'Content-Type': 'application/json'};
   try { if (auth) h.Authorization = 'Bearer ' + await firebase.auth().currentUser.getIdToken(); return await fetch(PUSH_URL + path, {method: body ? 'POST' : 'GET', headers: h, signal: c.signal, ...(body ? {body: JSON.stringify(body)} : {})}); } finally { clearTimeout(t); }
@@ -38,7 +40,7 @@ async function wpOn() {
 async function wpOff() {
   const o = wpGet(); wpPut({on: 0, ask: 1}); if (!PUSH_URL) return;
   try { if (o.ep && o.u) await wpCall('/u', {u: o.u, e: o.ep}); } catch (e) {}
-  try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) {}
+  try { const g = await navigator.serviceWorker.getRegistration(), s = g && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) {}
   try { await (await caches.open('carnet-remind')).delete('./__amis.json'); } catch (e) {}
 }
 /* Au démarrage et quand la liste d'amis change : noms gardés pour sw.js, abonnement renouvelé s'il a changé (téléphone, compte, réglages) ou après 30 jours */
@@ -50,7 +52,7 @@ async function wpSync(now) {
     const u = firebase.auth().currentUser; if (!u) return false;
     const n = {}; FRS().list.forEach(f => { if (fbIs(f.c)) n[f.c.slice(3)] = String(((frData[f.c] || {}).d || {}).name || f.n || '').slice(0, 40); });
     await (await caches.open('carnet-remind')).put('./__amis.json', new Response(JSON.stringify({n, l: isEN() ? 'en' : 'fr'}), {headers: {'Content-Type': 'application/json'}}));
-    const pm = (await navigator.serviceWorker.ready).pushManager; let s = await pm.getSubscription();
+    const pm = (await wpReg()).pushManager; let s = await pm.getSubscription();
     if (!s) { const {k} = await (await wpCall('/k')).json(); s = await pm.subscribe({userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))}); }
     const o = wpGet(), no = S.settings.wpGo === false ? ['go'] : [], sig = u.uid + '|' + no; if (!now && o.ep === s.endpoint && o.sig === sig && Date.now() - o.t < 30 * 864e5) return true;
     if (o.ep && o.u && (o.u !== u.uid || o.ep !== s.endpoint)) await wpCall('/u', {u: o.u, e: o.ep}).catch(() => {});

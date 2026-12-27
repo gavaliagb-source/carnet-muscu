@@ -72,5 +72,6 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 ## Notifications entre amis (web, iPhone)
 - Rien n'arrive : réglage « Notifications de tes amis » de l'appareil qui REÇOIT (`wpState()`), iPhone = icône à l'écran d'accueil obligatoire (iOS 16.4), puis `PUSH_URL/k` doit répondre une clé de 87 caractères. Panne du serveur : le message part quand même (écriture directe), sans notification.
 - `VAPID_JWK` ne se régénère jamais : une nouvelle clé coupe tous les abonnements.
+- Jamais `await navigator.serviceWorker.ready` sans limite (`wpReg`) : sans service worker, il ne répond jamais.
 - `sw.js` doit toujours afficher quelque chose sur un `push` (Apple retire la permission sinon).
 - Tests : `tests/serveur-notifications.test.js`, `tests/sw-amis.test.js`, `tests/notifications-amis-browser.js`. Pas vérifié par les tests : un vrai iPhone et le vrai Cloudflare.
