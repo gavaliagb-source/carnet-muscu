@@ -30,8 +30,9 @@ async function open(browser, w, h, lang = 'fr') {
   await page.waitForFunction(() => window.rlBoot && typeof fdxAct === 'function' && typeof fdAiOpen === 'function');
   await page.evaluate(lang => { obClose(); closeAll(); if (lang === 'en') { S.settings.lang = 'en'; applyLang(); }
     S.food = {mine: [], meals: [], rec: [], log: {}};
-    /* le coach imité : il met __gem.ms à répondre __gem.rep ; les messages affichés sont gardés dans __dit */
-    window.__gem = {n: 0, ms: 0, rep: ''}; gemAsk = async () => { window.__gem.n++; await new Promise(r => setTimeout(r, window.__gem.ms)); return window.__gem.rep; };
+    /* le coach imité répond __gem.rep ; avec __gem.attend il ne répond que lorsque le test appelle __gem.lache() (aucune attente chronométrée : une machine lente ne change rien) ;
+       les messages affichés sont gardés dans __dit */
+    window.__gem = {n: 0, rep: '', attend: false, lache: null}; gemAsk = async () => { const g = window.__gem; g.n++; if (g.attend) await new Promise(r => { g.lache = r; }); return g.rep; };
     window.__dit = []; const t0 = toast; toast = (m, ...a) => { window.__dit.push(String(m)); return t0(m, ...a); };
     setRoot('train'); go('food', {}); render(); }, lang);
   return {ctx, page, errors};
@@ -80,16 +81,17 @@ async function main() {
       assert.equal(await page.locator('#fdaitx').inputValue(), 'une pomme'); assert.match(await page.locator('#fdaist').textContent(), /J’écoute/); assert.equal(await page.evaluate(() => window.__gem.n), 0);
       if (w === 360) {
         /* 3. La dictée finie, le coach est appelé : pendant qu'il regarde, le repas se change encore ; les aliments vont dans le dernier choisi et le message le dit */
-        await page.evaluate(rep => { window.__gem.ms = 600; window.__gem.rep = rep; }, POMME);
-        await dire(page, 'une pomme et un yogourt', true); await page.waitForFunction(() => fdAI && fdAI.busy);
+        await page.evaluate(rep => { window.__gem.attend = true; window.__gem.rep = rep; }, POMME);
+        await dire(page, 'une pomme et un yogourt', true); await page.waitForFunction(() => fdAI && fdAI.busy && window.__gem.lache);
         assert.equal(await page.locator('#fdaib [data-act="fd-ai-go"]').isDisabled(), true); assert.deepEqual((await rangee(page)).on, [a], 'le choix fait pendant la dictée est gardé');
         assert.equal(await page.locator('#fdaim .chip:disabled').count(), 0, 'les repas restent utilisables pendant que le coach regarde');
         await choisir(page, b); assert.deepEqual((await rangee(page)).on, [b]); assert.equal(await page.evaluate(() => fdAI.busy), true, 'changer de repas ne relance rien');
-        await page.waitForFunction(() => fdDay(fdToday()).length === 2);
+        assert.equal(await page.evaluate(() => fdDay(fdToday()).length), 0, 'rien n’est ajouté avant la réponse du coach');
+        await page.evaluate(() => { window.__gem.attend = false; window.__gem.lache(); }); await page.waitForFunction(() => fdDay(fdToday()).length === 2);
         assert.deepEqual(await journal(page), [['Pomme', b, 95], ['Yogourt', b, 150]]); assert.equal(await page.evaluate(() => window.__gem.n), 1);
         assert.deepEqual(await dits(page), [`2 aliments ajoutés · ${NOMS[b]}`]); assert.equal(await page.locator('#fdai').count(), 0);
         /* 4. Ouverte depuis un repas : c'est lui qui est allumé, quelle que soit l'heure ; un seul aliment : message au singulier */
-        await vider(page); await page.evaluate(() => { window.__gem.ms = 0; window.__gem.rep = 'Œuf | 1 gros | 70 | 6 | 0 | 5'; });
+        await vider(page); await page.evaluate(() => { window.__gem.rep = 'Œuf | 1 gros | 70 | 6 | 0 | 5'; });
         for (const i of [0, 3]) { await page.evaluate(i => fdAiOpen('meal', fdToday(), i), i); assert.deepEqual((await rangee(page)).on, [i]); await page.evaluate(() => closeAll()); }
         await page.evaluate(() => fdAiOpen('meal', fdToday(), 0)); await page.fill('#fdaitx', 'un œuf'); await page.locator('#fdaib [data-act="fd-ai-go"]').click();
         await page.waitForFunction(() => fdDay(fdToday()).length === 1);
@@ -126,7 +128,7 @@ async function main() {
         await page.evaluate(() => { closeAll(); fdAI = null; fakeAct('fd-ai-m', {i: 2}); });
       } else await page.evaluate(() => closeAll());
       /* 11. Vérification d'un article de resto : le nom se lit (petite case pour la quantité), la rangée est au-dessus de « Ajouter » */
-      await vider(page); await page.evaluate(() => { window.__gem.ms = 0; fdAiOpen('meal', fdToday(), 1); }); await page.fill('#fdaitx', '2 Big Mac du McDo'); await page.locator('#fdaib [data-act="fd-ai-go"]').click();
+      await vider(page); await page.evaluate(() => fdAiOpen('meal', fdToday(), 1)); await page.fill('#fdaitx', '2 Big Mac du McDo'); await page.locator('#fdaib [data-act="fd-ai-go"]').click();
       await page.waitForSelector('[data-act="fd-ai-chk"]');
       const ch = await page.evaluate(() => { const q = document.querySelector('.fjchkq'), n = document.querySelector('.fjchkn'), x = document.querySelector('.fjchkr [data-act="fd-ai-rm"]').getBoundingClientRect(); return {q: Math.round(q.getBoundingClientRect().width), n: Math.round(n.getBoundingClientRect().width), nom: n.value, lu: n.scrollWidth <= n.clientWidth, qv: q.value, dedans: x.right <= innerWidth}; });
       assert.deepEqual([ch.nom, ch.qv, ch.lu, ch.dedans], ['Big Mac', '2', true, true]); assert.ok(ch.q >= 44 && ch.q <= 70, `${w} px : petite case pour la quantité (${ch.q})`); assert.ok(ch.n >= 120, `${w} px : le nom a sa place (${ch.n})`);
