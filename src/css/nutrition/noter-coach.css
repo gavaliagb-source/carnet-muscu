@@ -1,0 +1,7 @@
+/* Journal alimentaire : fenêtre « Noter avec le coach » (fdAiDraw, food.js) */
+/* Repas : la zone de texte laisse sa place à la rangée « Repas » (fdAiMeal), le bouton « Demander au coach » reste à la hauteur d'avant */
+.fdx-tx.repas textarea{min-height:132px}
+/* Vérification d'un article de resto : petite case pour la quantité, le nom prend le reste.
+   Depuis 12.155.0 la quantité prenait toute la largeur (règle générale des champs) et le nom n'avait plus que 22 px : on ne le lisait pas. */
+.fjchkq{flex:none;width:58px;padding-left:4px;padding-right:4px;text-align:center}
+.fjchkn{min-width:0}

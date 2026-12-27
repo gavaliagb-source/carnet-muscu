@@ -1649,6 +1649,7 @@ function fdAct(a, b) {
     case 'fd-sg-m': case 'fd-sg-f': case 'fd-sg-xo': case 'fd-sg-x': case 'fd-sg-more': case 'fd-sg-add': fdSugAct(a, D); break;
     case 'fd-ai': { const c = cur(), inAdd = modals.some(x => x.querySelector('#fdadd')), d = inAdd ? fdCtx.d : D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m = inAdd ? fdCtx.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow(); closeAll(); fdAiOpen(D.k || 'meal', d, m); break; }
     case 'fd-ai-k': fdAI.k = D.k; fdAiDraw(); break;
+    case 'fd-ai-m': if (fdAI) { fdAI.m = +D.i; document.querySelectorAll('#fdaim .chip').forEach((x, i) => { x.classList.toggle('on', i === fdAI.m); x.setAttribute('aria-pressed', i === fdAI.m); }); } break; /* sans redessiner : la dictée en cours et le message du coach restent en place */
     case 'fd-ai-copy': copy(fdAiPrompt()); break;
     case 'fd-ai-ok': fdAiOk(); break;
     case 'fd-ai-go': fdAiGo(); break;

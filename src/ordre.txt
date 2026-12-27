@@ -42,6 +42,7 @@ css/nutrition/partage-repas.css
 css/nutrition/score-repas.css
 css/nutrition/recettes-base.css
 css/nutrition/raccourcis.css
+css/nutrition/noter-coach.css
 css/jeu-hebdo/boss-bestiaire.css
 css/jeu-hebdo/piste-du-mois.css
 css/jeu-hebdo/passe-saison.css

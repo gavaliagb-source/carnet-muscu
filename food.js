@@ -1652,6 +1652,9 @@ function fdAiOpen(k, d, m) {
   modal(`${shHead(T('Noter avec le coach', 'Log with the coach'))}<div class="sbd" id="fdaib"></div>`, {fs: true, id: 'fdai'});
   fdAiDraw();
 }
+/* 27 déc. 2026 : le repas où vont les aliments se voit et se change jusqu'à l'ajout (formulaire, vérification d'un resto, question de portion),
+   même pendant que le coach regarde. Avant, un raccourci ou « Photo ou texte » prenait le repas de l'heure sans le montrer. */
+const fdAiMeal = () => `<label>${T('Repas', 'Meal')}</label><div class="chips" id="fdaim">${FDM().map((n, i) => `<button class="chip${fdAI.m === i ? ' on' : ''}" data-act="fd-ai-m" data-i="${i}" aria-pressed="${fdAI.m === i}">${esc(T(...n))}</button>`).join('')}</div>`;
 function fdAiDraw() {
   const b = $('#fdaib'); if (!b || !fdAI) return; const k = fdAI.k, has = gemHas(), open = !!(($('#fdaialt') || {}).open), an0 = ($('#fdaian') || {}).value || '';
   if (fdAI.chk) { const C = fdAI.chk, n = v => v == null ? '' : String(Math.round(v * 10) / 10);
@@ -1663,16 +1666,18 @@ function fdAiDraw() {
       ${C.rows.map((r, i) => `<div class="card fjchkr" data-i="${i}"><div class="row" style="gap:6px;align-items:center"><input class="fjchkq" type="number" inputmode="decimal" min="0.25" step="0.5" value="${r.q || 1}" aria-label="${T('Quantité', 'Amount')}"><span class="muted">×</span><input class="fjchkn" value="${esc(r.n)}" aria-label="${T('Nom', 'Name')}" style="flex:1"><button class="btn sm ghost" data-act="fd-ai-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('x', 15)}</button></div>
         ${r.site && r.site !== C.site ? `<div class="small" style="color:#86efac;margin-top:4px">${ic('check', 13)} ${T(`Valeurs officielles · ${esc(r.site)}`, `Official values · ${esc(r.site)}`)}${r.from === 'base' ? ` · <span class="muted">${T('base partagée', 'shared base')}</span>` : ''}</div>` : ''}
         <div class="fjchkg">${[['k', 'kcal'], ['p', T('Prot. g', 'Prot. g')], ['c', T('Gluc. g', 'Carbs g')], ['f', T('Lip. g', 'Fat g')]].map(([x, l]) => `<label><input type="number" inputmode="decimal" data-f="${x}" value="${n(r[x])}"><span>${l}</span></label>`).join('')}</div></div>`).join('')}
+      ${fdAiMeal()}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-act="fd-ai-back">${T('Retour', 'Back')}</button><button class="btn primary" style="flex:1" data-act="fd-ai-chk"${C.rows.length ? '' : ' disabled'}>${ic('plus', 16)} ${T('Ajouter', 'Add')}</button></div>`; return; }
   if (fdAI.q) { const q = fdAI.q, a = fdAI.rows[q.i] || {};
     b.innerHTML = `${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}<div class="card" style="margin-top:10px"><b>${esc(q.t)}</b><p class="small muted" style="margin:4px 0 10px">${T(`Ça change beaucoup les calories de « ${esc(a.nom || '')} ».`, `This changes the calories of “${esc(a.nom || '')}” a lot.`)}</p>
       ${q.ch.map((c, i) => `<button class="btn block" data-act="fd-ai-q" data-i="${i}" style="margin-top:6px">${esc(c.l)}</button>`).join('')}
-      <button class="btn block ghost" data-act="fd-ai-q" data-i="-1" style="margin-top:6px">${T('Garder l’estimation du coach', 'Keep the coach’s estimate')}</button></div>`; return; }
+      <button class="btn block ghost" data-act="fd-ai-q" data-i="-1" style="margin-top:6px">${T('Garder l’estimation du coach', 'Keep the coach’s estimate')}</button></div>${fdAiMeal()}`; return; }
   b.innerHTML = `<div class="chips fjtabs">${[['meal', T('Repas', 'Meal')], ['label', T('Étiquette', 'Label')], ['rec', T('Recette', 'Recipe')]].map(([x, l]) => `<button class="chip${k === x ? ' on' : ''}" data-act="fd-ai-k" data-k="${x}">${l}</button>`).join('')}</div>
     <p class="small muted" style="margin:4px 0 8px">${k === 'label' ? T('Prends en photo le tableau de valeurs nutritives du produit.', 'Take a photo of the product’s nutrition facts table.') : k === 'rec' ? T('Colle le texte de la recette (le plus fiable), son lien, ou prends-la en photo.', 'Paste the recipe’s text (most reliable), its link, or take a photo of it.') : T('Prends ton assiette en photo, ou décris ce que tu as mangé : écris-le, ou dicte-le avec le micro. Photo et description ensemble, c’est encore mieux.', 'Take a photo of your plate, or describe what you ate: type it, or dictate it with the mic. A photo and a description together work even better.')}</p>
-    ${k === 'label' ? '' : `<div class="fdx-tx"><textarea id="fdaitx" rows="2" maxlength="1500" placeholder="${k === 'rec' ? T('La recette ou son lien', 'The recipe or its link') : T('ex. 2 œufs, 2 rôties au beurre et un café au lait', 'e.g. 2 eggs, 2 buttered toasts and a latte')}">${esc(fdAI.txt)}</textarea>${typeof fdxMic === 'function' ? fdxMic() : '' /* page d'une version plus vieille que ce fichier */}</div>`}
+    ${k === 'label' ? '' : `<div class="fdx-tx${k === 'meal' ? ' repas' : ''}"><textarea id="fdaitx" rows="2" maxlength="1500" placeholder="${k === 'rec' ? T('La recette ou son lien', 'The recipe or its link') : T('ex. 2 œufs, 2 rôties au beurre et un café au lait', 'e.g. 2 eggs, 2 buttered toasts and a latte')}">${esc(fdAI.txt)}</textarea>${typeof fdxMic === 'function' ? fdxMic() : '' /* page d'une version plus vieille que ce fichier */}</div>`}
     <label class="btn block">${ic('camera', 16)} ${fdAI.img ? T('Photo jointe · la changer', 'Photo attached · change it') : T('Prendre ou choisir une photo', 'Take or choose a photo')}<input type="file" accept="image/*" data-fdaiimg="1" hidden></label>
     ${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}
+    ${k === 'meal' ? fdAiMeal() : ''}
     <button class="btn primary block" data-act="${has ? 'fd-ai-go' : 'fd-ai-on'}" style="margin-top:10px" ${fdAI.busy ? 'disabled' : ''}>${ic('spark', 16)} ${fdAI.busy ? T(`${coachNm()} regarde…`, `${coachNm()} is looking…`) : has ? T(`Demander ${coachPer() ? 'à ' + coachNm() : 'au coach'}`, `Ask ${coachPer() ? coachNm() : 'the coach'}`) : T('Activer le coach (gratuit)', 'Turn on the coach (free)')}</button>
     <p id="fdaist" class="small" style="margin:8px 0 0;min-height:18px"></p>
     <p class="small muted">${T('Ce sont des estimations : vérifie les chiffres qui te semblent inexacts.', 'These are estimates: check any number that looks off.')}</p>
@@ -1834,5 +1839,5 @@ function fdAiOk(txt, site, sites, qs, rid) {
     if (rr && rr.id && x.src !== 'u') f.id = rr.id;
     const old = x.src === 'p' || x.src === 'u' || st ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id;
     fdRemember(f, m, {q, ul: f.srv[0].l, ug: 100}); if (st && x.src !== 'u' && rr && rr.share) restoShPut(f, rr.ch, st); return fdEntry(f, q, f.srv[0], m); });
-  fdCtx = {d, m, ...(fdAI.pl ? {pl: 1} : {})}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
+  fdCtx = {d, m, ...(fdAI.pl ? {pl: 1} : {})}; fdAI = null; const ml = FDM()[m] ? ' · ' + T(...FDM()[m]) : '', pl = es.length > 1 ? 's' : ''; fdPush(es); fdDone(T(`${es.length} aliment${pl} ajouté${pl}${ml}`, `${es.length} food${pl} added${ml}`)); /* 27 déc. 2026 : le message dit dans quel repas */
 }
