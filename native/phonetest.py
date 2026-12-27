@@ -136,6 +136,21 @@ else:
       log('état téléphone :', ev('Capacitor.Plugins.RLLive.status().then(r=>JSON.stringify(r))'))
       ev("Capacitor.Plugins.RLLive.bg({on:true,rt:'faux',key:FB_CFG.apiKey,pid:FB_CFG.projectId,uid:'test',fr:[['x','Ami']],lang:'fr'}).then(()=>Capacitor.Plugins.RLLive.bgNow())"); time.sleep(15)
       log('vérification des amis (faux compte, doit échouer proprement) :', ev('Capacitor.Plugins.RLLive.status().then(r=>JSON.stringify(r))'))
+      # Notifications d'amis (27 déc. 2026) : jeton Google, puis un message comme ceux du serveur, appli en arrière-plan. Le nom doit venir de la liste d'amis (« Ami »)
+      log('jeton Google :', ev('Capacitor.Plugins.FirebaseMessaging.getToken().then(r=>"reçu, "+r.token.length+" caractères").catch(e=>"err "+e.message)'))
+      adb('root'); time.sleep(4); adb('wait-for-device'); sh('input keyevent 3'); time.sleep(3)
+      def push(y, f, k, m):
+          sh('am broadcast -a com.google.android.c2dm.intent.RECEIVE -n app.runelift/com.google.firebase.iid.FirebaseInstanceIdReceiver '
+             f'--es rl ami --es y {y} --es f {f} --es k {k} --es m {m} --es google.message_id {m} --es from 1'); time.sleep(4)
+          return [t for t in re.findall(r'android\.title=String \(([^)]*)\)', sh('dumpsys notification --noredact').split('Notification List:')[-1].split('Archive')[0]) if 'Ami' in t or 'joueur' in t]
+      log('partage d\'un ami :', push('sh', 'x', 's', 'm1'), "(attendu ['Ami te partage des étirements'])")
+      log('demande d\'un inconnu :', push('req', 'inconnu', 'r', 'm2'), '(attendu : une de plus, « Un joueur »)')
+      log('encouragement d\'un inconnu :', push('cheer', 'inconnu', 'r', 'm3'), '(attendu : rien de plus)')
+      sh('cmd statusbar expand-notifications'); time.sleep(2); shot('notification_ami'); sh('cmd statusbar collapse')
+      sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3)
+      adb('forward', 'tcp:9222', f"localabstract:webview_devtools_remote_{sh(f'pidof {PKG}').strip()}")
+      try: ev('1')
+      except Exception: ws = websocket.create_connection([p for p in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=5)) if p.get('type') == 'page'][0]['webSocketDebuggerUrl'], timeout=150, suppress_origin=True)
       # Ouverture depuis le widget : démarre la routine du jour
       ev("(()=>{window.confirm=()=>true;fakeAct('cancel-workout',{});return 1})()"); time.sleep(2)
       rid = ev('S.routines[1].id')
