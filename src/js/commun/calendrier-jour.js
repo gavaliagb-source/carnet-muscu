@@ -44,14 +44,21 @@ function jcDone(dk) {
 }
 /* Séance faite un jour où rien de cette sorte n'était prévu (choix du propriétaire, 25 déc. 2026) : elle couvre la prochaine séance prévue
    de la même semaine (lundi à dimanche), de préférence la même routine ; s'il n'y en a plus, la dernière manquée avant (rattrapage).
-   Horaire fixe et programme du coach seulement : en rotation (cyc), l'ordre se décale déjà tout seul. Renvoie {'AAAA-MM-JJ|k': jour où elle a été faite}. */
+   Horaire fixe et programme du coach seulement : en rotation, l'ordre se décale déjà tout seul. Renvoie {'AAAA-MM-JJ|k': jour où elle a été faite}. */
 let jcCovC = {t: 0, m: '', v: null};
 function jcCover(dk) {
   const mon = ProgRules.monday(dk), sig = [mon, dkey(new Date()), S.history.length, (S.history[S.history.length - 1] || {}).date, (S.stretchLog || []).length, (S.medLog || []).length, (S.schedule || []).join(), cycleOn(), JSON.stringify(S.plan || {}).length, (S.coachProg || {}).id, (S.coachProg || {}).x].join('|');
   if (jcCovC.m === sig && Date.now() - jcCovC.t < 2000) return jcCovC.v; /* gardé le temps d'un affichage (le mois demande 42 jours), refait dès que l'historique ou l'horaire change */
-  const ds = Array.from({length: 7}, (_, i) => ProgRules.addD(mon, i)), P = ds.map(jcPlan), D = ds.map(jcDone), out = {};
+  const today = dkey(new Date()), prog = k => { try { return !!pgHas(k); } catch (e) { return false; } };
+  /* En rotation, rien n'est couvert. On le demande à l'horaire lui-même : avant le 27 déc. 2026 on regardait si un jour à venir de la semaine était « en rotation »,
+     et le dimanche il n'y en a plus (la séance du jour s'affichait « faite d'avance », sans bouton Démarrer, sans avoir été faite) */
+  const rot = k => !prog(k) && (k === 'mu' ? cycleOn() : !!(S.plan && S.plan[k] && S.plan[k].cyc));
+  /* Étirements, cardio, méditation : jcPlan ne liste leur horaire qu'à partir d'aujourd'hui (rien de « manqué » pour eux). Pour savoir si ce qui a été fait un jour passé
+     était prévu ce jour-là, on relit donc l'horaire fixe ; sinon les étirements d'hier, faits comme prévu, couvraient ceux d'aujourd'hui */
+  const prevu = d => { const pl = jcPlan(d); if (d < today) { const di = dayIdx(jcDate(d)); ['st', 'cd', 'med'].forEach(k => { const p = S.plan && S.plan[k]; if (!p || p.cyc || prog(k) || pl.some(x => x.k === k)) return; const id = (p.week || [])[di]; if (id && plName(k, id)) pl.push({k, n: plName(k, id), id}); }); } return pl; };
+  const ds = Array.from({length: 7}, (_, i) => ProgRules.addD(mon, i)), P = ds.map(prevu), D = ds.map(jcDone), out = {};
   ['mu', 'cd', 'st', 'med'].forEach(k => {
-    if (P.some(p => p.some(x => x.k === k && x.cyc))) return;
+    if (rot(k)) return;
     const open = ds.map((_, i) => i).filter(i => P[i].some(x => x.k === k) && !D[i].some(x => x.k === k));
     ds.forEach((_, e) => { if (P[e].some(x => x.k === k) || !open.length) return; D[e].filter(x => x.k === k).forEach(dn => {
       if (!open.length) return; const same = j => P[j].some(x => x.k === k && norm(x.n) === norm(dn.n)), after = open.filter(j => j > e), before = open.filter(j => j < e).reverse();

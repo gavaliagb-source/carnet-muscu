@@ -48,5 +48,23 @@ const h = (id, d, r) => ({id, date: new Date(d + 'T17:00:00-05:00').toISOString(
   /* Rotation : rien n'est couvert (l'ordre se décale déjà) */
   const cyc = await p.evaluate(() => { S.cycle = {on: true, order: ['rp', 'rl', 'rg'], days: [1, 1, 0, 0, 0, 0, 1], i: 0}; RC = {}; jcCovC = {t: 0, m: '', v: null}; return Object.keys(jcCover('2026-12-31')).length; });
   assert.equal(cyc, 0);
+
+  /* Rotation, un dimanche : il ne reste aucun jour à venir dans la semaine, et la séance du jour ne doit pas pour autant passer pour « faite d'avance » ; le bouton
+     Démarrer reste. Avant le 27 déc. 2026, on reconnaissait une rotation à ses jours à venir : le dimanche, la séance du jour s'affichait « Fait » sans avoir été faite
+     (c'est tests/muscu-browser.js qui l'a vu, ce dimanche-là seulement) */
+  await p.clock.setSystemTime(new Date('2027-01-03T10:00:00-05:00'));
+  const dim = await p.evaluate(() => { S.cycle = {on: true, order: ['rp', 'rl', 'rg'], days: [1, 1, 1, 1, 1, 1, 1], i: 0}; save(); RC = {}; jcCovC = {t: 0, m: '', v: null}; setRoot('train'); stack[0] = {v: 'day'}; render();
+    const hr = document.querySelector('.dyhero'); return {couvert: Object.keys(jcCover('2027-01-03')), texte: hr ? hr.innerText : '', go: !!document.querySelector('.dyhero [data-act="start"]')}; });
+  assert.deepEqual(dim.couvert, [], 'rotation, un dimanche : rien de couvert'); assert.equal(dim.go, true, 'rotation, un dimanche : le bouton Démarrer est là (' + dim.texte + ')'); assert.doesNotMatch(dim.texte, /d’avance/);
+
+  /* Étirements, cardio, méditation : leur horaire n'est listé qu'à partir d'aujourd'hui. Ceux d'hier, faits comme prévu, ne couvrent pas ceux d'aujourd'hui (avant le
+     27 déc. 2026 : si, tous les jours de la semaine) ; faits un jour où rien n'était prévu, ils couvrent bien les prochains ; en rotation, rien n'est couvert */
+  const et = await p.evaluate(() => { S.cycle = {on: false, order: [], days: [1, 1, 1, 1, 1, 1, 1], i: 0}; const it = plItems('st')[0], hier = {date: new Date(Date.now() - 864e5).toISOString(), name: it.n};
+    const voir = (week, cyc) => { S.plan = {st: {cyc: !!cyc, week, order: cyc ? [it.id] : [], days: [true, true, true, true, true, true, true], i: 0}}; S.stretchLog = [hier]; RC = {}; jcCovC = {t: 0, m: '', v: null}; return jcCovOf('2027-01-03', 'st'); };
+    const o = {tousLesJours: voir([it.id, it.id, it.id, it.id, it.id, it.id, it.id]), rotation: voir(['', '', '', '', '', '', ''], true), pasHier: voir([it.id, it.id, it.id, it.id, it.id, '', it.id])};
+    /* et dans Jour : la ligne des étirements garde son bouton, sans « Fait » ni « faite d'avance » */
+    S.plan.st.week[5] = it.id; RC = {}; jcCovC = {t: 0, m: '', v: null}; save(); render(); const li = document.querySelector('#app .dyline[data-k="st"]');
+    o.ligne = li ? [/d’avance/.test(li.innerText), !!li.querySelector('.dydone'), !!li.querySelector('.dyplay')] : null; return o; });
+  assert.deepEqual(et, {tousLesJours: '', rotation: '', pasHier: '2027-01-02', ligne: [false, false, true]}, 'étirements : faits la veille comme prévu, ceux du jour restent à faire ; faits un jour sans rien de prévu, ils couvrent les prochains');
   assert.deepEqual(errors, []); await browser.close(); console.log('Séance faite un jour de repos : OK');
 })().catch(e => { console.error(e); process.exit(1); });
