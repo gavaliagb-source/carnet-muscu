@@ -71,6 +71,15 @@ function hcHeart() { return hcOn() && !!(hcSt && (hcSt.granted || []).includes('
 /* Pas du cardio sur tapis relus dans Health Connect après coup : si la montre a décroché pendant la séance, la distance est corrigée */
 function hcSteps() { return hcOn() && !!(hcSt && (hcSt.granted || []).includes('steps')); }
 const stTried = {};
+/* 27 déc. 2026 : Samsung Health écrit les pas du jour d'un seul bloc, de minuit à minuit. Health Connect rend alors, pour n'importe quelle période, une part du total
+   selon sa durée : ce ne sont pas les pas faits pendant la séance, et la « correction » écrivait une distance fausse (0,1 km pour une demi-heure de tapis).
+   On reconnaît un bloc en lisant la même durée 12 heures plus loin dans la même journée : le nombre est le même, même pour une heure à venir.
+   Vrai = un bloc, ou lecture impossible : dans le doute on ne corrige pas (nouvel essai 15 minutes plus tard). */
+async function hcStepsBloc(a, b, st) {
+  const j0 = new Date(a); j0.setHours(0, 0, 0, 0); const j1 = new Date(j0); j1.setDate(j1.getDate() + 1);
+  const dur = b - a; let x = a + 12 * 36e5; if (x + dur > j1.getTime()) x = a - 12 * 36e5; if (x < j0.getTime()) return true;
+  try { const r = await HC().readSteps({start: new Date(x).toISOString(), end: new Date(x + dur).toISOString()}); return Math.abs(Math.round(+(r && r.steps) || 0) - st) <= Math.max(1, st * .02); } catch (e) { return true; }
+}
 async function hcStepsFill() {
   if (!hcOn()) return 0; if (!hcSt) await hcStatus(); if (!hcSteps()) return 0;
   const now = Date.now(); let n = 0;
@@ -81,6 +90,7 @@ async function hcStepsFill() {
     stTried[h.id] = now;
     let r; try { r = await HC().readSteps({start: new Date(a).toISOString(), end: new Date(b).toISOString()}); } catch (e) { break; }
     const st = Math.round(+(r && r.steps) || 0); if (st < 30 || st <= (+s.steps || 0) + 20) continue;
+    if (await hcStepsBloc(a, b, st)) continue; /* une part du total du jour, pas les pas de la séance */
     const k = s.k || CARDIO_KIND(h.exercises[0].name), m = st * (k === 'run' ? strideR() : strideW());
     s.steps = st; s.km = Math.round(m / 1000 / (kmU() === 'mi' ? 1.609 : 1) * 100) / 100; n++;
   }

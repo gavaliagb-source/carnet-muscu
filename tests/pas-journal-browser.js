@@ -9,6 +9,7 @@ const {APP_VERSION} = require('../runelift-config');
       une appli qui écrit les pas du jour d'un seul bloc de minuit à minuit (Samsung Health le fait) n'en rendait que les trois quarts à 18 h.
       La journée entière est maintenant demandée, jusqu'au minuit suivant (un jour de 25 heures perdait aussi sa dernière heure) ;
    2. le journal resté ouvert gardait les pas de son dernier dessin : au retour dans l'appli ils sont relus tout de suite.
+   Même cause ailleurs : la distance d'une séance sur tapis « corrigée » avec les pas de Health Connect (hcStepsFill) recevait la part d'un bloc, pas les pas de la séance.
    Health Connect est imité avec sa règle de partage par la durée ; l'heure est fixée à 18 h 11, heure de Montréal.
    Usage : node tests/pas-journal-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
@@ -109,6 +110,29 @@ async function main() {
     assert.equal(await affiche(page), '3650'); await page.evaluate(() => { window.__hc.panne = false; });
     /* 10. Le score du jour (« Bouger ») reçoit le même nombre */
     await poser(page, [bloc('2026-12-27', 3607)]); await ouvrir(page); await attendre(page, '3607'); assert.equal(await page.evaluate(() => fdSteps(fdToday())), 3607);
+
+    /* ---- Pas d'une séance sur tapis relus après coup (hcStepsFill, src/js/infra/bugs.js) ---- */
+    const seance = (h0, pas) => page.evaluate(([h0, pas]) => { Object.keys(stTried).forEach(k => delete stTried[k]);
+      S.history = [{id: 'tapis', date: new Date('2026-12-27T' + h0 + ':00-05:00').toISOString(), duration: 30, routineName: 'Cardio', exercises: [{name: 'Tapis roulant', sets: [{w: '', r: 30, done: true, ka: 1, k: 'walk', steps: pas}]}]}]; }, [h0, pas]);
+    const etat = () => page.evaluate(() => { const x = S.history[0].exercises[0].sets[0]; return [x.steps, x.km == null ? null : x.km]; });
+    /* 12. La montre a décroché pendant une marche de 30 minutes (0 pas). Les pas du jour sont écrits d'un seul bloc : la part du bloc qui tombe dans la demi-heure
+           (8 000 × 30 / 1 440 = 167) n'est pas les pas de la séance. Avant, la séance recevait 167 pas et 0,12 km. Maintenant rien n'est corrigé. */
+    await poser(page, [bloc('2026-12-27', 8000)]); await seance('14:00', 0);
+    assert.equal(await page.evaluate(() => hcStepsFill()), 0); assert.deepEqual(await etat(), [0, null]);
+    assert.deepEqual(await appels(page), ['2026-12-27T19:00:00.000Z → 2026-12-27T19:30:00.000Z', '2026-12-27T07:00:00.000Z → 2026-12-27T07:30:00.000Z'], 'la séance, puis la même durée 12 heures plus tôt');
+    /* une séance du matin se compare à une heure à venir (20 h), qu'un bloc couvre aussi */
+    await poser(page, [bloc('2026-12-27', 8000)]); await seance('08:00', 0); assert.equal(await page.evaluate(() => hcStepsFill()), 0); assert.deepEqual(await etat(), [0, null]);
+    assert.equal((await appels(page))[1], '2026-12-28T01:00:00.000Z → 2026-12-28T01:30:00.000Z');
+    /* 13. Des pas écrits par petits bouts pendant la séance (une montre qui écrit à la minute) : la distance est toujours corrigée */
+    await poser(page, [0, 10, 20].map(m => ({s: `2026-12-27T19:${String(m).padStart(2, '0')}:00.000Z`, e: `2026-12-27T19:${m + 10}:00.000Z`, n: 800}))); await seance('14:00', 0);
+    assert.equal(await page.evaluate(() => hcStepsFill()), 1); assert.deepEqual(await etat(), [2400, await page.evaluate(() => Math.round(2400 * strideW() / 1000 * 100) / 100)]);
+    /* 14. La montre avait compté plus que la part du bloc : rien ne change, et pas de lecture de comparaison */
+    await poser(page, [bloc('2026-12-27', 8000)]); await seance('14:00', 1900); assert.equal(await page.evaluate(() => hcStepsFill()), 0); assert.deepEqual(await etat(), [1900, null]); assert.equal((await appels(page)).length, 1);
+    /* 15. La lecture de comparaison échoue : dans le doute, aucune correction */
+    await poser(page, [0, 10, 20].map(m => ({s: `2026-12-27T19:${String(m).padStart(2, '0')}:00.000Z`, e: `2026-12-27T19:${m + 10}:00.000Z`, n: 800}))); await seance('14:00', 0);
+    await page.evaluate(() => { const H = Capacitor.Plugins.RLHealth, lire = window.__lire = H.readSteps; let n = 0; H.readSteps = o => ++n === 2 ? Promise.reject(new Error('panne')) : lire(o); });
+    assert.equal(await page.evaluate(() => hcStepsFill()), 0); assert.deepEqual(await etat(), [0, null]);
+    await page.evaluate(() => { Capacitor.Plugins.RLHealth.readSteps = window.__lire; S.history = []; });
     assert.deepEqual(errors, []); await ctx.close();
 
     /* 11. Coquille iPhone (Apple Santé) : même lecture ; anglais, 320 px : la case s'appelle « Steps » et la rangée tient dans l'écran */
@@ -118,7 +142,7 @@ async function main() {
     assert.deepEqual(await appels(ip.page), [JOUR['2026-12-27'].join(' → ')]);
     assert.equal(await ip.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.fjst > *')].every(e => e.getBoundingClientRect().right <= innerWidth)), true);
     assert.deepEqual(ip.errors, []); await ip.ctx.close();
-    console.log('Pas du journal : journée entière demandée à Health Connect (un bloc de minuit à minuit n’est plus coupé à « maintenant »), jours de 23 et 25 heures, jour à venir sans pas, repli si la fin dans l’avenir est refusée, relecture au retour dans l’appli, délais de 2 et 10 minutes, panne sans erreur, coquille iPhone et anglais.');
+    console.log('Pas du journal : journée entière demandée à Health Connect (un bloc de minuit à minuit n’est plus coupé à « maintenant »), jours de 23 et 25 heures, jour à venir sans pas, repli si la fin dans l’avenir est refusée, relecture au retour dans l’appli, délais de 2 et 10 minutes, panne sans erreur, coquille iPhone et anglais. Tapis : un bloc d’une journée ne « corrige » plus la distance, des pas à la minute oui.');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

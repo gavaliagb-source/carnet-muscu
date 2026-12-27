@@ -1,0 +1,4 @@
+type: correctif
+fr: Tapis : la distance d’une séance n’est plus « corrigée » à tort quand l’appli de ta montre envoie ses pas d’un seul bloc pour la journée.
+en: Treadmill: a session’s distance is no longer wrongly “corrected” when your watch’s app sends its steps as one block for the day.
+journal: hcStepsFill (src/js/infra/bugs.js) : nouvelle hcStepsBloc qui lit la même durée 12 heures plus loin dans la même journée ; même nombre (à 2 % près) = les pas du jour sont écrits d'un seul bloc (Samsung Health), donc la lecture de la séance n'est qu'une part du total selon la durée : aucune correction. Lecture de comparaison impossible : aucune correction non plus. Avant, une marche de 30 minutes dont la montre avait décroché recevait 167 pas et 0,12 km pour 8 000 pas dans la journée. Cas ajoutés à tests/pas-journal-browser.js (12 à 15).
