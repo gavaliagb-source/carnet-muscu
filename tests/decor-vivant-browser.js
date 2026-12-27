@@ -76,7 +76,12 @@ const vif = p => p.waitForFunction(() => !!document.querySelector('#app .inpan.v
     const zone = (x, y, l, h) => p.evaluate(([x, y, l, h]) => { const s = document.querySelector('.inscene'), q = document.querySelector('.inpan'), W = DV_LIEUX.carriere.t[0]; s.scrollLeft = 660 / W * q.getBoundingClientRect().width - s.clientWidth / 2;
       const r = q.getBoundingClientRect(), k = r.width / W; return {x: Math.round(r.left + x * k), y: Math.round(r.top + y * k), width: Math.round(l * k), height: Math.round(h * k)}; }, [x, y, l, h]);
     const ZONES = [[560, 30, 90, 90], [712, 170, 22, 26], [652, 160, 22, 60]];   /* du ciel libre ; le ciel sous les haubans ; les deux cordes du crochet */
-    const prise = async t => { if (t != null) await p.evaluate(t => { DVI.t = t; }, t); await zone(...ZONES[0]); await p.waitForTimeout(350); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(...z)})).toString('base64')); return o; };   /* un nouveau rendu remet le défilement à zéro : on replace la vue à chaque prise */
+    /* avant chaque capture, deux nouvelles images du moteur : sur le moteur de Safari, une capture prise juste après une autre montre souvent la page sans le canvas du
+       décor (mesuré le 27 déc. 2026 sur la carte du Village : voir « prise » dans tests/decor-carte-browser.js) */
+    const frais = async () => { const n = await p.evaluate(() => document.querySelector('#app .inpan.vif > canvas.invif') && DVI.pret ? DVI.n : -1); if (n >= 0) await p.waitForFunction(n => DVI.n >= n + 2, n); };
+    /* pendant la mesure, le moteur garde sa pleine taille : sur une machine très lente il dessinerait plus petit au bout de 75 images, et les cordes de la grue, fines de
+       deux points, pâliraient jusqu'à ne plus compter (vu le 27 déc. 2026 sur un processeur ralenti six fois : « cordes : 96 puis 0 ») */
+    const prise = async t => { await p.evaluate(t => { if (t != null) DVI.t = t; DVI.q = 1; DVI.n = 0; DVI.moy = 40; }, t); await zone(...ZONES[0]); await p.waitForTimeout(350); const o = []; for (const z of ZONES) { const c = await zone(...z); await frais(); o.push((await p.screenshot({clip: c})).toString('base64')); } return o; };   /* un nouveau rendu remet le défilement à zéro : on replace la vue à chaque prise */
     const cache = await p.addStyleTag({content: '.infx,.inpin,.lifam,#toast{visibility:hidden!important}'});   /* les poussières qui volent, les étiquettes et le message « Décor fixe » ne font pas partie du ciel */
     const v0 = await prise(0), v1 = await prise(150);
     await p.click('.invifb'); await p.waitForFunction(() => !document.querySelector('.invif')); const fixe = await prise(null); await p.click('.invifb'); await vif(p); await cache.evaluate(e => e.remove());

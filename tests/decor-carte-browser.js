@@ -24,10 +24,10 @@ async function page(b, opt, avant) {
 }
 /* Ce que le moteur dessine lui-même, lu dans son canvas juste après un dessin qu'on lui demande, sans passer par la capture d'écran du navigateur. Pour chaque zone
    (en points de la carte) : la part des points où il dessine quelque chose et, si une lecture d'avant a été gardée (« garde »), l'écart avec elle.
-   Pourquoi : le 26 déc. 2026, ce test a raté deux fois sur le moteur de Safari de GitHub avec « le ciel reste figé dans la case du château ». Rejoué 40 fois sur une
+   Pourquoi : le 26 déc. 2026, ce test a raté trois fois sur le moteur de Safari de GitHub avec « le ciel reste figé dans la case du château ». Rejoué 40 fois sur une
    branche de travail (tests/diag-decor-carte.js, branche travail/village-decor-vivant), le tour raté montrait des caches justes et un moteur qui dessinait bien tout
-   le ciel : c'est une capture d'écran, une seule, qui avait montré l'image fixe à la place du canvas ; les quatre captures suivantes étaient bonnes. Une capture ne
-   suffit donc pas à dire que le moteur ne dessine pas : on le lui demande ici directement */
+   le ciel : c'est la capture d'écran qui montrait la page sans le canvas (voir « prise », plus bas). Une capture ne suffit donc pas à dire que le moteur ne dessine
+   pas : on le lui demande ici directement */
 const LIRE = ([zones, garde]) => {
   const E = DVC, gl = E.gl, cv = E.cv; if (!gl || !cv || !E.pret) return null;
   if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; const now = performance.now(); E.dern = now - 40; E.acc = 0; dv2Tour(E, now);
@@ -92,23 +92,30 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     assert.equal(e1.touche, 'none'); assert.equal(e1.bt, 'true'); assert.equal(e1.nom, 'Décor animé'); assert.equal(e1.cle, 'day|5555555'); assert.equal(e1.n, 1);
     /* 3. Au départ, le ciel est celui de l'image. Plus tard les nuages ont avancé, dans le ciel du fond comme dans celui du calque du château, et la tour du château n'a
        pas changé (le ciel ne passe jamais devant). La fumée et l'eau bougent d'un instant à l'autre */
-    const zone = z => p.evaluate(z => { const q = document.querySelector('.vlmap').getBoundingClientRect(), k = q.width / 1080; return {x: Math.round(q.left + z[0] * k), y: Math.round(q.top + z[1] * k), width: Math.max(2, Math.round(z[2] * k)), height: Math.max(2, Math.round(z[3] * k))}; }, z);
+    /* une seule capture de toute la carte par instant, découpée ensuite zone par zone (voir « prise », plus bas) */
+    const cadre = await p.evaluate(() => { const q = document.querySelector('.vlmap').getBoundingClientRect(); return {x: Math.round(q.left), y: Math.round(q.top), width: Math.round(q.width), height: Math.floor(q.height), k: q.width / 1080}; });
     const ZONES = [[40, 40, 160, 120], [700, 60, 120, 60], [662, 230, 20, 50], [150, 780, 110, 140], [545, 745, 50, 90], [840, 1650, 220, 90], [600, 1560, 60, 40]];   /* ciel du fond ; ciel du calque du château ; grande tour ; fumée de la Forge ; grande cascade ; les vaches de la ferme ; l'herbe à gauche de l'enclos */
-    /* on attend que le moteur ait vraiment dessiné deux images après le saut de temps (une machine lente peut mettre plus d'un tiers de seconde : le 26 déc. 2026, sur le
-       moteur de Safari de GitHub, la fumée n'avait « pas bougé » parce que rien n'avait été redessiné entre deux captures) */
-    const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; return DVC.n; }, t); await p.waitForFunction(n => DVC.n >= n + 2, n0); } await p.waitForTimeout(t == null ? 350 : 120); const o = []; for (const z of ZONES) o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); return o; };
+    /* on attend que le moteur ait vraiment dessiné deux images après le saut de temps (une machine lente peut mettre plus d'un tiers de seconde), puis on prend UNE
+       capture de toute la carte. Sur le moteur de Safari, une capture prise juste après une autre montre souvent la page sans le canvas du décor : mesuré le
+       27 déc. 2026 sur la machine de GitHub (tests/diag-decor-carte.js, branche travail/village-decor-vivant), 40 navigateurs, 120 séries par façon de faire. Une capture
+       par zone, à la file : le canvas manquait dans 77 séries (jamais dans la première zone, dans 7 % des deuxièmes, dans un quart à un tiers des suivantes). Une
+       seule capture de la carte : jamais. Une capture par zone après deux nouvelles images du moteur : jamais non plus. Les ratés « le ciel reste figé autour du
+       château », « la fumée ne bouge pas », « la cascade ne bouge pas » du 26 déc. venaient tous de là, pas du décor */
+    const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVC.t = DVC.t0 + t; DVC.pose = -9; return DVC.n; }, t); await p.waitForFunction(n => DVC.n >= n + 2, n0); } await p.waitForTimeout(t == null ? 350 : 120); return (await p.screenshot({clip: {x: cadre.x, y: cadre.y, width: cadre.width, height: cadre.height}})).toString('base64'); };
     const cache = await p.addStyleTag({content: '.vlfx,.vlpin,.vlhit,.vlvifb,.lifam,#toast{visibility:hidden!important}'});   /* la neige, les étiquettes et le message « Décor fixe » ne font pas partie du décor */
     /* l'image fixe : la page sous le canvas, qui ne dessine que des différences. Le canvas est caché le temps de la capture, sans arrêter le décor : les mêmes caches
        servent ainsi à toutes les mesures, et des captures douteuses se reprennent telles quelles */
     const voile = await p.addStyleTag({content: 'canvas.dv2{visibility:hidden!important}'}); const fixe = await prise(null); await voile.evaluate(e => e.remove());
-    const comparer = (v0, v1, v2) => p.evaluate(async ([v0, v1, v2, fixe]) => {
-      const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-      const ecart = async (a, b) => { const A = await lire(a), B = await lire(b); let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4 * 3)).toFixed(2); };
-      return {depart: await ecart(v0[0], fixe[0]), plusTard: await ecart(v1[0], fixe[0]), plusTardChateau: await ecart(v1[1], fixe[1]), tour: await ecart(v1[2], fixe[2]), fumee: await ecart(v1[3], v2[3]), cascade: await ecart(v1[4], v2[4]),
-        vaches: Math.max(await ecart(v1[5], fixe[5]), await ecart(v2[5], fixe[5]), await ecart(v1[5], v2[5])), herbe: Math.max(await ecart(v1[6], fixe[6]), await ecart(v2[6], fixe[6]))};
-    }, [v0, v1, v2, fixe]);
-    /* une capture peut montrer l'image fixe à la place du canvas (voir LIRE) : si quelque chose semble ne pas bouger, on reprend les captures, deux fois au plus, sur
-       les mêmes caches. Un cache vraiment faux raterait les trois fois, et la lecture du moteur, plus bas, le dirait aussi */
+    const comparer = (v0, v1, v2) => p.evaluate(async ([v0, v1, v2, fixe, zones, k]) => {
+      const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return {d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height}; };
+      const I = {v0: await lire(v0), v1: await lire(v1), v2: await lire(v2), fixe: await lire(fixe)};
+      const ecart = (a, b, n) => { const A = I[a], B = I[b], z = zones[n], w = Math.max(2, Math.round(z[2] * k)), h = Math.max(2, Math.round(z[3] * k)), x0 = Math.min(A.w - w, Math.round(z[0] * k)), y0 = Math.min(A.h - h, Math.round(z[1] * k)); let s = 0;
+        for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = (y * A.w + x) * 4; s += Math.abs(A.d[i] - B.d[i]) + Math.abs(A.d[i + 1] - B.d[i + 1]) + Math.abs(A.d[i + 2] - B.d[i + 2]); } return +(s / (w * h * 3)).toFixed(2); };
+      return {depart: ecart('v0', 'fixe', 0), plusTard: ecart('v1', 'fixe', 0), plusTardChateau: ecart('v1', 'fixe', 1), tour: ecart('v1', 'fixe', 2), fumee: ecart('v1', 'v2', 3), cascade: ecart('v1', 'v2', 4),
+        vaches: Math.max(ecart('v1', 'fixe', 5), ecart('v2', 'fixe', 5), ecart('v1', 'v2', 5)), herbe: Math.max(ecart('v1', 'fixe', 6), ecart('v2', 'fixe', 6))};
+    }, [v0, v1, v2, fixe, ZONES, cadre.k]);
+    /* par précaution, si quelque chose semble ne pas bouger, on reprend les captures, deux fois au plus, sur les mêmes caches. Un cache vraiment faux raterait les trois
+       fois, et la lecture du moteur, plus bas, le dirait aussi */
     const bouge = m => m.plusTard > 6 && m.plusTardChateau > 6 && m.fumee > .4 && m.cascade > 1 && m.vaches > .8;
     let mes = null, reprises = -1;
     do { reprises++; const v0 = await prise(0), v1 = await prise(150), v2 = await prise(152); mes = await comparer(v0, v1, v2); } while (!bouge(mes) && reprises < 2);
