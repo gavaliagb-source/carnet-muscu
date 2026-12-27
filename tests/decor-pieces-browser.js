@@ -62,11 +62,13 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
        montre souvent la page sans le canvas du décor (mesuré le 27 déc. 2026 sur la carte du Village : voir « prise » dans tests/decor-carte-browser.js) */
     const frais = async () => { const n = await p.evaluate(() => DVP.cv && DVP.cv.isConnected && DVP.pret ? DVP.n : -1); if (n >= 0) await p.waitForFunction(n => DVP.n >= n + 2, n); };
     const prise = async t => { if (t != null) { const n0 = await p.evaluate(t => { DVP.t = 20 + t; DVP.pose = -9; return DVP.n; }, t); await p.waitForFunction(n => DVP.n >= n + 2, n0); } const o = []; for (const z of ZONES) { await zone(z); if (t == null) await p.waitForTimeout(200); else await frais(); o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); } return o; };
-    const cache = await p.addStyleTag({content: '.infx,.inpin,.inglow,.lifam,#toast{visibility:hidden!important}'});   /* les poussières, les halos et les étiquettes ne font pas partie de ce qu'on mesure */
+    /* les poussières, les halos et les étiquettes ne font pas partie de ce qu'on mesure ; la barre du bas non plus : son indice (.inhint) s'efface en fondu au bout de
+       trois ou quatre secondes, et il recouvre le bas de la zone du sol à cette taille d'écran. Tant que les captures tenaient dans ces trois secondes, rien ne se voyait ;
+       sur le moteur de Safari de GitHub, plus lent, « le sol » changeait de 2,69 sans que le moteur y dessine quoi que ce soit (27 déc. 2026 : 0 partout, barre cachée) */
+    const cache = await p.addStyleTag({content: '.infx,.inpin,.inglow,.inbar,.inhint,.inzone,.lifam,#toast{visibility:hidden!important}'});
     const v1 = await prise(0), v2 = await prise(.4), v3 = await prise(1.9);
     /* l'image fixe : la page sous le canvas, caché le temps des captures sans éteindre le décor. La page garde ainsi exactement la même mise en place pour les deux
-       mesures : éteindre le décor la redessine, et sur le moteur de Safari de GitHub le sol, pourtant jamais touché par le moteur (lu dans son canvas : rien), différait
-       alors de 2,69 de l'image animée, soit un point de décalage sur un sol à gros grain (27 déc. 2026 ; canvas seulement caché : 0 sur 14 navigateurs) */
+       mesures, et le décor n'est pas refait entre elles */
     const voile = await p.addStyleTag({content: 'canvas.dv2{visibility:hidden!important}'}); const fixe = await prise(null); await voile.evaluate(e => e.remove()); await cache.evaluate(e => e.remove());
     const mes = await p.evaluate(async ([v1, v2, v3, fixe]) => {
       const lire = async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
@@ -94,7 +96,7 @@ const vif = (p, nom) => p.waitForFunction(nom => !!document.querySelector('#app 
     await ouvre(p, 'house'); await vif(p); assert.ok((await p.evaluate(() => DVP.cle)).startsWith('house'));
     /* 4 bis. Au Monument de Guilde, les bannières se balancent et le mur entre elles ne bouge pas d'un pixel (le temps du décor arrêté à trois instants, même taille de dessin) */
     await ouvre(p, 'monument'); await vif(p, 'monument');
-    const cacheG = await p.addStyleTag({content: '.infx,.inpin,.inglow,.inzone,.lifam,#toast{visibility:hidden!important}'});
+    const cacheG = await p.addStyleTag({content: '.infx,.inpin,.inglow,.inbar,.inhint,.inzone,.lifam,#toast{visibility:hidden!important}'});
     const ZG = [[384, 470, 44, 100], [353, 470, 13, 80], [445, 470, 12, 60]];   /* la grande bannière ; le mur à sa gauche ; le mur à sa droite */
     const guilde = async t => { await p.evaluate(t => { DVP.fige = t; DVP.pose = -9; DVP.q = 1; DVP.n = 0; DVP.moy = 40; }, t); await p.waitForFunction(() => DVP.n >= 2 && DVP.q === 1); const o = []; for (const z of ZG) { await zone(z); await frais(); o.push((await p.screenshot({clip: await zone(z)})).toString('base64')); } return o; };
     const g1 = await guilde(30), g2 = await guilde(30.8), g3 = await guilde(31.7);
