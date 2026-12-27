@@ -1591,7 +1591,7 @@ function fdAct(a, b) {
     case 'fd-sv-day': closeAll(); fdSaveMeal(fdDay(D.d), fdLbl(D.d, true)); break;
     case 'fd-sv-meal': closeAll(); fdSaveMeal(fdDay(D.d).filter(e => e.m === +D.m), fdMN(+D.m)); break;
     case 'fd-mrec': closeAll(); fdRecNew(fdDay(D.d).filter(e => e.m === +D.m), '', {d: D.d, m: +D.m}); break;
-    case 'fd-sel-rec': fdRecFromSel(); break;
+    case 'fd-sel-rec': { const c = fdSelOf(); if (c && !fdSelPl(c.d || fdToday(), c.sel).length) fdRecFromSel(); break; }
     case 'fd-rec-later': { const r = fdRecs().find(x => x.id === D.id), s = fdRecSrcOf(D.id); if (r) { r.keep = 1; if (s) fdRecSwap(s, []); save(); closeAll(); render(); toast(T(`Recette enregistrée : ${r.n}`, `Recipe saved: ${r.n}`)); } break; }
     case 'fd-rec-cook': { const r = fdRecs().find(x => x.id === D.id); if (r) { fdRecCook(r); save(); fdRecDraw(r.id); } break; }
     case 'fd-rec-nob': { const r = fdRecs().find(x => x.id === D.id); if (r) { delete r.b; delete r.bo; save(); fdRecDraw(r.id); } break; }
@@ -1622,15 +1622,16 @@ function fdAct(a, b) {
     case 'fd-sel-end': fdSelEnd(); render(); break;
     case 'fd-sel': { const c = fdSelOf(); if (!c) break; const i = c.sel.indexOf(D.id); if (i >= 0) c.sel.splice(i, 1); else c.sel.push(D.id); render(); break; }
     case 'fd-sel-all': { const c = fdSelOf(); if (!c) break; const L = fdSelScope(c); c.sel = c.sel.length === L.length ? [] : L.map(e => e.id); render(); break; }
-    case 'fd-sel-cp': { const c = fdSelOf(); if (c) fdCopyTo(fdSelList(), c.d || fdToday()); break; }
+    case 'fd-sel-cp': { const c = fdSelOf(); if (c) fdCopyTo(fdSelList(), c.d || fdToday(), fdSelPl(c.d || fdToday(), c.sel)); break; }
     case 'fd-sel-mv': { const c = fdSelOf(); if (c) fdMoveAsk(c.sel.slice(), c.d || fdToday()); break; }
     case 'fd-mv-m': if (fdCp) { fdCp.m = +D.i; fdMvDraw(); } break;
     case 'fd-mv-d': if (fdCp) { fdCp.to = D.d; fdMvDraw(); } break;
     case 'fd-mv-go': fdMvGo(); break;
     case 'fd-sel-save': fdSaveMeal(fdSelList(), ''); break;
-    case 'fd-sel-del': (async () => { const c = fdSelOf(); if (!c) return; const d = c.d || fdToday(), L = fdDay(d), n = c.sel.length;
+    case 'fd-sel-del': (async () => { const c = fdSelOf(); if (!c) return; const d = c.d || fdToday(), L = fdDay(d), P = fdPlan(d), n = c.sel.length;
       if (!(await askConfirm(T(`Retirer ${n} aliment${n > 1 ? 's' : ''}?`, `Remove ${n} food${n > 1 ? 's' : ''}?`), T('Retirer', 'Remove')))) return;
-      fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(e => !c.sel.includes(e.id)); fdSelEnd(); fdSync(d); save(); render(); toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.')); })(); break;
+      fdUndo = {d, old: L.slice(), pl: fdPlOn() ? P.slice() : null}; FD().log[d] = L.filter(e => !c.sel.includes(e.id)); if (P.some(e => c.sel.includes(e.id))) fdPlanSet(d, P.filter(e => !c.sel.includes(e.id))); /* 27 déc. 2026 : le prévu se retire avec le reste, et « Annuler » le remet */
+      fdSelEnd(); fdSync(d); save(); render(); toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.')); })(); break;
     case 'fd-pm': fdP.m = +D.i; fdPDraw(); break;
     case 'fd-ok': fdSave(); break;
     case 'fd-del': if (fdP && fdP.pl) { const d = fdP.d; fdPlanSet(d, fdPlan(d).filter(x => x.id !== fdP.ed.id)); fdP = null; save(); closeAll(); render(); break; } { const d = fdP.d, L = FD().log[d] || []; fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(x => x.id !== fdP.ed.id); fdSync(d); save(); closeAll(); render(); fdP = null; break; }

@@ -102,8 +102,9 @@ function fdPlEat(d, ids) {
   const L = FD().log[d] = FD().log[d] || []; E.forEach(e => L.push({...e})); fdPlanSet(d, P.filter(e => !ids.includes(e.id))); fdSync(d); save(); render();
   toast(E.length > 1 ? T(`${E.length} aliments cochés`, `${E.length} foods checked off`) : T(`Coché : ${E[0].n}`, `Checked off: ${E[0].n}`)); return E.length;
 }
-const fdPlRow = e => `<div class="fjrw fjplr"><button class="fjchk fjplc" data-act="fd-plchk" data-id="${e.id}" aria-label="${T(`Cocher : ${esc(e.n)} mangé`, `Check off: ${esc(e.n)} eaten`)}"></button><button class="fjrow" data-act="fd-pled" data-id="${e.id}">${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${T('Prévu', 'Planned')} · ${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button></div>`;
-const fdPlBlock = (d, m) => { const P = fdPlan(d).filter(e => e.m === m); return P.length ? `<div class="fjpls"><div class="fjplh"><span>${T('Prévu', 'Planned')} · ${fdKc(fdSum(P).k)} kcal</span>${P.length > 1 ? `<button class="btn sm" data-act="fd-plall" data-d="${d}" data-m="${m}">${ic('check', 14)} ${T('Tout cocher', 'Check off all')}</button>` : ''}</div>${P.map(fdPlRow).join('')}</div>` : ''; };
+const fdPlRow = (e, sel) => sel ? fdEntRow(e, sel, 1) : `<div class="fjrw fjplr"><button class="fjchk fjplc" data-act="fd-plchk" data-id="${e.id}" aria-label="${T(`Cocher : ${esc(e.n)} mangé`, `Check off: ${esc(e.n)} eaten`)}"></button><button class="fjrow" data-act="fd-pled" data-id="${e.id}">${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${T('Prévu', 'Planned')} · ${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button></div>`;
+/* 27 déc. 2026 : quand on choisit des aliments (sel), ceux qui sont prévus se cochent comme les autres (demande du propriétaire : préparer une journée, puis déplacer, copier ou retirer) */
+const fdPlBlock = (d, m, sel) => { const P = fdPlan(d).filter(e => e.m === m); return P.length ? `<div class="fjpls"><div class="fjplh"><span>${T('Prévu', 'Planned')} · ${fdKc(fdSum(P).k)} kcal</span>${P.length > 1 && !sel ? `<button class="btn sm" data-act="fd-plall" data-d="${d}" data-m="${m}">${ic('check', 14)} ${T('Tout cocher', 'Check off all')}</button>` : ''}</div>${P.map(e => fdPlRow(e, sel)).join('')}</div>` : ''; };
 const r1 = x => Math.round(x * 10) / 10;
 /* Nutriments suivis : [clé dans per, français, anglais, unité, valeur de référence par jour] */
 const FD_NUT = [['fi', 'Fibres', 'Fiber', 'g', 30], ['su', 'Sucres', 'Sugars', 'g', 50], ['na', 'Sodium', 'Sodium', 'mg', 2300], ['sat', 'Gras saturés', 'Saturated fat', 'g', 20], ['chol', 'Cholestérol', 'Cholesterol', 'mg', 300], ['pot', 'Potassium', 'Potassium', 'mg', 3400], ['calc', 'Calcium', 'Calcium', 'mg', 1300], ['iron', 'Fer', 'Iron', 'mg', 18], ['mag', 'Magnésium', 'Magnesium', 'mg', 420], ['vita', 'Vitamine A', 'Vitamin A', 'µg', 900], ['vitc', 'Vitamine C', 'Vitamin C', 'mg', 90], ['vitd', 'Vitamine D', 'Vitamin D', 'µg', 20], ['b12', 'Vitamine B12', 'Vitamin B12', 'µg', 2.4]];
@@ -163,8 +164,8 @@ const FD_MI = [['sunrise', '#fbbf24'], ['sun', '#fb923c'], ['moon', '#818cf8'], 
 const fdNb = (n, fr, en) => `${n} ${T(n > 1 ? fr + 's' : fr, +n === 1 ? en : en + 's')}`;
 const FD_MC = {c: '#34d399', p: '#60a5fa', f: '#f472b6'};
 /* Une ligne de la journée, commune à la page du jour et à celle d'un repas */
-const fdEntRow = (e, sel) => { const on = sel && sel.includes(e.id);
-  return `<button class="fjrow${sel ? ' ch' + (on ? ' on' : '') : ''}"${sel ? ` aria-pressed="${!!on}"` : ''} data-act="${sel ? 'fd-sel' : 'fd-ed'}" data-id="${e.id}">${sel ? `<span class="fjchk${on ? ' on' : ''}">${on ? ic('check', 18) : ''}</span>` : ''}${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${fdO('score') ? fdNsB(e.ns) : ''}${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`; };
+const fdEntRow = (e, sel, pl) => { const on = sel && sel.includes(e.id);
+  return `<button class="fjrow${sel ? ' ch' + (on ? ' on' : '') : ''}"${sel ? ` aria-pressed="${!!on}"` : ''} data-act="${sel ? 'fd-sel' : 'fd-ed'}" data-id="${e.id}">${sel ? `<span class="fjchk${on ? ' on' : ''}">${on ? ic('check', 18) : ''}</span>` : ''}${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${fdO('score') ? fdNsB(e.ns) : ''}${esc(e.n)}</b><span class="small muted">${pl ? T('Prévu', 'Planned') + ' · ' : ''}${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`; };
 /* Total du jour → S.body (la dépense réelle de nutriPlan s'en sert) ; jeu : un peu d'XP et d'Or quand la journée a 3 aliments */
 let fdRemT = 0;
 function fdSync(d, quiet) {
@@ -235,7 +236,7 @@ function fdAdd(d, m, rec, pl) {
   const title = fdCtx.pl ? T(`Prévoir : ${fdMN(fdCtx.m).toLowerCase()}`, `Plan: ${fdMN(fdCtx.m).toLowerCase()}`) : rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
   modal(`${shHead(esc(title))}<div class="sbd">
     <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search for a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
-    <div class="fjways">${rec ? '' : `<button data-act="fd-ai">${fdTl('camera', '#a78bfa')}<span>${T('Photo ou texte', 'Photo or text')}</span></button>`}<button data-act="fd-man">${fdTl('pencil', '#60a5fa')}<span>${T('À la main', 'Manual')}</span></button>${rec ? '' : `<button data-act="fd-quick">${fdTl('zap', '#facc15')}<span>${T('Calories', 'Calories')}</span></button>`}</div>
+    <div class="fjways">${rec ? '' : `<button data-act="fd-ai">${fdTl('camera', '#a78bfa')}<span>${T('Photo ou texte', 'Photo or text')}</span></button>`}<button data-act="fd-man">${fdTl('pencil', '#60a5fa')}<span>${T('Créer un aliment', 'Create a food')}</span></button>${rec ? '' : `<button data-act="fd-quick">${fdTl('zap', '#facc15')}<span>${T('Calories', 'Calories')}</span></button>`}</div>
     <div id="fdlist" style="margin-top:10px"></div></div><div class="sft" id="fdbkbar" hidden></div>`, {fs: true, id: 'fdadd'});
   const q = $('#fdq'); if (q) q.addEventListener('input', () => { fdQ = q.value; fdOffSt = ''; clearTimeout(fdT); fdDraw(); if (norm(fdQ).length >= 3) fdT = setTimeout(fdResto, 600); });
   if (q) q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); fdOnline(); } });
@@ -286,7 +287,7 @@ function fdDraw() {
     h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + sec(T('Partagés par les joueurs', 'Shared by players'), shp.slice(0, 8)) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
       `<div class="fjsec">${T('Produits de marque (Open Food Facts)', 'Brand products (Open Food Facts)')}</div>` +
       (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : fdOffHtml(q)) +
-      `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé? Entrer à la main', 'Not found? Enter manually')}</button>`;
+      `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé? Créer un aliment', 'Not found? Create a food')}</button>`;
   }
   box.innerHTML = h; try { iconize(box); } catch (e) {}
   fdBkBar();
@@ -737,10 +738,10 @@ function vFood() {
     ${sel ? '' : fdScoreCard(d)}
     ${sel ? '' : fdPlLine(d, t, n)}
     ${sel ? '' : fdFastCard()}
-    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length, mi = fdMI(m), g = fdMealGoal(m, n), np2 = sel ? 0 : fdPlan(d).filter(e => e.m === m).length, hy = !sel && !L.length && !np2 && y.some(e => e.m === m);
+    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length, mi = fdMI(m), g = fdMealGoal(m, n), np2 = fdPlan(d).filter(e => e.m === m).length, hy = !sel && !L.length && !np2 && y.some(e => e.m === m);
       return `<div class="card fjmeal${L.length || np2 ? '' : ' mt'}" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}">${fdTl(mi[0], mi[1], 22)}<span class="fjn"><b>${esc(T(...mn))}${np ? ' ' + ic('camera', 13) : ''}</b><span class="small muted">${L.length ? `<span class="fjmk"${g && s.k > g * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k).toLocaleString(LOC())}${g ? ' / ' + g : ''} kcal</span> · ${Math.round(s.p)} g ${T('prot.', 'protein')}` : np2 ? T('Rien de coché pour l’instant', 'Nothing checked off yet') : g ? T(`Rien de noté · ${g} kcal visées`, `Nothing logged · ${g} kcal target`) : T('Rien de noté', 'Nothing logged')}</span></span></button>${sel ? '' : `${fdMealChip(d, m, L)}<button class="fjdots" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button><button class="fjplus" data-act="fd-add" data-d="${d}" data-m="${m}" aria-label="${T(`Ajouter : ${mn[0]}`, `Add to ${mn[1]}`)}">${ic('plus', 20)}</button>`}</div>
       ${L.length ? `<div class="fjls">${L.map(row).join('')}</div>` : ''}
-      ${sel ? '' : fdPlBlock(d, m)}
+      ${fdPlBlock(d, m, sel)}
       ${hy ? `<button class="fjhy" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 14)} ${T('Comme hier', 'Same as yesterday')} · ${fdKc(fdSum(y.filter(e => e.m === m)).k)} kcal</button>` : ''}</div>`; }).join('')}
     ${sel ? '<div style="height:72px"></div>' : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
     ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite?', 'What to eat next?')}</b><span class="small muted">${T(`Des repas complets pour les ${fdKc(n.kcal - t.k)} kcal qu’il te reste`, `Complete meals for your ${fdKc(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
@@ -776,7 +777,7 @@ function vFoodMeal() {
   const c = stack[stack.length - 1], d = c.d || fdToday(), m = Math.min(+c.m || 0, FDM().length - 1), L = fdDay(d).filter(e => e.m === m), t = fdSum(L), n = fdGoalFor(d), y = fdDay(fdShift(d, -1)).filter(e => e.m === m), mg = fdMealGoal(m, n), sel = c.sel || null;
   return `${sel ? fdSelBar(c) : fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
     <div class="chips fjtabs" data-noswipe="1">${FDM().map((x, i) => `<button class="chip${i === m ? ' on' : ''}" data-act="fd-mtab" data-m="${i}">${esc(T(...x))}</button>`).join('')}<button class="chip" data-act="fd-open" data-d="${d}">${T('Tous les repas', 'All meals')}</button></div>
-    <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}${sel ? '' : fdPlBlock(d, m)}
+    <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}${fdPlBlock(d, m, sel)}
       <div class="row between" style="margin-top:8px"><b>${T('Total', 'Total')}</b><b style="font-size:20px;color:${mg && t.k > mg * 1.1 ? '#f97316' : '#22c55e'}">${Math.round(t.k)}${mg ? ' / ' + mg : ''} <small style="font-size:13px">kcal</small></b></div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${d > fdToday() || !fdPlOn() ? '' : `<button class="btn sm" data-act="fd-add" data-d="${d}" data-m="${m}" data-pl="1">${ic('calendar', 15)} ${T('Prévoir', 'Plan')}</button>`}${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
     <div class="card"><b>${T(`Macros du ${fdMN(m).toLowerCase()}`, `${fdMN(m)} macros`)}</b>${fdPieBlock(t)}</div>
@@ -893,8 +894,8 @@ function fdNutCard(d, t, n, list) {
 }
 /* ---------- Copier vers un ou plusieurs jours (planifier d'avance) ---------- */
 let fdCp = null;
-function fdCopyTo(src, from) {
-  if (!src.length) return; fdCp = {src: src.map(e => ({...e})), from, m: -1, days: [fdToday()], extra: []}; /* 12.266.0 : Aujourd’hui coché d’avance (demande du propriétaire) */
+function fdCopyTo(src, from, pls) {
+  if (!src.length) return; fdCp = {src: src.map(e => ({...e})), pls: pls || [], from, m: -1, days: [fdToday()], extra: []}; /* 12.266.0 : Aujourd’hui coché d’avance (demande du propriétaire) */
   modal(`${shHead(T('Copier vers…', 'Copy to…'))}<div class="sbd" id="fdcpb"></div><div class="sft"><button class="btn primary block" data-act="fd-cp-go" id="fdcpgo"></button></div>`, {fs: true, id: 'fdcp'});
   fdCpDraw();
 }
@@ -910,15 +911,21 @@ function fdCpDraw() {
 }
 function fdCpGo() {
   if (!fdCp || !fdCp.days.length) return; const log = FD().log;
-  fdCp.days.forEach(d => { const es = fdCp.src.map(e => ({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m})); if (fdPlOn() && d > fdToday()) { fdPlanSet(d, [...fdPlan(d), ...es]); return; } /* 12.193.0 : copié vers un jour à venir = prévu */ const L = log[d] = log[d] || []; es.forEach(e => L.push(e)); fdSync(d); });
+  fdCp.days.forEach(d => { const t0 = fdToday(), cp = e => ({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m}), prevu = e => fdPlOn() && (d > t0 || (d === t0 && (fdCp.pls || []).includes(e.id))); /* 12.193.0 : copié vers un jour à venir = prévu ; 27 déc. 2026 : un aliment prévu copié vers aujourd'hui reste prévu */
+    const aPrevoir = fdCp.src.filter(prevu).map(cp), aNoter = fdCp.src.filter(e => !prevu(e)).map(cp);
+    if (aPrevoir.length) fdPlanSet(d, [...fdPlan(d), ...aPrevoir]); if (aNoter.length) { const L = log[d] = log[d] || []; aNoter.forEach(e => L.push(e)); fdSync(d); } });
   const n = fdCp.days.length; fdCp = null; fdSelEnd(); save(); closeAll(); render();
   toast(T(`Copié vers ${n} jour${n > 1 ? 's' : ''}`, `Copied to ${n} day${n > 1 ? 's' : ''}`));
 }
 /* ---------- Sélection multiple (copier, déplacer, enregistrer, supprimer) ---------- */
 const fdSelOf = () => { const c = stack[stack.length - 1]; return c && (c.v === 'food' || c.v === 'foodm') && c.sel ? c : null; };
 function fdSelEnd() { const c = stack[stack.length - 1]; if (c && (c.v === 'food' || c.v === 'foodm')) delete c.sel; }
-const fdSelScope = c => { const L = fdDay(c.d || fdToday()); return c.v === 'foodm' ? L.filter(e => e.m === Math.min(+c.m || 0, FDM().length - 1)) : L; };
-function fdSelList() { const c = fdSelOf(); if (!c) return []; const d = c.d || fdToday(); return fdDay(d).filter(e => c.sel.includes(e.id)); }
+/* 27 déc. 2026 : le noté et le prévu se choisissent ensemble ; un aliment n'est jamais dans les deux listes à la fois (fdPlEat le déplace avec son identifiant) */
+const fdSelAll = d => [...fdDay(d), ...fdPlan(d)];
+const fdSelScope = c => { const L = fdSelAll(c.d || fdToday()); return c.v === 'foodm' ? L.filter(e => e.m === Math.min(+c.m || 0, FDM().length - 1)) : L; };
+/* parmi ces identifiants, ceux des aliments seulement prévus ce jour-là */
+const fdSelPl = (d, ids) => fdPlan(d).filter(e => ids.includes(e.id)).map(e => e.id);
+function fdSelList() { const c = fdSelOf(); if (!c) return []; const d = c.d || fdToday(); return fdSelAll(d).filter(e => c.sel.includes(e.id)); }
 /* En haut : remplace la ligne de la date et reste visible (« Annuler » écrit, choix du propriétaire, 23 déc. 2026) */
 function fdSelBar(c) {
   const L = fdSelList(), n = L.length, all = n && n === fdSelScope(c).length;
@@ -928,9 +935,9 @@ function fdSelBar(c) {
 /* En bas, à la place du menu et près du pouce : hors de #app (un écran animé garderait la barre collée à la page). Appelé après chaque affichage (ecran-deplie.js) */
 function fdSelAct() {
   let el = document.getElementById('fdact'); const c = fdSelOf(); if (!c) { if (el) el.remove(); return; }
-  const dis = fdSelList().length ? '' : 'disabled', B = (a, i, l, x = '') => `<button class="fjsb${x}" data-act="${a}" ${dis}>${ic(i, 24)}<span>${l}</span></button>`;
+  const dis = fdSelList().length ? '' : 'disabled', pl = fdSelPl(c.d || fdToday(), c.sel).length, B = (a, i, l, x = '', off = dis) => `<button class="fjsb${x}" data-act="${a}" ${off}>${ic(i, 24)}<span>${l}</span></button>`;
   if (!el) { el = document.createElement('div'); el.id = 'fdact'; el.className = 'fjsbr'; el.setAttribute('role', 'toolbar'); document.body.appendChild(el); }
-  el.setAttribute('aria-label', T('Actions sur les aliments choisis', 'Actions for selected foods')); el.innerHTML = B('fd-sel-mv', 'move', T('Déplacer', 'Move')) + B('fd-sel-cp', 'copy', T('Copier', 'Copy')) + B('fd-sel-save', 'bookmark', T('Repas', 'Meal')) + B('fd-sel-rec', 'book', T('Recette', 'Recipe')) + B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg');
+  el.setAttribute('aria-label', T('Actions sur les aliments choisis', 'Actions for selected foods')); el.innerHTML = B('fd-sel-mv', 'move', T('Déplacer', 'Move')) + B('fd-sel-cp', 'copy', T('Copier', 'Copy')) + B('fd-sel-save', 'bookmark', T('Repas', 'Meal')) + B('fd-sel-rec', 'book', T('Recette', 'Recipe'), '', pl ? 'disabled' : dis) + B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg');
 }
 function fdMoveAsk(ids, d) { fdCp = {mv: ids, d, to: d, m: -1}; modal(`${shHead(T('Déplacer vers', 'Move to'))}<div class="sbd" id="fdmvb"></div><div class="sft"><button class="btn primary block" data-act="fd-mv-go">${T('Déplacer', 'Move')}</button></div>`, {id: 'fdmv'}); fdMvDraw(); }
 function fdMvDraw() {
@@ -941,8 +948,11 @@ function fdMvDraw() {
 }
 function fdMvGo() {
   const C = fdCp; if (!C || !C.mv) return; if (C.to === C.d && C.m < 0) { toast(T('Choisis un autre repas ou un autre jour', 'Pick another meal or another day')); return; }
-  const src = fdDay(C.d), mv = src.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null, pl2: C.to !== C.d ? fdPlan(C.to).map(e => ({...e})) : null};
-  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const es = mv.map(e => ({...e, m: C.m < 0 ? e.m : C.m})); if (fdPlOn() && C.to > fdToday()) fdPlanSet(C.to, [...fdPlan(C.to), ...es]); else { const L = FD().log[C.to] = FD().log[C.to] || []; es.forEach(e => L.push(e)); fdSync(C.to); } }
+  const src = fdDay(C.d), P = fdPlan(C.d), mv = src.filter(e => C.mv.includes(e.id)), pmv = P.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), pl: fdPlOn() ? P.map(e => ({...e})) : null, t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null, pl2: C.to !== C.d ? fdPlan(C.to).map(e => ({...e})) : null};
+  if (C.to === C.d) [...mv, ...pmv].forEach(e => { e.m = C.m; });
+  else { const t0 = fdToday(), cp = e => ({...e, m: C.m < 0 ? e.m : C.m}), aPrevoir = [...(fdPlOn() && C.to > t0 ? mv : []), ...(C.to >= t0 ? pmv : [])].map(cp), aNoter = [...(fdPlOn() && C.to > t0 ? [] : mv), ...(C.to >= t0 ? [] : pmv)].map(cp);
+    FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); if (pmv.length) fdPlanSet(C.d, P.filter(e => !C.mv.includes(e.id)));
+    if (aPrevoir.length) fdPlanSet(C.to, [...fdPlan(C.to), ...aPrevoir]); if (aNoter.length) { const L = FD().log[C.to] = FD().log[C.to] || []; aNoter.forEach(e => L.push(e)); fdSync(C.to); } }
   fdSync(C.d); fdCp = null; fdSelEnd(); save(); closeAll(); render(); toast(C.to === C.d ? T(`Déplacé vers ${fdMN(C.m).toLowerCase()}`, `Moved to ${fdMN(C.m).toLowerCase()}`) : T(`Déplacé vers ${fdLbl(C.to).toLowerCase()}`, `Moved to ${fdLbl(C.to).toLowerCase()}`));
 }
 /* ---------- Repas enregistrés (un groupe d'aliments ajouté d'un toucher) ---------- */
@@ -1006,7 +1016,7 @@ function fdDayMenu(d) {
       fdMenuBtn('fd-ai', 'spark', T('Avec le coach', 'With the coach'), a, T('Photo, description ou étiquette', 'Photo, description or label')),
       y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'All of yesterday'), a + ' data-m="-1"') : '',
       fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Fichier ou captures d’écran', 'File or screenshots')), fdFiUndoBtn()])}
-    ${fdPlan(d).length ? fdGrp(T('Plan de la journée', 'Day plan'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a + ' data-m="-1"', fdNbPl(fdPlan(d).length)), fdMenuBtn('fd-plclr', 'trash', T('Retirer le plan', 'Remove the plan'), a + ' data-m="-1"')]) : ''}
+    ${fdPlan(d).length ? fdGrp(T('Plan de la journée', 'Day plan'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a + ' data-m="-1"', fdNbPl(fdPlan(d).length)), L.length ? '' : fdMenuBtn('fd-sel-on', 'check', T('Choisir des aliments', 'Select foods'), a, T('Pour les déplacer, copier ou retirer', 'To move, copy or remove them')), fdMenuBtn('fd-plclr', 'trash', T('Retirer le plan', 'Remove the plan'), a + ' data-m="-1"')]) : ''}
     ${L.length ? fdGrp(T('Cette journée', 'This day'), [
       fdMenuBtn('coach-q', 'bot', T('L’avis du coach', 'The coach’s opinion'), a.replace('data-d', 'data-id') + ' data-k="fd"'),
       fdMenuBtn('fd-sel-on', 'check', T('Choisir des aliments', 'Select foods'), a, T('Pour les déplacer, copier ou retirer', 'To move, copy or remove them')),
@@ -1046,7 +1056,7 @@ function fdUndoOut(u, dir) { if (u && fdUndo !== u) return; fdUndo = null; const
   const up = () => { if (!st) return; const o = st; st = null; if (Math.abs(o.dx) > 70 && o.el.dataset.sh) { if (fdShUndo) clearTimeout(fdShUndo.tm); fdShUndo = null; o.el.style.transition = 'transform .22s ease, opacity .22s ease'; o.el.style.transform = `translateX(${Math.sign(o.dx) * 110}%)`; o.el.style.opacity = '0'; setTimeout(() => o.el.isConnected && o.el.remove(), 230); } else if (Math.abs(o.dx) > 70) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndoOut(fdUndo, Math.sign(o.dx)); } else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 })();
-function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); if (fdUndo.pl2) fdPlanSet(fdUndo.d2, fdUndo.pl2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
+function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; if (fdUndo.pl) fdPlanSet(fdUndo.d, fdUndo.pl); /* pl : le prévu d'avant, seulement si le plan de repas est activé (sinon fdPlan est vide et on effacerait un plan gardé de côté) */ fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); if (fdUndo.pl2) fdPlanSet(fdUndo.d2, fdUndo.pl2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 /* ---------- Recettes : ingrédients + nombre de portions ; au journal, une recette s'ajoute en portions ---------- */
 const fdRecs = () => { const f = FD(); f.rec = f.rec || []; return f.rec; };
 /* La recette comme un aliment. Avec un poids cuit (r.w, en g) : pour 100 g, donc en grammes ou en portions (cw = « au poids »). Sans poids, ou si por : en portions seulement.
@@ -1234,7 +1244,7 @@ function fdLpFire() {
 }
 function fdDragMove(t) {
   const L = fdLp; if (!L || !L.on) return; const c = cur(); if (!c || c.v !== 'food') return;
-  if (!L.g) { const n = (c.sel || []).length || 1, e = fdDay(c.d || fdToday()).find(x => x.id === L.id); L.g = document.createElement('div'); L.g.className = 'fjghost';
+  if (!L.g) { const n = (c.sel || []).length || 1, e = fdSelAll(c.d || fdToday()).find(x => x.id === L.id); L.g = document.createElement('div'); L.g.className = 'fjghost';
     L.g.innerHTML = `<b>${esc(e ? e.n : '')}</b>${n > 1 ? `<span>+${n - 1}</span>` : ''}`; document.body.appendChild(L.g); document.body.classList.add('fjdragging'); }
   L.g.style.transform = `translate(${t.clientX - 40}px, ${t.clientY - 30}px)`;
   const over = document.elementFromPoint(t.clientX, t.clientY), card = over && over.closest && over.closest('.fjmeal[data-m]');
@@ -1243,12 +1253,12 @@ function fdDragMove(t) {
 }
 function fdDragEnd() {
   const L = fdLp; if (!L) return; if (L.g) L.g.remove(); document.body.classList.remove('fjdragging'); document.querySelectorAll('.fjmeal.fjdrop').forEach(x => x.classList.remove('fjdrop'));
-  const c = cur(); if (!L.g || L.to == null || !c || c.v !== 'food') return; const d = c.d || fdToday(), ids = (c.sel || []).slice(), all = fdDay(d), mv = all.filter(e => ids.includes(e.id) && e.m !== L.to); if (!mv.length) return;
-  fdUndo = {d, old: all.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved')}; mv.forEach(e => { e.m = L.to; }); delete c.sel; fdSync(d); save(); render();
+  const c = cur(); if (!L.g || L.to == null || !c || c.v !== 'food') return; const d = c.d || fdToday(), ids = (c.sel || []).slice(), all = fdDay(d), P = fdPlan(d), mv = [...all, ...P].filter(e => ids.includes(e.id) && e.m !== L.to); if (!mv.length) return;
+  fdUndo = {d, old: all.map(e => ({...e})), pl: fdPlOn() ? P.map(e => ({...e})) : null, t: T('Aliments déplacés', 'Foods moved')}; mv.forEach(e => { e.m = L.to; }); delete c.sel; fdSync(d); save(); render();
   toast(T(`Déplacé vers ${fdMN(L.to).toLowerCase()}`, `Moved to ${fdMN(L.to).toLowerCase()}`));
 }
 (function () {
-  const rowOf = e => { if (typeof cur !== 'function') return null; /* chargé avant index.html */ const c = cur(); if (!c || (c.v !== 'food' && c.v !== 'foodm') || modals.length) return null; const r = e.target.closest && e.target.closest('.fjrow[data-id]'); return r && (r.dataset.act === 'fd-ed' || r.dataset.act === 'fd-sel') ? r : null; };
+  const rowOf = e => { if (typeof cur !== 'function') return null; /* chargé avant index.html */ const c = cur(); if (!c || (c.v !== 'food' && c.v !== 'foodm') || modals.length) return null; const r = e.target.closest && e.target.closest('.fjrow[data-id]'); return r && (r.dataset.act === 'fd-ed' || r.dataset.act === 'fd-sel' || r.dataset.act === 'fd-pled') ? r : null; };
   document.addEventListener('touchstart', e => { const r = rowOf(e); if (!r || e.touches.length !== 1) { fdLp = null; return; } const t = e.touches[0]; fdLp = {id: r.dataset.id, x: t.clientX, y: t.clientY, on: false, tm: setTimeout(fdLpFire, 450)}; }, {passive: true});
   document.addEventListener('touchmove', e => { const L = fdLp; if (!L) return; const t = e.touches[0]; if (!L.on) { if (Math.abs(t.clientX - L.x) > 10 || Math.abs(t.clientY - L.y) > 10) { clearTimeout(L.tm); fdLp = null; } return; } if (e.cancelable) e.preventDefault(); fdDragMove(t); }, {passive: false});
   const end = () => { const L = fdLp; if (!L) return; clearTimeout(L.tm); if (L.on) { fdLpT = Date.now(); fdLpSk = true; fdDragEnd(); } fdLp = null; };
