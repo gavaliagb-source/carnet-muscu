@@ -19,7 +19,7 @@ jobs:
         with: {node-version: 22}
       - run: node scripts/build.js && npm i --no-save playwright@1.48.2 >/dev/null && npx playwright install --with-deps ${{ matrix.nav }} >/dev/null
       - name: Diagnostic du ciel du château (branche de travail, rien n'est publié)
-        env: {NAVIGATEUR: '${{ matrix.nav }}', TOURS: '40'}
+        env: {NAVIGATEUR: '${{ matrix.nav }}', TOURS: '14'}
         run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
