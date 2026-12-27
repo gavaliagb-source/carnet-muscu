@@ -87,9 +87,9 @@ function finishWorkout0() {
     return;
   }
   const unKept = a.exercises.reduce((n, e) => n + e.sets.filter(s => !s.done && kept(s)).length, 0), unEmpty = a.exercises.reduce((n, e) => n + e.sets.filter(s => !kept(s)).length, 0);
-  /* message court (audit des 9 lois, 27 déc. 2026) */
-  if (unKept + unEmpty && !ask(T(`${unKept + unEmpty} série${unKept + unEmpty > 1 ? 's' : ''} non cochée${unKept + unEmpty > 1 ? 's' : ''}${unKept ? ` (${unKept} remplie${unKept > 1 ? 's' : ''}, gardée${unKept > 1 ? 's' : ''})` : ''}. Terminer quand même?`,
-    `${unKept + unEmpty} set${unKept + unEmpty > 1 ? 's' : ''} not checked${unKept ? ` (${unKept} filled in, kept)` : ''}. Finish anyway?`))) return;
+  /* message raccourci (audit des 9 lois, 27 déc. 2026) ; il dit toujours ce qui est gardé et ce qui est ignoré (tests/workout-sets-browser.js) */
+  if (unKept + unEmpty && !ask(T(`${unKept + unEmpty} série${unKept + unEmpty > 1 ? 's' : ''} non cochée${unKept + unEmpty > 1 ? 's' : ''} : ${unKept} remplie${unKept > 1 ? 's' : ''} (gardée${unKept > 1 ? 's' : ''}), ${unEmpty} vide${unEmpty > 1 ? 's' : ''} (ignorée${unEmpty > 1 ? 's' : ''}). Terminer quand même?`,
+    `${unKept + unEmpty} set${unKept + unEmpty > 1 ? 's' : ''} not checked: ${unKept} filled in (kept), ${unEmpty} empty (ignored). Finish anyway?`))) return;
   sw = null;
   const prevH = [...S.history].reverse().find(x => (a.routineId && x.routineId === a.routineId) || norm(x.routineName) === norm(a.routineName));
   const exercises = a.exercises.map(e => {
