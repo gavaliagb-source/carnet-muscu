@@ -123,4 +123,5 @@
 .ntf{display:flex;align-items:center;gap:10px;padding:10px;background:var(--card);border-radius:14px;margin-bottom:8px}.ntf.tap{cursor:pointer}.ntf.tap:active{opacity:.7}.ntf.unread{box-shadow:inset 3px 0 0 var(--accent)}.ndot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .sec-t{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em;margin:12px 0 6px}.pill2{font-size:12px;font-weight:800;color:var(--muted);background:var(--card2);border-radius:10px;padding:6px 10px;white-space:nowrap}
 .reqpop{position:fixed;left:12px;right:12px;top:calc(var(--sat) + 12px);max-width:440px;margin:0 auto;z-index:9998;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 10px 30px #000a;animation:cheerIn .4s ease}
-
+/* Fin de l'accueil : l'œuf mystère en récompense (audit des 9 lois, 27 déc. 2026) */
+.ob-note.ob-egg{align-items:center;margin-top:12px;border-color:#eab30866;background:linear-gradient(135deg,#eab30814,var(--card))}.ob-note.ob-egg img{width:52px;height:52px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 10px #0009)}.ob-note.ob-egg b{display:block;margin-bottom:2px}

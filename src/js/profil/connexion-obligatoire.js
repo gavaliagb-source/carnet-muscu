@@ -49,7 +49,7 @@ function obFinish(go2) { /* go2 : 'wo' = première séance tout de suite, 'villa
     if (obSt.d.start === 'imp' && obSt.imp && obSt.d.h2r !== false) h2rAuto(T('Mes routines', 'My routines')); }
   save(); obClose(); applyTheme(); render(); if (mode !== 'edit') setTimeout(() => { try { hlthNote(); } catch (e) {} }, 500);
   if (mode === 'edit') { toast(T('✅ Profil mis à jour', '✅ Profile updated')); if (frOn()) frQueue(false); return; }
-  toast(T(`💪 Bienvenue ${S.settings.name || ''}!`, `💪 Welcome ${S.settings.name || ''}!`).replace(' !', '!'));
+  /* plus de bulle « Bienvenue » ici : « Tout est prêt » vient de le dire, et elle cachait l'onglet Muscu ou le compteur de séries (audit des 9 lois, 27 déc. 2026) */
   if (u) obCloudOn(u, obSt0h);
   if (go2 === 'wo') { const id = (S.schedule || []).map(x => x).find(x => x && x !== 'rest' && S.routines.some(r => r.id === x)); if (id) { startWorkout(id); return; } }
   if (go2 === 'village' && GAME()) { setRoot('village'); return; }

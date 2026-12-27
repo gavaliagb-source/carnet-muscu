@@ -1,0 +1,8 @@
+type: nouveau
+fr: Arrivée plus simple pour un nouveau joueur : des visites guidées de trois étapes, une liste « Bien démarrer » déjà entamée, et ton œuf mystère annoncé dès la fin de l'accueil.
+en: A simpler start for new players: three-step guided tours, a “Get started” list that is already under way, and your mystery egg announced at the end of setup.
+fr: Un seul bouton vif par écran : dans Muscu, seule ta prochaine séance garde son « Démarrer » en couleur, et « Terminer » ne s'allume qu'une fois la séance avancée.
+en: One bright button per screen: in Lifting, only your next workout keeps a coloured “Start”, and “Finish” lights up only once the workout is well under way.
+fr: À la fin d'une séance, ta récompense passe avant la sauvegarde ; au Village, seul le prochain bâtiment à construire est mis en avant.
+en: After a workout, your reward comes before the backup prompt; in the Village, only the next building to build is highlighted.
+journal: Audit des 9 lois d'interface (27 déc. 2026, parcours d'un nouveau). `TOURS` : 3 étapes au plus par visite (`visite-guidee.js`). `startGuide` : première ligne toujours faite (1/7). Accueil `ready` : carte `.ob-egg` avant l'horaire (`HATCH_LV` inchangé). `obFinish` : plus de bulle « Bienvenue ». Muscu : `rtNextId()` (prochaine séance de `weekPlan`), `.rt-new` sans `primary`. Séance : `woMostDone()` pour « Terminer » de l'en-tête, message de fin incomplet raccourci. Fin de séance : `svCard()` après `.finxp`. Village : repères `.vlpin.goal` / `.dim` tant que `GOALS` n'est pas fini, zone tactile `::after` −12 px. Amis : « Ajouter un ami » sobre tant que le partage n'est pas activé. Test : `tests/neuf-lois-browser.js`.

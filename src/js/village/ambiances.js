@@ -115,7 +115,7 @@ function headerRight(v) {
   if (v === 'calendar' || v === 'history') return `<button class="hbtn calmode" data-act="cal-mode">${({day: T('Aujourd\'hui', 'Today'), week: T('Semaine', 'Week'), year: T('Année', 'Year')})[calMode] || T('Mois', 'Month')} ▾</button>`;
   if (v === 'profile') return `${bellBtn()}<button class="hbtn" data-act="go" data-v="settings" aria-label="Réglages">${IC('gear', '⚙️', 24)}</button>`;
   if (v === 'stplay' && stp && !stp.done) return `<span class="chrono" id="stel"></span><button class="btn primary sm" data-act="st-end">${T('Terminer', 'Finish')}</button>`;
-  if (v === 'workout' && S.active) return '<span class="chrono" id="elapsed"></span><button class="btn primary sm" data-act="finish">Terminer</button>';
+  if (v === 'workout' && S.active) return `<span class="chrono" id="elapsed"></span><button class="btn${woMostDone() ? ' primary' : ''} sm" data-act="finish">${T('Terminer', 'Finish')}</button>`; /* vif seulement quand la séance est avancée (audit des 9 lois) */
   if (v === 'redit') return '<button class="btn primary sm" data-act="rd-save">Enregistrer</button>';
   if (v === 'routine') return `<button class="hbtn" data-act="routine-menu" data-rid="${cur().rid}" aria-label="Options">⋯</button>`;
   return '';

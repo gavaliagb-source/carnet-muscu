@@ -4,6 +4,7 @@ Code : `src/js/profil/`, `src/css/profil/` et les fichiers JS listés dans `src/
 
 ## État : Stable, FR et EN vérifiés en CI
 Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, le reste est dans `.claude/journal.md`) :
+- Audit des 9 lois d'interface (27 déc. 2026), **sur la branche `travail/profil-neuf-lois`, pas encore publié : le propriétaire doit dire oui** : visites de 3 étapes au plus (`TOURS`), « Bien démarrer » à 1/7 (`startGuide`), œuf mystère à la fin de l'accueil (`.ob-egg`, `HATCH_LV` inchangé), plus de bulle « Bienvenue » ; ailleurs : `rtNextId` (Muscu), `woMostDone` (Terminer), `svCard` après l'XP, `.vlpin.goal`. Test `neuf-lois-browser`.
 - Décision du propriétaire du 25 déc. 2026 (audit) : dernier écran de l'accueil, case « Aider à améliorer Runelift » (`ob_diag`), jamais cochée d'avance, gardée par `obCollect`, lue par `obFinish` (`diagAnswer`). Réglages, section Confidentialité : les deux interrupteurs montrent `bugAuto()` et `useAgreed()` ; y toucher avant d'avoir répondu vaut réponse (le code est dans `src/js/infra/accord-diagnostic.js`, fiche `infra`).
 - 12.293.0 : thèmes Papier, Encre rouge, Bleu de presse (`THEME_SETS`, `themePick` : les choisir enlève couleur et fond perso) ; `--bad` enfin défini ; textes vifs foncés sur fond clair, jeu sombre même avec un thème clair (`base.css`, `peau-du-jeu.css`)
 - 12.288.0 : suppression du compte : reconnexion Google demandée avant d'effacer, plus rien ne reste sur le téléphone

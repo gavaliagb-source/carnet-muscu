@@ -87,8 +87,9 @@ function finishWorkout0() {
     return;
   }
   const unKept = a.exercises.reduce((n, e) => n + e.sets.filter(s => !s.done && kept(s)).length, 0), unEmpty = a.exercises.reduce((n, e) => n + e.sets.filter(s => !kept(s)).length, 0);
-  if (unKept + unEmpty && !ask(T(`${unKept + unEmpty} série${unKept + unEmpty > 1 ? 's ne sont pas cochées' : " n'est pas cochée"} : ${unKept} remplie${unKept > 1 ? 's' : ''} (gardée${unKept > 1 ? 's' : ''}), ${unEmpty} vide${unEmpty > 1 ? 's' : ''} (ignorée${unEmpty > 1 ? 's' : ''}). Terminer quand même?`,
-    `${unKept + unEmpty} set${unKept + unEmpty > 1 ? 's are' : ' is'} not checked: ${unKept} filled in (kept), ${unEmpty} empty (ignored). Finish anyway?`))) return;
+  /* message court (audit des 9 lois, 27 déc. 2026) */
+  if (unKept + unEmpty && !ask(T(`${unKept + unEmpty} série${unKept + unEmpty > 1 ? 's' : ''} non cochée${unKept + unEmpty > 1 ? 's' : ''}${unKept ? ` (${unKept} remplie${unKept > 1 ? 's' : ''}, gardée${unKept > 1 ? 's' : ''})` : ''}. Terminer quand même?`,
+    `${unKept + unEmpty} set${unKept + unEmpty > 1 ? 's' : ''} not checked${unKept ? ` (${unKept} filled in, kept)` : ''}. Finish anyway?`))) return;
   sw = null;
   const prevH = [...S.history].reverse().find(x => (a.routineId && x.routineId === a.routineId) || norm(x.routineName) === norm(a.routineName));
   const exercises = a.exercises.map(e => {
@@ -162,12 +163,12 @@ function finishWorkout0() {
       ${sysNew.dgPlus ? `<div style="margin:6px 0">${ic('trophy', 16)} ${T('Mieux que d’habitude', 'Better than usual')} <b>${wcPlusTxt()}</b></div>` : ''}
       ${fvB}${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b>${fvQ} ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend!', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
       ${sysNew.boss ? sysNew.boss.filter(b => b.no < 3).map(b => `<div style="margin:8px 0;font-size:17px">${ic('skull', 18)} <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(b.name)}</div>${trkBtn(b.k, b.no)}`).join('') : ''}
-      ${lootLine ? `<div class="finloot"><span class="sysh">[ ${T('BUTIN DE LA SÉANCE', 'WORKOUT LOOT')} ]</span><b>${lootLine}</b>${welcome ? `<small style="color:#f0d49c">${welcome}</small>` : ''}<small>${T('À dépenser au Village : Forge, bâtiments, Donjon.', 'Spend it in the Village: Forge, buildings, Dungeon.')}</small></div>` : ''}${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}${svCard()}
+      ${lootLine ? `<div class="finloot"><span class="sysh">[ ${T('BUTIN DE LA SÉANCE', 'WORKOUT LOOT')} ]</span><b>${lootLine}</b>${welcome ? `<small style="color:#f0d49c">${welcome}</small>` : ''}<small>${T('À dépenser au Village : Forge, bâtiments, Donjon.', 'Spend it in the Village: Forge, buildings, Dungeon.')}</small></div>` : ''}${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée!', 'Golden form!') : T('Ton compagnon grandit!', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
       ${cpRdy ? `<button class="btn block chbtn" style="--cc:#eab308;margin-top:8px" data-act="comp-choose">${T('Ton œuf mystère est prêt : fais-le éclore', 'Your mystery egg is ready: hatch it')}</button>` : ''}
       ${prs.length ? `<div class="small" style="margin:6px 0;color:var(--accent)">⚔️ ${prs.length > 1 ? T(`${prs.length} armes améliorées`, `${prs.length} weapons upgraded`) : T('Arme améliorée', 'Weapon upgraded')}${CLN()} ${prs.map(r => esc(r.name)).join(', ')}</div>` : ''}
       ${egg ? `<p class="small muted" data-egg-workout>${esc(T(`Œuf parasite · ${eggResources(egg.xp, egg.gold)} absorbés`, `Parasite egg · ${eggResources(egg.xp, egg.gold)} absorbed`))}</p>` : ''}
-      <div class="finxp"><div class="row between small"><span id="finlv">${T('Niv.', 'Lv.')} ${huBefore.lvl}</span><b id="finxpn" data-cnt="${huAfter.xp - huBefore.xp}" data-pre="+" data-suf=" XP">+${(huAfter.xp - huBefore.xp).toLocaleString(LOC())} XP</b></div><div class="xpbar"><div id="finbar" style="width:${Math.round(huBefore.cur / huBefore.need * 100)}%"></div></div></div></div>` : ''}
+      <div class="finxp"><div class="row between small"><span id="finlv">${T('Niv.', 'Lv.')} ${huBefore.lvl}</span><b id="finxpn" data-cnt="${huAfter.xp - huBefore.xp}" data-pre="+" data-suf=" XP">+${(huAfter.xp - huBefore.xp).toLocaleString(LOC())} XP</b></div><div class="xpbar"><div id="finbar" style="width:${Math.round(huBefore.cur / huBefore.need * 100)}%"></div></div></div>${svCard() /* la récompense d'abord, la sauvegarde ensuite (audit des 9 lois, 27 déc. 2026) */}</div>` : ''}
     ${medNew.length ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>🏅 ${T(medNew.length > 1 ? 'Nouvelles médailles!' : 'Nouvelle médaille!', medNew.length > 1 ? 'New medals!' : 'New medal!')}</b>${medNew.map(d => `<div style="margin-top:6px;display:flex;align-items:center;gap:8px">${rkBadge(d.rk, 'mrk lvrk')} ${d.ic} ${esc(d.t)}</div>`).join('')}${medG ? `<div class="small" style="margin-top:6px;color:#f8cf4a;font-weight:700">${goldIc(14)} +${medG} ${T('Or', 'Gold')}</div>` : ''}</div>` : ''}
     ${rtCh.length ? `<div class="card" id="rtupd" style="border-color:var(--accent);margin:8px 0"><b>✏️ ${T('Tu as modifié cette séance', 'You changed this workout')}</b>
       <ul class="small" style="margin:6px 0 10px;padding-left:18px">${rtCh.slice(0, 6).map(c => `<li>${esc(c)}</li>`).join('')}${rtCh.length > 6 ? `<li>…</li>` : ''}</ul>
@@ -185,3 +186,7 @@ function finishWorkout0() {
   if (GAME() && a.prQ && a.prQ.length) setTimeout(() => { const x = a.prQ[a.prQ.length - 1]; try { prWin({name: x.n}, {w: x.w, r: x.r}); } catch (er) {} }, 1200); // grand écran de record : à la fin de la séance seulement
 }
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
+/* « Terminer » ne prend la couleur vive qu'une fois la moitié des séries cochées : avant, le bouton vif de l'écran est la coche (audit des 9 lois, 27 déc. 2026) */
+function woMostDone() {
+  try { const a = S.active; if (!a) return false; let n = 0, d = 0; a.exercises.forEach(e => e.sets.forEach(s => { n++; if (s.done) d++; })); return n > 0 && d * 2 >= n; } catch (e) { return true; }
+}

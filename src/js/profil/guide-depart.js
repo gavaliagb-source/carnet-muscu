@@ -3,6 +3,8 @@ function startGuide() {
   if (S.settings.guideOff || S.history.length >= 8) return '';
   const m = ME(), hasW = S.body.some(b => +b.w > 0), fr = (S.settings.fr || {}).list || [];
   const steps = [
+    /* Déjà fait à l'accueil : la liste ne part jamais de zéro (audit des 9 lois, 27 déc. 2026) */
+    [true, T('Choisis ton objectif et ton programme', 'Choose your goal and your program'), T('Fait à ton arrivée : tu peux les changer quand tu veux', 'Done when you arrived: change them anytime'), ''],
     [!!(m.h && m.age && m.sex), T('Complète ton profil', 'Complete your profile'), T('Taille, âge et objectif : pour adapter tes séries, tes répétitions et ton plan nutrition', 'Height, age, goal: for your reps, sets and nutrition plan'), 'data-act="ob-edit"'],
     [hasW, T('Ajoute ton poids', 'Add your weight'), T('Pour suivre tes progrès et calculer tes calories', 'To track progress and work out your calories'), 'data-act="go" data-v="measures"'],
     [S.settings.hurtSeen || hurtOn(), T('Dis-nous si tu as mal quelque part', 'Tell us if something hurts'), T('Dos, genoux, épaules… tout s\'adapte', 'Back, knees, shoulders… everything adapts'), 'data-act="guide-hurt"'],

@@ -132,7 +132,9 @@ const Village = (() => {
   /* Repère : petite pilule nom court + niveau, au point du manifeste */
   function pin(id) {
     const L = shownLv(id), c = check(id), p = MAN[id].pin, up = !demoOn() && !!(c && c.ok);
-    return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}${todoDot(id)}</button>`;
+    /* Un seul bâtiment mis en avant tant que l'objectif guidé existe : les autres « Construire » restent discrets (audit des 9 lois, 27 déc. 2026) */
+    const gl = GOALS.find(k => !(lv(k) >= 1)), gcls = !L && gl ? (id === gl ? ' goal' : ' dim') : '';
+    return `<button class="vlpin${L ? '' : ' ruin'}${gcls}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}${todoDot(id)}</button>`;
   }
   /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
   /* Tout ce qui était dans l'onglet Guilde (statut, Donjon, raid, guilde, quêtes, familier, classement, collection) s'affiche sous la carte */
@@ -370,7 +372,7 @@ const Village = (() => {
         const show = () => { const dv = typeof decorCarte === 'function' ? decorCarte() : null; if (dv && dv.then) Promise.race([dv, new Promise(r => setTimeout(r, 600))]).then(show0, show0); else show0(); };
         if (nu.complete) show(); else { nu.onload = show; nu.onerror = show; }
       } else if (old) old.remove();
-      const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
+      const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up', 'goal', 'dim'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
       resSync();
       setTimeout(done, 950);
     }, 1600);
@@ -865,9 +867,13 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlhit{position:absolute;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:18px;-webkit-tap-highlight-color:transparent}
 .vlhit:active{background:radial-gradient(closest-side,rgba(255,215,130,.16),transparent)}
 .vlpin{position:absolute;z-index:20;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 7px;border-radius:999px;background:rgba(14,18,26,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1px solid rgba(201,168,106,.5);color:#efe6d0;font-size:10px;line-height:1.35;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:pointer}
-.vlpin::after{content:'';position:absolute;inset:-10px -6px}
+.vlpin::after{content:'';position:absolute;inset:-12px -6px}
 .vlpin b{font-weight:600}.vlpin i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
 .vlpin.ruin{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlpin.ruin i{color:var(--accent)}
+.vlpin.ruin.dim{border-color:rgba(201,168,106,.35);opacity:.82}.vlpin.ruin.dim i{color:#b9ad92}
+.vlpin.ruin.goal{font-size:11.5px;padding:3px 9px;z-index:21;border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent),0 2px 10px rgba(0,0,0,.55);animation:vlpg 2.2s ease-in-out infinite}
+@keyframes vlpg{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent),0 2px 10px rgba(0,0,0,.55)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent),0 2px 10px rgba(0,0,0,.55)}}
+@media (prefers-reduced-motion:reduce){.vlpin.ruin.goal{animation:none}}
 .vlplay{position:absolute;left:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;border-radius:14px;border:1px solid #c9a86a88;background:linear-gradient(180deg,#2e2014f2,#1a120bf2);color:#f0dfbf;box-shadow:0 6px 18px #000b,inset 0 1px 0 #ffffff1a;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vlplay b{display:block;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:.3px}.vlplay small{display:block;font-size:11.5px;color:#cdb689}.vlplay .ico{flex:none;color:#e2a24c}
 .vlplay.go{border-color:#f0b860;background:linear-gradient(180deg,#e0963c,#b0621f);color:#1d1006;animation:vlplayG 2.4s ease-in-out infinite}.vlplay.go small{color:#3a2208}.vlplay.go .ico{color:#1d1006}.vlplay:active{transform:scale(.97)}

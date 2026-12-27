@@ -11,7 +11,7 @@ function vTrain() {
   if (!S.history.length && !S.settings.xferHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>📲 ${T('Tu viens d\'une autre appli?', 'Coming from another app?')}</b><br><span class="muted small">${T('Importe ton historique, tes records et tes routines de Hevy, de Strong ou de toute autre appli qui exporte un fichier CSV.', 'Bring your history, records and routines from Hevy, Strong or any app that exports a CSV file.')}</span></div><button class="btn sm ghost" data-act="xfer-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="xfer-open" style="margin-top:10px">📥 ${T('Importer mon fichier CSV', 'Import my CSV file')}</button></div>`;
   if (FRS().fb && !FRS().list.length && !(FRS().reqOut || []).length && !S.settings.frHintHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>👥 ${T('Entraîne-toi avec tes amis', 'Train with your friends')}</b><br><span class="muted small">${T('Ajoute tes amis avec leur @pseudo pour voir vos séances, vous encourager et faire des raids ensemble.', 'Add friends by @username: see each other\'s workouts, cheer each other on and raid together.')}</span></div><button class="btn sm ghost" data-act="frhint-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="fr-add" style="margin-top:10px">＋ ${T('Ajouter des amis', 'Add friends')}</button></div>`;
   h += `<div class="qact"><button class="btn" data-act="gen-open" aria-label="${T('Séance générée selon ma récupération', 'Workout generated from my recovery')}">${ic('spark', 18)} ${T('Suggestion', 'Suggested')}</button><button class="btn" data-act="start-empty" aria-label="${T('Démarrer un entraînement vide', 'Start an empty workout')}">${ic('plus', 18)} ${T('Séance vide', 'Empty workout')}</button></div>
-    <div class="rt-h"><h2>Routines</h2><button class="btn sm" data-act="sched-edit" aria-label="${T('Horaire', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm primary rt-new" data-act="tr-new">${ic('plus', 16)} ${T('Nouvelle', 'New')}</button><button class="btn sm ghost rt-more" data-act="train-more" aria-label="${T('Plus', 'More')}">${ic('more', 20)}</button></div>`;
+    <div class="rt-h"><h2>Routines</h2><button class="btn sm" data-act="sched-edit" aria-label="${T('Horaire', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm rt-new" data-act="tr-new">${ic('plus', 16)} ${T('Nouvelle', 'New')}</button><button class="btn sm ghost rt-more" data-act="train-more" aria-label="${T('Plus', 'More')}">${ic('more', 20)}</button></div>`;
   if (selR) h += `<p class="muted small" style="margin:0 0 10px">☑️ ${T('Touche pour cocher · glisse ≡ pour changer l\'ordre · « Déplacer » pour changer de dossier', 'Tap to select · drag ≡ to reorder · “Move” to change folder')}</p>`;
   if (!folders().length) h += `<p class="muted small" style="margin:4px 0 12px">${T('Aucune routine. Crée-en une, choisis un programme connu (⋯) ou utilise l\'Assistant IA.', 'No routines. Create one, pick a popular program (⋯) or use the AI assistant.')}</p>`;
   folders().forEach(f => {
@@ -29,12 +29,21 @@ function vTrain() {
   });
   return h;
 }
+/* Un seul bouton vif par écran (audit des 9 lois, 27 déc. 2026) : seule la prochaine séance prévue garde son « Démarrer » en couleur */
+let rtNx = {t: 0, id: ''};
+function rtNextId() {
+  if (Date.now() - rtNx.t < 800) return rtNx.id;
+  let id = '';
+  try { const wp = weekPlan(), di = dayIdx(new Date()); for (let k = 0; k < 7 && !id; k++) { const x = wp[(di + k) % 7]; if (x && x.r && x.r.id && S.routines.some(r => r.id === x.r.id)) id = x.r.id; } } catch (e) {}
+  if (!id) id = (S.routines[0] || {}).id || '';
+  rtNx = {t: Date.now(), id}; return id;
+}
 function routineCard(r) {
   const n = r.exercises.length;
   return `<div class="card rcard rc2" data-act="open-routine" data-rid="${r.id}">
     <div class="rc2-h"><h3>${esc(r.name)}</h3>${n ? `<span class="rc2-n">${n} ${T(n > 1 ? 'exercices' : 'exercice', n > 1 ? 'exercises' : 'exercise')}</span>` : ''}<button class="btn sm ghost rc2-m" data-act="routine-menu" data-rid="${r.id}" aria-label="${T('Options de la routine', 'Routine options')}">${ic('more', 20)}</button></div>
     <p class="rc2-x">${n ? esc(r.exercises.map(e => e.name).join(', ')) : T('Aucun exercice', 'No exercises')}</p>
-    <button class="btn primary block rc2-go" data-act="start" data-rid="${r.id}">${icf('play', 15)} ${T('Démarrer', 'Start')}</button></div>`;
+    <button class="btn${r.id === rtNextId() ? ' primary' : ''} block rc2-go" data-act="start" data-rid="${r.id}">${icf('play', 15)} ${T('Démarrer', 'Start')}</button></div>`;
 }
 /* 12.17.1 : gabarit commun des feuilles (en-tête avec ×, sections de menu) */
 const shHead = (t, sub) => `<div class="fsh"><div class="fsht"><h2>${t}</h2>${sub ? `<p class="fssub">${sub}</p>` : ''}</div><button class="fsx" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button></div>`;
