@@ -71,6 +71,10 @@ else:
       log('version :', ev('APP_VERSION'), '| natif :', ev('isNative()'), '| Health Connect :', ev('!!HC()'), '| montre :', ev('!!WR()'))
       log('extensions :', ev('Object.keys(Capacitor.Plugins).join(", ")'))
       log('Health Connect status :', ev('Capacitor.Plugins.RLHealth.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
+      # Pas du jour (27 déc. 2026) : le site demande la journée entière, de minuit à minuit, donc une fin dans l'avenir. Health Connect doit l'accepter
+      # (réponse {"steps": 0} sur l'émulateur, qui n'a pas de pas) ; une réponse « err » voudrait dire que le site retombe sur « jusqu'à maintenant ».
+      PAS = '(()=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+1);const n=new Date();const L=(x,y)=>Capacitor.Plugins.RLHealth.readSteps({start:x.toISOString(),end:y.toISOString()}).then(r=>JSON.stringify(r)).catch(e=>"err "+e.message);return Promise.all([L(a,b),L(a,n),L(new Date(n.getTime()+36e5),new Date(n.getTime()+72e5))]).then(r=>"journée entière "+r[0]+" | jusqu\'à maintenant "+r[1]+" | heure à venir "+r[2])})()'
+      log('Pas (Health Connect) :', ev(PAS))
       log('Montre status :', ev('Capacitor.Plugins.RLWear.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
       # Dictée du journal (RLVoice) : le module répond (ok = le téléphone a une fenêtre de dictée ; l'émulateur peut ne pas en avoir). On n'ouvre pas la fenêtre : elle bloquerait la suite.
       log('Dictée (RLVoice) :', ev('Capacitor.Plugins.RLVoice.available().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'), '(attendu : {"ok":true ou false,"ver":1})')
