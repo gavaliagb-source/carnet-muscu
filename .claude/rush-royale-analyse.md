@@ -184,3 +184,55 @@ Ce qui reste à nous, voulu : tous les chiffres de vie et de butin (introuvables
 
 Pas fait (idées du même lot, dans l'ordre conseillé au propriétaire) : familiers qui agissent sur le plateau d'en face (baisser un rang, envoyer un gros monstre, ralentir) et bouclier contre un pouvoir de boss, avec les 20 prochains familiers ; boss géant à score avec trois cartes risque / récompense entre ses phases (va bien avec le boss du mois, ne demande pas de second joueur) ; mode à deux ; modificateurs de vague et monstres cuirassés ; cases spéciales ; tournoi où tout le monde joue des groupes déjà faits.
 À ne pas suivre tel quel : l'architecture proposée par cette recherche (serveur de jeu qui fait autorité, base de données) sort du plan Spark. Piste notée pour « plus tard, d'autres joueurs » : affronter le groupe d'un vrai joueur qui a accepté d'être montré (nom, familiers, Runes), joué par le robot : une lecture par duel, pas de serveur. Le temps réel à deux demanderait un serveur payant.
+
+## 14. Relevés lus à l'écran sur trois vidéos (28 déc. 2026, soir), et ce qu'on en a fait
+Méthode : navigateur du PC du propriétaire, vidéo en pause, image 1080p recopiée dans un canevas par-dessus la page (recadrage sur la colonne du portail, la minuterie, le mana). Un match par rang : à refaire sur d'autres matchs avant de s'y fier au chiffre près.
+Mis dans le duel (12e passe + cette passe, `DU` de `garde-engine.js`) : vie par paliers de 10 s avec saut à chaque vague (`hpPal`), un Élite vers la 17e et la 37e seconde (`DU.el`, il vaut 5 monstres du moment : chez eux 4,3), part du Reflet 100 % dès la vague 1 (`sh0: 1, sh1: 0`), Élites et boss payés montant fixe × vague (`DU.rgb`).
+PAS copié, exprès : leurs chiffres bruts (115 à 7,9 M en 10 vagues : ils suivent la force des comptes, chez nous tout le monde part égal), la base du boss à 80 monstres (9 K ; trop pour un joueur de départ chez nous), un monstre par seconde (nous : 18 par vague).
+Pas relevé : mana par monstre normal, vie de chaque boss séparément, nombre exact de monstres par vague.
+
+# Relevé vidéo youtube e6IHSje2VGk (GodLikeMike, Momie niv. 9), match 1 = t 81 à 820 s. Lu sur images 1080p.
+Outil : overlay canvas (__grid(t0,dt) tuiles : vague, minuterie, mana, coût invocation, colonne du portail).
+## Vie des monstres normaux à la sortie du portail (vague, minuterie -> vie)
+V1 (début t≈92) : 0:59 115 | 0:47 230 | 0:35 345 | 0:26 460 | 0:14 575  (pas de +115 environ toutes les 11 s)
+V2 (début t≈164) : 0:57 3K | 0:47 5K | 0:41 7K | 0:35 9K | 0:23 11K | 0:17 13K | 0:11 15K
+V3 (début t≈236) : 0:54 25K | 0:36 48K | 0:24 60K | 0:13 72K
+V4 (début t≈315) : 0:55 121K-131K | 0:50 134K
+Mini-boss V1 (violet) vers 0:23 : 8K à 19K (à relire)
+## Mana / invocation
+Coût d'invocation : +10 à chaque fois (50, 60, 90, 110 ... 620 à t=326). Mana x1.3 affiché. « +300 » de mana vu à t=212 et t=236 (boss ?).
+Mana vu : 0 (t92) 83 (t98) 181 (t116) 234 (t128) ; V2 jusqu'à 1126 ; V3 jusqu'à 2462 ; V4 3509.
+## Fantôme (total affiché en haut) : fin V1 1.8M ; fin V2 23.7M ; fin V3 62.5M puis 173.5M puis 19.4M (à relire en plein cadre)
+V4 suite : 0:43 152K-163K | 0:37 173K | 0:31 195K | 0:20 216K-226K | 0:07 258K | 0:02 269K
+V5 (début t≈396) : 0:5x 320K-359K | 0:43 408K | 0:31 508K | 0:25 558K | 0:19 608K | 0:13 658K | 0:07 707K | 0:01 757K (+50K par 6 s)
+V6 (début t≈470, 45 s) : 0:44 1M | 0:38 1.1M | 0:32 1.2M | 0:20 1.3M | 0:14 1.4M | 0:02 1.5M
+V7 (début t≈542, 35 s) : 0:31 2.1M | 0:19 2.3M | 0:13 2.4M
+Bulles de mana : +300 (V2, V3), +600 (V4), +900 (V6), +1050 (V7). Mana en banque : V4 3-9K, V5 7-12K, V6 10-15K.
+Coût d'invocation : 630 (t332) 730 (t374) 900 (t452) 1000 (t506) 1140 (t560) : toujours +10.
+Chiffres du haut à la fin des vagues (Fantôme, à relire) : V4 60.6M / 541.3M / 189.2M ; V5 325.1M / 2.8B / 773.2M ; V6 186.5M / 4.6B / 1.5B
+V7 fin : 0:07 2.5M. V8 (début t≈602, 35 s) : 0:31 3.4M | 0:25 3.5M | 0:13 3.8M. V9 (début t≈660, 26 s) : 0:20 5.5M | 0:14 5.7M | 0:08 5.8M. V10 (début t≈732, 25 s) : 0:24 7.9M | 0:18 8.1M | 0:06 7.9M. Fin du match t≈787 (pendant les boss de la V10).
+Bulles de mana : +150 (boss V1), +300 V2, +600 V4, +900 V6, +1050 V7, +1350 V9 => 150 x vague pour mini-boss/boss ; +2025 vu à la V9 (= 1350 x 1,5).
+## Fantôme et boss (plein cadre, t=153/158/162 et 448/453/458/465)
+- Les deux Fantômes partent à « 9K » à la V1 (base), durent environ 6 s.
+- Barre « Your Bosses X | Opponent's Bosses Y » : X = dégâts du rival sur son Fantôme (288K lu sur son Fantôme, 285K dans la barre), Y = mes dégâts (1.8M). Part = environ 100 % dès la V1. V5 : 34.8M -> 34.3M ; 646.7M -> 637.3M, puis 2.8B à la fin.
+- La barre descend quand on tape les boss ; couronne au premier à 0. Bonus de mana affiché à côté de la potion : +8 % à la V5, +10 % après (donc +2 % par manche gagnée, cumulé).
+- Dégâts flottants du joueur à la V1 : 62 926 pour des monstres à 115 de vie : le flot ne résiste pas, tout se joue sur le Fantôme et les boss.
+- Écart fin de vague -> vague suivante : 12 s à la V1 (t152 -> 164), environ 23 s à la V5 (t447 -> 470).
+- Vie au début de chaque vague : 115, 3K, 25K, 121K, 320K, 1M, 2M, 3.4M, 5M, 7.9M (x26, x8, x5, x2.6, x3, x2, x1.7, x1.5, x1.6).
+
+# Vidéo youtube 6egfB_wZVdI (compte tout neuf, unités niv. 1 à 3, vidéo portrait 576x1280, il y a 2 semaines). Mode classique (minuterie de la V1 = 2:00, pas de Fantôme).
+Matchs : t≈240-310, t≈360-420, t≈490-..., t≈790-... ; tous finis pendant la vague 1 (environ 60 à 75 s).
+Vie des monstres V1 : 2:00 115 | 1:46 230 | 1:34 345 | 1:22 460 | 1:19 575 | 1:07 690 | 0:58 805  => +115 toutes les 12 s environ : LES MÊMES CHIFFRES que le joueur de haut niveau (115, 230, 345, 460, 575). La vie des monstres ne dépend donc pas du rang.
+Mini-boss (violet, épée) : « 1K » vers 17 s et 38 s de vague.
+Dégâts par coup du débutant : 12, 18, 22, 31, 36, 38, 47, 52, 58 (blanc) ; 95, 97, 116, 118 (jaune/orange = critique ou unité plus forte).
+Mana : départ 100, invocation 10 puis +10 (40, 50, 60, 80, 90, 100 lus). Renforts 100 (400 pour une carte L3, 200 pour L2).
+Outil : __g2(t0,dt) (12 tuiles : colonne du portail 0,635,92,384 ; vague ; minuterie ; mana ; coût).
+
+# Vidéo youtube z_JLmkyspMU (Arène 7, il y a 9 mois, 1178x2560). Mode classique : V1 = 2:00, V2 ≈ 1:40. Match 1 = t 110 à 340.
+V1 : 1:53 115 | 1:43 230 | 1:33 345 | 1:23 460 | 1:13 575 | 1:03 690 | 0:53 805 | 0:43 920 | 0:33 1K | 0:13 ~1.1K  => +115 toutes les 10 s, pile.
+Mini-boss V1 : 1K (1:43), 2K (1:23), 3K (1:03), 4K (0:43), 5K (0:23), 6K (0:03) => un toutes les 20 s, +1K chaque fois.
+Boss fin V1 : 9K (même chiffre que la base du Fantôme chez le joueur de haut niveau).
+V2 : 1:31 3K-4K | 1:21 5K-6K | 1:11 7K-8K | 1:01 9K | 0:51 11K-13K | 0:41 13K-14K | 0:31 16K | 0:21 17K | 0:11 19K-21K => +2K toutes les 10 s ; mini-boss 39K (0:51), 98K (0:11).
+Dégâts par coup du joueur : 2510, 3006, 3949 (jaune), 283. File de 10 à 12 monstres visibles sur la colonne du portail (environ 1 monstre par seconde).
+CONCLUSION des 3 vidéos : la vie des monstres est la même à tous les rangs (115 par palier en V1, 3K + 2K par palier en V2) ; seule la force du joueur change (12-58 par coup débutant, 2,5-4K Arène 7, 63K haut niveau).
+Outil : __g3(t0,dt).

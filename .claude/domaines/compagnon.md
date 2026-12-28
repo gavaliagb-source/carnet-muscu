@@ -92,3 +92,6 @@ Les changements récents, du plus neuf au plus vieux (garder 8 lignes au plus, l
 - **Écrans** : `src/js/compagnon/enclos.js` et `src/css/compagnon/enclos.css` : `encView('familiars' | 'hatch' | 'ritual')`, fiche `compInfo`, caresse au doigt (`[data-pet]`, `petStart/Move/End`, `petAuto` pour bouton, clavier et simple toucher). Prix et achats restent dans village.js (`refuge`, `refugeTab`).
 - Test : `tests/refuge-browser.js`.
 - Expédition et soutien : `src/js/compagnon/expedition.js` (onglet « Expédition » du Refuge), règles dans la fiche `village`.
+- 28 déc. 2026 (soir), Garde du Refuge, 13e passe : duel recalé sur des relevés lus à l'écran (trois vidéos, trois rangs ; `.claude/rush-royale-analyse.md` § 14). Vie par paliers de 10 s et saut à chaque vague (`hpPal`, enveloppe `hpFlow`), Élites vers 17 s et 37 s de chaque vague dès la vague 1 (`DU.el`, `flowKind`), Reflet à 100 % dès la vague 1, Élites et boss payés × la vague (`DU.rgb`), montée finale (`DU.h3`, `DU.hx`), table des 11 rivaux remesurée (`DU.lv`). Remplace, dans la 12e passe : « part du Reflet 0,5 + 0,3 par vague », « un Élite au milieu dès la vague 3, deux dès la 6 », « vie continue selon le temps de flot ».
+- 28 déc. 2026 : un familier inconnu de la version en cours n'est plus détruit (`S.comp.later`, voir l'audit).
+

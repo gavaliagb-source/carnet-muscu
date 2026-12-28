@@ -58,7 +58,14 @@ function compSt() { // état des compagnons (et conversion de l'ancienne version
   const c = S.comp = S.comp || {};
   if (!c.own) { c.own = {}; if (c.sp) { c.keep = {h: +c.h || 0, ...(c.n ? {n: c.n} : {})}; } delete c.sp; delete c.n; delete c.h; }
   // créatures retirées (anciennes images) : le compagnon redevient un œuf à choisir, en gardant ses cœurs et son nom
-  Object.keys(c.own).forEach(k => { if (!COMP[k]) { const o = c.own[k]; if (k === c.act || !c.keep) c.keep = {h: Math.max(+o.h || 0, (c.keep || {}).h || 0), ...(o.n ? {n: o.n} : {})}; delete c.own[k]; if (c.act === k) c.act = ''; } });
+  /* 28 déc. 2026 : une espèce inconnue éclose depuis cette date n'est pas une créature retirée, c'est un familier ajouté par une version PLUS RÉCENTE que celle de cet appareil
+     (2e téléphone pas encore à jour, retour en arrière). On ne le détruit plus : il attend dans c.later, avec ses cœurs et son nom, et revient dès que la version le connaît. */
+  Object.keys(c.own).forEach(k => { if (!COMP[k]) { const o = c.own[k] || {};
+    if (String(o.at || '') >= '2026-12-28') { (c.later = c.later || {})[k] = o; if (c.act === k) c.back = k; }
+    else if (k === c.act || !c.keep) c.keep = {h: Math.max(+o.h || 0, (c.keep || {}).h || 0), ...(o.n ? {n: o.n} : {})};
+    delete c.own[k]; if (c.act === k) c.act = ''; } });
+  if (c.later) { Object.keys(c.later).forEach(k => { if (COMP[k]) { if (!c.own[k]) c.own[k] = c.later[k]; delete c.later[k]; if (c.back === k) { c.act = k; delete c.back; } } }); if (!Object.keys(c.later).length) { delete c.later; delete c.back; } }
+  if (!c.act && c.back) c.act = Object.keys(c.own)[0] || '';   /* en attendant son retour, un autre familier prend la place */
   /* 12.106.0 : remise à zéro des familiers (décision du propriétaire) : une fois, chaque joueur perd ses familiers normaux et reçoit un œuf mystère.
      Les familiers secrets (COMP[k].egg) restent tels quels. Le prochain familier éclos reprend le niveau, l'éveil et les cœurs du meilleur familier retiré (c.carry). */
   if (!c.rz) { c.rz = 1;

@@ -190,10 +190,19 @@ test('duel : une minuterie par vague (60, 55, 45, 35, 25 s), les mêmes monstres
 
 test('duel : la vie des monstres monte avec le temps de flot (douce pendant les deux premières vagues, puis raide) ; personne ne tombe avant la vague 3', () => {
   const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 18);
-  assert.ok(h(0, 0) <= 50 && h(60, 0) < 130 && h(115, 0) < 200, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok(h(400, 0) - h(250, 0) < 200, 'puis elle s’aplatit');
+  assert.ok(h(0, 0) <= 50 && h(60, 0) < 130 && h(115, 0) < 200, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
   [0, 30, 60, 115].forEach(t => assert.equal(h(t, 10), h(t, 0), 'les deux premières vagues sont les mêmes à tous les niveaux')); assert.ok(h(250, 10) > h(250, 4) * 1.5 && h(250, 4) === h(250, 0), 'face aux meilleurs rivaux, des monstres plus costauds');
   /* les monstres du flot naissent avec la vie du moment, des deux côtés, et marchent plus vite qu'en jeu seul */
-  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.ok(Math.abs(f.max - h(d.tau, 9)) <= 3, f.max + ' pour ' + h(d.tau, 9)); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
+  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, G.hpPal(1, d.wt - d.pt, 0, 9)); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
+  /* relevé sur trois vidéos (28 déc. 2026) : la vie monte par paliers de 10 s, saute au début de chaque vague, et la moyenne d'une vague reste celle de la courbe */
+  const P = G.hpPal; assert.equal(P(1, 0, 0, 0), P(1, 9.9, 0, 0)); assert.ok(P(1, 10, 0, 0) > P(1, 9.9, 0, 0)); assert.equal(P(1, 20, 0, 0) - P(1, 10, 0, 0), P(1, 10, 0, 0) - P(1, 0, 0, 0), 'paliers égaux');
+  assert.ok(P(2, 0, 60, 0) > P(1, 59, 0, 0), 'saut à la vague 2'); assert.ok(P(4, 0, 170, 0) - P(3, 54, 115, 0) > 1.5 * (P(3, 54, 115, 0) - P(3, 44, 115, 0)), 'le saut entre deux vagues dépasse un palier');
+  { let m = 0; for (let s = 0; s < 60; s++) m += P(1, s, 0, 0) / 60; assert.ok(Math.abs(m - (h(0, 0) + h(60, 0)) / 2) < 2, 'moyenne de la vague 1 : ' + m); }
+  /* un Élite vers la 17e et la 37e seconde : deux par vague longue, un seul dès que la vague dure 35 s */
+  const el = w => { let n = 0; for (let j = 0; j < G.DU.n; j++) if (G.flowKind(w, j, G.DU.n) === 'e') n++; return n; }; assert.deepEqual([1, 2, 4, 6, 7, 9].map(el), [2, 2, 2, 2, 1, 1]);
+  /* Élites et boss paient un montant fixe multiplié par la vague ; les autres montent doucement */
+  { const x = G.duel({seed: 3, level: 0}); x.botT = 1e9; ds(x, 4); const pay = (type, w) => { x.a.wave = w; const b = x.a.shards; x.a.foes = [F(90, type, 0.3, 1)]; x.a.grid[7] = U('panda', 7, 0); for (let i = 0; i < 90 && x.a.foes.some(f => f.id === 90 && f.hp > 0); i++) G.step(x.a, 1 / 30); return x.a.shards - b; };
+    assert.equal(pay('e', 1), G.DU.rew.e); assert.equal(pay('e', 4), 4 * G.DU.rew.e); assert.equal(pay('n', 4), Math.round(G.DU.rew.n * 1.3)); }
   /* 12 premiers duels d'un débutant contre le rival le plus faible : il ne tombe jamais avant la vague 3 (et gagne presque toujours) */
   let early = 0, won = 0; for (let s = 1; s <= 12; s++) { const x = G.duel({seed: s * 53 + 11, level: 0}); x.a.iq = 0; let a = 0; for (let j = 0; j < 30 * 60 * 30 && !x.over; j++) { G.duelStep(x, 1 / 30); x.a.ev.length = 0; x.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 1; G.botAct(x.a); } } if (x.win === 'a') won++; else if (x.wave <= 2) early++; }
   assert.equal(early, 0, 'un débutant tombé avant la vague 3'); assert.ok(won >= 10, 'débutant contre le rival 0 : ' + won + ' victoires sur 12');
@@ -206,7 +215,7 @@ test('duel : à zéro les monstres restants disparaissent et le Reflet arrive ; 
   p.rootT = 9; p.slow = 0.6; p.slowT = 9; const p0 = p.p; G.duelStep(d, 0.5); assert.ok(p.p - p0 > 0.02, 'rien ne l’arrête');
   past(d, 'ref');
   const boss = st => st.foes.filter(f => f.type === 'b'), ba = boss(d.a), bb = boss(d.b); assert.equal(d.ph, 'boss'); assert.deepEqual([ba.length, bb.length, ba[0].pow, bb[0].pow], [1, 1, 'meute', 'meute']); assert.ok(!d.a.foes.some(f => f.type === 'p'));
-  assert.equal(ba[0].max, G.bossHp(1, 1), 'mon boss : le rival n’a rien fait à son Reflet'); assert.ok(Math.abs(bb[0].max - (G.bossHp(1, 1) + G.refShare(1) * d.ref.a)) <= 1, 'son boss : sa vie de base plus ma part du Reflet'); assert.ok(G.refShare(9) > G.refShare(1) * 3, 'la part monte à chaque vague');
+  assert.equal(ba[0].max, G.bossHp(1, 1), 'mon boss : le rival n’a rien fait à son Reflet'); assert.ok(Math.abs(bb[0].max - (G.bossHp(1, 1) + G.refShare(1) * d.ref.a)) <= 1, 'son boss : sa vie de base plus ma part du Reflet'); assert.deepEqual([G.refShare(1), G.refShare(9)], [1, 1], 'tout ce que le Reflet encaisse passe aux boss d’en face, dès la vague 1');
   /* j'ai des familiers, lui non : je bats mon boss, le sien passe (2 vies, et ses sbires une chacun) ; je suis payé d'être le premier */
   d.a.grid[6] = U('panda', 7, 0); d.a.grid[8] = U('panda', 7, 0); d.b.lives = 30; past(d, 'boss');
   assert.deepEqual([d.first, d.a.lives, d.b.bossLeak], ['a', 3, 1]); assert.ok(d.b.lives <= 28, 'le boss du rival est passé : ' + d.b.lives); assert.ok(Math.abs(d.a.eco - G.DU.first) < 1e-9 && d.b.eco < 1); assert.equal(d.ph, 'next');

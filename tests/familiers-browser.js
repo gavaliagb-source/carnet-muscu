@@ -61,6 +61,18 @@ async function main() {
       const h = await hatch(page); assert.equal(h.need, 1);
       assert.equal(await page.evaluate(() => Object.keys(compSt().own).length), 1);
       assert.deepEqual(errors, []); await page.close(); }
+    /* 28 déc. 2026 : un familier que cette version ne connaît pas encore (2e appareil pas à jour, retour en arrière) n'est plus détruit.
+       Il attend de côté avec ses cœurs et son nom, et revient à sa place dès que la version le connaît ; une vieille créature retirée redevient un œuf, comme avant. */
+    { const {page, errors} = await load(browser, null, null);
+      const r = await page.evaluate(() => { const c = compSt(), k0 = Object.keys(COMP).find(k => !COMP[k].egg);
+        c.own = {[k0]: {h: 3, at: '2026-12-01T10:00:00.000Z'}, futur: {h: 12, n: 'Zéphyr', at: '2026-12-29T10:00:00.000Z'}, vieux: {h: 5, n: 'Ancien', at: '2026-03-01T10:00:00.000Z'}}; c.act = 'futur'; delete c.keep;
+        const a = compSt(), un = {own: Object.keys(a.own), later: JSON.parse(JSON.stringify(a.later || null)), act: a.act, back: a.back, keep: a.keep || null};
+        const pick = c => JSON.stringify([Object.keys(c.own), c.later, c.act, c.back, c.keep]), p1 = pick(a), b = pick(compSt()); /* une 2e lecture ne change plus rien */
+        COMP.futur = Object.assign({}, COMP[k0]); const d = compSt(), deux = {own: Object.keys(d.own).sort(), futur: d.own.futur, later: d.later || null, act: d.act, back: d.back || null}; delete COMP.futur;
+        return {k0, un, pareil: b === p1, deux}; });
+      assert.deepEqual(r.un, {own: [r.k0], later: {futur: {h: 12, n: 'Zéphyr', at: '2026-12-29T10:00:00.000Z'}}, act: r.k0, back: 'futur', keep: {h: 5, n: 'Ancien'}});
+      assert.ok(r.pareil); assert.deepEqual(r.deux, {own: [r.k0, 'futur'].sort(), futur: {h: 12, n: 'Zéphyr', at: '2026-12-29T10:00:00.000Z'}, later: null, act: 'futur', back: null});
+      assert.deepEqual(errors, []); await page.close(); }
     console.log('Familiers : remise à zéro unique, secrets gardés, familier choisi par le joueur, niveau repris');
   } finally { await browser.close(); }
 }
