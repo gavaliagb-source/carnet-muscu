@@ -14,26 +14,30 @@ const Garde = (() => {
     renard: {d: 15, i: 1.1, splash: 0.6},   /* Follet : explose autour de sa cible */
     axolotl: {d: 6, i: 0.9, slow: 0.22},    /* Mousselin : ralentit */
     lion: {d: 46, i: 1.9, big: 1},          /* Épavine : gros coup sur le plus costaud */
-    tortue: {d: 5, i: 1.2, gain: 6}         /* Reliquaire : donne des Éclats */
+    tortue: {d: 5, i: 1.2, gain: 6},        /* Reliquaire : donne des Éclats */
+    panthere: {d: 5, i: 0.8, poison: 6},    /* Suiron : empoisonne */
+    pegase: {d: 4, i: 1.3, aura: 0.15},     /* Phalène de cendre : ses voisins frappent plus fort */
+    rhino: {d: 20, i: 1.5, stun: 0.14}      /* Rouillard : étourdit */
   };
-  const KEYS = Object.keys(FAM), DECK = KEYS.slice();
+  const KEYS = Object.keys(FAM), DECK = KEYS.slice(0, 5);
   /* Runes du premier palier : deux par espèce. Noms et textes dans garde-ui.js (RUNE). */
-  const RUNES = {panda: ['constellation', 'oeil'], renard: ['brasier', 'flambee'], axolotl: ['racines', 'mousse'], lion: ['abysse', 'ressac'], tortue: ['tresor', 'veilleuse']};
+  const RUNES = {panda: ['constellation', 'oeil'], renard: ['brasier', 'flambee'], axolotl: ['racines', 'mousse'], lion: ['abysse', 'ressac'], tortue: ['tresor', 'veilleuse'], panthere: ['venin', 'peste'], pegase: ['halo', 'cendre'], rhino: ['enclume', 'rouille']};
   const BOSSES = ['dodo', 'meute', 'chaos'];   /* endort 2 familiers · appelle des sbires · change l'espèce de 3 familiers */
   const SPLASH = 0.05;
 
   function rng(seed) { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const okRunes = r => { const o = {}; KEYS.forEach(k => { o[k] = r && RUNES[k].includes(r[k]) ? r[k] : ''; }); return o; };
+  const okDeck = d => Array.isArray(d) && d.length === 5 && new Set(d).size === 5 && d.every(k => FAM[k]);
   function start(o = {}) {
-    return {seed: o.seed || 1, R: rng(o.seed || 1), t: 0, wave: 0, lives: LIVES, over: false, kills: 0, nid: 1, shards: 100, spawns: 0, lv: {}, ru: okRunes(o.runes),
+    return {deck: okDeck(o.deck) ? o.deck.slice() : DECK.slice(), seed: o.seed || 1, R: rng(o.seed || 1), t: 0, wave: 0, lives: LIVES, over: false, kills: 0, nid: 1, shards: 100, spawns: 0, lv: {}, ru: okRunes(o.runes),
       grid: Array(SLOTS).fill(null), foes: [], ev: [], left: [], spawnT: 0, pause: 1.5, boss: null};
   }
-  const has = (st, r) => KEYS.some(k => st.ru[k] === r);
+  const has = (st, r) => st.deck.some(k => st.ru[k] === r);
   const cost = st => 10 + 10 * st.spawns;
   const lvOf = (st, k) => st.lv[k] || 1;
   const lvCost = (st, k) => lvOf(st, k) >= LV_MAX ? null : LV_COST[lvOf(st, k) - 1];
   const free = st => st.grid.map((u, i) => u ? -1 : i).filter(i => i >= 0);
-  const pickK = st => DECK[Math.floor(st.R() * DECK.length)];
+  const pickK = st => st.deck[Math.floor(st.R() * 5)];
 
   function spawn(st) {
     const f = free(st), c = cost(st);
@@ -52,7 +56,7 @@ const Garde = (() => {
   }
   function upgrade(st, k) {
     const c = lvCost(st, k);
-    if (st.over || c == null || !FAM[k] || st.shards < c) return false;
+    if (st.over || c == null || !st.deck.includes(k) || st.shards < c) return false;
     st.shards -= c; st.lv[k] = lvOf(st, k) + 1; return true;
   }
 
@@ -71,15 +75,18 @@ const Garde = (() => {
   }
   function addFoe(st, type, p) {
     const w = st.wave, K = KIND[type], hp = Math.max(1, Math.round(hpOf(w) * K.hp));
-    const f = {id: st.nid++, type, hp, max: hp, p: p || 0, spd: 0.052 * K.spd * Math.min(1.5, 1 + w * 0.01), slow: 0, slowT: 0, rootT: 0, burn: 0, burnT: 0, img: Math.floor(st.R() * 1000)};
+    const f = {id: st.nid++, type, hp, max: hp, p: p || 0, spd: 0.052 * K.spd * Math.min(1.5, 1 + w * 0.01), slow: 0, slowT: 0, rootT: 0, burn: 0, burnT: 0, psn: 0, psnT: 0, markT: 0, rust: 0, img: Math.floor(st.R() * 1000)};
     if (type === 'b') { f.pow = BOSSES[(w / 5 - 1) % BOSSES.length]; f.powT = 3.5; }
     st.foes.push(f); return f;
   }
   function hurt(st, f, dmg, src) {
     if (f.hp <= 0) return;
     if (f.slowT > 0 && has(st, 'mousse')) dmg *= 1.25;
+    if (f.markT > 0) dmg *= 1.2;
+    if (f.rust) dmg *= 1 + 0.04 * f.rust;
     f.hp -= dmg;
-    if (f.hp <= 0) { st.kills++; const e = Math.round(KIND[f.type].e * (1 + st.wave * 0.04)); st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src}); }
+    if (f.hp <= 0) { st.kills++; const e = Math.round(KIND[f.type].e * (1 + st.wave * 0.04)); st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src});
+      if (f.psnT > 0 && has(st, 'peste')) st.foes.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.6) { g.psn = Math.max(g.psn, f.psn); g.psnT = 4; } }); }
     return dmg;
   }
   function speedMul(st, i) {
@@ -91,10 +98,19 @@ const Garde = (() => {
     });
     return m;
   }
+  /* Phalène : les voisins frappent plus fort (avec « halo », les diagonales aussi) */
+  function dmgAura(st, i) {
+    let m = 1; const c = i % COLS, r = Math.floor(i / COLS), diag = has(st, 'halo');
+    for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS || (x === c && y === r) || (!diag && x !== c && y !== r)) continue;
+      const u = st.grid[y * COLS + x]; if (u && u.k === 'pegase' && !(u.sleep > 0)) m += FAM.pegase.aura + 0.05 * (u.rk - 1);
+    }
+    return m;
+  }
   function attack(st, i, u, live) {
     const C = FAM[u.k], ru = st.ru[u.k], mul = (1 + 0.5 * (lvOf(st, u.k) - 1)) * (1 + 0.3 * (u.rk - 1)) * (u.rk >= 5 ? 1.4 : 1);
     const f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : live[0];
-    let d = C.d * mul, cr = false; u.n++;
+    let d = C.d * mul * dmgAura(st, i), cr = false; u.n++;
     if (ru === 'oeil' && st.R() < 0.25) { d *= 3; cr = true; }
     if (ru === 'abysse' && (f.type === 'b' || f.type === 'e')) d *= 2.2;
     st.ev.push({t: 'hit', i, id: f.id, d: Math.round(d), cr, k: u.k});
@@ -102,6 +118,10 @@ const Garde = (() => {
     if (C.splash) { const big = ru === 'flambee'; live.forEach(g => { if (g !== f && Math.abs(g.p - f.p) < SPLASH * (big ? 1.7 : 1)) hurt(st, g, d * (big ? 0.8 : C.splash), i); }); }
     if (ru === 'brasier') live.forEach(g => { if (Math.abs(g.p - f.p) < SPLASH && g.hp > 0) { g.burn = Math.max(g.burn, d * 0.35); g.burnT = 3; } });
     if (C.slow) { f.slow = Math.max(f.slow, Math.min(0.6, C.slow + 0.05 * (u.rk - 1))); f.slowT = 2.2; if (ru === 'racines' && st.R() < 0.12 + 0.02 * (u.rk - 1)) f.rootT = f.type === 'b' ? 0.25 : 0.9; }
+    if (C.poison && f.hp > 0) { const base = C.poison * mul; f.psn = ru === 'venin' && f.psnT > 0 ? Math.min(base * 3, f.psn + base * 0.5) : Math.max(f.psn, base); f.psnT = 4; }
+    if (C.stun && f.hp > 0 && st.R() < C.stun + 0.03 * (u.rk - 1)) f.rootT = (f.type === 'b' ? 0.2 : 0.6) * (ru === 'enclume' ? 2 : 1);
+    if (ru === 'rouille' && f.hp > 0) f.rust = Math.min(10, f.rust + 1);
+    if (ru === 'cendre' && f.hp > 0) f.markT = 3;
     if (ru === 'ressac' && f.hp > 0) f.p = Math.max(0, f.p - (f.type === 'b' ? 0.008 : 0.04));
     if (ru === 'constellation' && u.n % 4 === 0) live.slice(1, 3).forEach(g => { if (g !== f && g.hp > 0) { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d), cr: false, k: u.k, x: 1}); hurt(st, g, d, i); } });
     return C.i / (1 + 0.12 * (u.rk - 1));
@@ -111,7 +131,7 @@ const Garde = (() => {
     const take = n => { const o = []; for (let j = 0; j < n && idx.length; j++) o.push(idx.splice(Math.floor(st.R() * idx.length), 1)[0]); return o; };
     if (f.pow === 'dodo') { take(2).forEach(i => { st.grid[i].sleep = 4; st.ev.push({t: 'sleep', i}); }); f.powT = 6; }
     else if (f.pow === 'meute') { for (let j = 0; j < 3; j++) addFoe(st, 'm', Math.max(0, f.p - 0.02 * j)); st.ev.push({t: 'meute', id: f.id}); f.powT = 5; }
-    else { take(3).forEach(i => { const u = st.grid[i], o = DECK.filter(k => k !== u.k); u.k = o[Math.floor(st.R() * o.length)]; st.ev.push({t: 'chaos', i}); }); f.powT = 7; }
+    else { take(3).forEach(i => { const u = st.grid[i], o = st.deck.filter(k => k !== u.k); u.k = o[Math.floor(st.R() * o.length)]; st.ev.push({t: 'chaos', i}); }); f.powT = 7; }
   }
 
   function step(st, dt) {
@@ -121,6 +141,8 @@ const Garde = (() => {
     if (st.left.length) { st.spawnT -= dt; if (st.spawnT <= 0) { addFoe(st, st.left.shift()); st.spawnT = 0.85; } }
     st.foes.forEach(f => {
       if (f.burnT > 0) { f.burnT -= dt; hurt(st, f, f.burn * dt, -1); if (f.hp <= 0) return; }
+      if (f.psnT > 0) { f.psnT -= dt; hurt(st, f, f.psn * dt, -1); if (f.hp <= 0) return; }
+      if (f.markT > 0) f.markT -= dt;
       if (f.pow && (f.powT -= dt) <= 0) bossPower(st, f);
       if (f.rootT > 0) { f.rootT -= dt; return; }
       if (f.slowT > 0) f.slowT -= dt; else f.slow = 0;
@@ -144,11 +166,11 @@ const Garde = (() => {
     for (let a = 0; a < SLOTS; a++) for (let b = 0; b < SLOTS; b++) if (canMerge(st, a, b) && (free(st).length < 3 || st.grid[a].rk < 3)) return merge(st, a, b);
     if (free(st).length && st.shards >= cost(st)) return spawn(st) >= 0;
     const n = {}; st.grid.forEach(u => { if (u) n[u.k] = (n[u.k] || 0) + u.rk; });
-    const k = KEYS.filter(x => lvCost(st, x) != null).sort((x, y) => (n[y] || 0) - (n[x] || 0))[0];
+    const k = st.deck.filter(x => lvCost(st, x) != null).sort((x, y) => (n[y] || 0) - (n[x] || 0))[0];
     return k ? upgrade(st, k) : false;
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, botAct, botRun};
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

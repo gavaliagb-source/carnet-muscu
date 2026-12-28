@@ -15,7 +15,11 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     const {page, cx} = await open(360, 760, 'fr');
     /* Entrée : le bouton du mode test */
     await page.evaluate(() => labOpen()); await page.click('[data-act="lab-garde"]'); await page.waitForSelector('#garde .gd-fam');
-    assert.equal(await page.locator('.gd-fam').count(), 5); assert.deepEqual(await fits(page), []);
+    assert.equal(await page.locator('.gd-fam').count(), 8); assert.equal(await page.locator('.gd-fam.on').count(), 5); assert.deepEqual(await fits(page), []);
+    assert.deepEqual(await page.evaluate(() => Object.values(GardeUI.RUNE).filter(r => !ic(r.i, 20)).map(r => r.i)), [], 'chaque Rune a son icône');
+    /* Groupe : 5 familiers parmi 8 ; à 4 on ne part pas, un 6e est refusé, le choix reste */
+    await page.click('[data-g="pick"][data-k="tortue"]'); assert.match(await page.locator('.gd-go').textContent(), /encore 1 familier/); await page.click('[data-g="play"]'); assert.equal(await page.evaluate(() => GardeUI._state().scr), 'home');
+    await page.click('[data-g="pick"][data-k="rhino"]'); await page.click('[data-g="pick"][data-k="pegase"]'); assert.equal(await page.locator('.gd-fam.on').count(), 5); assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('runelift-garde')).deck), ['panda', 'renard', 'axolotl', 'lion', 'rhino']);
     assert.ok(await page.evaluate(() => [...document.querySelectorAll('#garde svg')].length > 5), 'icônes dessinées');
     /* Arbre : une Rune sur deux au palier 1, les autres paliers fermés ; le choix reste après fermeture */
     await page.click('[data-g="tree"][data-k="lion"]'); assert.equal(await page.locator('.gd-tier:not(.lock) .gd-rn').count(), 2); assert.equal(await page.locator('.gd-tier.lock').count(), 2); assert.deepEqual(await fits(page), []);
@@ -24,6 +28,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     await page.evaluate(() => GardeUI.close()); await page.evaluate(() => GardeUI.open()); assert.match(await page.locator('[data-k="lion"] em').textContent(), /Ressac/);
     /* Partie */
     await page.click('[data-g="play"]'); await page.waitForFunction(() => GardeUI._state().geo); assert.equal(await page.evaluate(() => GardeUI._state().st.ru.lion), 'ressac'); assert.deepEqual(await fits(page), []);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.gd-up')].map(b => b.dataset.k)), ['panda', 'renard', 'axolotl', 'lion', 'rhino']);
     assert.equal(await page.locator('.gd-inv b').textContent(), '10'); await page.click('[data-g="spawn"]'); await page.click('[data-g="spawn"]');
     assert.deepEqual(await page.evaluate(() => { const s = GardeUI._state().st; return [s.grid.filter(Boolean).length, s.shards]; }), [2, 70]); await page.waitForFunction(() => document.querySelector('.gd-inv b').textContent === '30');
     const at = i => page.evaluate(i => { const s = GardeUI._state(), p = s.slotXY(i), r = document.querySelector('.gd-cv').getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, i);

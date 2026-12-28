@@ -34,7 +34,7 @@ test('pouvoirs des boss : endormir 2 familiers, sbires sans Éclats, espèces ch
   const c = go(15); assert.equal(c.grid.filter(u => u && u.k !== 'tortue').length, 3); assert.ok(c.grid.filter(Boolean).every(u => u.rk === 3));
 });
 test('Runes : chacune change vraiment la partie ; une Rune inconnue est ignorée', () => {
-  assert.deepEqual(G.okRunes({panda: 'oeil', lion: 'brasier', tortue: 7}), {panda: 'oeil', renard: '', axolotl: '', lion: '', tortue: ''});
+  assert.deepEqual(G.okRunes({panda: 'oeil', lion: 'brasier', tortue: 7}), {panda: 'oeil', renard: '', axolotl: '', lion: '', tortue: '', panthere: '', pegase: '', rhino: ''});
   const crit = r => { const st = G.start({seed: 11, runes: r}); st.grid[7] = {k: 'panda', rk: 2, cd: 0, n: 0}; let n = 0; for (let i = 0; i < 30 * 25; i++) { G.step(st, 1 / 30); n += st.ev.filter(e => e.t === 'hit' && e.cr).length; st.ev.length = 0; } return n; };
   assert.equal(crit({}), 0); assert.ok(crit({panda: 'oeil'}) > 3);
   const gain = r => { const st = G.start({seed: 1, runes: r}); st.grid[0] = {k: 'tortue', rk: 1, cd: 99, n: 0}; st.pause = 99; for (let i = 0; i < 30 * 11; i++) G.step(st, 1 / 30); return st.shards - 100; };
@@ -45,4 +45,13 @@ test('Runes : chacune change vraiment la partie ; une Rune inconnue est ignorée
 test('même graine, mêmes gestes : même partie ; le joueur simulé passe le premier boss le plus souvent', () => {
   const a = G.botRun({seed: 42}), b = G.botRun({seed: 42}); assert.deepEqual([a.wave, a.kills, Math.round(a.t)], [b.wave, b.kills, Math.round(b.t)]);
   let ok = 0; for (let s = 1; s <= 20; s++) if (G.botRun({seed: s * 13}).wave > 5) ok++; assert.ok(ok >= 14, ok + ' parties sur 20 passent la vague 5');
+});
+test('groupe choisi : 5 espèces différentes, sinon le groupe de départ ; seuls ses familiers sortent, seules ses Runes comptent', () => {
+  assert.deepEqual(G.start({deck: ['panda', 'panda', 'lion', 'rhino', 'pegase']}).deck, G.DECK); assert.deepEqual(G.start({deck: ['panda', 'zzz', 'lion', 'rhino', 'pegase']}).deck, G.DECK);
+  const d = ['panthere', 'pegase', 'rhino', 'panda', 'lion'], st = G.start({seed: 8, deck: d, runes: {renard: 'flambee'}}); st.shards = 1e6; for (let i = 0; i < 15; i++) G.spawn(st);
+  assert.ok(st.grid.every(u => d.includes(u.k))); assert.ok(!G.upgrade(st, 'renard')); assert.ok(G.upgrade(st, 'rhino'));
+  const dmg = (grid, runes, sec = 20) => { const s = G.start({seed: 6, deck: d, runes}); grid.forEach(([i, k]) => { s.grid[i] = {k, rk: 2, cd: 0, n: 0}; }); s.pause = 0; let n = 0; for (let i = 0; i < 30 * sec; i++) { const b = s.foes.reduce((a, f) => a + f.hp, 0) + s.kills * 1e-9; G.step(s, 1 / 30); s.ev.length = 0; } return s.kills; };
+  assert.ok(dmg([[6, 'panda'], [7, 'pegase']], {}) >= dmg([[6, 'panda'], [9, 'pegase']], {}), 'la Phalène aide son voisin');
+  for (const k of G.KEYS) assert.equal(G.RUNES[k].length, 2);
+  let a = 0, b = 0; for (let s = 1; s <= 10; s++) { a += G.botRun({seed: s * 5, deck: d}).wave; b += G.botRun({seed: s * 5, deck: d, runes: {panthere: 'venin', pegase: 'halo', rhino: 'rouille', panda: 'oeil', lion: 'abysse'}}).wave; } assert.ok(b > a, 'les Runes des nouveaux familiers comptent');
 });
