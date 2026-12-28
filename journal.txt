@@ -1,0 +1,65 @@
+installation : Performing Streamed Install
+Success
+capture lancement
+page : https://gavaliagb-source.github.io/carnet-muscu/
+erreurs au démarrage : aucune
+version : 12.358.3 | natif : True | Health Connect : True | montre : False
+extensions : SystemBars, RLHealth, RLLive, RLGps, RLVoice, SocialLogin, FirebaseMessaging, CapacitorCookies, WebView, RLWear, CapacitorHttp
+Health Connect status : {"available":true,"ver":8,"reason":"ok","granted":["workout","calories","weight","heart","heartw","tcal","steps","sleep","rhr","hrv","exr","dist","nut"]}
+Pas (Health Connect) : journée entière {"steps":0,"src":[]} | jusqu'à maintenant {"steps":0,"src":[]} | heure à venir {"steps":0,"src":[]}
+Montre status : {"nodes":0,"err":"17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}"}
+Dictée (RLVoice) : {"ok":true,"ver":1} (attendu : {"ok":true ou false,"ver":1})
+GPS status : {"on":false,"perm":true,"ver":1}
+GPS départ : {"ok":true,"ver":1}
+GPS positions (10 envoyées, dont 5 écran éteint) : {"n":15,"on":true,"debut":[[45.5,-73.69939833333333,1798420671049,5,0]],"fin":[[45.5,-73.69729833333334,1798420691190,5,0]]}
+service GPS dans le système : True
+GPS arrêt : {"ok":true}
+capture accueil
+capture ecran_train
+capture ecran_stretch
+capture ecran_cardio
+capture ecran_timers
+capture ecran_guild
+capture ecran_profile
+capture ecran_settings
+capture ecran_stats
+capture ecran_history
+capture ecran_friends
+capture reglages_sante
+séance : Upper A
+capture seance
+capture serie_cochee
+capture fin_seance
+séances dans l'historique : 1
+notification séance : ['Upper A', 'Développé couché · set 1/2']
+notification repos : ['Rest · Upper A', 'Next: Développé couché · set 1/2'] | reste 57 s
+capture notification_repos
+après « +30 s » (appui à l'écran) : reste 37 s, avant 11 s (attendu environ +27)
+widget déclaré : True
+état téléphone : {"notif":true,"ami":1,"bg":false,"bgErr":"","bgLast":0,"widgets":0}
+vérification des amis (faux compte, doit échouer proprement) : {"notif":true,"ami":1,"bg":true,"bgErr":"token 403","bgLast":0,"widgets":0}
+jeton Google : reçu, 142 caractères
+partage d'un ami : ['Ami te partage des étirements'] (attendu ['Ami te partage des étirements'])
+demande d'un inconnu : ['Un joueur veut être ton ami', 'Ami te partage des étirements'] (attendu : une de plus, « Un joueur »)
+encouragement d'un inconnu : ['Un joueur veut être ton ami', 'Ami te partage des étirements'] (attendu : rien de plus)
+capture notification_ami
+ouvert depuis le widget → séance : Upper A (attendu Lower A )
+erreurs dans la page : aucune
+plantages : aucun []
+toujours en vie : True
+fin du processus / erreurs Android : 12-28 01:18:56.419  6473  6473 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-28 01:18:56.476  6473  6473 I AndroidRuntime: Using default boot image
+12-28 01:18:56.476  6473  6473 I AndroidRuntime: Leaving lock profiling enabled
+12-28 01:18:57.353  6473  6473 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 01:19:07.674  6473  6473 D AndroidRuntime: Shutting down VM
+12-28 01:19:10.928  6507  6507 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-28 01:19:10.933  6507  6507 I AndroidRuntime: Using default boot image
+12-28 01:19:10.933  6507  6507 I AndroidRuntime: Leaving lock profiling enabled
+12-28 01:19:11.173  6507  6507 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 01:19:21.810  6507  6507 D AndroidRuntime: Shutting down VM
+12-28 01:19:24.968  6525  6525 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-28 01:19:24.973  6525  6525 I AndroidRuntime: Using default boot image
+12-28 01:19:24.973  6525  6525 I AndroidRuntime: Leaving lock profiling enabled
+12-28 01:19:25.277  6525  6525 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 01:19:35.879  6525  6525 D AndroidRuntime: Shutting down VM
+console (erreurs) : aucune
