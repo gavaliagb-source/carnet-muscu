@@ -95,3 +95,65 @@ Le wiki ne s'ouvre pas directement d'ici (erreur du site) : son contenu a été 
 - Chance de renvoyer un monstre au début du chemin (chance qui baisse à chaque fois).
 - Catapulte : étourdit toute une zone. Séisme périodique qui ralentit et blesse une zone.
 - Idées de prochains familiers pour la Garde : achever sous 20 %, enragé à 7 monstres, pair / impair, pièges sur le chemin, renvoi au départ, copie, croissance par nombre de fusions.
+
+## 9. Unité par unité (28 déc., 2e recherche demandée par le propriétaire : « regarde tout »)
+Sources : fiches par unité d'un guide francophone, wiki du jeu (lu par la recherche), notes de mise à jour du studio. Chiffres exacts à ne pas recopier : ce sont les IDÉES qui servent.
+
+### Règles de base confirmées
+- Deux unités pareilles de même rang fusionnées = UNE unité AU HASARD du paquet, un rang plus haut. C'est vrai même pour deux « monte-rang » fusionnées entre elles.
+- Le rang ne change que la vitesse d'attaque (× rang) pour une unité de dégâts ; pour un soutien, il grossit l'effet du soutien.
+- Paquet = 5 unités + 1 héros. Quatre raretés : commune, rare, épique, légendaire. Les communes ont une action simple, les légendaires une règle qui organise tout le paquet.
+- Chaque unité a aussi un effet propre quand on la RENFORCE au mana pendant la partie (pas seulement +dégâts).
+
+### Outils de fusion
+- Joker (épique) : fusionne avec n'importe qui du même rang, comme s'il en était une copie ; le résultat reste au hasard.
+- Monte-rang (légendaire) : fusionnée avec une autre unité du même rang, celle-ci gagne un rang et garde son type. Conseil : préparer, puis monter après le boss.
+- Copieur (légendaire) : fusionné avec une unité du même rang, en fait une COPIE, mais la copie frappe moins fort tant qu'elle n'est pas refusionnée ou « nettoyée ». Ne pas copier son tireur principal sans moyen de nettoyer.
+- Copieur du pauvre (épique) : environ 60 % de réussir la copie ; raté = perd un rang, étourdi, donne du mana.
+- Échangeur (épique) : change de place avec une unité du MÊME rang, la nettoie de ses malus, puis dort un instant (ne bouge, ne fusionne, n'attaque plus).
+- Invocateur (légendaire) : en fusionnant, pose en plus une unité de rang 1 au hasard sur une case libre (parfois plus haut).
+- Dévoreur (légendaire) : absorbe une unité ; chaque fusion ou absorption donne du mana et une charge ; toutes les 4 charges, une unité au hasard gagne un rang.
+- Chaman : en fusionnant, baisse d'un rang une unité adverse (duel) ou monte d'un rang une unité alliée (coop, solo).
+
+### Règles de position
+- Chaîne : plus forte pour chaque pareille collée ; conseil : remplir le milieu du plateau.
+- Croix : une cible de plus par pareille collée ; entourée des 4 côtés, change de forme ; on sacrifie les coins pour du mana.
+- Solitaire : très rapide sans pareille collée ; dégâts en plus pour chaque pareille sur le plateau (8 au mieux) : on les pose en diagonale.
+- Lignes : ligne horizontale = dégâts, ligne verticale = vitesse, croisement = bonus en plus.
+- Ligne de 3 : la 3e d'une ligne les active toutes et donne un bonus qui reste pour la partie.
+- Pierre : une partie des exemplaires apparaît en « pierre » qui n'attaque pas et renforce ses voisines pareilles (zone) : la pierre au centre.
+- Bord : celles posées au bord du plateau gagnent une ressource grâce aux monstres qui passent.
+
+### Règles de nombre et de croissance
+- Activées quand il y en a exactement 1, 4, 7 ou 10 : vitesse et dégâts de zone.
+- Dégâts selon le total des rangs de l'espèce : paliers à 20 et à 40 (forme supérieure). Conseil : beaucoup d'exemplaires au rang 3 ou 4, ne pas monter trop tôt.
+- Ne fait RIEN tant qu'on ne l'a pas fusionnée une fois ; compteur de fusions partagé : paliers 1 (attaque), 5 (zone), 10 (vitesse), 15 (dégâts), 20 (critique).
+- Dégâts qui montent à chaque coup sur la même cible (× 3 après 30 coups, × 5 après 90).
+- Enragée : avec 5 monstres ou plus sur le chemin, chance de s'enrager (vitesse, dégâts, zone) ; toujours enragée contre un boss ; épuisée 3 s après.
+- En fusionnant, fait tomber une météorite (dégâts doublés sur les boss).
+- Deux modes au choix du joueur : attaquer, ou « chanter » en dépensant du mana pour accumuler une ressource qui décuple ses dégâts ensuite.
+- Renfort au mana à 11 niveaux qui ne dure qu'un temps.
+
+### Soutiens
+- Vitesse d'attaque des voisins ; deux statues ou plus = bonus plus fort et critique ; si plusieurs touchent la même unité, seule la plus haute compte.
+- Sorcière : en fusionnant, maudit une unité adverse (duel) ou charme une alliée (coop).
+- Épées : bleue = renforce des alliés au hasard en fusionnant ; rouge = affaiblit des adverses ; 8 fusions = épée antique.
+
+### Héros (un par partie)
+- Pouvoir actif chargé avec le temps ; le niveau des unités du paquet raccourcit la recharge. Passifs aux niveaux 5, 10, 15, 20.
+- Vus : mannequin qui bloque le chemin puis explose ; pluie de flèches (critique possible) + 2 cases qui accélèrent l'unité posée dessus ; gel de tous les monstres + dégâts ; foudre qui tue un monstre + chance de monter d'un rang une unité invoquée ou fusionnée ; vol de mana ; mécanismes posés sur des cases ; flacons ; chemin maudit + liche ; pièce de la chance sur une espèce choisie ; bulles qui protègent des malus ; charges d'éléments à chaque fusion.
+- Équipement du héros : arme, armure, amulette (2 à 4 emplacements selon son niveau).
+
+### Écrans du jeu
+- Onglets : combat, cartes (collection + 5 paquets enregistrés, numérotés), héros (et équipement), boutique, clan.
+- Fiche d'une unité : rareté, faction, rôle, cible, dégâts, intervalle, effet du renfort au mana, talents par palier (2 au choix), niveau et doubles nécessaires.
+- Un mode où l'on compose son paquet juste avant le combat : 3 unités proposées par emplacement, 30 secondes, puis choix du héros.
+
+## 10. Écarts de la Garde du Refuge au 28 déc. (12.364), à corriger avec le propriétaire
+1. Rang : chez nous dégâts ET vitesse montent ; modèle = vitesse seulement.
+2. Échange (Rouillard) : libre chez nous ; modèle = même rang, puis une courte sieste.
+3. Copie (Lutin) : parfaite chez nous ; modèle = copie affaiblie.
+4. Dévoreur (Mange-Rouille) : grossit lui-même chez nous ; modèle = charges qui montent d'un rang une unité au hasard.
+5. Nombre exact : 1, 3, 5 chez nous (Suiron) ; modèle = 1, 4, 7, 10 avec activation.
+6. Aucune rareté, aucun héros, aucun effet propre du renfort au mana.
+7. Écrans : une simple liste ; modèle = collection par rareté, paquets enregistrés, fiche d'unité, choix du héros, écran de fin avec récompenses.
