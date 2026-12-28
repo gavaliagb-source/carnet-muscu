@@ -29,3 +29,10 @@ Jamais lancées par un test d'écran (à vérifier à la main si on y touche, ou
 - `src/js/compagnon/marionnette.js` : labSecretCompanions, compPreviewReady, compFake, labOpen, speciesChip, labGhost, labCls, labFrames, labChests
 - `fam-voice.js` : FamVoice
 <!-- /mesure -->
+
+## La Garde du Refuge (mode test)
+- Tests : `tests/garde.test.js` (règles), `tests/garde-browser.js` (écran, doigt, anglais, écran large). Pas vérifié par les tests : le plaisir du jeu, les sons, un vrai téléphone.
+- Réglage : `Garde.botRun` (joueur simulé). Sans Rune il tombe vers la vague 10, avec 5 Runes vers la 16 ; un changement de chiffres se juge sur 30 graines, pas sur une partie.
+- Le canevas suit sa taille par `ResizeObserver` : la barre du bas grandit quand ses images arrivent, et un plateau calculé trop tôt dépassait en bas.
+- Jamais le nom d'un autre jeu dans les textes ; les images viennent toutes du dépôt.
+

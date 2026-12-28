@@ -238,6 +238,7 @@ function labOpen() {
   const speciesChip = sp => chip('sp', sp, `${esc(T(...COMP[sp].s))}${compPreviewReady(sp) ? '' : ` <span class="small" style="opacity:.7">· ${T('à venir', 'coming')}</span>`}`, labSel.sp === sp);
   const secrets = labSecretCompanions();
   const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai familier est au Refuge du Village.', 'Nothing here changes your progress: it\'s just a preview. Your real familiar is at the Village Refuge.')}</p>
+    <button class="btn primary block" data-act="lab-garde" style="margin:4px 0 10px">${T('Jouer à la Garde du Refuge (nouveau jeu)', 'Play Guarding the Refuge (new game)')}</button>
     ${GHOST_ART ? `<button class="btn primary block" data-act="lab-ghost" style="margin:4px 0 10px">${T('Tester la rencontre de la méduse', 'Test the jellyfish encounter')}</button>` : ''}
     ${secrets.length ? `<h3 class="small">${T('Créatures secrètes', 'Secret creatures')}</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${secrets.map(speciesChip).join('')}</div>` : ''}
     <button class="btn block" data-act="lab-choose" style="margin:4px 0 10px">${T('Voir l\'écran de choix', 'See the choice screen')}</button>

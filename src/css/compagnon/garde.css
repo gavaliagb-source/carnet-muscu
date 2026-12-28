@@ -1,0 +1,63 @@
+/* La Garde du Refuge (mode test) : garde-ui.js. Un seul monde, de nuit : pierre bleutée, lanternes chaudes, Éclats bleu clair. */
+body.gd-on { overflow: hidden; }
+.gd { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; background: #0e1620; color: #f1ecdf; font-family: inherit; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.gd button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.gd-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #121b27; border-bottom: 1px solid #263244; min-height: 30px; }
+.gd-top b { font-size: 16px; font-weight: 800; }
+.gd-ib { width: 34px; height: 34px; border-radius: 10px; background: #1c2838 !important; display: grid; place-items: center; flex: none; font-weight: 800; font-size: 14px; }
+.gd-tag { margin-left: auto; font-size: 11.5px; color: #8fa0b8; border: 1px solid #2c3a4e; border-radius: 999px; padding: 2px 9px; }
+.gd-hearts { margin-left: auto; display: flex; gap: 3px; }
+.gd-hearts i { color: #3a4456; display: grid; } .gd-hearts i.on { color: #ff5d6c; } .gd-hearts i.on svg { fill: currentColor; }
+.gd-cv { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; }
+.gd-bar { background: linear-gradient(#17212e, #101821); border-top: 1px solid #2a384b; padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 9px; }
+.gd-row { display: flex; align-items: center; gap: 10px; }
+.gd-sh { display: flex; align-items: center; gap: 6px; color: #8fe3ff; min-width: 78px; } .gd-sh b { font-size: 20px; font-weight: 800; color: #eaf9ff; font-variant-numeric: tabular-nums; display: inline-block; }
+.gd-bump { animation: gd-bump .25s ease-out; } @keyframes gd-bump { 0% { transform: scale(1.28); color: #8fe3ff; } 100% { transform: scale(1); } }
+.gd-inv { flex: 1; display: flex !important; align-items: center; justify-content: center; gap: 10px; min-height: 50px; border-radius: 14px; background: linear-gradient(#ffd98a, #f0a93a) !important; color: #2a1a04 !important; font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 #9a6412, 0 6px 14px rgba(0, 0, 0, .35); }
+.gd-inv b { background: rgba(42, 26, 4, .16); border-radius: 999px; padding: 2px 11px; font-variant-numeric: tabular-nums; }
+.gd-inv:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a6412; }
+.gd-inv.no { background: #2a3545 !important; color: #8394aa !important; box-shadow: 0 3px 0 #1a2330; }
+.gd-deck { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.gd-up { position: relative; display: flex !important; flex-direction: column; align-items: center; padding: 3px 2px 5px; border-radius: 12px; background: #1c2838 !important; border: 1.5px solid var(--c) !important; min-width: 0; }
+.gd-up img { width: 100%; max-width: 46px; aspect-ratio: 1; object-fit: contain; margin: -4px 0 -2px; }
+.gd-up i { font-style: normal; font-size: 10.5px; font-weight: 800; color: #c9d4e3; line-height: 1.5; }
+.gd-up b { font-size: 12.5px; font-weight: 800; color: #8fe3ff; font-variant-numeric: tabular-nums; }
+.gd-up.no { border-color: #2c3a4e !important; } .gd-up.no b { color: #6d7d92; } .gd-up.no img { filter: saturate(.55) brightness(.8); }
+.gd-up.max b { color: #ffd98a; }
+.gd-up:active { transform: scale(.96); }
+
+.gd-home { flex: 1; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(rgba(14, 22, 32, .25), #0e1620 46%), url(assets/village/lieux/pres-summer-night.webp) top center / 170% auto no-repeat #0e1620; }
+.gd-home .gd-top { background: rgba(14, 22, 32, .72); }
+.gd-hero { padding: 22px 16px 14px; } .gd-hero h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; text-wrap: balance; text-shadow: 0 2px 8px #000; } .gd-hero p { margin: 0; color: #d5dbe6; font-size: 14.5px; text-shadow: 0 1px 6px #000; }
+.gd-rec { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; color: #ffd98a; background: rgba(0, 0, 0, .45); border-radius: 999px; padding: 4px 11px; }
+.gd-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.gd-fam { display: flex !important; align-items: center; gap: 12px; text-align: left; background: rgba(23, 33, 46, .94) !important; border: 1px solid #2a384b !important; border-radius: 14px; padding: 7px 10px 7px 7px; }
+.gd-fam:active { border-color: var(--c) !important; }
+.gd-por { width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%); border: 1.5px solid var(--c); overflow: visible; }
+.gd-por img { width: 66px; height: 66px; object-fit: contain; margin-top: -8px; }
+.gd-ft { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .gd-ft b { font-size: 15.5px; } .gd-ft i { font-style: normal; font-size: 12.5px; color: #a9b5c7; }
+.gd-ft em { font-style: normal; font-size: 12.5px; color: #8fa0b8; display: inline-flex; gap: 5px; align-items: center; margin-top: 2px; } .gd-ft em.on { color: #ffd98a; font-weight: 700; }
+.gd-foot { padding: 8px 12px 12px; }
+.gd-go { width: 100%; min-height: 52px; border-radius: 14px; background: linear-gradient(#ffd98a, #f0a93a) !important; color: #2a1a04 !important; font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 #9a6412; }
+.gd-sec { width: 100%; min-height: 46px; border-radius: 14px; border: 1px solid #33445a !important; margin-top: 8px; font-weight: 700; }
+
+.gd-pop { position: absolute; inset: 0; z-index: 5; background: rgba(6, 10, 16, .78); display: flex; align-items: flex-end; justify-content: center; }
+.gd-sheet { position: relative; width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto; background: #141d29; border: 1px solid #2a384b; border-bottom: 0; border-radius: 20px 20px 0 0; padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: gd-up .22s ease-out; }
+@keyframes gd-up { from { transform: translateY(30px); opacity: 0; } }
+.gd-px { position: absolute; top: 10px; right: 10px; }
+.gd-sheet h3 { margin: 4px 0 2px; font-size: 20px; text-align: center; } .gd-role { margin: 0 0 12px; text-align: center; color: #a9b5c7; font-size: 13.5px; }
+.gd-three { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 104px; background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--c) 38%, transparent), transparent 68%); }
+.gd-three img { object-fit: contain; } .gd-three .s1 { width: 62px; height: 62px; } .gd-three .s2 { width: 80px; height: 80px; } .gd-three .s3 { width: 100px; height: 100px; }
+.gd-tier { border-top: 1px solid #263244; padding: 11px 0 4px; } .gd-lv { font-size: 12.5px; font-weight: 800; color: #ffd98a; display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.gd-tier.lock .gd-lv { color: #6d7d92; }
+.gd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .gd-tier.lock .gd-two:has(> :only-child) { grid-template-columns: 1fr; }
+.gd-rn { display: flex !important; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 11px 8px; border-radius: 14px; background: #1c2838 !important; border: 1.5px solid #2c3a4e !important; min-width: 0; }
+.gd-rn b { font-size: 14.5px; } .gd-rn i { font-style: normal; font-size: 12.5px; color: #a9b5c7; line-height: 1.35; }
+.gd-ri { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #101821; color: #8fa0b8; border: 1.5px solid #2c3a4e; }
+.gd-rn.on { border-color: #ffd98a !important; background: #2a2616 !important; } .gd-rn.on .gd-ri { color: #2a1a04; background: #ffd98a; border-color: #ffd98a; }
+.gd-rn.no { opacity: .5; padding: 9px 8px; } .gd-rn.no b { font-size: 12.5px; font-weight: 600; color: #8fa0b8; }
+.gd-note { margin: 7px 0 0; font-size: 12px; color: #6d7d92; text-align: center; }
+.gd-end { align-items: center; padding: 16px; } .gd-end .gd-sheet { border-radius: 20px; border-bottom: 1px solid #2a384b; text-align: center; padding: 22px 16px 16px; }
+.gd-big { font-size: 16px; margin: 8px 0 4px; } .gd-big b { font-size: 34px; color: #ffd98a; vertical-align: -4px; margin: 0 4px; }
+@media (prefers-reduced-motion: reduce) { .gd-sheet, .gd-bump { animation: none; } }

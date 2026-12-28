@@ -592,6 +592,7 @@ break; }
     case 'ver-tap': { window._vt = (window._vt || 0) + 1; clearTimeout(window._vtT); window._vtT = setTimeout(() => window._vt = 0, 2500); if (window._vt >= 7) { window._vt = 0; S.settings.lab = true; save(); render(); labOpen(); } else if (window._vt >= 4) toast(T(`Encore ${7 - window._vt}…`, `${7 - window._vt} more…`)); break; }
     case 'lab': labOpen(); break;
     case 'lab-ghost': if (S.settings.lab && GHOST_ART) labGhost(); break;
+    case 'lab-garde': if (S.settings.lab) { closeAll(); GardeUI.open(); } break;
     case 'lab-ghost-cancel': labGhostRun = null; ghostPaint(cur()); break;
     case 'lab-cls': labCls(); break;
     case 'lab-c': labC[b.dataset.k] = b.dataset.k === 'lv' ? +b.dataset.v : b.dataset.v; labCls(); break;

@@ -1,0 +1,53 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+/* La Garde du Refuge (mode test) : entrée par le mode test, accueil, arbre de Runes gardé sur le téléphone, partie (invoquer, fusionner au doigt
+   en touchant et en glissant, renforcer, vitesse), fin de partie et record, anglais, rien qui dépasse à 360 px ni sur un écran large.
+   Usage : node tests/garde-browser.js http://localhost:8770/ */
+const BASE = process.argv[2] || 'http://localhost:8770/';
+(async () => {
+  const browser = await chromium.launch(), errors = [];
+  const open = async (w, h, lang) => { const cx = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, locale: 'fr-CA'}), page = await cx.newPage(); page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message)); await page.route(/^https:\/\//, r => r.abort());
+    await page.addInitScript(([v, lang]) => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lab: true, lang, seenVer: v, newsDay: '2099-01-01', obAsk: true, tour: {main: 1, wo: 1}, name: 'Moi', sfx: false}, history: []})); }, [APP_VERSION, lang]);
+    await page.goto(BASE); await page.waitForFunction(() => window.rlBoot && typeof GardeUI === 'object'); await page.evaluate(() => { authGate = () => {}; closeAll(); }); return {page, cx}; };
+  const fits = page => page.evaluate(() => [...document.querySelectorAll('#garde *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className).slice(0, 3));
+  try {
+    const {page, cx} = await open(360, 760, 'fr');
+    /* Entrée : le bouton du mode test */
+    await page.evaluate(() => labOpen()); await page.click('[data-act="lab-garde"]'); await page.waitForSelector('#garde .gd-fam');
+    assert.equal(await page.locator('.gd-fam').count(), 5); assert.deepEqual(await fits(page), []);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#garde svg')].length > 5), 'icônes dessinées');
+    /* Arbre : une Rune sur deux au palier 1, les autres paliers fermés ; le choix reste après fermeture */
+    await page.click('[data-g="tree"][data-k="lion"]'); assert.equal(await page.locator('.gd-tier:not(.lock) .gd-rn').count(), 2); assert.equal(await page.locator('.gd-tier.lock').count(), 2); assert.deepEqual(await fits(page), []);
+    await page.click('[data-r="abysse"]'); assert.equal(await page.locator('.gd-rn.on').count(), 1); await page.click('[data-r="ressac"]'); assert.equal(await page.locator('.gd-rn.on b').textContent(), 'Ressac'); await page.click('.gd-px');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('runelift-garde')).ru.lion), 'ressac'); assert.match(await page.locator('[data-k="lion"] em').textContent(), /Ressac/);
+    await page.evaluate(() => GardeUI.close()); await page.evaluate(() => GardeUI.open()); assert.match(await page.locator('[data-k="lion"] em').textContent(), /Ressac/);
+    /* Partie */
+    await page.click('[data-g="play"]'); await page.waitForFunction(() => GardeUI._state().geo); assert.equal(await page.evaluate(() => GardeUI._state().st.ru.lion), 'ressac'); assert.deepEqual(await fits(page), []);
+    assert.equal(await page.locator('.gd-inv b').textContent(), '10'); await page.click('[data-g="spawn"]'); await page.click('[data-g="spawn"]');
+    assert.deepEqual(await page.evaluate(() => { const s = GardeUI._state().st; return [s.grid.filter(Boolean).length, s.shards]; }), [2, 70]); await page.waitForFunction(() => document.querySelector('.gd-inv b').textContent === '30');
+    const at = i => page.evaluate(i => { const s = GardeUI._state(), p = s.slotXY(i), r = document.querySelector('.gd-cv').getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, i);
+    const set = () => page.evaluate(() => { const s = GardeUI._state().st; s.grid.fill(null); [[0, 'panda', 1], [1, 'panda', 1], [7, 'lion', 2], [9, 'lion', 2], [12, 'renard', 1]].forEach(([i, k, rk]) => { s.grid[i] = {k, rk, cd: 9, n: 0}; }); s.pause = 99; });
+    await set(); let a = await at(0), b = await at(1); await page.mouse.click(...a); await page.mouse.click(...b); /* toucher, puis toucher le pareil */
+    assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[0], g[1].rk]; }), [null, 2]);
+    a = await at(7); b = await at(9); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, a[1] + 4, {steps: 3}); await page.mouse.move(...b, {steps: 3}); await page.mouse.up(); /* glisser */
+    assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[7], g[9].rk]; }), [null, 3]);
+    a = await at(12); b = await at(9); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(...b, {steps: 4}); await page.mouse.up(); assert.ok(await page.evaluate(() => !!GardeUI._state().st.grid[12]), 'pas pareils : rien ne bouge');
+    await page.evaluate(() => { GardeUI._state().st.shards = 150; }); await page.click('[data-g="up"][data-k="panda"]'); assert.deepEqual(await page.evaluate(() => { const s = GardeUI._state().st; return [Garde.lvOf(s, 'panda'), s.shards]; }), [2, 50]);
+    await page.waitForFunction(() => /2/.test(document.querySelector('[data-k="panda"].gd-up i').textContent) && document.querySelector('[data-k="panda"].gd-up b').textContent === '200');
+    await page.click('[data-g="speed"]'); assert.equal(await page.evaluate(() => GardeUI._state().speed), 2);
+    /* Une vraie minute de jeu accélérée : des monstres, des tirs, aucune erreur */
+    await page.evaluate(() => { const s = GardeUI._state().st; s.pause = 0; s.shards = 900; for (let i = 0; i < 12; i++) Garde.spawn(s); }); await page.waitForFunction(() => GardeUI._state().st.kills > 5, null, {timeout: 20000});
+    /* Fin : vagues tenues, record gardé, rejouer */
+    await page.evaluate(() => { const s = GardeUI._state().st; s.wave = 8; s.lives = 0; s.foes = []; s.left = ['n']; s.spawnT = 0; s.grid.fill(null); }); await page.evaluate(() => { const s = GardeUI._state().st; s.lives = 1; Garde.step(s, 0.01); s.foes.forEach(f => { f.p = 0.999; }); });
+    await page.waitForSelector('.gd-end'); assert.match(await page.locator('.gd-big').textContent(), /7/); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('runelift-garde')).best), 7); assert.deepEqual(await fits(page), []);
+    await page.click('.gd-end [data-g="play"]'); await page.waitForFunction(() => { const s = GardeUI._state(); return s.scr === 'play' && s.st.wave === 0 && !document.querySelector('.gd-end'); });
+    await page.click('[data-g="quit"]'); assert.match(await page.locator('.gd-rec').textContent(), /7/); await page.click('[data-g="close"]'); assert.equal(await page.locator('#garde').count(), 0); await cx.close();
+    /* Anglais et écran large (Fold ouvert) */
+    const en = await open(820, 720, 'en'); await en.page.evaluate(() => GardeUI.open()); assert.match(await en.page.locator('.gd-top b').textContent(), /Guarding the Refuge/); assert.match(await en.page.locator('.gd-go').textContent(), /Defend/);
+    await en.page.click('[data-g="play"]'); await en.page.waitForFunction(() => GardeUI._state().geo); assert.deepEqual(await fits(en.page), []);
+    assert.ok(await en.page.evaluate(() => { const g = GardeUI._state().geo, r = document.querySelector('.gd-cv').getBoundingClientRect(); return g.bx - g.pw > 0 && g.by > 60 && g.by + g.bh + g.pw < r.height + 1 && g.cell >= 40; }), 'le plateau tient dans l’écran');
+    assert.match(await en.page.locator('.gd-inv span').textContent(), /Summon/);
+    assert.deepEqual(errors, []); console.log('Garde du Refuge : OK');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

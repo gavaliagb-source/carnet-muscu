@@ -6,6 +6,7 @@ css/commun/fluidite.css
 css/guilde/guilde-epuree.css
 css/compagnon/voix.css
 css/compagnon/enclos.css
+css/compagnon/garde.css
 css/musculation/menus-disques.css
 css/social/amis.css
 css/musculation/seance.css
