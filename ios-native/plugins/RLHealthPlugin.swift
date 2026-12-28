@@ -59,7 +59,7 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func status(_ call: CAPPluginCall) {
         let ok = HKHealthStore.isHealthDataAvailable()
         let g: [String] = ok ? granted() : []
-        call.resolve(["available": ok, "ver": 7, "reason": ok ? "ok" : "missing", "granted": g, "apple": true])
+        call.resolve(["available": ok, "ver": 8, "reason": ok ? "ok" : "missing", "granted": g, "apple": true])
     }
 
     @objc func request(_ call: CAPPluginCall) {
@@ -170,11 +170,13 @@ public class RLHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /* « src » (ver 8, 27 déc. 2026) : sur Android, le total de chaque source prise seule, dont le site garde la plus grande (voir RLHealthPlugin.kt, branche android).
+       Apple Santé retire déjà lui-même les doublons entre l'iPhone et l'Apple Watch : la liste reste vide ici et le site garde « steps ». */
     @objc func readSteps(_ call: CAPPluginCall) {
         guard let start = date(call, "start"), let end = date(call, "end") else { return }
         let p = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         store.execute(HKStatisticsQuery(quantityType: q(.stepCount), quantitySamplePredicate: p, options: .cumulativeSum) { _, st, _ in
-            call.resolve(["steps": Int(st?.sumQuantity()?.doubleValue(for: .count()) ?? 0)])
+            call.resolve(["steps": Int(st?.sumQuantity()?.doubleValue(for: .count()) ?? 0), "src": [[String: Any]]()])
         })
     }
 

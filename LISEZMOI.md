@@ -13,6 +13,7 @@ GitHub fabrique l'appli sur un Mac à chaque changement de cette branche (onglet
 - GPS du cardio qui continue écran éteint (`RLGps`).
 - Partage de fichiers et de texte, impression, enregistrement d'images dans Photos (`RLLive`).
 - Sports d'Apple Forme et des montres (basketball, soccer, hockey, tennis, ski…) : envoyés au site avec les mêmes numéros que Health Connect, il leur donne donc les mêmes noms que sur Android (27 déc. 2026).
+- Pas du jour (`RLHealth.readSteps`, 27 déc. 2026) : sur Android la réponse donne aussi `src`, le total de chaque source prise seule, et le site garde la plus grande (Health Connect compte deux fois quand Samsung Health et le téléphone écrivent chacun leurs pas). Sur iPhone `src` reste une liste vide : Apple Santé retire déjà lui-même les doublons entre l'iPhone et l'Apple Watch, le site garde donc `steps`.
 - Dictée du journal alimentaire (`RLVoice`, 27 déc. 2026) : sur Android ce module ouvre la fenêtre de dictée du téléphone ; l'iPhone n'en a pas, le module répond donc `{ok: false, ios: true}` et la page utilise la dictée du navigateur (textes d'autorisation du micro et de la reconnaissance vocale ajoutés), sinon le micro du clavier.
 - Connexion Google native et connexion avec Apple (exigée par Apple dès qu'une appli offre la connexion Google).
 - Textes d'autorisation (caméra, photos, position, Santé, mouvement), icône, numéro de version automatique, envoi sur TestFlight par clé d'API (aucun certificat à fabriquer à la main).
