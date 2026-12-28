@@ -1,0 +1,4 @@
+type: nouveau
+fr: La Garde du Refuge (mode test) : 4 familiers de plus à choisir, chacun avec sa règle. Mange-Rouille mange un autre familier pour grossir, Racinier frappe de plus en plus fort s'il ne bouge pas, la Méduse de braise achève les monstres, la Larve de rouille grossit à chaque fusion.
+en: Guarding the Refuge (test mode): 4 more familiars to choose from, each with its own rule. Rusteater eats another familiar to grow, Rootstag hits harder and harder if it stays put, the Ember jellyfish finishes monsters off, the Rust grub grows with every merge.
+journal: garde-engine.js : 14 espèces (sanglier, ours, fantome, parasite, lutin, globelin), eat/canEat, copie du Lutin dans merge, st.merges, 12 Runes de plus. garde-ui.js : SECRET (lutin, globelin cachés à qui ne les a pas), doEat. Prompt des 6 prochains : .claude/garde-familiers-prompt.txt.

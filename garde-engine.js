@@ -22,11 +22,18 @@ const Garde = (() => {
     tortue: {d: 5, i: 1.2, gain: 6, refund: 14},   /* Reliquaire : donne des Éclats, et en rend quand il est fusionné */
     panthere: {d: 5, i: 0.8, poison: 5, odd: 2},   /* Suiron : empoisonne ; poison doublé s'ils sont 1, 3 ou 5 */
     pegase: {d: 4, i: 1.3, aura: 0.15},     /* Phalène de cendre : ses voisins frappent plus fort */
-    rhino: {d: 20, i: 1.5, stun: 0.14, swap: 1}   /* Rouillard : étourdit ; change de place avec n'importe qui */
+    rhino: {d: 20, i: 1.5, stun: 0.14, swap: 1},  /* Rouillard : étourdit ; change de place avec n'importe qui */
+    sanglier: {d: 12, i: 1.0, eat: 0.12},         /* Mange-Rouille : mange un familier de rang égal ou plus petit, +12 % de dégâts par rang mangé */
+    ours: {d: 13, i: 1.1, root: 0.1},             /* Racinier : +10 % toutes les 4 s tant qu'on ne le déplace pas (jusqu'à +200 %) */
+    fantome: {d: 10, i: 0.9, exec: 0.18},         /* Méduse de braise : achève un monstre sous 18 % de vie (moitié pour Élite et boss) */
+    parasite: {d: 10, i: 0.8, grow: 0.05},        /* Larve de rouille : +5 % par fusion faite dans la partie (40 au plus) */
+    lutin: {d: 8, i: 1.0, copy: 1},               /* Lutin des poussières : glissé sur un familier de son rang, il devient sa copie */
+    globelin: {d: 9, i: 1.0, crowd: 6}            /* Globelin : dès 6 monstres sur le chemin, il les frappe tous */
   };
   const KEYS = Object.keys(FAM), DECK = KEYS.slice(0, 5);
   /* Runes du premier palier : deux par espèce. Noms et textes dans garde-ui.js (RUNE). */
-  const RUNES = {panda: ['constellation', 'oeil'], renard: ['brasier', 'flambee'], axolotl: ['racines', 'mousse'], lion: ['abysse', 'ressac'], tortue: ['tresor', 'veilleuse'], panthere: ['venin', 'peste'], pegase: ['halo', 'cendre'], rhino: ['enclume', 'rouille']};
+  const RUNES = {panda: ['constellation', 'oeil'], renard: ['brasier', 'flambee'], axolotl: ['racines', 'mousse'], lion: ['abysse', 'ressac'], tortue: ['tresor', 'veilleuse'], panthere: ['venin', 'peste'], pegase: ['halo', 'cendre'], rhino: ['enclume', 'rouille'],
+    sanglier: ['gloutonnerie', 'festin'], ours: ['seve', 'souche'], fantome: ['faucheuse', 'eclat'], parasite: ['mue', 'essaim'], lutin: ['malice', 'poussiere'], globelin: ['tempete', 'gel']};
   const BOSSES = ['dodo', 'meute', 'meteore', 'chaos'];   /* endort 2 familiers (un toucher réveille) · appelle des sbires · vise une case (la vider à temps) · marque 3 familiers puis change leur espèce (les fusionner avant) */
   const MET_T = 3.5, MARK_T = 3;
   const SPLASH = 0.05;
@@ -36,7 +43,7 @@ const Garde = (() => {
   const okDeck = d => Array.isArray(d) && d.length === 5 && new Set(d).size === 5 && d.every(k => FAM[k]);
   function start(o = {}) {
     return {deck: okDeck(o.deck) ? o.deck.slice() : DECK.slice(), seed: o.seed || 1, R: rng(o.seed || 1), t: 0, wave: 0, lives: LIVES, over: false, kills: 0, nid: 1, shards: 100, spawns: 0, lv: {}, ru: okRunes(o.runes),
-      grid: Array(SLOTS).fill(null), foes: [], ev: [], left: [], spawnT: 0, pause: 1.5, boss: null, met: null};
+      grid: Array(SLOTS).fill(null), foes: [], ev: [], left: [], spawnT: 0, pause: 1.5, boss: null, met: null, merges: 0};
   }
   const has = (st, r) => st.deck.some(k => st.ru[k] === r);
   const cost = st => 10 + 10 * st.spawns;
@@ -54,9 +61,15 @@ const Garde = (() => {
     return at;
   }
   /* Fusion : même rang, et même espèce OU l'un des deux est un Mousselin (greffe) */
-  const canMerge = (st, a, b) => a !== b && !!st.grid[a] && !!st.grid[b] && st.grid[a].rk === st.grid[b].rk && st.grid[a].rk < RK_MAX && (st.grid[a].k === st.grid[b].k || !!FAM[st.grid[a].k].graft || !!FAM[st.grid[b].k].graft);
+  const isCopy = (st, a, b) => !!st.grid[a] && !!st.grid[b] && st.grid[a].k !== st.grid[b].k && (!!FAM[st.grid[a].k].copy || !!FAM[st.grid[b].k].copy);
+  const canMerge = (st, a, b) => a !== b && !!st.grid[a] && !!st.grid[b] && st.grid[a].rk === st.grid[b].rk && (isCopy(st, a, b) || (st.grid[a].rk < RK_MAX && (st.grid[a].k === st.grid[b].k || !!FAM[st.grid[a].k].graft || !!FAM[st.grid[b].k].graft)));
   function merge(st, a, b) {
     if (st.over || !canMerge(st, a, b)) return false;
+    if (isCopy(st, a, b)) {   /* Lutin : pas de rang gagné, il devient l'autre */
+      const lu = FAM[st.grid[a].k].copy ? a : b, o = st.grid[lu === a ? b : a], up = st.ru.lutin === 'malice' && o.rk < RK_MAX && st.R() < 0.25;
+      st.grid[lu] = {k: o.k, rk: o.rk + (up ? 1 : 0), cd: 0.4, n: 0}; if (st.ru.lutin === 'poussiere') { st.shards += 15; st.ev.push({t: 'gain', i: lu, n: 15}); } st.ev.push({t: 'copy', i: lu}); return true;
+    }
+    st.merges++;
     const A = st.grid[a], B = st.grid[b], rk = B.rk + 1, ga = FAM[A.k].graft, gb = FAM[B.k].graft;
     const k = A.k !== B.k ? (ga ? B.k : A.k) : pickK(st);   /* greffe : l'autre garde son espèce ; sinon, hasard du groupe */
     let back = 0; [A, B].forEach(u => { if (FAM[u.k].refund) back += FAM[u.k].refund * u.rk; });
@@ -69,7 +82,16 @@ const Garde = (() => {
   function swap(st, a, b) {
     if (st.over || !canSwap(st, a, b)) return false;
     const A = st.grid[a], B = st.grid[b]; st.grid[a] = B; st.grid[b] = A; A.cd = Math.max(A.cd, 0.3); if (B) B.cd = Math.max(B.cd, 0.3);
+    [A, B].forEach(u => { if (u && u.age) u.age = st.ru.ours === 'souche' ? u.age / 2 : 0; });   /* un Racinier déplacé repart de zéro */
     return true;
+  }
+  /* Mange-Rouille : glissé sur un familier de rang égal ou plus petit, il le mange et grossit */
+  const canEat = (st, a, b) => a !== b && !!st.grid[a] && !!st.grid[b] && !!FAM[st.grid[a].k].eat && st.grid[b].rk <= st.grid[a].rk;
+  function eat(st, a, b) {
+    if (st.over || !canEat(st, a, b)) return false;
+    const A = st.grid[a], B = st.grid[b]; A.fed = (A.fed || 0) + B.rk * (st.ru.sanglier === 'gloutonnerie' ? 1.5 : 1);
+    if (st.ru.sanglier === 'festin') { const n = 10 * B.rk; st.shards += n; st.ev.push({t: 'gain', i: a, n}); }
+    st.grid[b] = null; st.ev.push({t: 'eat', a, b}); return true;
   }
   /* Un toucher réveille un familier endormi par un boss */
   function wake(st, i) { const u = st.grid[i]; if (st.over || !u || !(u.sleep > 0)) return false; u.sleep = 0; st.ev.push({t: 'wake', i}); return true; }
@@ -83,6 +105,10 @@ const Garde = (() => {
     if (C.solo) return near(st, i, u.k) ? 0 : 1;
     if (C.odd) { const n = count(st, u.k); return n === 1 || n === 3 || n === 5 ? 1 : 0; }
     if (C.board) return ranks(st);
+    if (C.eat) return u.fed || 0;
+    if (C.root) return Math.min(20, Math.floor((u.age || 0) / 4));
+    if (C.grow) return Math.min(40, st.merges + (st.ru.parasite === 'essaim' ? 6 : 0));
+    if (C.crowd) return st.foes.filter(f => f.hp > 0).length >= (st.ru.globelin === 'tempete' ? 4 : C.crowd) ? 1 : 0;
     return 0;
   }
   function upgrade(st, k) {
@@ -141,7 +167,7 @@ const Garde = (() => {
   function attack(st, i, u, live) {
     const C = FAM[u.k], ru = st.ru[u.k], mul = (1 + 0.5 * (lvOf(st, u.k) - 1)) * (1 + 0.3 * (u.rk - 1)) * (u.rk >= 5 ? 1.4 : 1);
     const f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : live[0], rl = rule(st, i);
-    let d = C.d * mul * dmgAura(st, i) * (C.board ? 1 + C.board * rl : 1), cr = false; u.n++;
+    let d = C.d * mul * dmgAura(st, i) * (C.board ? 1 + C.board * rl : 1) * (C.eat ? 1 + C.eat * rl : 1) * (C.root ? 1 + C.root * rl : 1) * (C.grow ? 1 + (ru === 'mue' ? 0.08 : C.grow) * rl : 1), cr = false; u.n++;
     if (ru === 'oeil' && st.R() < 0.25) { d *= 3; cr = true; }
     if (ru === 'abysse' && (f.type === 'b' || f.type === 'e')) d *= 2.2;
     st.ev.push({t: 'hit', i, id: f.id, d: Math.round(d), cr, k: u.k});
@@ -149,6 +175,8 @@ const Garde = (() => {
     if (C.splash) { const big = ru === 'flambee'; live.forEach(g => { if (g !== f && Math.abs(g.p - f.p) < SPLASH * (big ? 1.7 : 1)) hurt(st, g, d * (big ? 0.8 : C.splash), i); }); }
     if (ru === 'brasier') live.forEach(g => { if (Math.abs(g.p - f.p) < SPLASH && g.hp > 0) { g.burn = Math.max(g.burn, d * 0.35); g.burnT = 3; } });
     if (C.slow) { f.slow = Math.max(f.slow, Math.min(0.6, C.slow + 0.05 * (u.rk - 1))); f.slowT = 2.2; if (ru === 'racines' && st.R() < 0.12 + 0.02 * (u.rk - 1)) f.rootT = f.type === 'b' ? 0.25 : 0.9; }
+    if (C.crowd && rl) live.forEach(g => { if (g !== f && g.hp > 0) { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d), cr: false, k: u.k, x: 1}); hurt(st, g, d, i); if (ru === 'gel') { g.slow = Math.max(g.slow, 0.3); g.slowT = 2; } } });
+    if (C.exec && f.hp > 0 && f.hp / f.max < (ru === 'faucheuse' ? 0.26 : C.exec) * (f.type === 'b' || f.type === 'e' ? 0.5 : 1)) { const boom = f.max * 0.3, at = f.p; st.ev.push({t: 'exec', id: f.id, i}); hurt(st, f, f.hp + 1, i); if (ru === 'eclat') live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - at) < SPLASH * 1.6) hurt(st, g, boom, i); }); }
     if (u.k === 'panda' && rl) live.slice(1, 1 + rl).forEach(g => { if (g.hp > 0) { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d), cr: false, k: u.k, x: 1}); hurt(st, g, d, i); } });
     if (C.poison && f.hp > 0) { const base = C.poison * mul * (rl ? C.odd : 1); f.psn = ru === 'venin' && f.psnT > 0 ? Math.min(base * 3, f.psn + base * 0.5) : Math.max(f.psn, base); f.psnT = 4; }
     if (C.stun && f.hp > 0 && st.R() < C.stun + 0.03 * (u.rk - 1)) f.rootT = (f.type === 'b' ? 0.2 : 0.6) * (ru === 'enclume' ? 2 : 1);
@@ -189,6 +217,7 @@ const Garde = (() => {
       if (!u) return;
       if (u.mark > 0 && (u.mark -= dt) <= 0) { const o = st.deck.filter(k => k !== u.k); u.k = o[Math.floor(st.R() * o.length)]; u.mark = 0; st.ev.push({t: 'chaos', i}); }
       if (u.sleep > 0) { u.sleep -= dt; return; }
+      if (FAM[u.k].root) u.age = (u.age || 0) + dt * (st.ru.ours === 'seve' ? 2 : 1);
       if (FAM[u.k].gain) { u.gt = (u.gt || 0) + dt; if (u.gt >= 5) { u.gt = 0; const n = Math.round(FAM[u.k].gain * u.rk * (st.ru.tortue === 'tresor' ? 1.7 : 1)); st.shards += n; st.ev.push({t: 'gain', i, n}); } }
       u.cd -= dt * speedMul(st, i);
       if (u.cd <= 0) { const live = st.foes.filter(f => f.hp > 0).sort((a, b) => b.p - a.p); if (live.length) u.cd = attack(st, i, u, live); }
@@ -209,6 +238,6 @@ const Garde = (() => {
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, swap, canSwap, wake, rule, MET_T, MARK_T, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun};
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, swap, canSwap, eat, canEat, wake, rule, MET_T, MARK_T, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

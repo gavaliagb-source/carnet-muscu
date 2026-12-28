@@ -15,7 +15,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     const {page, cx} = await open(360, 760, 'fr');
     /* Entrée : le bouton du mode test */
     await page.evaluate(() => labOpen()); await page.click('[data-act="lab-garde"]'); await page.waitForSelector('#garde .gd-fam');
-    assert.equal(await page.locator('.gd-fam').count(), 8); assert.equal(await page.locator('.gd-fam.on').count(), 5); assert.deepEqual(await fits(page), []);
+    assert.equal(await page.locator('.gd-fam').count(), 12, 'les deux familiers secrets restent cachés à qui ne les a pas'); assert.equal(await page.evaluate(() => Garde.KEYS.length), 14); assert.equal(await page.locator('.gd-fam.on').count(), 5); assert.deepEqual(await fits(page), []);
     assert.deepEqual(await page.evaluate(() => Object.values(GardeUI.RUNE).filter(r => !ic(r.i, 20)).map(r => r.i)), [], 'chaque Rune a son icône');
     /* Groupe : 5 familiers parmi 8 ; à 4 on ne part pas, un 6e est refusé, le choix reste */
     await page.click('[data-g="pick"][data-k="tortue"]'); assert.match(await page.locator('.gd-go').textContent(), /encore 1 familier/); await page.click('[data-g="play"]'); assert.equal(await page.evaluate(() => GardeUI._state().scr), 'home');

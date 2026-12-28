@@ -1,0 +1,33 @@
+Crée 60 images séparées, une par fichier, jamais une planche ni une grille. Ce sont 6 nouvelles créatures pour mon jeu, 10 images chacune.
+
+STYLE, pareil pour les 60 : peinture numérique de jeu de fantasy, chaleureuse et un peu sombre, contours doux, détails fins, petite lueur magique. Créature mignonne faite à moitié d'un animal et à moitié d'un vieil objet. Corps entier, centré, vu de trois quarts, posé au sol. Fond transparent. Format carré. Aucun texte, aucun décor, aucune ombre au sol. Créatures 100 % originales, aucun personnage connu.
+
+POUR CHAQUE CRÉATURE, ces 10 images dans cet ordre :
+1. Stade 1 : bébé, petit et rond, objet simple.
+2. Stade 1, exactement la même image, mais les yeux fermés.
+3. Stade 1, même pose, endormi : yeux fermés, lueurs presque éteintes.
+4. Stade 2 : adulte, plus grand, objet plus travaillé.
+5. Stade 2, exactement la même image, mais les yeux fermés.
+6. Stade 2, même pose, endormi : yeux fermés, lueurs presque éteintes.
+7. Stade 3 : ancien, majestueux, objet très orné, plus de lueurs.
+8. Stade 3, exactement la même image, mais les yeux fermés.
+9. Stade 3, même pose, endormi : yeux fermés, lueurs presque éteintes.
+10. Son œuf : un œuf fait de la même matière que son objet, sans yeux.
+
+Les images 2, 5 et 8 doivent être identiques aux images 1, 4 et 7 au pixel près, sauf les paupières.
+
+LES 6 CRÉATURES :
+
+A. Carillon : une petite chouette dont le corps est une cloche de bronze verdi, avec un battant qui dépasse. Yeux ronds dorés. Couleur dominante : bronze et vert-de-gris.
+
+B. Plumencre : un petit corbeau fait d'encre noire qui coule, avec une plume d'oie à la queue et un encrier de verre accroché au cou. Yeux blancs brillants. Couleur dominante : noir bleuté et violet.
+
+C. Infusette : un hérisson dont le dos est une théière de porcelaine fêlée, de la vapeur sort du bec. Couleur dominante : blanc crème, bleu de porcelaine.
+
+D. Vitrelle : une chauve-souris aux ailes en vitrail coloré serti de plomb, corps de velours sombre. Couleur dominante : rouge rubis, bleu et or.
+
+E. Filandre : une araignée ronde et douce, couturière, qui porte un dé à coudre en chapeau et une pelote de laine sur le dos. Grands yeux gentils. Couleur dominante : rose poudré et laiton.
+
+F. Cirelle : une salamandre en cire d'abeille, avec des bougies allumées qui poussent sur son dos et de la cire qui coule. Couleur dominante : jaune miel et orange.
+
+NOMS DES FICHIERS : lettre, nom, numéro. Exemple : A_carillon_01.png jusqu'à A_carillon_10.png, puis B_plumencre_01.png, et ainsi de suite.
