@@ -98,7 +98,7 @@ class RLHealthPlugin : Plugin() {
         val s = sdk()
         val r = JSObject()
         r.put("available", s == HealthConnectClient.SDK_AVAILABLE)
-        r.put("ver", 7) // 7 = + repas (alimentation) ; // 6 = + séances des autres applis (Samsung Health, Garmin…), distance et calories actives // 3 = + pouls et calories totales, 4 = + pas, 5 = + sommeil, pouls au repos, VFC
+        r.put("ver", 8) // 8 = + pas de chaque source prise seule (readSteps, src) ; 7 = + repas (alimentation) ; // 6 = + séances des autres applis (Samsung Health, Garmin…), distance et calories actives // 3 = + pouls et calories totales, 4 = + pas, 5 = + sommeil, pouls au repos, VFC
         r.put("reason", when (s) {
             HealthConnectClient.SDK_AVAILABLE -> "ok"
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "update"
@@ -250,7 +250,12 @@ class RLHealthPlugin : Plugin() {
         }
     }
 
-    /* Pas faits entre start et end, toutes sources confondues (montre + téléphone comptés une seule fois par Health Connect) */
+    /* Pas faits entre start et end.
+       « steps » : le total de Health Connect, toutes sources confondues (il retire les doublons selon l'ordre de priorité réglé par le joueur).
+       « src » (ver 8, 27 déc. 2026) : le total de chaque source prise seule, [{p: nom du paquet, n: pas}]. Le site garde la plus grande.
+       Pourquoi : Samsung Health écrit les pas du jour d'un seul bloc de 0 h 00 à 23 h 59 et Health Connect compte aussi ceux du téléphone, par petits bouts.
+       Si le téléphone passe avant Samsung Health dans la priorité, le total additionne presque les deux (7 928 au lieu de 4 790 chez le propriétaire) ;
+       une seule source à la fois, comme le font les autres applis, ne peut pas compter deux fois. */
     @PluginMethod
     fun readSteps(call: PluginCall) {
         if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
@@ -259,8 +264,15 @@ class RLHealthPlugin : Plugin() {
         call.safe {
             val c = client()
             if (pSteps !in c.permissionController.getGrantedPermissions()) { reject("no_permission"); return@safe }
-            val r = c.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(start, end)))
-            resolve(JSObject().put("steps", r[StepsRecord.COUNT_TOTAL] ?: 0L))
+            val tr = TimeRangeFilter.between(start, end)
+            val r = c.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), tr))
+            val src = JSArray()
+            for (o in r.dataOrigins) {
+                val n = try { c.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), tr, setOf(o)))[StepsRecord.COUNT_TOTAL] ?: 0L }
+                    catch (e: CancellationException) { throw e } catch (e: Exception) { continue }
+                src.put(JSObject().put("p", o.packageName).put("n", n))
+            }
+            resolve(JSObject().put("steps", r[StepsRecord.COUNT_TOTAL] ?: 0L).put("src", src))
         }
     }
 
