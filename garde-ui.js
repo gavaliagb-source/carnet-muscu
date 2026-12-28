@@ -71,8 +71,8 @@ const GardeUI = (function () {
   const ls = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
   const runes = () => Garde.okRunes(ls().ru);
-  /* Les deux familiers secrets (grenier, Noël) ne se montrent ici qu'à ceux qui les ont trouvés */
-  const SECRET = ['lutin', 'globelin'], own = k => { try { return !!(S.comp && S.comp.own && S.comp.own[k]); } catch (e) { return false; } }, keys = () => Garde.KEYS.filter(k => !SECRET.includes(k) || own(k));
+  /* Les familiers secrets (COMP[k].egg : grenier, Noël, méduse perdue, larve) ne se montrent ici qu'à ceux qui les ont trouvés */
+  const secret = k => { try { return !!COMP[k].egg; } catch (e) { return false; } }, own = k => { try { return !!(S.comp && S.comp.own && S.comp.own[k]); } catch (e) { return false; } }, keys = () => Garde.KEYS.filter(k => !secret(k) || own(k));
   const deck = () => { const d = ls().deck; return Garde.okDeck(d) && d.every(k => keys().includes(k)) ? d : Garde.DECK.slice(); };
   let pickSet = null, slowmo = 0, white = 0;
   const best = () => +ls().best || 0;
