@@ -616,3 +616,4 @@
 - (compagnon) 12.19.0 : XP du familier (`S.familiars`, niveau 1 à 30, stade 1 à 3) gagnée par les 4 activités, les écrans lisent encore les cœurs ; v10.5 : fiche familier
 | 2026-12-27 | 12.359.0 | Claude | garde-engine.js (Garde), garde-ui.js (GardeUI), src/css/compagnon/garde.css, bouton lab-garde. Rien dans S. Tests : garde.test.js, garde-browser.js. |
 | 2026-12-27 | 12.360.0 | Claude | garde-engine.js : panthere/pegase/rhino, Runes venin, peste, halo, cendre, enclume, rouille, groupe choisi (st.deck, okDeck). garde-ui.js : choix du groupe sur l'accueil (data-g="pick"), barre du boss, halos, ralenti, haptic. Tests : tests/garde.test.js, tests/garde-browser.js. |
+| 2026-12-27 | 12.361.0 | Claude | assets/garde/*.webp (images du propriétaire) ; garde-ui.js : need(), paintBack (dalles, chemin en motif, portail, porte), foeImg/FOE2 (m-n, m-f, m-e ; retournés sur le bas du chemin). Sans les images, l'ancien décor dessiné reste. |
