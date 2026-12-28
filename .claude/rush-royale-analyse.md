@@ -157,3 +157,11 @@ Sources : fiches par unité d'un guide francophone, wiki du jeu (lu par la reche
 5. Nombre exact : 1, 3, 5 chez nous (Suiron) ; modèle = 1, 4, 7, 10 avec activation.
 6. Aucune rareté, aucun héros, aucun effet propre du renfort au mana.
 7. Écrans : une simple liste ; modèle = collection par rareté, paquets enregistrés, fiche d'unité, choix du héros, écran de fin avec récompenses.
+
+## 11. Le duel (28 déc., nuit) : comparé au jeu modèle
+Relu avant de l'écrire (page Wikipédia du jeu, guides Level Winner, Pocket Gamer, BlueStacks) :
+- Là-bas : deux grilles 3 × 5, 100 de mana au départ, chaque monstre tué reparaît tout de suite chez l'adversaire, à la fin de chaque manche les monstres restants disparaissent et un boss arrive (environ 2 minutes après le début), mini-boss et boss coûtent 2 vies, héros chargé par le moral. Écran : plateau adverse en haut, le sien en bas, vies de chacun près de son plateau, mana + bouton d'invocation + 5 cartes à renforcer en bas. Un écran de statistiques après le combat et un bouton « rejouer » sont annoncés par l'éditeur.
+- Chez nous (28 déc.) : pareil pour la grille, l'envoi des monstres battus (1 par monstre, 2 par costaud, teintés de rouge), les 3 vies, le plateau du rival en haut, les vies de chacun, la feuille de chiffres à la fin et « Revanche ».
+- Différent, voulu : nos vagues sont numérotées et communes aux deux camps (boss aux vagues 5, 10, 15, 20, avec leur geste de parade) au lieu d'une minuterie de 2 minutes ; les monstres restants ne disparaissent pas à l'arrivée du boss ; le rival est un robot à 11 niveaux (un vrai joueur viendra plus tard : il faudra un serveur ou Firebase, donc une décision du propriétaire sur les coûts du plan Spark).
+- Pas encore : classement et trophées, coffres de fin de combat, familiers qui agissent sur le plateau adverse (là-bas : baisser le rang d'une unité adverse, lui envoyer un gros monstre), mode à deux en équipe, groupes miroir.
+

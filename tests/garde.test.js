@@ -154,3 +154,24 @@ test('héros : un pouvoir par classe, qui se charge avec le temps et les familie
   const [g1] = go('ms'); assert.equal(g1.shards, 100 + 20);
   const [e1, ok] = go('g', []); assert.ok(!ok && e1.hc === 1, 'sans monstre, le pouvoir reste prêt');
 });
+test('duel : mêmes vagues en même temps, chaque monstre tué part chez l’autre une seule fois, le premier Refuge tombé perd', () => {
+  const F = (id, type, p = 0.5, hp = 1) => ({id, type, hp, max: hp, p, spd: 0, slow: 0, slowT: 0, rootT: 0, burn: 0, burnT: 0, psn: 0, psnT: 0, markT: 0, rust: 0});
+  const d = G.duel({seed: 5, level: 4}); assert.ok(d.a.hold && d.b.hold); assert.equal(d.level, 4); assert.equal(G.duel({level: 99}).level, 10); assert.ok(d.b.eco < 1 && G.duel({level: 10}).b.eco > 1);
+  for (let i = 0; i < 30 * 3; i++) G.duelStep(d, 1 / 30); assert.deepEqual([d.a.wave, d.b.wave], [1, 1], 'la vague 1 part des deux côtés');
+  /* un monstre tué chez moi arrive chez le rival, un Élite en envoie deux, un sbire ou un monstre déjà envoyé n'envoie rien */
+  const e = G.duel({seed: 5}); e.a.wave = e.b.wave = 3; e.pause = 99; e.botT = 1e9; e.a.grid[7] = {k: 'panda', rk: 3, cd: 0, n: 0};
+  const kill = type => { e.a.foes = [F(1, type)]; const n0 = e.b.foes.filter(f => f.type === 'x').length; for (let i = 0; i < 40 && e.a.foes.length; i++) G.duelStep(e, 1 / 30); e.a.ev.length = 0; return e.b.foes.filter(f => f.type === 'x').length - n0; };
+  assert.equal(kill('n'), 1); assert.equal(kill('f'), 1); assert.equal(kill('e'), 2); assert.equal(kill('m'), 0); assert.equal(kill('x'), 0, 'pas d’aller-retour'); assert.equal(e.sent.a, 4); assert.ok(e.bev.some(v => v.t === 'sent'));
+  /* personne ne joue : les vagues s'enchaînent quand même (32 s au plus), les deux Refuges tombent, pas de vainqueur sans monstre tué */
+  const z = G.duelRun({seed: 2, meEvery: Infinity, bot: {deck: null}}); assert.ok(z.over); assert.ok(z.t < 400);
+  const idle = G.duel({seed: 3}); idle.botT = 1e9; let t = 0; while (!idle.over && t < 300) { G.duelStep(idle, 0.1); t += 0.1; idle.a.ev.length = 0; } assert.ok(idle.over && idle.win === 'draw', 'égalité parfaite : ' + idle.win);
+  const cap = G.duel({seed: 3}); cap.botT = 1e9; cap.a.wave = cap.b.wave = 1; cap.a.foes = [F(1, 'n', 0.2, 1e9)]; cap.b.foes = [F(1, 'n', 0.2, 1e9)]; for (let i = 0; i < 10 * (G.WAVE_MAX + 4); i++) G.duelStep(cap, 0.1);
+  assert.deepEqual([cap.a.wave, cap.b.wave, cap.over], [2, 2, false], 'la vague suivante arrive même s’il reste du monde');
+  /* je ne fais rien, le rival joue : il gagne ; à chute simultanée, celui qui a le plus tué l'emporte */
+  assert.equal(G.duelRun({seed: 4, level: 5, meEvery: Infinity}).win, 'b');
+  const tb = G.duel({seed: 3}); tb.botT = 1e9; tb.a.kills = 5; while (!tb.over) { G.duelStep(tb, 0.1); tb.a.ev.length = 0; } assert.equal(tb.win, 'a');
+  /* même graine, même duel ; le niveau du rival compte vraiment */
+  const r1 = G.duelRun({seed: 31, level: 6, meEvery: 1}), r2 = G.duelRun({seed: 31, level: 6, meEvery: 1}); assert.deepEqual([r1.win, Math.round(r1.t), r1.sent], [r2.win, Math.round(r2.t), r2.sent]);
+  const wins = lv => { let n = 0; for (let s = 1; s <= 10; s++) if (G.duelRun({seed: s * 17, level: lv, meEvery: 1}).win === 'a') n++; return n; };
+  const easy = wins(0), hard = wins(10); assert.ok(easy >= 8, 'niveau 0 : ' + easy + ' victoires sur 10'); assert.ok(hard <= 3, 'niveau 10 : ' + hard + ' victoires sur 10');
+});

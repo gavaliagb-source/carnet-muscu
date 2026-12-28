@@ -155,9 +155,9 @@ const Garde = (() => {
 
   /* Vagues. Sortes : n normal, f rapide et fragile, e Élite (lent, costaud), b boss, m sbire d'un boss (ne donne rien). */
   const hpOf = w => Math.round(38 * Math.pow(1.17, w - 1) * (1 + w * 0.05));
-  const KIND = {n: {hp: 1, spd: 1, e: 5, cost: 1}, f: {hp: 0.45, spd: 1.7, e: 4, cost: 1}, e: {hp: 7, spd: 0.7, e: 30, cost: 2}, b: {hp: 28, spd: 0.42, e: 120, cost: 2}, m: {hp: 0.5, spd: 1.5, e: 0, cost: 1}};
+  const KIND = {n: {hp: 1, spd: 1, e: 5, cost: 1}, f: {hp: 0.45, spd: 1.7, e: 4, cost: 1}, e: {hp: 7, spd: 0.7, e: 30, cost: 2}, b: {hp: 28, spd: 0.42, e: 120, cost: 2}, m: {hp: 0.5, spd: 1.5, e: 0, cost: 1}, x: {hp: 0.55, spd: 1.2, e: 2, cost: 1}};   /* x : monstre envoyé par le rival pendant un duel */
   function newWave(st) {
-    const w = ++st.wave; st.left = [];
+    const w = ++st.wave; st.left = st.hold ? st.left.slice() : [];   /* en duel, ce qui n'est pas encore sorti du portail reste à sortir */
     if (w % 5 === 0) st.left.push('b');
     else {
       const n = Math.min(24, 6 + Math.floor(w * 0.9));
@@ -179,7 +179,7 @@ const Garde = (() => {
     if (f.inkT > 0) dmg *= 1 + FAM.corbeau.ink * (st.ru.corbeau === 'tache' ? 1.6 : 1);
     if (f.rust) dmg *= 1 + 0.04 * f.rust;
     f.hp -= dmg;
-    if (f.hp <= 0) { st.kills++; const e = Math.round(KIND[f.type].e * (1 + st.wave * 0.04)); st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src});
+    if (f.hp <= 0) { st.kills++; const e = Math.round(KIND[f.type].e * (1 + st.wave * 0.04) * (st.eco || 1));   /* eco : butin du rival en duel, selon son niveau */ st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src});
       if (f.psnT > 0 && has(st, 'peste')) st.foes.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.6) { g.psn = Math.max(g.psn, f.psn); g.psnT = 4; } }); }
     return dmg;
   }
@@ -242,7 +242,7 @@ const Garde = (() => {
     st.t += dt;
     if (st.wave > 0 && st.hc < 1) st.hc = Math.min(1, st.hc + dt * (0.6 + 0.05 * st.grid.filter(Boolean).length) / HERO_T);
     if (st.fury > 0) st.fury -= dt;
-    if (!st.left.length && !st.foes.length) { st.pause -= dt; if (st.pause <= 0) { newWave(st); st.pause = 2.5; } }
+    if (!st.hold && !st.left.length && !st.foes.length) { st.pause -= dt; if (st.pause <= 0) { newWave(st); st.pause = 2.5; } }   /* en duel (hold), c'est duelStep qui lance les vagues */
     if (st.left.length) { st.spawnT -= dt; if (st.spawnT <= 0) { addFoe(st, st.left.shift()); st.spawnT = 0.85; } }
     if (st.pools.length) { st.pools.forEach(q => { q.t -= dt; st.foes.forEach(f => { if (f.hp > 0 && Math.abs(f.p - q.p) < SPLASH * 1.3) { hurt(st, f, q.d * dt, -1); if (q.slow && f.hp > 0) { f.slow = Math.max(f.slow, 0.25); f.slowT = 0.5; } } }); }); st.pools = st.pools.filter(q => q.t > 0); }
     st.foes.forEach(f => {
@@ -274,6 +274,37 @@ const Garde = (() => {
     st.foes = st.foes.filter(f => f.hp > 0);
     return st;
   }
+  /* Duel (28 déc. 2026, demande du propriétaire : « se battre contre un bot pour l'instant, plus tard d'autres joueurs ») : deux plateaux, les mêmes vagues en même temps.
+     Chaque monstre tué part chez l'autre (un Élite en envoie deux) ; un monstre envoyé ne repart pas. Une vague dure 32 s au plus : la suivante arrive même s'il reste du monde.
+     Le premier Refuge qui tombe perd ; s'ils tombent au même instant, celui qui a tué le plus de monstres gagne. Le rival est joué par botAct ;
+     son niveau (0 à 10) règle son butin (eco) et un peu sa vitesse : la vitesse seule ne changeait presque rien dans les simulations. */
+  const WAVE_MAX = 32, SEND = {n: 1, f: 1, e: 2};
+  function duel(o = {}) {
+    const seed = o.seed || 1, level = Math.max(0, Math.min(10, o.level | 0));
+    const a = start({...(o.me || {}), seed}), b = start({...(o.bot || {}), seed: seed + 7919});
+    a.hold = b.hold = true; b.eco = 0.45 + 0.085 * level;   /* niveau 0 : le rival gagne moitié moins d'Éclats ; vers le niveau 6 : autant que toi ; niveau 10 : 30 % de plus */
+    return {a, b, t: 0, waveT: 0, pause: 1.5, over: false, win: '', level, botT: 2, botEvery: Math.round((2.1 - 0.13 * level) * 100) / 100, sent: {a: 0, b: 0}, bev: []};
+  }
+  function duelSend(d, from, to, who) {
+    let k = 0;
+    from.ev.forEach(e => { if (e.t !== 'kill' || e.sent || !SEND[e.type]) return; e.sent = 1; for (let j = 0; j < SEND[e.type]; j++) { addFoe(to, 'x', -0.014 * k++); d.sent[who]++; } to.ev.push({t: 'sent', n: SEND[e.type]}); });
+  }
+  function duelStep(d, dt) {
+    if (d.over) return d;
+    d.t += dt;
+    const idle = st => !st.left.length && !st.foes.some(f => f.type !== 'x');
+    if ((idle(d.a) && idle(d.b)) || d.waveT >= WAVE_MAX) { d.pause -= dt; if (d.pause <= 0) { newWave(d.a); newWave(d.b); d.waveT = 0; d.pause = 2.5; } }
+    else d.waveT += dt;
+    step(d.a, dt); step(d.b, dt);
+    duelSend(d, d.a, d.b, 'a'); duelSend(d, d.b, d.a, 'b');
+    if ((d.botT -= dt) <= 0) { d.botT = d.botEvery; botAct(d.b); }
+    if (d.b.ev.length) { d.bev.push(...d.b.ev); d.b.ev.length = 0; if (d.bev.length > 120) d.bev.splice(0, d.bev.length - 120); }
+    if (d.a.over || d.b.over) { d.over = true; d.win = d.a.over && d.b.over ? (d.a.kills > d.b.kills ? 'a' : d.b.kills > d.a.kills ? 'b' : 'draw') : d.b.over ? 'a' : 'b'; }
+    return d;
+  }
+  /* Deux joueurs simulés l'un contre l'autre (réglage et tests) : le « joueur » agit toutes les meEvery secondes */
+  function duelRun(o = {}) { const d = duel(o), me = o.meEvery || 0.5; let a = 0; for (let j = 0; j < 60 * 30 * 30 && !d.over; j++) { duelStep(d, 1 / 30); d.a.ev.length = 0; d.bev.length = 0; if (o.meEvery !== Infinity && (a -= 1 / 30) <= 0) { a = me; botAct(d.a); } } return d; }
+
   /* Joueur simulé (réglage et tests) : fusionne, invoque, puis renforce l'espèce la plus présente */
   function botAct(st) {
     if (heroReady(st) && st.foes.length > 2 && heroCast(st)) return true;
@@ -288,6 +319,6 @@ const Garde = (() => {
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, swap, canSwap, eat, canEat, wake, HEROES, HERO_T, heroReady, heroCast, rule, MET_T, MARK_T, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun};
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, swap, canSwap, eat, canEat, wake, HEROES, HERO_T, heroReady, heroCast, duel, duelStep, duelRun, WAVE_MAX, rule, MET_T, MARK_T, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

@@ -96,13 +96,15 @@ const GardeUI = (function () {
     chaos: {img: 'boss_neant_leviathan', n: ['Le Léviathan', 'The Leviathan'], d: ['Il marque 3 familiers : fusionne-les avant qu’ils changent', 'It marks 3 familiars: merge them before they change']}};
   const FOE = {n: ['enemy_forge_diablotin', 'enemy_givre_esprit', 'enemy_neant_ombre', 'enemy_forge_molosse', 'enemy_givre_revenant', 'enemy_neant_acolyte', 'mob_garde_os', 'mob_spectre'],
     f: ['mob_rat', 'mob_loup', 'mob_araignee', 'mob_nuee'], e: ['elite_chevalier', 'elite_fossoyeur', 'elite_hydre', 'elite_alchimiste'], m: ['mob_rat', 'mob_nuee']};
-  const SIZE = {n: 0.9, f: 1.2, e: 1.25, b: 1.8, m: 0.62, x: 0.78}, AURA = {n: '176,150,255', f: '255,214,90', e: '255,150,60', b: '255,70,70', m: '190,140,255'};
+  const SIZE = {n: 0.9, f: 1.2, e: 1.25, b: 1.8, m: 0.62, x: 0.78}, AURA = {n: '176,150,255', f: '255,214,90', e: '255,150,60', b: '255,70,70', m: '190,140,255', x: '255,110,110'};
   const music = k => { try { if (k) RogueMusic.play(k); else RogueMusic.stop(); } catch (e) {} };
   const buzz = n => { try { haptic(n); } catch (e) {} };
   const SAY = {merge: [['Plus grand, plus fort!', 'Bigger, stronger!'], ['Ensemble, c’est mieux.', 'Better together.'], ['Je me sens pousser!', 'I’m growing!']],
     boss: [['Il est énorme…', 'It’s huge…'], ['On tient le chemin!', 'Hold the path!'], ['Même pas peur.', 'Not scared.']],
     leak: [['Le Refuge! Vite!', 'The Refuge! Quick!'], ['Il est passé…', 'It got through…']], wake: [['Hein? Je dormais?', 'Huh? Was I asleep?']], win: [['Bien joué, nous!', 'Well done, us!'], ['Au suivant!', 'Next!']]};
   let el = null, cv = null, cx = null, back = null, st = null, raf = 0, W = 0, H = 0, geo = null, last = 0, acc = 0, speed = 1, tm = 0;
+  /* Duel contre un rival robot : duel = Garde.duel(...), st = duel.a (le joueur), geoB = le petit plateau du rival, mini = vrai pendant qu'on le dessine */
+  let duel = null, geoB = null, mini = false;
   let ro = null, parts = [], shots = [], texts = [], bub = null, banner = null, shake = 0, redFlash = 0, drag = null, sel = -1, hud = {}, sndAt = {}, seen = {}, pop = null, scr = 'home';
   const anim = new WeakMap(), imgs = {};
 
@@ -118,6 +120,19 @@ const GardeUI = (function () {
   const deck = () => decks()[di()];
   let pickSet = null, slowmo = 0, white = 0, holdT = 0;
   const best = () => +ls().best || 0;
+  /* Rivaux d'entraînement : des robots, un nom par niveau (0 à 10). On gagne : le suivant est plus fort. On perd : il redescend d'un cran. */
+  const RIVAL = [['Mannequin de paille', 'Straw dummy'], ['Apprenti gardien', 'Apprentice warden'], ['Garde du pré', 'Meadow guard'], ['Veilleur de nuit', 'Night watcher'], ['Sentinelle', 'Sentinel'], ['Gardien aguerri', 'Seasoned warden'],
+    ['Capitaine de la Garde', 'Guard captain'], ['Maître des Runes', 'Rune master'], ['Champion du Refuge', 'Refuge champion'], ['Légende de la Garde', 'Guard legend'], ['Gardien sans pareil', 'Peerless warden']];
+  const duelRec = () => { const d = ls().duel || {}, n = x => Math.max(0, x | 0); return {lv: Math.min(10, d.lv == null ? 1 : n(d.lv)), w: n(d.w), l: n(d.l)}; };
+  const rivalNm = lv => t(...RIVAL[lv]) + ', ' + t('niveau', 'level') + ' ' + (lv + 1);
+  /* Le groupe du rival : 5 familiers au hasard parmi ceux que le joueur peut voir (jamais un secret pas encore trouvé), dont au moins deux qui frappent fort ; plus il est haut, plus il porte de Runes */
+  function rivalSet(seed, lv) {
+    let q = seed % 2147483647 || 1; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }, take = L => L.splice(Math.floor(rnd() * L.length), 1)[0];
+    const pool = keys(), hit = pool.filter(k => KINDS[k][0] === 'dmg'), dk = [take(hit), take(hit)], rest = pool.filter(k => !dk.includes(k)); while (dk.length < 5) dk.push(take(rest));
+    const ru = {}; dk.forEach(k => { if (rnd() < lv / 10) ru[k] = Garde.RUNES[k][rnd() < 0.5 ? 0 : 1]; });
+    const hs = Garde.HEROES.filter(Boolean); return {deck: dk, runes: ru, hero: hs[Math.floor(rnd() * hs.length)]};
+  }
+  let rival = null;
   const sfx = (k, a) => { const n = performance.now(); if (n - (sndAt[k] || 0) < 90) return; sndAt[k] = n; try { RogueSfx.play(k, a); } catch (e) {} };
   const icon = (n, z) => { try { return ic(n, z); } catch (e) { return ''; } };
   /* Six nouveaux familiers (28 déc. 2026) : pas encore dans COMP (œuf, fiche et voix à faire avec le propriétaire), donc décrits ici */
@@ -133,7 +148,7 @@ const GardeUI = (function () {
 
   /* ---------- Accueil : le groupe et les arbres de Runes ---------- */
   function home() {
-    scr = 'home'; stop(); music('calm'); const b = best(), ru = runes(); if (!pickSet) pickSet = deck().slice(); const n = pickSet.length, hk = heroK(), H = HERO[hk], cur = di();
+    scr = 'home'; stop(); music('calm'); const b = best(), ru = runes(); if (!pickSet) pickSet = deck().slice(); const n = pickSet.length, hk = heroK(), H = HERO[hk], cur = di(), dr = duelRec();
     let bust = ''; try { if (hk) bust = pclImg(hk, 54); } catch (e) {}
     const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (locked(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
       return `<div class="gd-fam${on ? ' on' : ''}" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${icon(RUNE[ru[k]].i, 12)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
@@ -143,10 +158,11 @@ const GardeUI = (function () {
         <div class="gd-hs"><span class="gd-hp">${bust || heroIc(hk, 26)}</span><span class="gd-ht"><small>${hk ? t('Ton héros', 'Your hero') + ' : ' + E(pclName(hk)) : t('Sans classe', 'No class yet')}</small><b>${icon('zap', 14)} ${t(...H.n)}</b><i>${t(...H.d)}${hk ? '' : ' ' + t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</i></span></div>
         <div class="gd-cnt${n === 5 ? ' ok' : ''}"><div class="gd-tabs" role="tablist">${[0, 1, 2].map(i => `<button class="${i === cur ? 'on' : ''}" data-g="deck" data-i="${i}" role="tab" aria-selected="${i === cur}">${t('Groupe', 'Party')} ${i + 1}</button>`).join('')}</div><span>${n} ${t('sur', 'of')} 5</span></div>
         <div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
-        ${b ? `<span class="gd-rec">${icon('trophy', 14)} ${t('Record : vague', 'Best: wave')} ${b}</span>` : ''}
+        ${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 14)} ${dr.w} ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</span>` : ''}
         ${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(locked) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}
       </div>
-      <div class="gd-foot"><button class="gd-go${n === 5 ? '' : ' no'}" data-g="play">${n === 5 ? t('Défendre le Refuge', 'Defend the Refuge') : n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button></div></div>`;
+      <div class="gd-foot">${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 18)} ${t('Affronter un rival', 'Face a rival')}</b><small>${E(rivalNm(dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
+        : `<button class="gd-go no" data-g="play">${n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button>`}</div></div>`;
   }
   /* Fiche d'un familier : une image, sa règle, ses chiffres, puis l'arbre des Runes (un palier par ligne, deux Runes au choix, comme un arbre de talents).
      live = {i} pendant une partie (appui long sur le plateau) : on lit, on ne change rien, et la partie attend. */
@@ -171,27 +187,36 @@ const GardeUI = (function () {
   function popClose() { const p = el && el.querySelector('.gd-pop'); if (p) p.remove(); pop = null; }
 
   /* ---------- Partie ---------- */
-  function play() {
-    if (!Garde.okDeck(pickSet || deck())) return; scr = 'play'; popClose();
-    st = Garde.start({seed: (Date.now() % 2147483647) || 1, runes: runes(), deck: pickSet || deck(), hero: heroK()}); slowmo = 0; white = 0; music('fight');
+  function play(vs) {
+    if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose();
+    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK()};
+    if (vs) { const lv = duelRec().lv; rival = {...rivalSet(seed, lv), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
+    geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0;
-    el.innerHTML = `<div class="gd-top"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button><b class="gd-wave"></b><span class="gd-hearts"></span><button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
+    el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button>${duel ? `<span class="gd-rv"><span class="gd-ra">${heroIc(rival.hero, 18)}</span><span class="gd-rt"><b>${E(t(...RIVAL[rival.lv]))}</b><small>${t('Rival', 'Rival')}, ${t('niveau', 'level')} ${rival.lv + 1}</small></span></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
       <canvas class="gd-cv"></canvas>
-      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${icon('gem', 18)}<b></b></span><button class="gd-inv" data-g="spawn"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
+      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
       <div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div></div>`;
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
-    st.deck.forEach(k => [1, 2, 3].forEach(s => { img(famSrc(k, s)); img(famSrc(k, s, 'c')); img(famSrc(k, s, 's')); }));
+    st.deck.concat(duel ? duel.b.deck : []).forEach(k => [1, 2, 3].forEach(s => { img(famSrc(k, s)); img(famSrc(k, s, 'c')); img(famSrc(k, s, 's')); }));
     /* la barre du bas change de hauteur quand ses images arrivent : le canevas suit */
     if (ro) ro.disconnect(); if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => { if (cv && Math.abs(cv.getBoundingClientRect().height - H) > 1) fit(); }); ro.observe(cv); }
     fit(); last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  function stop() { cancelAnimationFrame(raf); raf = 0; st = null; cv = null; if (ro) { ro.disconnect(); ro = null; } }
+  function stop() { cancelAnimationFrame(raf); raf = 0; st = null; duel = null; geoB = null; cv = null; if (ro) { ro.disconnect(); ro = null; } }
   function fit() {
     if (!cv) return; const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.5); if (r.width < 10 || r.height < 10) return;
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
-    const pw = Math.max(44, Math.min(70, W * 0.135)), cell = Math.floor(Math.min((W - 2 * pw - 8) / 5, (H * 0.62 - pw) / 3.6, 96)), ch = Math.round(cell * 1.2), bw = cell * 5, bh = ch * 3, bx = (W - bw) / 2, by = H - pw - 12 - bh;
-    geo = {pw, cell, ch, bw, bh, bx, by, lx: bx - pw / 2 - 2, rx: bx + bw + pw / 2 + 2, yb: by + bh + pw / 2 + 3, y0: by - pw * 0.35, d};   /* chemin entièrement dans l'écran : sa largeur règle la taille des monstres */
+    /* chemin entièrement dans l'écran : sa largeur (pw) règle la taille des monstres ; share = part de la hauteur laissée à mon plateau */
+    const mk = share => { let pw = Math.max(duel ? 38 : 44, Math.min(70, W * 0.135)), cell = 0; for (let j = 0; j < 3; j++) { cell = Math.floor(Math.min((W - 2 * pw - 8) / 5, (H * share - pw) / 3.6, 96)); if (!duel || pw <= cell * 0.92) break; pw = Math.max(38, cell * 0.92); }
+      const ch = Math.round(cell * 1.2), bw = cell * 5, bh = ch * 3, bx = (W - bw) / 2, by = H - pw - 12 - bh;
+      return {pw, cell, ch, bw, bh, bx, by, lx: bx - pw / 2 - 2, rx: bx + bw + pw / 2 + 2, yb: by + bh + pw / 2 + 3, y0: by - pw * 0.35, d}; };
+    const TOP = 8, room = g => (g.y0 - g.pw * 1.25 - 8 - TOP) / (g.pw * 2.55 + g.bh + 6);   /* échelle possible pour le plateau du rival, entre son bandeau et mon portail */
+    geo = mk(0.62); geoB = null;
+    if (duel) { let sh = 0.5; geo = mk(sh); while (room(geo) < 0.5 && sh > 0.36) { sh -= 0.03; geo = mk(sh); }
+      const k = Math.max(0.3, Math.min(0.66, room(geo))), g = geo, pw = g.pw * k, bw = g.bw * k, bh = g.bh * k, bx = (W - bw) / 2, by = TOP + pw * 1.55;
+      geoB = {pw, cell: g.cell * k, ch: g.ch * k, bw, bh, bx, by, lx: bx - pw / 2 - 2, rx: bx + bw + pw / 2 + 2, yb: by + bh + pw / 2 + 2, y0: by - pw * 0.35, d, k}; }
     paintBack();
   }
   const slotXY = i => ({x: geo.bx + (i % 5 + 0.5) * geo.cell, y: geo.by + (Math.floor(i / 5) + 0.5) * geo.ch});
@@ -201,15 +226,10 @@ const GardeUI = (function () {
   /* Décor peint une fois par taille d'écran : ciel et pré (image du Village), herbe, chemin pavé, dalles moussues, portail, porte du Refuge */
   const GA = 'assets/garde/';
   function need(src) { const i = img(src); if (!i && !imgs[src]._w) { imgs[src]._w = 1; imgs[src].addEventListener('load', () => { if (cv && geo) paintBack(); }); } return i; }
-  function paintBack() {
-    const g = geo, d = g.d; back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height; const b = back.getContext('2d'); b.setTransform(d, 0, 0, d, 0, 0);
-    let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0e1a2b'); gr.addColorStop(0.45, '#15281f'); gr.addColorStop(1, '#0f1c17'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
-    const sky = img('assets/village/lieux/pres-summer-night.webp'), top = g.y0 + 4;
-    if (sky) { const k = Math.max(W / sky.naturalWidth, top / sky.naturalHeight) * 1.02, w = sky.naturalWidth * k, h = sky.naturalHeight * k; b.drawImage(sky, (W - w) / 2, top - h, w, h);
-      const f = b.createLinearGradient(0, top - 70, 0, top + 6); f.addColorStop(0, 'rgba(18,34,26,0)'); f.addColorStop(1, '#14261e'); b.fillStyle = f; b.fillRect(0, top - 70, W, 78); }
-    else imgs['assets/village/lieux/pres-summer-night.webp'].onload = () => { if (cv) paintBack(); };
-    for (let i = 0; i < 520; i++) { const x = rnd() * W, y = top + rnd() * (H - top), l = 3 + rnd() * 5; b.strokeStyle = `rgba(${60 + rnd() * 50 | 0},${120 + rnd() * 60 | 0},${70 + rnd() * 30 | 0},${0.1 + rnd() * 0.22})`; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x, y); b.lineTo(x + (rnd() - 0.5) * 3, y - l); b.stroke(); }
+  const TOPB = 4;   /* haut du cadre du rival */
+  /* Un plateau : chemin en U, dalles, lanternes, portail et porte. Sert pour le mien et, en petit, pour celui du rival. */
+  function paintBoard(b, g, rnd) {
+    const d = g.d;
     const road = (w, c) => { b.strokeStyle = c; b.lineWidth = w; b.lineJoin = 'round'; b.lineCap = 'round'; b.beginPath(); b.moveTo(g.lx, g.y0 - 6); b.lineTo(g.lx, g.yb); b.lineTo(g.rx, g.yb); b.lineTo(g.rx, g.y0 - 6); b.stroke(); };
     const dirt = need(GA + 'chemin.webp'); road(g.pw + 8, 'rgba(8,12,10,.55)'); road(g.pw + 3, '#3b2f26');
     if (dirt) { const tz = Math.round(g.pw * 2.4 * d), tc = document.createElement('canvas'); tc.width = tc.height = tz; tc.getContext('2d').drawImage(dirt, 0, 0, tz, tz); const pt = b.createPattern(tc, 'repeat'); if (pt.setTransform) pt.setTransform(new DOMMatrix().scale(1 / d)); road(g.pw - 2, pt); road(g.pw - 2, 'rgba(14,16,30,.3)'); }
@@ -245,6 +265,19 @@ const GardeUI = (function () {
       b.strokeStyle = '#8d97ab'; b.lineWidth = 6; b.beginPath(); b.moveTo(ax - aw * 0.78, ay + 6); b.lineTo(ax - aw * 0.78, ay - aw * 0.7); b.arc(ax, ay - aw * 0.7, aw * 0.78, Math.PI, 0); b.lineTo(ax + aw * 0.78, ay + 6); b.stroke();
       b.strokeStyle = '#5b6375'; b.lineWidth = 1.2; for (let j = 0; j < 7; j++) { const a = Math.PI + j * Math.PI / 6; b.beginPath(); b.moveTo(ax + Math.cos(a) * aw * 0.66, ay - aw * 0.7 + Math.sin(a) * aw * 0.66); b.lineTo(ax + Math.cos(a) * aw * 0.9, ay - aw * 0.7 + Math.sin(a) * aw * 0.9); b.stroke(); }
     }
+  }
+  function paintBack() {
+    const g = geo, d = g.d; back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height; const b = back.getContext('2d'); b.setTransform(d, 0, 0, d, 0, 0);
+    let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0e1a2b'); gr.addColorStop(0.45, '#15281f'); gr.addColorStop(1, '#0f1c17'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+    const sky = img('assets/village/lieux/pres-summer-night.webp'), top = g.y0 + 4;
+    if (sky) { const k = Math.max(W / sky.naturalWidth, top / sky.naturalHeight) * 1.02, w = sky.naturalWidth * k, h = sky.naturalHeight * k; b.drawImage(sky, (W - w) / 2, top - h, w, h);
+      const f = b.createLinearGradient(0, top - 70, 0, top + 6); f.addColorStop(0, 'rgba(18,34,26,0)'); f.addColorStop(1, '#14261e'); b.fillStyle = f; b.fillRect(0, top - 70, W, 78); }
+    else imgs['assets/village/lieux/pres-summer-night.webp'].onload = () => { if (cv) paintBack(); };
+    for (let i = 0; i < 520; i++) { const x = rnd() * W, y = top + rnd() * (H - top), l = 3 + rnd() * 5; b.strokeStyle = `rgba(${60 + rnd() * 50 | 0},${120 + rnd() * 60 | 0},${70 + rnd() * 30 | 0},${0.1 + rnd() * 0.22})`; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x, y); b.lineTo(x + (rnd() - 0.5) * 3, y - l); b.stroke(); }
+    if (geoB) { const q = geoB, x = q.lx - q.pw * 0.8, y = TOPB, w = q.rx - q.lx + q.pw * 1.6, h = q.yb + q.pw * 0.7 - y; b.fillStyle = 'rgba(9,14,22,.7)'; rr(b, x, y, w, h, 16); b.fill(); b.strokeStyle = 'rgba(255,140,140,.3)'; b.lineWidth = 1.5; b.stroke();
+      const G0 = geo; geo = geoB; try { paintBoard(b, geoB, rnd); } finally { geo = G0; } }
+    paintBoard(b, geo, rnd);
     const vg = b.createRadialGradient(W / 2, H * 0.55, H * 0.3, W / 2, H * 0.55, H * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); b.fillStyle = vg; b.fillRect(0, 0, W, H);
   }
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -256,6 +289,13 @@ const GardeUI = (function () {
   function say(i, kind) { if (bub && bub.l > 0.6) return; const u = st.grid[i]; if (!u) return; const L = pick(SAY[kind]); bub = {i, s: t(L[0], L[1]), l: 2.2, c: col(u.k)}; sfx('talk'); }
   function anyUnit() { const a = st.grid.map((u, i) => u && !(u.sleep > 0) ? i : -1).filter(i => i >= 0); return a.length ? pick(a) : -1; }
   function events() {
+    if (duel && geoB) { const mine = pathOf(geo, 0), theirs = pathOf(geoB, 0);
+      for (const e of st.ev) { if (e.t === 'kill' && !e.orb && (e.type === 'n' || e.type === 'f' || e.type === 'e')) { e.orb = 1; const a = pathAt(e.p); parts.push({orb: 1, x: a.x, y: a.y, x1: theirs.x, y1: theirs.y, l: 0.55, m: 0.55, c: '#8fe3ff'}); }
+        else if (e.t === 'sent') { ringFx(mine.x, mine.y, geo.pw * 0.7, '#ff8a8a', 3); } }
+      for (const e of duel.bev) { if (e.t === 'kill' && (e.type === 'n' || e.type === 'f' || e.type === 'e')) { const a = pathOf(geoB, e.p); parts.push({orb: 1, x: a.x, y: a.y, x1: mine.x, y1: mine.y, l: 0.55, m: 0.55, c: '#ff8a8a'}); }
+        else if (e.t === 'leak') { const a = pathOf(geoB, 1); ringFx(a.x, a.y, geoB.pw * 1.4, '#ff8a8a', 4); float(t('Touché', 'Hit'), a.x - geoB.pw, a.y - geoB.pw * 0.6, '#ffb4a8', 13); sfx('coin'); }
+        else if (e.t === 'hero') { const a = pathOf(geoB, 0.5); float(t('Pouvoir du rival', 'Rival’s power'), a.x, a.y - geoB.pw, '#ffd98a', 12); } }
+      duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
       if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id); if (an) { an.punch = 1; if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; } } shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
@@ -263,7 +303,7 @@ const GardeUI = (function () {
         if (e.e) { for (let j = 0; j < (big ? 8 : 2); j++) parts.push({shard: 1, x: p.x, y: p.y, sx: p.x + (Math.random() - 0.5) * 50, sy: p.y - 20 - Math.random() * 30, l: 0.7 + Math.random() * 0.25, m: 0.95}); float('+' + e.e, p.x, p.y - 16, '#8fe3ff', 12); }
         sfx(big ? 'slam' : 'coin'); if (e.type === 'b') { shake = 16; slowmo = 0.7; white = 0.6; buzz([30, 40, 60]); ringFx(p.x, p.y, g.cell * 2.4, '#ffe9a8', 6); sfx('win'); const i = anyUnit(); if (i >= 0) say(i, 'win'); } }
       else if (e.t === 'leak') { shake = 12; redFlash = 0.5; sfx('hurt'); buzz(70); const i = anyUnit(); if (i >= 0) say(i, 'leak'); }
-      else if (e.t === 'wave') { music(e.boss ? 'boss' : 'fight'); if (e.boss) { banner = {boss: e.boss, l: 3.4, m: 3.4}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 0) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); } else { banner = {s: t('Vague', 'Wave') + ' ' + e.w, l: 1.5, m: 1.5}; if (e.w > 1) sfx('card'); } }
+      else if (e.t === 'wave') { music(e.boss ? 'boss' : 'fight'); if (e.boss) { banner = {boss: e.boss, l: 3.4, m: 3.4}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 0) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); } else { if (!duel) banner = {s: t('Vague', 'Wave') + ' ' + e.w, l: 1.5, m: 1.5}; if (e.w > 1) sfx('card'); } }
       else if (e.t === 'sleep') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#9fd8ff'); sfx('glass'); }
       else if (e.t === 'chaos') { const a = slotXY(e.i); burst(a.x, a.y, '#b98cff', 14, 140, 3.5); ringFx(a.x, a.y, g.cell * 0.7, '#b98cff'); sfx('reroll'); const u = st.grid[e.i]; if (u) anim.delete(u); }
       else if (e.t === 'meute') sfx('enemy');
@@ -313,10 +353,10 @@ const GardeUI = (function () {
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
     const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.42;
     for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
-    if (!lifted) { const tx = ruleTx(u, i);
+    if (!lifted && !mini) { const tx = ruleTx(u, i);
       if (tx && !asleep) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.17)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tw = cx.measureText(tx).width + 8, bx = a.x + g.cell * 0.5 - tw / 2 - 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = col(u.k); cx.fillText(tx, bx, by + 3.5); } }
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
-    if (u.weak && !lifted) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.16)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tx = '−' + Math.round((1 - Garde.WEAK) * 100) + ' %', tw = cx.measureText(tx).width + 8, bx = a.x - g.cell * 0.5 + tw / 2 + 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = '#9aa7b8'; cx.fillText(tx, bx, by + 3.5); }
+    if (u.weak && !lifted && !mini) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.16)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tx = '−' + Math.round((1 - Garde.WEAK) * 100) + ' %', tw = cx.measureText(tx).width + 8, bx = a.x - g.cell * 0.5 + tw / 2 + 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = '#9aa7b8'; cx.fillText(tx, bx, by + 3.5); }
     if (u.sleep > 0) { cx.strokeStyle = `rgba(207,233,255,${0.55 + 0.4 * Math.sin(now / 160)})`; cx.lineWidth = 2.5; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); }
     if (asleep) { cx.fillStyle = '#cfe9ff'; cx.font = '700 ' + Math.round(g.cell * 0.26) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const k = (now / 900) % 1; cx.globalAlpha = 1 - k; cx.fillText('z', a.x + g.cell * 0.22 + k * 6, a.y - g.cell * 0.3 - k * 14); cx.globalAlpha = 1; }
   }
@@ -324,8 +364,11 @@ const GardeUI = (function () {
   function ruleTx(u, i) { const rl = Garde.rule(st, i), F = Garde.FAM[u.k]; return !rl ? '' : u.k === 'panda' ? '×' + (rl + 1) : F.solo ? '+' + Math.round((1 / F.solo - 1) * 100) + ' %' : F.odd ? '×' + F.odd : F.board ? '+' + Math.round(F.board * rl * 100) + ' %' : F.eat ? '+' + Math.round(F.eat * rl * 100) + ' %' : F.root ? '+' + Math.round(F.root * rl * 100) + ' %' : F.grow ? '+' + Math.round((st.ru[u.k] === 'mue' ? 0.08 : F.grow) * rl * 100) + ' %' : F.crowd ? t('Tous', 'All') : F.parity ? (rl === 1 ? t('Zone', 'Area') : t('Vite', 'Fast')) : F.focus ? '+' + Math.round(F.focus * rl * 100) + ' %' : ''; }
   function diamond(x, y, r) { cx.beginPath(); cx.moveTo(x, y - r); cx.lineTo(x + r * 0.8, y); cx.lineTo(x, y + r); cx.lineTo(x - r * 0.8, y); cx.closePath(); cx.fill(); }
   function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
-  const FOE2 = {n: 'm-n', m: 'm-n', f: 'm-f', e: 'm-e'};
-  function foeImg(f) { if (FOE2[f.type]) return img(GA + FOE2[f.type] + '.webp'); const L = f.type === 'b' ? [BOSS[f.pow].img] : FOE[f.type]; return img('assets/dungeon/' + L[f.img % L.length] + '_c.webp'); }
+  const FOE2 = {n: 'm-n', m: 'm-n', f: 'm-f', e: 'm-e', x: 'm-n'};
+  /* Monstre envoyé par le rival : la même créature, teintée de rouge (peinte une seule fois, sans filtre : marche sur les trois plateformes) */
+  let sentIm = null;
+  function sentImg() { if (sentIm) return sentIm; const im = img(GA + 'm-n.webp'); if (!im) return null; const c = document.createElement('canvas'); c.width = c.naturalWidth = im.naturalWidth; c.height = c.naturalHeight = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(255,58,48,.46)'; q.fillRect(0, 0, c.width, c.height); return (sentIm = c); }
+  function foeImg(f) { if (f.type === 'x') return sentImg(); if (FOE2[f.type]) return img(GA + FOE2[f.type] + '.webp'); const L = f.type === 'b' ? [BOSS[f.pow].img] : FOE[f.type]; return img('assets/dungeon/' + L[f.img % L.length] + '_c.webp'); }
   function drawFoe(f, now) {
     const g = geo, z = g.pw * SIZE[f.type], p0 = pathAt(f.p), p = {x: Math.max(z * 0.46, Math.min(W - z * 0.46, p0.x)), y: Math.min(H - z * 0.5, p0.y)}, bob = Math.sin(now / 110 + f.id * 1.7) * (f.rootT > 0 ? 0 : 1.6), im = foeImg(f);
     if (AURA[f.type]) { const q = cx.createRadialGradient(p.x, p.y + z * 0.1, 2, p.x, p.y + z * 0.1, z * 0.62), k = f.type === 'b' ? 0.5 + 0.2 * Math.sin(now / 200) : f.type === 'e' ? 0.4 : 0.26; q.addColorStop(0, `rgba(${AURA[f.type]},${k})`); q.addColorStop(1, `rgba(${AURA[f.type]},0)`); cx.fillStyle = q; cx.beginPath(); cx.arc(p.x, p.y + z * 0.1, z * 0.62, 0, 7); cx.fill(); }
@@ -356,9 +399,22 @@ const GardeUI = (function () {
     if (Math.random() < 0.7) parts.push({x, y, vx: 0, vy: 0, l: 0.22, m: 0.22, z: s.k === 'lion' ? 4 : 2.2, c: s.k === 'lion' ? '#8a4fb8' : SHOT[s.k], g: 0});
     if (k >= 1) { land(s, f, p); return true; } return false;
   }
+  /* Le plateau du rival : mêmes dessins que le mien, en petit (on échange st et geo le temps de le dessiner) */
+  function drawRival(now) {
+    const S0 = st, G0 = geo; st = duel.b; geo = geoB; mini = true;
+    try { const g = geo;
+      st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
+      for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u) drawUnit(u, i, now); }
+      st.foes.filter(f => pathAt(f.p).y >= g.by + g.bh).sort((a, b) => a.p - b.p).forEach(f => drawFoe(f, now));
+    } finally { st = S0; geo = G0; mini = false; }
+  }
+  const pathOf = (g, p) => { const G0 = geo; geo = g; try { return pathAt(p); } finally { geo = G0; } };
+  /* Coupe un texte en lignes qui tiennent dans w (police déjà réglée sur cx) */
+  function wrapTx(tx, w) { const L = []; let cur = ''; String(tx).split(' ').forEach(m => { const n = cur ? cur + ' ' + m : m; if (cur && cx.measureText(n).width > w) { L.push(cur); cur = m; } else cur = n; }); if (cur) L.push(cur); return L; }
   function draw(now, dt) {
     const g = geo; cx.save(); if (shake > 0.3) { cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; } else shake = 0;
     if (back) cx.drawImage(back, 0, 0, W, H);
+    if (duel && geoB) drawRival(now);
     cx.globalCompositeOperation = 'lighter'; const fl = 0.05 + 0.03 * Math.sin(now / 170) + 0.02 * Math.sin(now / 67);
     [[g.bx - 6, g.by - 6], [g.bx + g.bw + 6, g.by - 6], [g.bx - 6, g.by + g.bh + 6], [g.bx + g.bw + 6, g.by + g.bh + 6]].forEach(([x, y]) => { const q = cx.createRadialGradient(x, y, 0, x, y, g.cell * 0.9); q.addColorStop(0, `rgba(255,180,90,${fl})`); q.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = q; cx.beginPath(); cx.arc(x, y, g.cell * 0.9, 0, 7); cx.fill(); });
     const pr = g.pw * 0.36; cx.strokeStyle = 'rgba(190,140,255,.7)'; cx.lineWidth = 2; for (let j = 0; j < 3; j++) { const a = now / 500 + j * 2.1; cx.beginPath(); cx.ellipse(g.lx, g.y0 - 4, pr * (0.4 + j * 0.3), pr * 0.6 * (0.4 + j * 0.3), 0, a, a + 2.2); cx.stroke(); }
@@ -379,6 +435,7 @@ const GardeUI = (function () {
     cx.globalCompositeOperation = 'lighter';
     for (const p of parts) { p.l -= dt; const a = Math.max(0, p.l / p.m);
       if (p.ring) { cx.strokeStyle = p.c; cx.globalAlpha = a; cx.lineWidth = p.w * a + 0.5; cx.beginPath(); cx.arc(p.x, p.y, p.r * (1 - a * a), 0, 7); cx.stroke(); }
+      else if (p.orb) { const k = 1 - a, e = k * k * (3 - 2 * k), x = p.x + (p.x1 - p.x) * e, y = p.y + (p.y1 - p.y) * e - Math.sin(k * Math.PI) * 22; cx.globalAlpha = 0.95; cx.fillStyle = p.c; cx.beginPath(); cx.arc(x, y, 3.2, 0, 7); cx.fill(); cx.globalAlpha = 0.35; cx.beginPath(); cx.arc(x, y, 7.5, 0, 7); cx.fill(); }
       else if (p.shard) { const k = 1 - a, e = k * k, tx = 26, ty = H - 4, x = k < 0.3 ? p.x + (p.sx - p.x) * (k / 0.3) : p.sx + (tx - p.sx) * ((k - 0.3) / 0.7) ** 2, y = k < 0.3 ? p.y + (p.sy - p.y) * (k / 0.3) : p.sy + (ty - p.sy) * ((k - 0.3) / 0.7) ** 2; cx.globalAlpha = 0.95; cx.fillStyle = '#8fe3ff'; diamond(x, y, 4 - e * 1.5); }
       else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; cx.globalAlpha = a; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.z * (0.4 + a * 0.6), 0, 7); cx.fill(); } }
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; parts = parts.filter(p => p.l > 0); if (parts.length > 420) parts.splice(0, parts.length - 420);
@@ -386,22 +443,30 @@ const GardeUI = (function () {
     cx.globalAlpha = 1; texts = texts.filter(x => x.l > 0);
     if (bub && st.grid[bub.i]) { bub.l -= dt; const a = slotXY(bub.i), al = Math.min(1, bub.l * 3, (2.2 - bub.l) * 6); cx.globalAlpha = Math.max(0, al); cx.font = '700 12.5px system-ui,sans-serif'; const w = cx.measureText(bub.s).width + 18, x = Math.max(6, Math.min(W - w - 6, a.x - w / 2)), y = a.y - g.ch * 0.95;
       cx.fillStyle = '#fff'; rr(cx, x, y - 13, w, 26, 11); cx.fill(); cx.beginPath(); cx.moveTo(a.x - 6, y + 12); cx.lineTo(a.x, y + 20); cx.lineTo(a.x + 6, y + 12); cx.fill(); cx.fillStyle = '#1b2130'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(bub.s, x + 9, y + 0.5); cx.textBaseline = 'alphabetic'; cx.globalAlpha = 1; if (bub.l <= 0) bub = null; } else bub = null;
-    if (banner) { banner.l -= dt; const k = banner.l / banner.m, a = Math.min(1, k * 5, (1 - k) * 7), y = Math.max(46, g.y0 * 0.42); cx.globalAlpha = Math.max(0, a);
-      if (banner.boss) { const B = BOSS[banner.boss], im = img('assets/dungeon/' + B.img + '_c.webp'), h = Math.min(150, g.y0 * 0.62); cx.fillStyle = 'rgba(30,6,10,.72)'; cx.fillRect(0, y - h / 2, W, h); cx.fillStyle = '#ff5a5a'; cx.fillRect(0, y - h / 2, W, 2); cx.fillRect(0, y + h / 2 - 2, W, 2);
-        if (im) cx.drawImage(im, 8 + (1 - Math.min(1, (1 - k) * 4)) * -80, y - h * 0.62, h * 1.2, h * 1.2); cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(t('Boss', 'Boss').toUpperCase(), h * 1.2 + 14, y - 16); cx.fillStyle = '#fff'; cx.font = '800 20px system-ui,sans-serif'; cx.fillText(t(...B.n), h * 1.2 + 14, y + 6); cx.fillStyle = '#ffd9d2'; cx.font = '600 12.5px system-ui,sans-serif'; cx.fillText(t(...B.d), h * 1.2 + 14, y + 26); }
+    if (banner) { banner.l -= dt; const k = banner.l / banner.m, a = Math.min(1, k * 5, (1 - k) * 7), gapT = geoB ? geoB.yb + geoB.pw * 0.7 : 0, y = geoB ? (gapT + g.by) / 2 : Math.max(46, g.y0 * 0.42);   /* en duel : entre les deux plateaux, pour ne cacher aucun familier */ cx.globalAlpha = Math.max(0, a);
+      if (banner.boss) { const B = BOSS[banner.boss], im = img('assets/dungeon/' + B.img + '_c.webp'), h = geoB ? Math.max(84, Math.min(112, g.by - gapT - 4)) : Math.min(150, g.y0 * 0.62); cx.fillStyle = 'rgba(30,6,10,.72)'; cx.fillRect(0, y - h / 2, W, h); cx.fillStyle = '#ff5a5a'; cx.fillRect(0, y - h / 2, W, 2); cx.fillRect(0, y + h / 2 - 2, W, 2);
+        const iw = Math.min(h * 1.2, W * 0.36), tx = iw + 16, tw = W - tx - 12, nmB = t(...B.n); if (im) cx.drawImage(im, 8 + (1 - Math.min(1, (1 - k) * 4)) * -80, y - iw * 0.52, iw, iw);
+        cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(t('Boss', 'Boss'), tx, y - 24); cx.fillStyle = '#fff'; cx.font = '800 20px system-ui,sans-serif'; if (cx.measureText(nmB).width > tw) cx.font = '800 16px system-ui,sans-serif'; cx.fillText(nmB, tx, y - 3);
+        cx.fillStyle = '#ffd9d2'; cx.font = '600 12.5px system-ui,sans-serif'; wrapTx(t(...B.d), tw).slice(0, 3).forEach((l, j) => cx.fillText(l, tx, y + 15 + j * 15)); }
       else { cx.font = '800 26px system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(banner.s, W / 2, y); cx.fillStyle = '#ffe9a8'; cx.fillText(banner.s, W / 2, y); }
       cx.globalAlpha = 1; if (banner.l <= 0) banner = null; }
-    const boss = st.foes.find(f => f.type === 'b'); if (boss && !(banner && banner.boss)) { const B = BOSS[boss.pow], bw = Math.min(W - 28, 380), x = (W - bw) / 2, y = 16; cx.fillStyle = 'rgba(8,10,14,.78)'; rr(cx, x - 6, y - 6, bw + 12, 40, 12); cx.fill();
+    const boss = st.foes.find(f => f.type === 'b'); if (boss && !(banner && banner.boss)) { const B = BOSS[boss.pow], bw = geoB ? Math.min(380, geo.bw - 8) : Math.min(W - 28, 380), x = (W - bw) / 2, y = geoB ? geo.y0 - geo.pw * 1.02 : 16; cx.fillStyle = 'rgba(8,10,14,.78)'; rr(cx, x - 6, y - 6, bw + 12, 40, 12); cx.fill();
       cx.font = '800 13px system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(t(...B.n), x, y + 8); cx.textAlign = 'right'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(fmt(boss.hp), x + bw, y + 8);
       cx.fillStyle = '#3a1418'; rr(cx, x, y + 15, bw, 10, 5); cx.fill(); cx.fillStyle = '#ff5a5a'; rr(cx, x, y + 15, Math.max(8, bw * boss.hp / boss.max), 10, 5); cx.fill(); }
+    if (duel && geoB && !boss) { const bw = Math.min(250, g.bw - 8), x = (W - bw) / 2, y = g.y0 - g.pw * 1.02 + 3, n = st.left.length + st.foes.length, tl = Math.max(0, 1 - duel.waveT / Garde.WAVE_MAX);
+      cx.fillStyle = 'rgba(8,10,14,.74)'; rr(cx, x - 8, y - 7, bw + 16, 34, 12); cx.fill();
+      cx.font = '800 14px system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#f1ecdf'; cx.fillText(st.wave ? t('Vague', 'Wave') + ' ' + st.wave : t('Prépare-toi', 'Get ready'), x, y + 9);
+      cx.font = '600 12px system-ui,sans-serif'; cx.textAlign = 'right'; cx.fillStyle = '#9fb0c8'; cx.fillText(!st.wave ? '' : n ? n + ' ' + (n > 1 ? t('monstres', 'monsters') : t('monstre', 'monster')) : t('Vague nettoyée', 'Wave cleared'), x + bw, y + 9);
+      cx.fillStyle = 'rgba(255,255,255,.13)'; rr(cx, x, y + 16, bw, 4, 2); cx.fill(); if (st.wave && tl > 0.02) { cx.fillStyle = tl < 0.25 ? '#ff8a6a' : '#ffd98a'; rr(cx, x, y + 16, bw * tl, 4, 2); cx.fill(); } }
     if (white > 0) { white -= dt; cx.fillStyle = `rgba(255,244,214,${Math.max(0, white) * 0.7})`; cx.fillRect(0, 0, W, H); }
     if (redFlash > 0) { redFlash -= dt; const q = cx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75); q.addColorStop(0, 'rgba(255,0,0,0)'); q.addColorStop(1, `rgba(255,40,40,${Math.max(0, redFlash)})`); cx.fillStyle = q; cx.fillRect(0, 0, W, H); }
     cx.restore();
   }
   function hudSync() {
     const q = s => el.querySelector(s), c = Garde.cost(st), h = {w: st.wave, l: st.lives, s: st.shards, c, f: Garde.free(st).length, sp: speed, lv: st.deck.map(k => Garde.lvOf(st, k)).join(), n: st.left.length + st.foes.length};
-    if (h.w !== hud.w || h.n !== hud.n) q('.gd-wave').innerHTML = h.w ? `${t('Vague', 'Wave')} ${h.w}<i>${h.n ? h.n + ' ' + (h.n > 1 ? t('monstres', 'monsters') : t('monstre', 'monster')) : t('Vague nettoyée', 'Wave cleared')}</i>` : t('Prépare-toi', 'Get ready');
-    if (h.l !== hud.l) q('.gd-hearts').innerHTML = [0, 1, 2].map(i => `<i class="${i < st.lives ? 'on' : ''}">${icon('heart', 17)}</i>`).join('');
+    if (duel) { const l2 = Math.max(0, duel.b.lives); if (l2 !== hud.l2) q('.gd-hearts.rv').innerHTML = [0, 1, 2].map(i => `<i class="${i < l2 ? 'on' : ''}">${icon('heart', 15)}</i>`).join(''); h.l2 = l2; }
+    else if (h.w !== hud.w || h.n !== hud.n) q('.gd-wave').innerHTML = h.w ? `${t('Vague', 'Wave')} ${h.w}<i>${h.n ? h.n + ' ' + (h.n > 1 ? t('monstres', 'monsters') : t('monstre', 'monster')) : t('Vague nettoyée', 'Wave cleared')}</i>` : t('Prépare-toi', 'Get ready');
+    if (h.l !== hud.l) q(duel ? '.gd-hearts.me' : '.gd-hearts').innerHTML = [0, 1, 2].map(i => `<i class="${i < st.lives ? 'on' : ''}">${icon('heart', duel ? 14 : 17)}</i>`).join('');
     if (h.s !== hud.s) { const b = q('.gd-sh b'); b.textContent = fmt(h.s); if (hud.s != null && h.s > hud.s) { b.classList.remove('gd-bump'); void b.offsetWidth; b.classList.add('gd-bump'); } }
     if (h.s !== hud.s || h.c !== hud.c || h.f !== hud.f) { const b = q('.gd-inv'); b.querySelector('b').textContent = h.f ? c : t('Plein', 'Full'); b.classList.toggle('no', !h.f || st.shards < c); }
     if (h.s !== hud.s || h.lv !== hud.lv) el.querySelectorAll('.gd-up').forEach(b => { const k = b.dataset.k, lc = Garde.lvCost(st, k); b.querySelector('i').textContent = t('Niv.', 'Lv.') + ' ' + Garde.lvOf(st, k); b.querySelector('b').textContent = lc == null ? 'max' : lc; b.classList.toggle('no', lc == null || st.shards < lc); b.classList.toggle('max', lc == null); });
@@ -413,12 +478,23 @@ const GardeUI = (function () {
     if (!st || !cv) return; raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
-    if (!st.over && !pop) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (st.over) break; } }
+    const fini = () => duel ? duel.over : st.over;
+    if (!fini() && !pop) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
     draw(now, dt); hudSync();
-    if (st.over && scr === 'play') { scr = 'end'; setTimeout(end, 900); sfx('lose'); music('calm'); }
+    if (fini() && scr === 'play') { const won = !!duel && duel.win === 'a'; st.over = true; scr = 'end'; clearTimeout(holdT); drag = null; setTimeout(end, 900); sfx(won ? 'win' : 'lose'); music(won ? 'victory' : 'calm'); }
   }
   function end() {
-    if (!st || !el) return; const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
+    if (!st || !el) return;
+    if (duel) { const o = ls(), R = duelRec(), win = duel.win === 'a', nul = duel.win === 'draw', lv2 = Math.max(0, Math.min(10, R.lv + (win ? 1 : nul ? 0 : -1))), w = Math.max(1, st.wave), A = duel.a, B = duel.b;
+      o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
+      const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
+      el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : ''}"><div class="gd-sheet"><span class="gd-medal">${icon(win ? 'trophy' : nul ? 'swords' : 'shield', 30)}</span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3>
+        <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
+        <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.lv]))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
+        <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(lv2))}</b></p>
+        <button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div>`);
+      return; }
+    const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end"><div class="gd-sheet"><h3>${t('Le Refuge est tombé', 'The Refuge has fallen')}</h3><p class="gd-big">${t('Tu as tenu', 'You held for')} <b>${w}</b> ${w > 1 ? t('vagues', 'waves') : t('vague', 'wave')}</p>
       <p class="gd-role">${rec ? t('Nouveau record!', 'New best!') : t('Record : vague', 'Best: wave') + ' ' + (+o.best || 0)} · ${st.kills} ${t('monstres battus', 'monsters beaten')}</p>
       <button class="gd-go" data-g="play">${t('Rejouer', 'Play again')}</button><button class="gd-sec" data-g="home">${t('Changer mes Runes', 'Change my Runes')}</button></div></div>`);
@@ -448,7 +524,7 @@ const GardeUI = (function () {
     if (a === 'pop-x') { if (e.target === b || b.classList.contains('gd-px')) popClose(); return; }
     if (a === 'close') return close();
     if (a === 'quit' || a === 'home') return home();
-    if (a === 'play') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(); }
+    if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel'); }
     if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k); if (i >= 0) pickSet.splice(i, 1); else if (pickSet.length < 5) pickSet.push(k); else { sfx('tick'); const c = el.querySelector('.gd-cnt > span'); if (c) { c.classList.remove('gd-bump'); void c.offsetWidth; c.classList.add('gd-bump'); } return; }
       if (pickSet.length === 5) { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); } sfx('lock'); const sc = el.querySelector('.gd-list').scrollTop, inPop = !!b.closest('.gd-pop'); popClose(); home(); el.querySelector('.gd-list').scrollTop = sc; if (inPop && pickSet.includes(k)) { /* ajouté depuis la fiche : on revient à la collection */ } return; }
     if (a === 'tree') return tree(b.dataset.k);
@@ -465,5 +541,5 @@ const GardeUI = (function () {
     pickSet = null; el.addEventListener('click', click); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); home();
   }
   function close() { stop(); music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
-  return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed})};
+  return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed, duel, geoB, rival})};
 })();
