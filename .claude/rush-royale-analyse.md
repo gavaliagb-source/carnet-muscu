@@ -81,3 +81,17 @@ Manque, du plus important au moins important :
 8. Progression hors partie (collection, niveaux, bonus de la semaine).
 
 Fait le 28 déc. (12.362) : points 1, 2 (greffe, échange de place, remboursement) et 4. Le point 5 existait déjà (un rang 2 vaut moins que deux rang 1). Restent 3, 6, 7, 8, et d'autres familiers à règle (copie, joker, nombre exact, croissance par fusions).
+
+## 8. Compléments lus sur le wiki du jeu (28 déc., lien donné par le propriétaire)
+Le wiki ne s'ouvre pas directement d'ici (erreur du site) : son contenu a été lu par la recherche.
+- Le RANG d'une unité de dégâts ne change que sa VITESSE d'attaque : vitesse × rang (un rang 3 frappe trois fois plus vite qu'un rang 1). Les dégâts par coup viennent du niveau de la carte et des renforts de la partie.
+- Chaque carte a sa valeur de moral (de 0,5 à 12 selon la carte et son niveau) : les cartes de soutien en donnent plus que les cartes de dégâts.
+- Échange de place : seulement avec une unité du MÊME rang. Joker de fusion : avec n'importe quelle unité du même rang.
+- Solitaire : sans pareille à côté, grosse vitesse ; et s'il y en a plusieurs non collées, chacune ajoute des dégâts aux autres.
+- Pair / impair : nombre impair = plus lent, cible au hasard, dégâts de zone ; nombre pair = moins de dégâts, vise le premier.
+- Achève un monstre sous 17,5 à 28 % de vie (moitié moins efficace sur les boss).
+- Enragé quand 7 monstres ou plus sont sur le chemin.
+- Pose des pièges explosifs sur le chemin ; parfois une bombe qui retire un pourcentage de la vie actuelle.
+- Chance de renvoyer un monstre au début du chemin (chance qui baisse à chaque fois).
+- Catapulte : étourdit toute une zone. Séisme périodique qui ralentit et blesse une zone.
+- Idées de prochains familiers pour la Garde : achever sous 20 %, enragé à 7 monstres, pair / impair, pièges sur le chemin, renvoi au départ, copie, croissance par nombre de fusions.
