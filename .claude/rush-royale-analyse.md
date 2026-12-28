@@ -79,3 +79,5 @@ Manque, du plus important au moins important :
 6. Runes qui changent la règle au lieu d'ajouter un chiffre ; paliers 2 et 3 ; talent final.
 7. Rivalité : fantôme d'un ami (chaque monstre tué part chez l'autre).
 8. Progression hors partie (collection, niveaux, bonus de la semaine).
+
+Fait le 28 déc. (12.362) : points 1, 2 (greffe, échange de place, remboursement) et 4. Le point 5 existait déjà (un rang 2 vaut moins que deux rang 1). Restent 3, 6, 7, 8, et d'autres familiers à règle (copie, joker, nombre exact, croissance par fusions).

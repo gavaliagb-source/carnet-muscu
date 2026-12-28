@@ -1,0 +1,6 @@
+type: nouveau
+fr: La Garde du Refuge (mode test) : chaque familier a maintenant sa règle. Renuit vise plus de monstres avec des Renuit collés à lui, Follet attaque plus vite seul, Mousselin fait monter n'importe qui d'un rang, Rouillard change de place avec qui tu veux.
+en: Guarding the Refuge (test mode): every familiar now has its own rule. Renuit targets more monsters with other Renuit next to it, Follet attacks faster alone, Mousselin raises anyone by a rank, Rouillard swaps places with anyone you like.
+fr: La Garde du Refuge : les boss se contrent par un geste. Touche un familier endormi pour le réveiller, vide la case visée avant l'impact, fusionne les familiers marqués avant qu'ils changent.
+en: Guarding the Refuge: bosses are countered with a move. Tap a sleeping familiar to wake it, empty the targeted tile before impact, merge marked familiars before they change.
+journal: garde-engine.js : rule(), canMerge avec greffe (Mousselin), swap/canSwap (Rouillard), wake, st.met (boss meteore, vague 15), u.mark (chaos, vague 20), remboursement du Reliquaire. garde-ui.js : pastilles de règle, cible et marque, doSwap, toucher pour réveiller. Référence : .claude/rush-royale-analyse.md.

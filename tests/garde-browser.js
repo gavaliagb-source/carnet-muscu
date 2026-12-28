@@ -30,6 +30,15 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     await page.click('[data-g="play"]'); await page.waitForFunction(() => GardeUI._state().geo); assert.equal(await page.evaluate(() => GardeUI._state().st.ru.lion), 'ressac'); assert.deepEqual(await fits(page), []);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.gd-up')].map(b => b.dataset.k)), ['panda', 'renard', 'axolotl', 'lion', 'rhino']);
     assert.equal(await page.evaluate(() => RogueMusic.mood), 'fight', 'la musique joue pendant la partie');
+    /* Gestes du 28 déc. : un toucher réveille, Rouillard glissé change de place, Mousselin se greffe */
+    const xy = i => page.evaluate(i => { const c = document.querySelector('#garde canvas').getBoundingClientRect(), g = GardeUI._state().geo; return {x: c.left + g.bx + (i % 5 + 0.5) * g.cell, y: c.top + g.by + (Math.floor(i / 5) + 0.5) * g.ch}; }, i);
+    const dragTo = async (a, b) => { const A = await xy(a), B = await xy(b); await page.mouse.move(A.x, A.y); await page.mouse.down(); await page.mouse.move((A.x + B.x) / 2, (A.y + B.y) / 2, {steps: 4}); await page.mouse.move(B.x, B.y, {steps: 4}); await page.mouse.up(); };
+    await page.evaluate(() => { const s = GardeUI._state().st, U = (k, rk) => ({k, rk, cd: 9, n: 0}); s.grid.fill(null); s.grid[0] = U('rhino', 1); s.grid[1] = U('lion', 3); s.grid[2] = U('axolotl', 3); s.grid[5] = U('panda', 2); s.grid[5].sleep = 30; s.pause = 99; s.foes = []; s.left = []; });
+    const P5 = await xy(5); await page.mouse.click(P5.x, P5.y); assert.ok(!(await page.evaluate(() => GardeUI._state().st.grid[5].sleep > 0)), 'un toucher réveille');
+    await dragTo(0, 9); assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[0], g[9] && g[9].k]; }), [null, 'rhino'], 'Rouillard va sur une case vide');
+    await dragTo(9, 5); assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[9].k, g[5].k]; }), ['panda', 'rhino'], 'Rouillard change de place');
+    await dragTo(9, 14); assert.equal(await page.evaluate(() => GardeUI._state().st.grid[9].k), 'panda', 'un autre familier ne se déplace pas seul');
+    await dragTo(2, 1); assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[2], g[1].k, g[1].rk]; }), [null, 'lion', 4], 'Mousselin fait monter son voisin d’un rang'); await page.evaluate(() => { const s = GardeUI._state().st; s.grid.fill(null); s.pause = 1.5; });
     assert.equal(await page.locator('.gd-inv b').textContent(), '10'); await page.click('[data-g="spawn"]'); await page.click('[data-g="spawn"]');
     assert.deepEqual(await page.evaluate(() => { const s = GardeUI._state().st; return [s.grid.filter(Boolean).length, s.shards]; }), [2, 70]); await page.waitForFunction(() => document.querySelector('.gd-inv b').textContent === '30');
     const at = i => page.evaluate(i => { const s = GardeUI._state(), p = s.slotXY(i), r = document.querySelector('.gd-cv').getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, i);
