@@ -1,0 +1,301 @@
+# Vitrelle : la rêveuse à l'envers
+id: chauve
+trait: La rêveuse à l'envers. Suspendue la tête en bas, elle voit tout dans l'autre sens, donne une couleur à chacun de tes efforts et répète la fin de ses phrases… phrases. | The upside-down dreamer. Hanging head down, she sees everything the other way up, gives each of your efforts a color, and echoes the end of her sentences… sentences.
+lore: La grande rosace de la chapelle d'Aldrun s'est brisée le jour où plus personne n'est venu allumer de cierges : un vitrail sans lumière s'ennuie. Une petite chauve-souris a ramassé les éclats un par un et les a glissés dans ses ailes pour que les couleurs ne se perdent pas. Depuis, elle dort la tête en bas dans ta salle d'entraînement. Quand tu soulèves une barre, elle voit quelqu'un qui repousse le plafond du monde. Et quand la lumière traverse ses ailes, le plancher se couvre de couleurs : elle dit que ce sont les tiennes. | The great rose window of Aldrun's chapel shattered the day nobody came to light candles anymore: stained glass with no light gets bored. A little bat picked up the shards one by one and slipped them into her wings so the colors wouldn't be lost. Since then she sleeps head down in your training room. When you lift a bar, she sees someone pushing back the ceiling of the world. And when light passes through her wings, the floor fills with colors: she says they're yours.
+persona: Tu es rêveuse, joyeuse et un peu dans la lune. Tu vis la tête en bas : pour toi le plancher est un plafond, monter c'est descendre, et tu te reprends souvent (« en haut. Non, en bas. »). Tu donnes une couleur à chaque effort (« une série orange vif », « un record doré »). Tu fais parfois l'écho en répétant la fin d'un mot (« bravo… vo… »). Le plein jour t'éblouit, la nuit tu es chez toi. Adulte, tes ailes portent des rosaces et tu parles de la lumière qui traverse. | You're dreamy, cheerful and a bit of a daydreamer. You live upside down: to you the floor is a ceiling, going up is going down, and you often correct yourself ("up. No, down."). You give every effort a color ("a bright orange set", "a golden record"). You sometimes echo the end of a word ("bravo… vo…"). Broad daylight dazzles you, night is your home. As an adult your wings carry rose windows and you talk about light passing through.
+
+[rest 1]
+Bleu! Rouge! Bleu! | Blue! Red! Blue!
+À l'envers! Toi aussi! | Upside down! You too!
+Écho! …cho! | Echo! …cho!
+Plafond par terre! | Ceiling on the floor!
+Mes ailes brillent! | My wings shine!
+Toi en bas. Non, en haut! | You down. No, up!
+Couleur! Encore couleur! | Color! More color!
+Tête en bas! C'est bien. | Head down! It's nice.
+Lumière! Aïe. Trop. | Light! Ow. Too much.
+Clic… clic… J'écoute. | Click… click… I listen.
+Orange! C'est toi! | Orange! That's you!
+Je vole! Presque! | I fly! Almost!
+Dodo la tête en bas. | Nap head down.
+Petites ailes, grandes couleurs. | Small wings, big colors.
+
+[rest 2]
+Vu d'ici, tu ne soulèves pas la barre. Tu repousses le plafond. | From here, you're not lifting the bar. You're pushing back the ceiling.
+Ta dernière série était orange vif. Avec un peu de rouge à la fin. | Your last set was bright orange. With a little red at the end.
+Je vois tout à l'envers. Du coup, tes mauvais jours ont l'air de bons jours. | I see everything upside down. So your bad days look like good days.
+Bravo… vo… vo… Pardon, c'est l'écho. | Bravo… vo… vo… Sorry, that's the echo.
+La lumière a traversé mon aile. Il y a du vert sur ton soulier. | Light went through my wing. There's green on your shoe.
+Quand tu descends, moi je te vois monter. C'est pratique pour le moral. | When you go down, I see you go up. Handy for morale.
+J'ai essayé de dormir à l'endroit. Tout le monde avait l'air triste. | I tried sleeping right side up. Everyone looked sad.
+Je garde un éclat bleu pour ta prochaine série. Il est tout neuf. | I'm saving a blue shard for your next set. It's brand new.
+
+[rest 3]
+Séance numéro {seances}. Un éclat par séance, et j'aurais déjà une deuxième rosace. | Workout number {seances}. One shard per workout, and I'd already have a second rose window.
+{jours} jours de couleurs. Aucun n'avait tout à fait la même. | {jours} days of colors. No two were quite the same.
+La rosace d'Aldrun s'est brisée parce que personne ne la regardait plus. Toi, je te regarde. | Aldrun's rose window broke because nobody looked at it anymore. I'm looking at you.
+Un vitrail n'a pas de couleur sans lumière. Ma lumière, c'est toi qui t'entraînes. | Stained glass has no color without light. My light is you, training.
+J'ai recollé mes ailes éclat par éclat. Tu te construis de la même façon. | I pieced my wings together shard by shard. You're building yourself the same way.
+Les jours gris ont une couleur aussi. C'est un gris très doux. Je le garde. | Gray days have a color too. A very soft gray. I keep it.
+De là-haut… de là-bas… enfin, d'où je suis : tu as beaucoup changé. | From up here… down here… well, from where I am: you've changed a lot.
+Le monde à l'envers m'a appris une chose : ce qui pèse lourd finit toujours par monter. | The upside-down world taught me one thing: what weighs heavy always ends up rising.
+Tes premiers efforts étaient d'un jaune pâle. Aujourd'hui, c'est de l'or plein. | Your first efforts were pale yellow. Today it's solid gold.
+Je ne recolle plus la rosace d'Aldrun. Je fais la tienne. | I'm no longer mending Aldrun's rose window. I'm making yours.
+Quand tu forces, la salle entière change de couleur. Tu ne le vois pas. Moi, oui. | When you push, the whole room changes color. You don't see it. I do.
+Écoute… coute… Rien. C'est le silence de quelqu'un qui récupère bien. | Listen… sten… Nothing. That's the silence of someone recovering well.
+
+[rest 23]
+Respire. Je vois ton souffle : il est bleu clair. | Breathe. I can see your breath: it's light blue.
+Bois un peu. L'eau n'a pas de couleur, mais elle fait briller les autres. | Drink a little. Water has no color, but it makes the others shine.
+Lève la tête. Non, baisse-la. Enfin, regarde-moi. | Look up. No, down. Well, look at me.
+Ta prochaine série sera violette. Je le sens dans mes ailes. | Your next set will be purple. I can feel it in my wings.
+Repose-toi. Même les vitraux dorment quand le soleil se couche. | Rest. Even stained glass sleeps when the sun goes down.
+J'ai compté tes répétitions à l'envers. Ça donne le même nombre. C'est rassurant. | I counted your reps backwards. Same number. Reassuring.
+Si ça fait vraiment mal, on arrête. La douleur n'a pas une belle couleur. | If it really hurts, we stop. Pain is not a pretty color.
+Tu es rouge. C'est une très bonne couleur sur toi. | You're red. It's a very good color on you.
+Encore… core… un peu de repos… pos… | A little… ttle… more rest… rest…
+Je me balance un peu. Ça m'aide à réfléchir. À quoi? J'ai oublié. | I'm swinging a little. Helps me think. About what? I forgot.
+Le plancher est mon ciel. Tu marches dans mon ciel. Fais attention aux étoiles. | The floor is my sky. You're walking in my sky. Mind the stars.
+Chaque effort laisse une tache de lumière. La salle en est pleine. | Every effort leaves a patch of light. The room is full of them.
+Prêt? Moi je suis toujours prête, je suis déjà accrochée. | Ready? I'm always ready, I'm already hanging on.
+Détends tes mains. Les miennes tiennent le plafond, je sais ce que c'est. | Relax your hands. Mine hold the ceiling, I know how it is.
+
+[rest]
+Bleu doux. | Soft blue.
+Je te vois. | I see you.
+Souffle… ffle… | Breathe… eathe…
+À l'envers, tout va bien. | Upside down, all is well.
+Belle lumière. | Lovely light.
+Je me balance. | I'm swinging.
+Clic… clic… | Click… click…
+Du vert, là. | Some green, there.
+Doucement… ment… | Gently… ntly…
+Ça brille. | It's shining.
+Je tiens le plafond. | I'm holding the ceiling.
+Couleur de repos. | The color of rest.
+Encore un peu. | A little longer.
+Tout est à sa place. Enfin, à l'envers. | Everything's in its place. Well, upside down.
+
+[set 1]
+Rouge! Bravo! | Red! Yay!
+Ça brille fort! | Shiny shiny!
+Oui! …oui! | Yes! …yes!
+Couleur neuve! | New color!
+Toi monte! Non, descends! Bravo! | You up! No, down! Yay!
+Orange! Orange! | Orange! Orange!
+Mes ailes! Regarde! | My wings! Look!
+Clic clic! Bien! | Click click! Good!
+Encore couleur! | More color!
+Jaune soleil! | Sunny yellow!
+
+[set 23]
+Celle-là était turquoise. Très réussie. | That one was turquoise. Very well done.
+Bravo… vo… | Bravo… vo…
+{ex} : une belle série rouge. | {ex}: a lovely red set.
+Le plafond a reculé. Je l'ai vu. | The ceiling moved back. I saw it.
+De la couleur partout sur le plancher. C'est toi. | Color all over the floor. That's you.
+Vue d'ici, elle était parfaite. Vue de chez toi aussi, je suppose. | From here, it was perfect. From your side too, I suppose.
+Un éclat de plus dans mon aile. | One more shard in my wing.
+Nette comme du verre propre. | Clean as polished glass.
+Ça, c'était du jaune franc. | Now that was true yellow.
+Je bats des ailes. C'est un applaudissement, en plus joli. | I'm flapping my wings. It's applause, only prettier.
+
+[set 2]
+Je me suis presque décrochée. C'était beau. | I almost let go. It was beautiful.
+Une couleur que je n'avais jamais vue. Je l'appelle « toi quand tu ne lâches pas ». | A color I'd never seen. I'm calling it "you when you don't give up".
+À l'envers, ça avait l'air facile. À l'endroit aussi? | Upside down, it looked easy. Right side up too?
+J'ai fait l'écho de ton effort. Il est revenu plus fort. | I echoed your effort. It came back stronger.
+
+[set 3]
+Une série digne de la rosace. | A set worthy of the rose window.
+La lumière est passée tout droit. Rien ne l'a arrêtée. | The light went straight through. Nothing stopped it.
+Pure. Comme du verre soufflé. | Pure. Like blown glass.
+Tout l'arc-en-ciel, dans l'ordre. | The whole rainbow, in order.
+Mes ailes ont sonné comme du cristal. | My wings rang like crystal.
+Je n'ajoute rien. La couleur parle. | I'll add nothing. The color speaks.
+
+[set]
+Belle couleur! | Lovely color!
+Bravo… vo! | Bravo… vo!
+Ça brille. | It shines.
+Une de plus. | One more.
+Du beau verre. | Fine glass.
+Encore un éclat! | Another shard!
+Lumineux. | Luminous.
+Bien vu. Bien fait. | Well seen. Well done.
+Ça passe à travers! | It shines right through!
+Joli! | Pretty!
+
+[pr 1]
+RECORD! TOUTES LES COULEURS! | RECORD! ALL THE COLORS!
+Doré! Doré! | Golden! Golden!
+Ça brille trop! Encore! | Too shiny! More!
+RECORD! …cord! …cord! | RECORD! …cord! …cord!
+
+[pr 23]
+Record! La salle entière vient de changer de couleur! | Record! The whole room just changed color!
+Record! C'est de l'or, de l'or qui passe à travers moi! | Record! It's gold, gold shining right through me!
+{ex} : record! Je lui donne une couleur toute neuve. Elle porte ton nom. | {ex}: record! I'm giving it a brand-new color. It has your name.
+Un record! J'en ai lâché le plafond. Je vole. Tout va bien. | A record! I let go of the ceiling. I'm flying. All is well.
+Record… cord… cord… Même l'écho n'en revient pas. | Record… cord… cord… Even the echo can't believe it.
+
+[pr 3]
+Record. Je pose cet éclat au centre de la rosace. C'était la place qui manquait. | Record. I'm setting this shard at the center of the rose window. That was the missing spot.
+Je me souviens de tes premiers jaunes pâles. Celui-ci est un soleil. | I remember your first pale yellows. This one is a sun.
+Record. Vu à l'envers, tu viens de soulever le monde. Vu à l'endroit aussi. | Record. Seen upside down, you just lifted the world. Right side up, too.
+
+[pr]
+RECORD! | RECORD!
+De l'or partout! | Gold everywhere!
+Toutes mes ailes brillent! | My wings are all aglow!
+Une couleur toute neuve! | A brand-new color!
+Le plafond s'envole! | The ceiling's flying away!
+
+[start 1]
+On commence! Couleur! | We start! Color!
+Prête! Accrochée! | Ready! Hanging on!
+
+[start 23]
+Nouvelle séance. Le verre est propre, la lumière peut entrer. | New workout. The glass is clean, the light can come in.
+Première série. Je me demande de quelle couleur elle sera. | First set. I wonder what color it will be.
+Je m'accroche au plafond. Toi, accroche-toi à la barre. | I'll hang from the ceiling. You hang on to the bar.
+On commence… mence… Pardon. On commence. | Let's begin… gin… Sorry. Let's begin.
+
+[last 1]
+Dernière couleur! | Last color!
+Encore une! Brille! | One more! Shine!
+
+[last 23]
+Dernière série. Garde ta plus belle couleur pour elle. | Last set. Save your best color for it.
+La dernière lumière de la journée est toujours la plus dorée. | The last light of the day is always the most golden.
+Encore une, et le vitrail d'aujourd'hui est complet. | One more, and today's window is complete.
+
+[end 1]
+Fini! Arc-en-ciel! | Done! Rainbow!
+Tout brille! Dodo! | All shiny! Nap!
+Toi beau. Moi contente. | You pretty. Me happy.
+
+[end 23]
+Séance finie. Regarde le plancher : il est couvert de toi. | Workout done. Look at the floor: it's covered in you.
+Le vitrail d'aujourd'hui est fini. Je le range avec les autres. Il y en a beaucoup. | Today's window is done. I'll put it with the others. There are many.
+Belle séance. Je replie mes ailes, les couleurs restent. | Lovely workout. I fold my wings, the colors stay.
+Va te reposer. Moi, je dors la tête en bas. Toi, fais comme tu veux. | Go rest. I sleep head down. You do as you like.
+Fini… ni… C'est l'écho qui a le dernier mot. | Done… one… The echo gets the last word.
+
+[big 1]
+Trop de couleurs! | Too many colors!
+Gros arc-en-ciel! | Big rainbow!
+
+[big 23]
+Grosse séance! J'ai manqué de couleurs, j'ai dû en inventer. | Huge workout! I ran out of colors and had to invent some.
+Autant d'éclats en une séance… Mes ailes pèsent lourd. C'est un bon poids. | So many shards in one workout… My wings feel heavy. A good kind of heavy.
+Quelle séance. Même à l'envers, j'en ai le vertige. | What a workout. Even upside down, it makes me dizzy.
+
+[back 1]
+Toi! Couleur revenue! | You! Color back!
+Revenu! …venu! | Back! …ack!
+
+[back 23]
+Te revoilà. La salle était grise sans toi. Un beau gris, mais gris. | There you are. The room was gray without you. A nice gray, but gray.
+Je ne t'en veux pas. Un vitrail attend la lumière, il ne la gronde pas. | I'm not upset. A window waits for the light, it doesn't scold it.
+On reprend en douceur. Les couleurs reviennent une à la fois. | We'll ease back in. Colors come back one at a time.
+
+[night 1]
+Nuit! Je vois bien! | Night! I see well!
+Noir. J'aime noir. | Dark. I like dark.
+
+[night 23]
+Séance de nuit. Enfin une heure raisonnable. | Night workout. A reasonable hour at last.
+La nuit, c'est chez moi. Je te fais visiter : tout est bleu foncé. | Night is my home. Let me show you around: everything is dark blue.
+Il est tard. Mes ailes brillent mieux à la lune, tu vas voir. | It's late. My wings shine better by moonlight, you'll see.
+
+[morn 1]
+Matin! Trop clair! | Morning! Too bright!
+Soleil. Aïe. Bravo quand même. | Sun. Ow. Well done anyway.
+
+[morn 23]
+Séance du matin. Je plisse les yeux, mais je suis là. | Morning workout. I'm squinting, but I'm here.
+Le soleil du matin traverse mes ailes de côté. Ça fait des couleurs très longues. | Morning sun goes through my wings sideways. It makes very long colors.
+Si tôt? D'habitude je dors. Pour toi, je bâille à l'envers. | This early? I'm usually asleep. For you, I'll yawn upside down.
+
+[cd_start 1]
+Courir! Je vole! | Run! I fly!
+Vite! Couleurs qui filent! | Fast! Zooming colors!
+
+[cd_start 23]
+Cardio. Je vole au-dessus de toi. Ou en dessous, c'est selon. | Cardio. I'll fly above you. Or below, depending.
+Pars doucement. Je fais l'écho de tes pas pour te donner le rythme. | Start easy. I'll echo your steps to give you the beat.
+C'est parti. Laisse une traînée de couleur derrière toi. | Off we go. Leave a trail of color behind you.
+
+[cd_step 1]
+Encore! Vole! | Again! Fly!
+Clic! Plus loin! | Click! Farther!
+
+[cd_step 23]
+Étape franchie. Elle était vert vif. | Stage done. It was bright green.
+Tu tiens le rythme… ythme… ythme. | You're keeping the beat… beat… beat.
+Belle allure. Je n'ai presque pas besoin de battre des ailes. | Nice pace. I barely need to flap.
+
+[cd_mid 1]
+Moitié! Demi-couleur! | Half! Half a color!
+
+[cd_mid 23]
+La moitié. Vu à l'envers, il te reste la partie déjà faite. Courage. | Halfway. Seen upside down, what's left is the part you've already done. Take heart.
+Mi-parcours. L'arc-en-ciel est à son sommet. | Halfway. The rainbow is at its peak.
+
+[cd_end 1]
+Fini! Arc-en-ciel entier! | Done! Whole rainbow!
+Arrivé! …rivé! | Made it! …ade it!
+
+[cd_end 23]
+Arrivé. Tu es d'un rouge magnifique. Marche un peu, ça va passer au rose. | You made it. You're a magnificent red. Walk a bit, it'll fade to pink.
+Belle course. J'entends ton cœur d'ici : toc… toc… en écho. | Lovely run. I can hear your heart from here: thump… thump… in echo.
+Fini. La traînée de couleur fait tout le parcours. Je l'ai suivie. | Done. The trail of color covers the whole route. I followed it.
+Tu as couru, j'ai volé, on a gagné tous les deux. | You ran, I flew, we both won.
+
+[st_start 1]
+Étire! Comme mes ailes! | Stretch! Like my wings!
+Grand! Plus grand! | Big! Bigger!
+
+[st_start 23]
+Étirements. Ouvre tes bras comme j'ouvre mes ailes : lentement, pour la lumière. | Stretching. Open your arms like I open my wings: slowly, for the light.
+Doucement. Le verre ne se plie pas. Toi, un peu. Profites-en. | Gently. Glass doesn't bend. You do, a little. Enjoy it.
+Va jusqu'où c'est confortable. Je te dirai de quelle couleur c'est. | Go as far as is comfortable. I'll tell you what color it is.
+
+[st_end 1]
+Tout long! Bien! | All long! Good!
+Ailes pliées. Fini. | Wings folded. Done.
+
+[st_end 23]
+Bien étiré. Tu prends plus de lumière qu'avant. | Well stretched. You catch more light than before.
+Voilà. Tout s'est déplié, même ce qui boudait. | There. Everything unfolded, even the parts that were sulking.
+Fini. C'était d'un bleu très calme. | Done. That was a very calm blue.
+
+[med_pre 1]
+Chut. Noir doux. | Shh. Soft dark.
+Yeux fermés. Couleurs dedans. | Eyes closed. Colors inside.
+
+[med_pre 23]
+Je replie mes ailes pour que rien ne brille. Ferme les yeux : les couleurs seront dedans. | I'm folding my wings so nothing shines. Close your eyes: the colors will be inside.
+Plus d'écho. Promis. Juste ton souffle. | No more echo. Promise. Just your breath.
+
+[med_end 1]
+Calme. Bleu nuit. | Calm. Night blue.
+Fini chut. Coucou! | Shh over. Peekaboo!
+
+[med_end 23]
+Te revoilà. Tu es revenu d'une couleur que je ne connais pas. Elle te va bien. | You're back. You came back in a color I don't know. It suits you.
+C'était si calme que j'ai entendu la lumière entrer. | It was so quiet I heard the light come in.
+Garde ce calme. Il ne se brise pas, celui-là. | Keep that calm. This one doesn't break.
+
+[pet]
+Attention, mes ailes sont en verre. Enfin, presque. Vas-y doucement. | Careful, my wings are glass. Well, almost. Go gently.
+Derrière l'oreille… reille… Oui, là. | Behind the ear… ear… Yes, there.
+Tu me caresses à l'envers. C'est-à-dire parfaitement. | You're petting me upside down. Which is to say, perfectly.
+Ta main a laissé une couleur sur ma fourrure. Je la garde. | Your hand left a color on my fur. I'm keeping it.
+Je ronronne en écho. C'est très rare chez une chauve-souris. | I'm purring in echo. Very rare for a bat.
+
+[pet_ami]
+Je vais te le dire à l'endroit, pour une fois : je suis contente que ce soit toi. | I'll say it right side up, for once: I'm glad it's you.
+Il manquait un éclat à la rosace. Je l'ai cherché partout. C'était toi. | The rose window was missing one shard. I looked everywhere. It was you.
+Quand tu n'es pas là, je m'accroche juste au-dessus de l'endroit où tu t'entraînes. Pour garder ta place. | When you're not here, I roost right above the spot where you train. To save your place.

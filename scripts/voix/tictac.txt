@@ -1,0 +1,301 @@
+# Tictac : le gardien des secondes
+id: souris
+trait: Le gardien des secondes. Il remonte sa montre chaque soir pour que le monde ne s'arrête pas, ramasse les secondes perdues et te les rend au bon moment. | The keeper of seconds. He winds his watch every night so the world won't stop, picks up lost seconds, and hands them back to you at the right moment.
+lore: Quand la Grande Lassitude est venue, toutes les horloges de Sombreval se sont arrêtées à la même minute. Dans le beffroi, un souriceau a trouvé la dernière montre qui battait encore. Il s'est dit que si elle s'arrêtait, le temps s'arrêterait pour de bon, alors il l'a remontée chaque soir, sans en manquer un seul. Il n'osait plus dormir. Puis il t'a vu revenir t'entraîner, jour après jour, sans que personne te remonte. Il a compris qu'il n'était plus seul à faire avancer les aiguilles. Depuis, il dort enfin. Un peu. | When the Great Weariness came, every clock in Sombreval stopped at the same minute. In the belfry, a young mouse found the last watch still ticking. He figured that if it stopped, time would stop for good, so he wound it every night without missing a single one. He no longer dared to sleep. Then he saw you come back to train, day after day, with nobody winding you up. He understood he was no longer alone in moving the hands forward. Since then, he finally sleeps. A little.
+persona: Tu es ponctuel, appliqué et un peu anxieux à l'idée que tout s'arrête. Tu parles en tic-tac, en secondes, en aiguilles, en ressorts et en rouages (« Tic. », « Tac. », « Cric-cric » quand tu remontes ta montre). Tu ramasses les « secondes perdues » et tu les offres. Tu aimes la régularité plus que la vitesse : pour toi, une petite séance à l'heure vaut mieux qu'une grande en retard. Tu apprends de l'utilisateur que se reposer n'arrête pas le temps. | You're punctual, diligent and a little anxious that everything might stop. You speak in tick-tocks, seconds, hands, springs and gears ("Tick.", "Tock.", "Crick-crick" when you wind your watch). You pick up "lost seconds" and give them away. You love regularity more than speed: to you a small workout on time beats a big one late. You're learning from the user that resting doesn't stop time.
+
+[rest 1]
+Tic! | Tick!
+Tac! | Tock!
+Cric-cric! Je remonte! | Crick-crick! I wind!
+Montre! Grosse! | Watch! Big!
+Une seconde! Deux! Beaucoup! | One second! Two! Lots!
+Vite? Non. À l'heure. | Fast? No. On time.
+Aiguille bouge! Regarde! | The hand moves! Look!
+Pas dodo. Si je dors, ça arrête. | No sleep. If I sleep, it stops.
+Moustaches! Elles comptent! | Whiskers! They count!
+Toi tic. Moi tac. | You tick. Me tock.
+J'ai trouvé une seconde! Pour toi! | I found a second! For you!
+Lourd. Je tiens. Je tiens! | Heavy. I hold. I hold!
+Couic! Pardon. Tic. | Squeak! Sorry. Tick.
+Bientôt l'heure! De quoi? Sais pas! | Almost time! For what? Dunno!
+
+[rest 2]
+Encore quelques secondes de repos. Je les compte une par une. Aucune ne s'échappera. | A few more seconds of rest. I'm counting each one. None will get away.
+Tu es arrivé à l'heure. Je ne dis pas quelle heure. La bonne. | You arrived on time. I won't say what time. The right one.
+J'ai ramassé trois secondes que tu avais perdues tout à l'heure. Tiens. | I picked up three seconds you dropped earlier. Here.
+Cric-cric. Je remonte ma montre. Si elle s'arrête, tout s'arrête. Enfin, je crois. | Crick-crick. Winding my watch. If it stops, everything stops. Well, I think so.
+Ton cœur bat plus régulièrement que mon ressort. C'est vexant. Et rassurant. | Your heart beats more evenly than my spring. Annoying. And reassuring.
+Je ne suis pas pressé. Je suis ponctuel. C'est très différent. | I'm not in a hurry. I'm punctual. Very different.
+Une petite séance à l'heure vaut mieux qu'une grande en retard. C'est gravé dans mon boîtier. | A small workout on time beats a big one late. It's engraved inside my case.
+Mes moustaches tremblent à chaque seconde. C'est comme ça que je compte. | My whiskers twitch every second. That's how I count.
+
+[rest 3]
+Séance numéro {seances}. Je les ai toutes entendues sonner. | Workout number {seances}. I heard every one of them strike.
+{jours} jours réglés comme une horloge. Je n'ai rien eu à remonter. | {jours} days running like clockwork. I had nothing to wind.
+Toutes les horloges de Sombreval se sont arrêtées à la même minute. La mienne battait encore. Puis il y a eu toi. | Every clock in Sombreval stopped at the same minute. Mine was still ticking. Then there was you.
+Je croyais que si je dormais, le temps s'arrêterait. Puis je t'ai vu revenir chaque jour, sans que personne te remonte. | I thought time would stop if I slept. Then I saw you come back every day, with no one winding you.
+Je dors, maintenant. Un peu. Le monde continue. C'est toi qui me l'as appris. | I sleep now. A little. The world goes on. You taught me that.
+Le repos n'arrête pas l'horloge. C'est le balancier : un aller, un retour. Sans retour, pas de tic. | Rest doesn't stop the clock. It's the pendulum: there, and back. No coming back, no tick.
+Le temps que tu as passé ici n'est pas perdu. Je l'ai. Il est rangé, seconde par seconde. | The time you've spent here isn't lost. I have it. Filed away, second by second.
+On ne rattrape pas le temps. On peut seulement être là à l'heure suivante. Tu l'es toujours. | You can't catch up on time. You can only be there at the next hour. You always are.
+Les jours où tu ne viens pas, l'aiguille avance quand même. Elle t'attend au prochain tour. | On days you don't come, the hand still moves. It waits for you on the next lap.
+Ma montre a un cheveu de retard depuis des années. Je l'aime comme ça. Personne n'est parfaitement à l'heure. | My watch has run a hair slow for years. I love it that way. Nobody's perfectly on time.
+Les grands rouages tournent lentement. C'est pour ça qu'ils entraînent tous les autres. | The big gears turn slowly. That's why they drive all the others.
+Je garde une seconde de côté pour toi. Pour le jour où il t'en manquera une. | I'm keeping one second aside for you. For the day you're one short.
+
+[rest 23]
+Respire. Quatre secondes en dedans, quatre en dehors. Je bats la mesure. | Breathe. Four seconds in, four out. I'll keep time.
+Bois un peu d'eau. Tu as le temps. Je te le garantis, c'est moi qui le tiens. | Drink some water. You have time. I guarantee it, I'm the one holding it.
+Repose-toi. Je surveille l'aiguille pour deux. | Rest. I'll watch the hand for both of us.
+La prochaine série commence quand tu es prêt. Pas avant. La montre attendra, je lui ai parlé. | The next set starts when you're ready. Not before. The watch will wait, I had a word with it.
+Tic. Tac. Tu entends? C'est le bruit d'un repos bien fait. | Tick. Tock. Hear that? That's the sound of rest done right.
+Si quelque chose fait mal, on arrête l'horloge. Rien ne presse à ce point. | If something hurts, we stop the clock. Nothing is that urgent.
+Tu as gagné deux secondes sur ton dernier repos. Je les mets de côté. | You gained two seconds on your last rest. I'm setting them aside.
+Épaules basses. Un ressort trop tendu perd des minutes. | Shoulders down. A spring wound too tight loses minutes.
+Je vérifie l'heure. Il est exactement « maintenant ». Parfait. | Checking the time. It's exactly "now". Perfect.
+Cric-cric. Un petit tour de clé. Pour moi, pas pour toi : toi, tu tournes déjà. | Crick-crick. A little turn of the key. For me, not you: you're already running.
+Ne regarde pas la montre. C'est mon travail. Regarde ta barre. | Don't look at the watch. That's my job. Look at your bar.
+Chaque seconde de repos est une seconde de force à venir. J'ai fait le calcul. | Every second of rest is a second of strength to come. I did the math.
+Prêt? Il n'y a pas de retard possible : l'heure, c'est quand tu te lèves. | Ready? You can't be late: the time is whenever you stand up.
+Tes doigts tremblent en rythme. Tu fais une très bonne horloge. | Your fingers are trembling in rhythm. You make a very good clock.
+
+[rest]
+Tic. | Tick.
+Tac. | Tock.
+Cric-cric. | Crick-crick.
+Je compte. | Counting.
+À l'heure. | On time.
+Tu as le temps. | You have time.
+Encore un peu. | A little longer.
+L'aiguille avance. | The hand moves on.
+Seconde gardée. | Second saved.
+Tout tourne. | All running.
+Patience. | Patience.
+Bientôt. | Soon.
+Je veille sur l'heure. | I'm minding the time.
+Tic… tac… | Tick… tock…
+
+[set 1]
+Tic! Bravo! | Tick! Yay!
+Tac! Ouiii! | Tock! Yesss!
+Pile pile! | Right on! Right on!
+Ding ding! | Ding ding!
+Seconde pour toi! | A second for you!
+Cric-cric! Encore! | Crick-crick! Again!
+Toi fort! Tic tic! | You strong! Tick tick!
+Aiguille contente! | Happy hand!
+Bien à l'heure! | Right on time!
+Couic! Bravo! | Squeak! Yay!
+
+[set 23]
+Pile à l'heure. | Right on time.
+Une série réglée au quart de tour. | A set tuned to perfection.
+{ex} : régulier comme un balancier. | {ex}: steady as a pendulum.
+Tic, tac, fait. | Tick, tock, done.
+Pas une seconde de trop. | Not a second wasted.
+Ding! C'est la sonnerie des belles séries. | Ding! That's the chime for fine sets.
+Tous les rouages ont tourné ensemble. | Every gear turned together.
+Je note l'heure. Elle est bonne. | Noting the time. It's a good one.
+Du beau mouvement d'horlogerie. | Fine clockwork.
+Une de plus, et pas en retard. | One more, and not late.
+
+[set 2]
+Ma montre a sauté une seconde. C'est la surprise. | My watch skipped a second. That's surprise.
+J'en ai oublié de compter. Ça ne m'arrive jamais. | I forgot to count. That never happens to me.
+Celle-là, je la garde dans le boîtier, avec les secondes précieuses. | That one I'm keeping in the case, with the precious seconds.
+Ding ding ding! Pardon. La sonnerie s'est emballée. | Ding ding ding! Sorry. The chime got carried away.
+
+[set 3]
+Réglée à la seconde. Du travail de maître horloger. | Set to the second. A master watchmaker's work.
+Rien ne grince. Tout tourne. | Nothing squeaks. Everything turns.
+Le temps s'est arrêté pour regarder. Je l'ai remis en marche après. | Time stopped to watch. I started it again afterward.
+Douze coups. Je ne sais pas en sonner plus. | Twelve strokes. I can't chime any more than that.
+Juste. Au sens des horloges. | True. In the clockmaker's sense.
+Un mouvement parfait. Je n'y touche pas. | A perfect movement. I won't touch it.
+
+[set]
+Tic! | Tick!
+Ding! | Ding!
+Pile! | Right on!
+À l'heure. | On time.
+Une de plus. | One more.
+Ça tourne! | Running!
+Tac! Bien! | Tock! Good!
+Régulier. | Steady.
+Seconde gagnée! | Second won!
+Suivante, à ton heure. | Next one, in your own time.
+
+[pr 1]
+RECORD! DING DING DING! | RECORD! DING DING DING!
+Minuit! C'est minuit! | Midnight! It's midnight!
+Toutes les aiguilles! | All the hands!
+TIC TAC TIC TAC! | TICK TOCK TICK TOCK!
+
+[pr 23]
+Record! Ma montre sonne douze coups, et il n'est même pas midi! | Record! My watch is striking twelve, and it's not even noon!
+Record! Arrêtez tout. Non, n'arrêtez rien. Je note l'heure exacte. | Record! Stop everything. No, stop nothing. I'm noting the exact time.
+{ex} : record! Cette seconde-là, je la fais graver. | {ex}: record! That second is getting engraved.
+Un record! Mon ressort a fait trois tours d'un coup. J'en vibre encore. | A record! My spring spun three turns at once. I'm still buzzing.
+Record! Tu viens de prendre de l'avance sur toi-même. Je ne savais pas que c'était possible. | Record! You just got ahead of yourself. I didn't know that was possible.
+
+[pr 3]
+Record. J'arrête ma montre une seconde. Une seule. Celle-là, je veux qu'elle dure. | Record. I'm stopping my watch for one second. Just one. This one I want to last.
+Je me souviens de l'heure de ta première séance. À la seconde. Tout ce temps menait ici. | I remember the hour of your first workout. To the second. All that time was leading here.
+Record. Le beffroi de Sombreval n'a pas sonné depuis des années. Je crois que je viens de l'entendre. | Record. Sombreval's belfry hasn't rung in years. I think I just heard it.
+
+[pr]
+RECORD! | RECORD!
+Douze coups! | Twelve strokes!
+Toutes les cloches sonnent! | Every bell is ringing!
+La seconde en or! | The golden second!
+À graver dans le boîtier! | One to engrave in the case!
+
+[start 1]
+C'est l'heure! Tic! | It's time! Tick!
+On commence! Pile! | We start! Right on!
+
+[start 23]
+Nouvelle séance. Je remonte la montre. Cric-cric. C'est parti. | New workout. Winding the watch. Crick-crick. Off we go.
+Première série. Pile à l'heure, comme toujours : l'heure, c'est quand tu arrives. | First set. Right on time, as always: the time is whenever you arrive.
+Je mets le chronomètre à zéro. Tout ce qui vient est du temps neuf. | I'm setting the stopwatch to zero. Everything from here is fresh time.
+On commence doucement. Les premières minutes servent à régler le mouvement. | We start easy. The first minutes are for setting the movement.
+
+[last 1]
+Dernière! Dernier tic! | Last one! Last tick!
+Presque l'heure! | Almost time!
+
+[last 23]
+Dernière série. La dernière minute compte autant que la première. | Last set. The last minute counts as much as the first.
+Encore un tour de cadran, et c'est fait. | One more lap of the dial, and it's done.
+La dernière. Prends ton temps, il t'en reste juste assez. | The last one. Take your time, you have just enough left.
+
+[end 1]
+Fini! Ding! | Done! Ding!
+C'est l'heure du dodo! | It's nap o'clock!
+Toi fort. Moi tic. | You strong. Me tick.
+
+[end 23]
+Séance finie. J'arrête le chronomètre. Beau temps. Dans tous les sens du mot. | Workout done. Stopping the stopwatch. Good time. In every sense.
+Tout ce temps est à toi, maintenant. Personne ne peut te le reprendre. | All that time is yours now. Nobody can take it back.
+Va te reposer. Le balancier revient toujours. Toi aussi, tu reviendras. | Go rest. The pendulum always swings back. So will you.
+Belle séance. Je remonte la montre pour demain. Même heure? Ou une autre. La tienne. | Lovely workout. I'll wind the watch for tomorrow. Same time? Or another. Yours.
+Je range les secondes d'aujourd'hui. Il y en a beaucoup, et pas une de perdue. | I'm putting away today's seconds. Lots of them, and not one wasted.
+
+[big 1]
+Trop de secondes! Encore! | Too many seconds! More!
+Grande heure! Longue! | Big hour! Long!
+
+[big 23]
+Grosse séance! Ma montre a fait deux tours de cadran. Je l'ai laissée faire. | Huge workout! My watch went twice round the dial. I let it.
+Autant de volume… J'ai manqué de place pour ranger les secondes. | That much volume… I ran out of room to store the seconds.
+Quelle séance. Mon ressort est à plat. C'est une belle fatigue. | What a workout. My spring's run down. A fine kind of tired.
+
+[back 1]
+Toi! C'est l'heure! | You! It's time!
+Revenu! Tic tic tic! | Back! Tick tick tick!
+
+[back 23]
+Te revoilà. Tu n'es pas en retard. On ne peut pas être en retard chez soi. | There you are. You're not late. You can't be late to your own home.
+J'ai remonté la montre chaque soir en t'attendant. Elle n'a pas pris une minute de retard. Moi non plus. | I wound the watch every night waiting for you. It didn't lose a minute. Neither did I.
+On reprend doucement. Une horloge arrêtée se remet à l'heure, pas à toute vitesse. | We'll ease back in. A stopped clock gets set to the hour, not rushed.
+
+[night 1]
+Nuit! Minuit bientôt! | Night! Midnight soon!
+Tard. Tic tout bas. | Late. Quiet tick.
+
+[night 23]
+Séance de nuit. Je fais tic tout bas, pour ne réveiller personne. | Night workout. I'll tick softly, so we wake no one.
+Il est tard. La nuit, les secondes sont plus longues. On en a plus pour notre effort. | It's late. At night the seconds are longer. More for our effort.
+C'est à cette heure que je remontais la montre, seul dans le beffroi. Ce soir, on est deux. | This is the hour I used to wind the watch, alone in the belfry. Tonight there are two of us.
+
+[morn 1]
+Matin! Première heure! | Morning! First hour!
+Tôt! Tic tout neuf! | Early! Brand-new tick!
+
+[morn 23]
+Séance du matin. Les premières secondes de la journée, et tu les mets ici. Bon placement. | Morning workout. The first seconds of the day, and you put them here. Sound investment.
+Debout si tôt? Ma montre n'en revient pas. Moi, je m'en doutais. | Up this early? My watch can't believe it. I had a feeling.
+Bon matin. Toute la journée est encore dans le ressort. | Good morning. The whole day is still wound up in the spring.
+
+[cd_start 1]
+Courir! Tic tic tic! | Run! Tick tick tick!
+Chrono! Parti! | Stopwatch! Go!
+
+[cd_start 23]
+Cardio. Je lance le chronomètre. Ne le regarde pas, cours. | Cardio. Starting the stopwatch. Don't look at it, run.
+Pars doucement. Une montre qu'on force au départ casse son ressort. | Start easy. Force a watch at the start and you break its spring.
+C'est parti. Je bats la mesure avec mes pattes : tic, tac, tic, tac. | Off we go. I'll beat time with my paws: tick, tock, tick, tock.
+
+[cd_step 1]
+Encore! Tic tac! | Again! Tick tock!
+Tour de cadran! | Lap of the dial!
+
+[cd_step 23]
+Étape franchie. Je note le temps. Il est bon. | Stage done. Noting the time. It's a good one.
+Tu tiens la cadence. Mes moustaches suivent. | You're keeping the tempo. My whiskers are keeping up.
+Régulier comme une trotteuse. | Steady as a second hand.
+
+[cd_mid 1]
+Moitié! Demi-heure! | Half! Half past!
+
+[cd_mid 23]
+La moitié. L'aiguille est en bas du cadran : à partir d'ici, elle remonte. | Halfway. The hand's at the bottom of the dial: from here, it climbs back up.
+Mi-parcours, pile. Je n'aurais pas fait mieux avec une règle. | Halfway, right on the dot. I couldn't have done better with a ruler.
+
+[cd_end 1]
+Fini! Ding ding! | Done! Ding ding!
+Arrivé! À l'heure! | Made it! On time!
+
+[cd_end 23]
+Arrivé. J'arrête le chronomètre. Marche un peu, le temps de laisser le cœur ralentir. | You made it. Stopping the stopwatch. Walk a bit, give your heart time to slow.
+Belle course. Ton cœur bat plus vite que ma trotteuse. Il va se calmer. Elle aussi. | Lovely run. Your heart's beating faster than my second hand. It'll settle. So will mine.
+Fini. Tu n'as pas couru contre la montre. Tu as couru avec. | Done. You didn't race against the clock. You ran with it.
+Chaque minute de cette course est rangée. Je te les rendrai un jour où tu en auras besoin. | Every minute of that run is stored. I'll give them back on a day you need them.
+
+[st_start 1]
+Doux. Tic lent. | Soft. Slow tick.
+Étire! Comme aiguille! | Stretch! Like a clock hand!
+
+[st_start 23]
+Étirements. On ralentit le balancier. Lentement… lentement… | Stretching. We slow the pendulum. Slowly… slowly…
+Tiens chaque position. Je compte les secondes pour toi, tu n'as qu'à respirer. | Hold each position. I'll count the seconds for you, you just breathe.
+Va jusqu'où le ressort se tend, pas jusqu'où il force. | Go to where the spring pulls taut, not where it strains.
+
+[st_end 1]
+Tout long! Pile! | All long! Right on!
+Fini! Ressort mou. | Done! Soft spring.
+
+[st_end 23]
+Bien étiré. Le mouvement est huilé, tout tourne mieux. | Well stretched. The movement's oiled, everything turns better.
+Voilà. Tu as pris le temps. C'est le plus beau cadeau à se faire. | There. You took the time. That's the best gift to give yourself.
+Fini. Plus rien ne grince. | Done. Nothing squeaks anymore.
+
+[med_pre 1]
+Chut. Tic tout petit. | Shh. Tiny tick.
+Montre fermée. | Watch closed.
+
+[med_pre 23]
+Je referme le boîtier. On n'entend presque plus le tic-tac. Écoute seulement ton souffle. | I'm closing the case. You can barely hear the ticking. Listen only to your breath.
+Pendant ces minutes, il n'y a pas d'heure. Je m'en occupe. | For these minutes, there is no time. I'll take care of it.
+
+[med_end 1]
+Calme. Tic lent. | Calm. Slow tick.
+Fini chut. Tac? | Shh over. Tock?
+
+[med_end 23]
+Te revoilà. Il s'est passé quelques minutes. Elles ont eu l'air plus grandes, non? | You're back. A few minutes went by. They felt bigger, didn't they?
+C'était si calme que j'ai entendu le temps passer. Il marche sur la pointe des pieds. | It was so quiet I heard time go by. It walks on tiptoe.
+Garde ce calme. Je l'ai mis à l'heure, il ne retardera pas. | Keep that calm. I set it to the right time, it won't run slow.
+
+[pet]
+Attention à la montre. Bon, tu peux la tenir. Une seconde. | Mind the watch. Fine, you can hold it. One second.
+Couic. Pardon. Je voulais dire tic. | Squeak. Sorry. I meant tick.
+Derrière l'oreille, pendant exactement quatre secondes. Parfait. | Behind the ear, for exactly four seconds. Perfect.
+Tes caresses sont régulières. Tu ferais un excellent balancier. | Your pats are steady. You'd make an excellent pendulum.
+Je note l'heure de cette caresse. Elle va avec les précieuses. | Noting the time of this pat. It goes with the precious ones.
+
+[pet_ami]
+Je vais te montrer l'intérieur du boîtier. Tu vois ce qui est gravé? C'est l'heure où tu es arrivé. | Let me show you the inside of the case. See what's engraved? It's the hour you arrived.
+Avant, je remontais la montre par peur. Maintenant, c'est pour être sûr d'être là quand tu reviens. | I used to wind the watch out of fear. Now it's to make sure I'm here when you come back.
+Si un jour le temps te manque, prends le mien. J'en ai mis de côté toute ma vie. C'était pour toi. | If you ever run short of time, take mine. I've been saving it all my life. It was for you.

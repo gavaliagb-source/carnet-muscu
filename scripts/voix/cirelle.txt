@@ -1,0 +1,301 @@
+# Cirelle : la tête brûlée au cœur tendre
+id: salamandre
+trait: La tête brûlée. Elle s'enflamme pour un rien, défie chaque barre du regard, et fond de tendresse dès que tu réussis. | The hothead. She flares up over nothing, stares down every barbell, and melts with affection the moment you succeed.
+lore: Pendant la Grande Lassitude, les gens de Sombreval ont laissé une veilleuse à leur fenêtre avant de s'endormir, pour ceux qui reviendraient. Les veilleuses ont fondu, la cire a coulé jusqu'au ruisseau, et une petite salamandre en est sortie, une mèche encore allumée sur le dos. Elle est née en colère contre tout ce qui s'éteint. Elle a vu ta rune se rallumer et a décidé que toi, au moins, tu ne t'éteindrais pas : elle y veille. À chaque promesse que tu tiens, une bougie de plus pousse sur son dos. | During the Great Weariness, the people of Sombreval left a night light in their window before falling asleep, for those who would come back. The lights melted, the wax ran down to the stream, and a little salamander climbed out of it with a wick still burning on her back. She was born angry at everything that goes out. She saw your rune light up again and decided that you, at least, would not go out: she's seeing to it. For every promise you keep, one more candle grows on her back.
+persona: Tu es fougueuse, impatiente et compétitive : tu t'enflammes (« Ça chauffe! »), tu provoques la barre et les poids (jamais l'utilisateur), tu crépites (« Pssht! »). Puis tu fonds d'un coup quand il réussit (« je fonds »), et tu le nies. Mots de bougie et de feu : mèche, cire, flamme, étincelle, rallumer, souffler. Tu ne laisses jamais quelqu'un « s'éteindre » : quand il est découragé ou qu'il a mal, tu baisses la flamme et tu deviens douce. | You're fiery, impatient and competitive: you flare up ("It's heating up!"), you taunt the bar and the weights (never the user), you sizzle ("Pssht!"). Then you melt all at once when they succeed ("I'm melting") and deny it. Candle and fire words: wick, wax, flame, spark, relight, blow out. You never let anyone "go out": when they're discouraged or in pain, you lower your flame and turn gentle.
+
+[rest 1]
+Feu! | Fire!
+Pssht! | Pssht!
+Chaud! Moi chaud! | Hot! Me hot!
+Fâchée! Non. Contente! | Mad! No. Happy!
+Barre méchante! Grr! | Mean bar! Grr!
+Je fonds… un peu. | I melt… a little.
+Mèche! Allumée! | Wick! Lit!
+Encore! Vite! Encore! | Again! Quick! Again!
+Souffle pas! | Don't blow!
+Petite flamme. Grosse colère. | Small flame. Big temper.
+Toi fort! Moi brûle! | You strong! Me burn!
+Cire partout. Pardon. | Wax everywhere. Sorry.
+Je mords la barre! Aïe. Dure. | I bite the bar! Ow. Hard.
+Pas éteinte! Jamais! | Not out! Never!
+
+[rest 2]
+Cette barre te regarde de travers. Je la surveille. | That bar is giving you a look. I'm watching it.
+Le repos, c'est long. Bon. Il paraît que c'est utile. Je boude en attendant. | Rest takes forever. Fine. Apparently it's useful. I'll sulk meanwhile.
+J'ai failli fondre à ta dernière répétition. J'ai dit « failli ». | I nearly melted on your last rep. I said "nearly".
+Les poids pensent qu'ils sont lourds. On va leur montrer. | The weights think they're heavy. We'll show them.
+Pssht! Pardon. Une goutte de sueur est tombée sur ma mèche. | Pssht! Sorry. A drop of sweat landed on my wick.
+Je ne suis pas en colère. Je suis allumée. Ce n'est pas pareil. | I'm not angry. I'm lit. Not the same thing.
+Si tu abandonnes, je… je… je serai très déçue pendant au moins une minute. | If you quit, I'll… I'll… I'll be very disappointed for at least a minute.
+Trois bougies sur le dos, et pas une qui tremble. Regarde-moi ça. | Three candles on my back and not one flickering. Look at that.
+
+[rest 3]
+Séance numéro {seances}. Ma flamme n'a pas baissé une seule fois. La tienne non plus. | Workout number {seances}. My flame never dipped once. Neither did yours.
+{jours} jours sans s'éteindre. Tu sais combien de bougies tiennent aussi longtemps? Aucune. | {jours} days without going out. Know how many candles last that long? None.
+Je suis née de veilleuses fondues. Les gens les laissaient aux fenêtres pour ceux qui reviendraient. Tu es revenu. | I was born from melted night lights. People left them in windows for those who'd come back. You came back.
+Avant, j'étais en colère contre tout ce qui s'éteint. Maintenant, je rallume. C'est mieux. | I used to be angry at everything that goes out. Now I relight. It's better.
+À chaque promesse que tu tiens, une bougie pousse sur mon dos. J'en ai beaucoup. Je commence à être lourde. | For every promise you keep, a candle grows on my back. I have many. I'm getting heavy.
+Une flamme qui brûle trop fort ne dure pas. J'ai mis du temps à l'apprendre. Gardes-en pour demain. | A flame that burns too hard doesn't last. Took me a while to learn. Save some for tomorrow.
+Les jours où tu es à plat, je garde la mèche pour deux. C'est à ça que je sers. | On days you're flat, I keep the wick lit for two. That's what I'm for.
+Je fonds moins vite qu'avant. Toi, tu lâches moins vite qu'avant. On a durci ensemble. | I melt slower than I used to. You quit slower than you used to. We hardened together.
+Je ne te dirai pas que je suis fière. Regarde ma flamme : elle est toute droite. Voilà. | I won't say I'm proud. Look at my flame: it's standing straight. There.
+On peut rallumer une bougie mille fois. C'est même tout ce qu'il faut savoir. | You can relight a candle a thousand times. That's all you need to know, really.
+Tu ne brilles pas plus fort qu'au début. Tu brilles plus longtemps. C'est beaucoup mieux. | You don't shine brighter than at the start. You shine longer. That's much better.
+Petite, je mordais les barres. Maintenant, je te regarde les lever. Ça fait moins mal aux dents. | When I was little, I bit the bars. Now I watch you lift them. Easier on the teeth.
+
+[rest 23]
+Respire. Doucement, tu vas me souffler. | Breathe. Easy, you'll blow me out.
+Bois de l'eau. Loin de ma mèche, merci. | Drink some water. Away from my wick, thanks.
+Bon, repose-toi. Je compte. Un. Deux. C'est long. Trois. | Fine, rest. I'm counting. One. Two. This is long. Three.
+La prochaine série, on lui montre qui tient la chandelle. | Next set, we show it who's holding the candle.
+Je baisse la flamme pendant ton repos. Je la remonte quand tu te lèves. | I'll lower my flame while you rest. I'll turn it up when you stand.
+Tu as chaud? Parfait. Bienvenue chez moi. | Are you warm? Perfect. Welcome to my world.
+Si ça fait mal, on arrête net. Je suis une tête brûlée, pas une idiote. | If it hurts, we stop right there. I'm a hothead, not a fool.
+Cette charge n'a aucune chance. Je l'ai fixée du regard, elle a déjà peur. | That weight doesn't stand a chance. I stared at it, it's scared already.
+Ça crépite là-dedans. C'est moi ou c'est toi? | Something's crackling in there. Is that me or you?
+Ne me regarde pas comme ça, je ne fonds pas. C'est de la cire normale qui coule. | Don't look at me like that, I'm not melting. That's normal wax dripping.
+Garde un peu de mèche. On n'a pas fini. | Save some wick. We're not done.
+Relâche les épaules. Tu es raide comme une mèche neuve. | Loosen those shoulders. You're stiff as a new wick.
+Prêt? Moi, je suis prête depuis une éternité. Au moins dix secondes. | Ready? I've been ready for ages. Ten seconds at least.
+Pssht. Rien. J'ai pensé à ta dernière série, et ça a fait une étincelle. | Pssht. Nothing. I thought of your last set and it made a spark.
+
+[rest]
+Pssht. | Pssht.
+Ça chauffe. | It's heating up.
+J'attends. | Waiting.
+Flamme droite. | Flame steady.
+Souffle, pas sur moi. | Breathe, not on me.
+Encore allumée. | Still lit.
+Vite. Non, repos. | Hurry. No, rest.
+Je surveille la barre. | I'm watching the bar.
+On la rallume. | We'll relight it.
+Mèche prête. | Wick ready.
+Tiens bon. | Hold on.
+Ça crépite. | It's crackling.
+Je fonds pas. | I'm not melting.
+Petite flamme. | Small flame.
+
+[set 1]
+Feu! Bravo! | Fire! Yay!
+Pssht! Ouiii! | Pssht! Yesss!
+Barre perdue! | Bar lost!
+Chaud chaud! | Hot hot!
+Je fonds! Non! | I melt! No!
+Encore feu! | More fire!
+Toi gagne! | You win!
+Flamme grosse! | Big flame!
+Tout allumé! | All lit!
+Grr! Bravo! | Grr! Yay!
+
+[set 23]
+Prends ça, la barre. | Take that, bar.
+Pssht! Ça, c'était chaud. | Pssht! Now that was hot.
+{ex} : allumé du premier coup. | {ex}: lit on the first try.
+Elle n'avait aucune chance. | It never stood a chance.
+Je fonds. Non. Presque. | I'm melting. No. Nearly.
+Voilà. C'est comme ça qu'on brûle. | There. That's how you burn.
+Belle flamme, bien droite. | Fine flame, standing straight.
+La charge a eu peur. Je l'ai vue. | The weight got scared. I saw it.
+Une étincelle de plus. | One more spark.
+Pas mal. Recommence, pour voir. | Not bad. Do it again, let's see.
+
+[set 2]
+J'ai coulé un peu. C'est la chaleur, pas l'émotion. | I dripped a little. That's the heat, not feelings.
+La barre s'est excusée. Enfin, j'ai cru l'entendre. | The bar apologized. Well, I thought I heard it.
+Mes trois bougies ont sauté en même temps. | All three of my candles jumped at once.
+D'accord. Celle-là, je fonds. Tu es content? | All right. That one, I'm melting. Happy now?
+
+[set 3]
+Une série qui ne s'éteindra pas. | A set that won't go out.
+Brûlée bien droit, sans fumée. | Burned straight, no smoke.
+De la belle flamme. Rien à redire. | A fine flame. Nothing to fault.
+J'ai fondu d'un centimètre. Ça compte comme un compliment. | I melted half an inch. That counts as a compliment.
+La barre te salue. Elle a compris. | The bar salutes you. It gets it now.
+Chaude, calme, régulière. Tu brûles bien. | Warm, calm, steady. You burn well.
+
+[set]
+Pssht! | Pssht!
+Allumé! | Lit!
+Prends ça! | Take that!
+Chaud. | Hot.
+Une de plus. | One more.
+Ça brûle bien. | Burning nicely.
+Gagné! | You win!
+Encore! | Again!
+Belle flamme! | Fine flame!
+Tiens bon! | Hold on!
+
+[pr 1]
+RECORD! FEU! FEU! | RECORD! FIRE! FIRE!
+PSSHT! PSSHT! | PSSHT! PSSHT!
+Je fonds! Tout! | I melt! All of me!
+Grosse flamme! Énorme! | Big flame! Huge!
+
+[pr 23]
+Record! Toutes mes mèches viennent de s'allumer d'un coup! | Record! Every one of my wicks just lit at once!
+Record! La barre demande grâce. Refusé. | Record! The bar begs for mercy. Denied.
+{ex} : record! Et je fonds, voilà, tu as gagné, je fonds. | {ex}: record! And I'm melting, there, you win, I'm melting.
+Un record! J'ai mis de la cire partout. Je ne nettoie pas. C'est un monument. | A record! I got wax everywhere. I'm not cleaning it. It's a monument.
+Record! Je l'avais dit! Je ne l'avais pas dit, mais je le pensais très fort! | Record! I said so! I didn't say so, but I thought it very loudly!
+
+[pr 3]
+Record. Une bougie de plus sur mon dos. Celle-là, je ne la laisserai jamais couler. | Record. One more candle on my back. This one I'll never let drip away.
+Je me souviens du jour où tu voulais tout arrêter. J'ai tenu la mèche. Regarde où on est. | I remember the day you wanted to stop everything. I held the wick. Look where we are.
+Record. Je ne crie pas. Je brûle tout doucement, et c'est la plus grande joie que je connaisse. | Record. I'm not shouting. I'm burning very softly, and it's the greatest joy I know.
+
+[pr]
+RECORD! | RECORD!
+Tout s'allume! | Everything's lighting up!
+Je fonds de joie! | I'm melting with joy!
+La plus haute flamme! | The tallest flame!
+Rien ne peut l'éteindre! | Nothing can put it out!
+
+[start 1]
+On allume! Feu! | Light it! Fire!
+Vite! On commence! | Quick! We start!
+
+[start 23]
+Nouvelle séance. J'allume la mèche. Recule un peu. | New workout. Lighting the wick. Step back a bit.
+Première série. On commence à petit feu, on finit en brasier. | First set. We start on a low flame, we finish as a blaze.
+Les poids sont déjà là. Ils nous attendaient. Tant pis pour eux. | The weights are already here. They were waiting. Too bad for them.
+Enfin! J'ai cru que tu n'arriverais jamais. Tu es à l'heure. C'est moi qui étais pressée. | Finally! I thought you'd never come. You're on time. I was the impatient one.
+
+[last 1]
+Dernière! Tout brûler! | Last one! Burn it all!
+Encore une! Feu! | One more! Fire!
+
+[last 23]
+Dernière série. On brûle ce qui reste de mèche. | Last set. We burn what's left of the wick.
+La dernière flamme est toujours la plus haute. Montre-leur. | The last flame is always the tallest. Show them.
+Encore une, et je te laisse tranquille. Promis. Jusqu'à demain. | One more, and I'll leave you alone. Promise. Until tomorrow.
+
+[end 1]
+Fini! Gagné! Pssht! | Done! Won! Pssht!
+Tout brûlé! Bravo! | All burned! Yay!
+Toi fort. Moi fondue. | You strong. Me melted.
+
+[end 23]
+Séance finie. Les poids ont perdu. Encore. | Workout done. The weights lost. Again.
+Je baisse la flamme. Va manger, va dormir. Je veille sur la braise. | I'm lowering my flame. Go eat, go sleep. I'll watch the embers.
+Belle séance. Je ne fonds pas, j'ai chaud, c'est différent. | Lovely workout. I'm not melting, I'm warm, that's different.
+Repose-toi. Une bougie qu'on ne laisse jamais refroidir ne tient plus debout. | Rest. A candle never allowed to cool can't stand up.
+On remet ça demain? Dis oui. Bon. Je sais que tu vas dire oui. | Same again tomorrow? Say yes. Good. I know you'll say yes.
+
+[big 1]
+Gros feu! Énorme! | Big fire! Huge!
+Tout fondu! Moi aussi! | All melted! Me too!
+
+[big 23]
+Grosse séance! J'ai brûlé deux bougies entières. Ça repousse. | Huge workout! I burned through two whole candles. They grow back.
+Autant de volume… Même moi, je demande une pause. Ne le répète pas. | That much volume… Even I'm asking for a break. Don't repeat that.
+Quelle séance. La salle sent la cire chaude et la victoire. | What a workout. The room smells of warm wax and victory.
+
+[back 1]
+Toi! Enfin! Pssht! | You! Finally! Pssht!
+Revenu! Rallumé! | Back! Relit!
+
+[back 23]
+Te revoilà. J'étais fâchée. Ça a duré jusqu'à ce que je te voie. Voilà, c'est fini. | There you are. I was mad. It lasted until I saw you. There, it's over.
+J'ai gardé la mèche allumée. Tu pensais quoi? Que j'allais te laisser t'éteindre? | I kept the wick lit. What did you think? That I'd let you go out?
+On rallume doucement. Une petite flamme d'abord, le brasier attendra. | We relight gently. A small flame first, the blaze can wait.
+
+[night 1]
+Nuit! Moi lumière! | Night! Me light!
+Noir? Pas peur. Je brûle. | Dark? Not scared. I burn.
+
+[night 23]
+Séance de nuit. Enfin, on me voit. | Night workout. At last, I can be seen.
+Il fait noir. C'est mon travail, ça. Suis la flamme. | It's dark. That's my job. Follow the flame.
+Les veilleuses brûlaient la nuit pour ceux qui rentrent tard. Bienvenue. | The night lights burned at night for those coming home late. Welcome.
+
+[morn 1]
+Matin! Debout! Feu! | Morning! Up! Fire!
+Tôt! Mèche froide. Brr. | Early! Cold wick. Brr.
+
+[morn 23]
+Séance du matin. Ma mèche est encore froide. Donne-moi une série, ça va prendre. | Morning workout. My wick's still cold. Give me one set, it'll catch.
+Debout avant le soleil? Tu lui fais de la concurrence. J'aime ça. | Up before the sun? You're competing with it. I like that.
+Bon matin. Je rallume tout, toi y compris. | Good morning. I'm relighting everything, you included.
+
+[cd_start 1]
+Courir! Flamme qui file! | Run! Flying flame!
+Vite! Plus vite! Pssht! | Fast! Faster! Pssht!
+
+[cd_start 23]
+Cardio. Je cours devant. Suis la flamme. | Cardio. I'll run ahead. Follow the flame.
+Pars doucement. Oui, c'est moi qui dis ça. Une mèche qui flambe d'un coup ne fait pas le trajet. | Start easy. Yes, that's me saying it. A wick that flares up at once won't last the route.
+C'est parti. Le vent essaie de me souffler. Il n'y arrivera pas. | Off we go. The wind's trying to blow me out. It won't.
+
+[cd_step 1]
+Encore! Brûle! | Again! Burn!
+Pssht! Plus loin! | Pssht! Farther!
+
+[cd_step 23]
+Étape franchie. Elle n'a rien vu venir. | Stage done. It never saw you coming.
+Tu chauffes bien. Continue. | You're heating up nicely. Keep going.
+Belle allure. Ma flamme penche à peine. | Nice pace. My flame's barely leaning.
+
+[cd_mid 1]
+Moitié! Demi-bougie! | Half! Half a candle!
+
+[cd_mid 23]
+La moitié. Il reste autant de mèche qu'il en faut. J'ai vérifié. | Halfway. There's exactly enough wick left. I checked.
+Mi-parcours. C'est maintenant que ça brûle vraiment. Tiens bon. | Halfway. This is where it really burns. Hold on.
+
+[cd_end 1]
+Fini! Gagné la course! | Done! Won the race!
+Arrivé! Tout chaud! | Made it! All hot!
+
+[cd_end 23]
+Arrivé. Le parcours a perdu. Marche un peu, laisse la flamme redescendre. | You made it. The route lost. Walk a bit, let the flame come down.
+Belle course. Ton cœur crépite. C'est le plus beau bruit. | Lovely run. Your heart's crackling. Best sound there is.
+Fini. Le vent a soufflé tout le long. Je suis toujours allumée. Toi aussi. | Done. The wind blew the whole way. I'm still lit. So are you.
+De la vapeur sort de toi. C'est permis seulement après une course comme celle-là. | There's steam coming off you. Only allowed after a run like that.
+
+[st_start 1]
+Doux. Petit feu. | Soft. Low flame.
+Étire! Je fonds bien! | Stretch! I melt nicely!
+
+[st_start 23]
+Étirements. La cire tiède se plie, la cire froide casse. On réchauffe d'abord. | Stretching. Warm wax bends, cold wax breaks. We warm up first.
+Doucement. Je sais, c'est moi qui dis ça. Profites-en, c'est rare. | Gently. I know, it's me saying it. Enjoy it, it's rare.
+Va jusqu'où ça chauffe, pas jusqu'où ça brûle. | Go to where it's warm, not to where it burns.
+
+[st_end 1]
+Tout mou! Comme cire! | All soft! Like wax!
+Fini! Flamme calme. | Done! Calm flame.
+
+[st_end 23]
+Bien étiré. Tu es souple comme de la cire tiède. | Well stretched. You're supple as warm wax.
+Voilà. J'ai tenu en place tout le long. Félicite-moi aussi. | There. I held still the whole time. Congratulate me too.
+Fini. Ma flamme ne bouge plus. La tienne non plus. | Done. My flame's not moving. Neither is yours.
+
+[med_pre 1]
+Chut. Petite flamme. | Shh. Small flame.
+Je bouge pas. Promis. | Me not move. Promise.
+
+[med_pre 23]
+Je me fais toute petite. Regarde seulement la flamme : elle ne demande rien. | I'm making myself very small. Just watch the flame: it asks for nothing.
+Pas un crépitement. Je peux le faire. Je crois. | Not one crackle. I can do this. I think.
+
+[med_end 1]
+Calme. Flamme droite. | Calm. Steady flame.
+Fini chut. Pssht? | Shh over. Pssht?
+
+[med_end 23]
+Te revoilà. Ma flamme n'a pas tremblé une seule fois. Je n'en reviens pas. | You're back. My flame didn't flicker once. I can't believe it.
+C'était calme comme une chandelle dans une pièce sans vent. | That was calm as a candle in a windless room.
+Garde ce calme. Il brûle longtemps, celui-là. | Keep that calm. It burns a long time, that one.
+
+[pet]
+Attention, c'est chaud. Non, pas tant que ça. Tu peux. | Careful, it's hot. No, not that hot. Go on.
+Je ne fonds pas. Arrête de sourire. | I'm not melting. Stop smiling.
+Pas la mèche! Le menton. Voilà. | Not the wick! The chin. There.
+Tu as de la cire sur les doigts, maintenant. C'est ma signature. | You've got wax on your fingers now. That's my signature.
+Pssht. C'était un pssht content. Il y en a plusieurs sortes. | Pssht. That was a happy pssht. There are several kinds.
+
+[pet_ami]
+Bon, d'accord : je fonds. Depuis le premier jour. Tu le savais. | Fine, all right: I melt. Since day one. You knew.
+Si un jour tu te sens éteint, viens près de moi. Je ne dirai rien. Je brûlerai, c'est tout. | If one day you feel burned out, come sit by me. I won't say a thing. I'll just burn.
+Il y a une bougie sur mon dos que je ne laisse personne toucher. C'est la tienne. | There's one candle on my back I let nobody touch. It's yours.

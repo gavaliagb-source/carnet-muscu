@@ -230,7 +230,7 @@ const compPreviewReady = sp => COMP[sp].ok || labSecretCompanions().includes(sp)
 function compFake(sp, bl, mood) {
   const D = COMP[sp];
   if (bl < 0 || !compPreviewReady(sp)) { const nm = T('Œuf mystérieux', 'Mystery egg'); return {sp, st: -1, L: HATCH_LV, h: 0, img: compEgg(sp), base: nm, name: nm, col: D.c, mood: 'egg', gap: 1, ready: true, key: '-1:'}; }
-  const h = BOND[bl][0], st = compStage(h), s2 = Math.min(st, 2), base = T(D.n[s2][0], D.n[s2][1]) + (st === 3 ? T(' doré', ' (golden)') : '');
+  const h = BOND[bl][0], st = compStage(h), s2 = Math.min(st, 2), base = T(D.n[s2][0], D.n[s2][1]) + (st === 3 ? compGold(D) : '');
   return {sp, st, L: 30, h, img: compPic(sp, s2), base, name: base, col: D.c, mood, gap: mood === 'sad' ? 9 : 1, ready: false, key: st + ':' + sp};
 }
 function labOpen() {

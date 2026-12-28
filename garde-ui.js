@@ -135,10 +135,8 @@ const GardeUI = (function () {
   let rival = null;
   const sfx = (k, a) => { const n = performance.now(); if (n - (sndAt[k] || 0) < 90) return; sndAt[k] = n; try { RogueSfx.play(k, a); } catch (e) {} };
   const icon = (n, z) => { try { return ic(n, z); } catch (e) { return ''; } };
-  /* Six nouveaux familiers (28 déc. 2026) : pas encore dans COMP (œuf, fiche et voix à faire avec le propriétaire), donc décrits ici */
-  const NEWF = {herisson: {p: 'infusette', s: ['Infusette', 'Teapotling'], c: '#8fb0e6'}, chauve: {p: 'vitrelle', s: ['Vitrelle', 'Glasswing'], c: '#f0a35e'}, araignee: {p: 'filandre', s: ['Filandre', 'Threadling'], c: '#f4a3b8'},
-    salamandre: {p: 'cirelle', s: ['Cirelle', 'Waxling'], c: '#f7c948'}, corbeau: {p: 'plumencre', s: ['Plumencre', 'Inkcrow'], c: '#9a7df0'}, souris: {p: 'tictac', s: ['Tictac', 'Ticktock'], c: '#c9b47a'}};
-  const def = k => NEWF[k] || COMP[k];
+  /* Les 20 espèces sont dans COMP (les six dernières depuis le 28 déc. 2026) */
+  const def = k => COMP[k];
   const nm = k => t(def(k).s[0], def(k).s[1]), col = k => def(k).c;
   const famSrc = (k, stage, suf) => `fam/${def(k).p}-${stage}${suf || ''}.webp`;
   const stageOf = rk => rk >= 5 ? 3 : rk >= 3 ? 2 : 1;

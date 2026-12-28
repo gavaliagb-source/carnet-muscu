@@ -16,6 +16,10 @@ async function main() {
         S.comp = {rz: 1, own: {lutin: {h: 15, n: 'Gris', pd: 4}, panda: {h: 0}}, act: 'lutin'}; S.familiars = {list: {lutin: {xp: 100, ev: 0}, panda: {xp: 340, ev: 0}}}; save(); setRoot('village'); render(); Village.open('refuge'); Interiors.station('refuge', 'familiars'); });
       /* cœurs en attente donnés, 2 XP chacun, niveau partagé, XP en réserve */
       assert.deepEqual(await page.evaluate(() => { const f = RuneliftV2.famOf(S), g = RuneliftV2.famOf(S, 'panda'); return [S.comp.own.lutin.h, 'pd' in S.comp.own.lutin, f.xp, g.xp, f.lv, f.ready]; }), [19, false, 348, 348, 10, true]);
+      /* 28 déc. 2026 : les six familiers arrivés avec la Garde du Refuge sont de vrais familiers (animation, sommeil, compétence, fiche, œuf au Couvoir) ; sans classe, aucun n'est « de ta classe » */
+      assert.deepEqual(await page.evaluate(() => ['herisson', 'chauve', 'araignee', 'salamandre', 'corbeau', 'souris'].filter(k => !(COMP[k] && COMP[k].ok && !COMP[k].egg && COMP[k].pup.length === 3 && COMP[k].pup.every(p => p.eyes.length === 2 && p.head.length === 3) && COMP_SL[k].length === 3 && RuneliftV2.FAM_SKILL[k] && FamVoice.fiche(k) && compList().includes(k)))), []);
+      assert.deepEqual(await page.evaluate(() => [compGold(COMP.lion), compGold(COMP.panda), compGold(COMP.herisson), compGold(COMP.souris)].map(x => x.trim())), lang === 'fr' ? ['dorée', 'doré', 'dorée', 'doré'] : Array(4).fill('(golden)'), '« doré » s’accorde avec le nom');
+      assert.equal(await page.evaluate(() => compList().length), 16); assert.equal(await page.evaluate(() => { const A = attrSt(), c = A.cls; A.cls = ''; try { return compSugg(); } finally { A.cls = c; } }), '', 'sans classe, aucun familier suggéré');
       const wide = () => page.evaluate(() => { const s = document.querySelector('#vlst'); return s.scrollWidth <= s.clientWidth; });
       assert.ok(await wide(), 'rien ne déborde');
       /* caresse au doigt : réveil, yeux fermés, cœurs, phrase ; 2 cœurs une fois par jour, sans XP */
@@ -29,7 +33,7 @@ async function main() {
       /* simple toucher : caresse toute seule */
       await page.waitForTimeout(700); await page.locator('#vlst [data-pet]').click(); await page.waitForFunction(() => S.comp.own.panda.h === 2);
       /* couvoir : un œuf choisi demande confirmation et éclot au niveau commun */
-      await page.click('#vlst [data-act="enc-tab"][data-k="hatch"]'); assert.ok(await wide()); assert.equal(await page.locator('#vlst .eggs .entl').count(), 9);
+      await page.click('#vlst [data-act="enc-tab"][data-k="hatch"]'); assert.ok(await wide()); assert.equal(await page.locator('#vlst .eggs .entl').count(), 15);
       await page.click('#vlst [data-act="vl-egg"][data-k="rhino"]'); assert.equal(await page.evaluate(() => S.gold), 5000); await page.click('[data-askc="1"]'); await page.waitForSelector('#cpevo');
       assert.deepEqual(await page.evaluate(() => [S.gold, compSt().act, RuneliftV2.famOf(S).lv]), [4600, 'rhino', 10]);
       /* autel : toute la bande s'éveille */

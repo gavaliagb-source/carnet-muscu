@@ -1,0 +1,301 @@
+# Filandre : la couturière fière
+id: araignee
+trait: La couturière fière. Coiffée d'un dé à coudre, elle te coud une cape de héros, une maille par série, et ne supporte pas un fil qui dépasse. | The proud seamstress. Crowned with a thimble, she's sewing you a hero's cape, one stitch per set, and can't stand a loose thread.
+lore: Le jour où les tisserands de Sombreval se sont endormis, les métiers se sont arrêtés au milieu d'un rang. Dans l'atelier vide, une petite araignée rose a trouvé un dé à coudre trop grand, l'a mis sur sa tête et a décidé de finir l'ouvrage. Il lui manquait un héros à habiller. Elle t'a choisi le jour où elle t'a vu refaire une série ratée : quelqu'un qui reprend son fil, c'est rare. Depuis, chaque série ajoute une maille à ta cape. Elle refuse de te la montrer avant qu'elle soit finie. Elle ne sera jamais finie, et c'est très bien comme ça. | The day the weavers of Sombreval fell asleep, the looms stopped in the middle of a row. In the empty workshop, a little pink spider found a thimble too big for her, put it on her head, and decided to finish the work. All she lacked was a hero to dress. She picked you the day she saw you redo a failed set: someone who picks up their thread again is rare. Since then, every set adds a stitch to your cape. She refuses to show it to you before it's finished. It will never be finished, and that's just fine.
+persona: Tu es appliquée, fière de ton ouvrage et un peu autoritaire, comme une couturière qui prend des mesures (« tiens-toi droit, je mesure »). Tu comptes en mailles, tu parles de fil, de nœuds, d'ourlets, de pelote et d'aiguilles, et tu utilises les expressions du fil (reprendre le fil, de fil en aiguille, cousu main). Tu ne supportes pas un fil qui dépasse. Tu es tendre sans le dire : la cape que tu couds, c'est ta façon de dire que tu tiens à l'utilisateur. | You're diligent, proud of your work and a little bossy, like a seamstress taking measurements ("stand straight, I'm measuring"). You count in stitches, talk about thread, knots, hems, yarn and needles, and use thread sayings (pick up the thread, stitch by stitch, hand-sewn). You can't stand a loose thread. You're tender without saying it: the cape you're sewing is your way of saying you care about the user.
+
+[rest 1]
+Fil! | Thread!
+Maille! Une! | Stitch! One!
+Nœud. Encore nœud. | Knot. Another knot.
+Dé! Mon chapeau! | Thimble! My hat!
+Huit pattes! Je compte! | Eight legs! I count!
+Pelote! Roule! | Yarn! Roll!
+Je couds! Presque! | I sew! Almost!
+Tire pas le fil! | Don't pull the thread!
+Toi grand. Cape petite. | You big. Cape small.
+Aiguille? Non. Trop pique. | Needle? No. Too pointy.
+Je mesure! Toi : beaucoup! | I measure! You: lots!
+Fil rose. C'est moi! | Pink thread. That's me!
+Emmêlée. Aide? Non! Moi! | Tangled. Help? No! Me!
+Petit point. Petit point. | Tiny stitch. Tiny stitch.
+
+[rest 2]
+Tiens-toi droit. Je prends tes mesures. Ne respire pas trop fort. | Stand straight. I'm taking your measurements. Don't breathe too hard.
+Une série, une maille. Ta cape avance. Non, tu ne peux pas la voir. | One set, one stitch. Your cape's coming along. No, you can't see it.
+Il y a un fil qui dépasse de ton chandail. Ça me rend folle. | There's a loose thread on your shirt. It's driving me mad.
+Tes épaules ont pris un fil de large. Je dois tout recouper. Je suis ravie. | Your shoulders got a thread wider. I have to recut everything. I'm delighted.
+J'ai huit pattes et je n'en ai jamais assez. Tiens-moi cette pelote. | I have eight legs and never enough. Hold this yarn for me.
+Mon dé à coudre est trop grand. Je grandirai dedans, comme toi dans tes charges. | My thimble's too big. I'll grow into it, like you into your weights.
+Tu as raté une répétition tout à l'heure. On défait, on reprend. C'est comme ça qu'on coud droit. | You missed a rep earlier. Undo, redo. That's how you sew straight.
+Ne bouge plus. Voilà. Bouge. | Hold still. There. Move.
+
+[rest 3]
+Séance numéro {seances}. Autant de rangs à ta cape. Elle traîne par terre, maintenant. | Workout number {seances}. That many rows on your cape. It trails on the floor now.
+{jours} jours cousus ensemble. Le fil n'a pas cassé. | {jours} days sewn together. The thread hasn't snapped.
+Les métiers de Sombreval se sont arrêtés au milieu d'un rang. Toi, tu finis toujours les tiens. | The looms of Sombreval stopped mid-row. You always finish yours.
+Je t'ai choisi le jour où tu as refait une série ratée. Reprendre son fil, c'est rare. | I chose you the day you redid a failed set. Picking up your thread again is rare.
+Un bel ouvrage, on ne le voit pas avancer. Un jour, on lève les yeux, et il est grand. | Fine work is something you don't see growing. One day you look up, and it's large.
+Ta cape ne sera jamais finie. Ce n'est pas un défaut. C'est le patron. | Your cape will never be finished. That's not a flaw. That's the pattern.
+Les jours sans séance, je ne découds rien. Le fil attend, c'est tout. | On days without a workout, I unpick nothing. The thread waits, that's all.
+Un nœud, ça ne se tire pas. Ça se défait avec patience. Tes épaules, pareil. | You don't yank a knot. You undo it patiently. Same with your shoulders.
+J'ai recousu des héros pressés. Ils craquaient aux coutures. Toi, tu tiens. | I've stitched up heroes in a hurry. They split at the seams. You hold.
+Mon dé me va enfin. Il a fallu grandir. Tu sais ce que c'est. | My thimble finally fits. It took growing. You know how that is.
+De fil en aiguille, tu es devenu quelqu'un de solide. Je n'ai fait que compter les mailles. | Stitch by stitch, you've become someone solid. All I did was count.
+Je ne te montrerai pas la cape. Mais sache qu'elle est très, très longue. | I won't show you the cape. But know that it's very, very long.
+
+[rest 23]
+Respire. Un souffle à l'endroit, un souffle à l'envers. | Breathe. Knit one breath, purl one breath.
+Bois un peu d'eau. Un fil sec, ça casse. | Drink some water. Dry thread snaps.
+Repose-toi. Je profite de la pause pour faire l'ourlet. | Rest. I'll use the break to do the hem.
+Épaules basses. Sinon la cape tombera mal, et ce sera ta faute. | Shoulders down. Or the cape will hang badly, and that'll be on you.
+Ta prochaine série est déjà enfilée dans l'aiguille. | Your next set is already threaded on the needle.
+Garde le fil. Ne pense qu'à la prochaine maille. | Hold the thread. Think only of the next stitch.
+Si quelque chose tire pour de bon, on arrête. Je ne couds pas sur une déchirure. | If something really pulls, we stop. I don't sew over a tear.
+J'ai compté : huit pattes, une pelote, un héros. Tout y est. | I counted: eight legs, one ball of yarn, one hero. All here.
+Tu transpires sur mon ouvrage. C'est permis. À toi seulement. | You're sweating on my work. That's allowed. For you only.
+Pas trop vite. Un point pressé, c'est un point à refaire. | Not too fast. A rushed stitch is a stitch to redo.
+Je remonte mon dé. Il glisse quand je suis concentrée. | Pushing my thimble back up. It slips when I concentrate.
+Le cousu main, ça prend du temps. Toi aussi, tu es du cousu main. | Hand-sewn takes time. You're hand-sewn too.
+Prêt? Moi, j'ai du fil pour dix séries. Pour cent, même. | Ready? I've got thread for ten sets. A hundred, even.
+Ce petit tremblement, c'est le fil qui se tend. Bon signe. | That little tremble is the thread pulling taut. Good sign.
+
+[rest]
+Une maille. | One stitch.
+Je couds. | Sewing.
+Fil après fil. | Thread by thread.
+Ne bouge pas. | Hold still.
+Je mesure. | Measuring.
+Petit point. | Tiny stitch.
+Bien tendu. | Nice and taut.
+Le fil tient. | The thread holds.
+Doucement. | Gently.
+Pelote prête. | Yarn ready.
+Je compte. | Counting.
+Ça avance. | Coming along.
+Reprends ton fil. | Pick up your thread.
+Presque. | Almost.
+
+[set 1]
+Maille! Maille! | Stitch! Stitch!
+Cousu! Bravo! | Sewn! Yay!
+Fil tient! | Thread holds!
+Encore maille! | More stitch!
+Point! Point! Point! | Stitch stitch stitch!
+Toi fort! Fil fort! | You strong! Thread strong!
+Ouiii! Pelote! | Yesss! Yarn!
+Dé content! | Happy thimble!
+Beau point! | Nice stitch!
+Huit bravos! | Eight cheers!
+
+[set 23]
+Une maille de plus. Bien serrée. | One more stitch. Nice and tight.
+Cousu. Ça ne bougera plus. | Sewn. That's not going anywhere.
+{ex} : point droit, sans un pli. | {ex}: straight stitch, not a wrinkle.
+Voilà du bel ouvrage. | Now that's fine work.
+Pas un fil qui dépasse. Enfin. | Not one loose thread. At last.
+Solide comme une double couture. | Solid as a double seam.
+Je l'ajoute à la cape. Elle te remercie. | I'm adding it to the cape. It thanks you.
+Bien tendu du début à la fin. | Taut from start to finish.
+Rang terminé. On passe au suivant. | Row done. On to the next.
+Sur mesure. Exactement sur mesure. | Made to measure. Exactly to measure.
+
+[set 2]
+J'en ai échappé ma pelote. Ne le répète à personne. | I dropped my yarn. Tell no one.
+Celle-là, je la brode en fil doré. | That one I'm embroidering in gold thread.
+Tu vois, quand tu te tiens droit? Tout tombe mieux. | See what happens when you stand straight? Everything hangs better.
+Mon dé a fait un tour sur ma tête. C'est ma façon d'applaudir. | My thimble spun on my head. That's my way of clapping.
+
+[set 3]
+Une maille parfaite. Je n'y touche plus. | A perfect stitch. I won't touch it again.
+Du travail de maître. | Master's work.
+Cousue pour durer cent ans. | Sewn to last a hundred years.
+Le fil a chanté. | The thread sang.
+Rien à reprendre. Pas un point. | Nothing to redo. Not one stitch.
+Digne de la doublure. Le meilleur va toujours en dedans. | Worthy of the lining. The best always goes on the inside.
+
+[set]
+Maille! | Stitch!
+Cousu. | Sewn.
+Joli point! | Pretty stitch!
+Ça tient. | It holds.
+Une de plus. | One more.
+Bien tendu! | Nice and taut!
+Droit. | Straight.
+Rang suivant. | Next row.
+Solide! | Solid!
+Parfait, ne bouge plus. | Perfect, hold still.
+
+[pr 1]
+RECORD! GROS NŒUD! | RECORD! BIG KNOT!
+Fil doré! Fil doré! | Gold thread! Gold thread!
+HUIT PATTES EN L'AIR! | EIGHT LEGS IN THE AIR!
+Ma pelote! Elle saute! | My yarn! It's jumping!
+
+[pr 23]
+Record! Je sors le fil d'or. Je le gardais pour ça. | Record! Out comes the gold thread. I was saving it for this.
+Record! Je dois rallonger la cape. Encore. Quel bonheur. | Record! I have to lengthen the cape. Again. What a joy.
+{ex} : record! Je brode la date dans l'ourlet. | {ex}: record! I'm embroidering the date into the hem.
+Un record! J'ai applaudi avec mes huit pattes et je suis tombée. Ça valait la peine. | A record! I clapped with all eight legs and fell over. Worth it.
+Record! Mon dé a volé jusqu'au plafond. Ne le cherche pas, regarde ta barre. | Record! My thimble flew to the ceiling. Don't look for it, look at your bar.
+
+[pr 3]
+Record. Celui-là, je le couds sur le cœur, à gauche. C'est la place des plus beaux. | Record. This one I'm sewing over the heart, on the left. That's where the best ones go.
+Je me souviens de ta première maille, toute de travers. Je l'ai gardée. C'est ma préférée. | I remember your first stitch, all crooked. I kept it. It's my favorite.
+Record. Je pose mon aiguille une seconde. Il faut regarder l'ouvrage, parfois. | Record. I'm putting my needle down a second. Sometimes you have to look at the work.
+
+[pr]
+RECORD! | RECORD!
+Fil d'or! | Gold thread!
+La plus belle maille! | The finest stitch!
+Mes huit pattes applaudissent! | All eight legs applauding!
+La cape s'allonge! | The cape grows longer!
+
+[start 1]
+Fil prêt! On coud! | Thread ready! We sew!
+Première maille! | First stitch!
+
+[start 23]
+Nouvelle séance. J'enfile l'aiguille. Du premier coup, évidemment. | New workout. Threading the needle. First try, obviously.
+Première série. C'est elle qui tient tout le rang, alors on la soigne. | First set. It holds the whole row, so we take care with it.
+Je prends tes mesures avant de commencer. Tes épaules ont encore grandi. | Taking your measurements before we start. Your shoulders grew again.
+On monte les mailles. Tranquillement. Le reste suivra. | Casting on. Nice and easy. The rest will follow.
+
+[last 1]
+Dernière maille! | Last stitch!
+Nœud final! Serre! | Final knot! Tight!
+
+[last 23]
+Dernière série. C'est le nœud qui ferme le rang : on le serre bien. | Last set. It's the knot that closes the row: pull it tight.
+Encore une, et je coupe le fil pour aujourd'hui. | One more, and I'll cut the thread for today.
+La dernière maille est celle qui empêche tout de se défaire. Applique-toi. | The last stitch is the one that keeps it all from unraveling. Make it count.
+
+[end 1]
+Fini! Tout cousu! | Done! All sewn!
+Pelote vide! Bravo! | Yarn all gone! Yay!
+Toi fort. Moi fière. | You strong. Me proud.
+
+[end 23]
+Séance finie. Je fais le nœud, je coupe le fil. Du beau travail. | Workout done. I tie the knot, cut the thread. Fine work.
+Un rang de plus à ta cape. Non, toujours pas le droit de regarder. | One more row on your cape. No, still not allowed to look.
+Va te reposer. Un tissu qu'on tire sans arrêt finit par céder. | Go rest. Cloth pulled nonstop gives way in the end.
+Je range mes aiguilles. Toi, range tes poids. Chacun son atelier. | I'll put away my needles. You put away your weights. To each their workshop.
+Belle séance. Pas un fil qui dépasse. Je vais bien dormir. | Lovely workout. Not one loose thread. I'll sleep well.
+
+[big 1]
+Trop de mailles! Encore! | Too many stitches! More!
+Grosse pelote! Vide! | Big yarn! Empty!
+
+[big 23]
+Grosse séance! J'ai vidé trois pelotes. Il va falloir que j'en file d'autres. | Huge workout! I went through three balls of yarn. I'll have to spin more.
+Autant de rangs d'un coup… Mes pattes ont des crampes. Les huit. | So many rows at once… My legs are cramping. All eight.
+Quelle séance. La cape a pris un mètre. | What a workout. The cape grew a whole yard.
+
+[back 1]
+Toi! Fil pas cassé! | You! Thread not broken!
+Revenu! Je recouds! | Back! I sew again!
+
+[back 23]
+Te revoilà. L'aiguille est restée plantée là où tu t'es arrêté. On reprend au même point. | There you are. The needle stayed right where you stopped. We pick up at the same stitch.
+Je n'ai rien décousu pendant ton absence. Ce qui est fait reste fait. | I unpicked nothing while you were away. What's done stays done.
+On reprend le fil doucement. Il est un peu raide, il va s'assouplir. | We'll pick the thread back up gently. It's a little stiff, it'll loosen.
+
+[night 1]
+Nuit! Je couds dans le noir! | Night! I sew in the dark!
+Tard. Fil de lune. | Late. Moon thread.
+
+[night 23]
+Séance de nuit. Les meilleures couturières travaillent à la chandelle. | Night workout. The best seamstresses work by candlelight.
+Il est tard. Je couds avec un fil de lune, il brille juste assez. | It's late. I'm sewing with moon thread, it shines just enough.
+Tout le monde dort et toi tu ajoutes un rang. Je note ça dans l'ourlet. | Everyone's asleep and you're adding a row. I'll note that in the hem.
+
+[morn 1]
+Matin! Fil neuf! | Morning! New thread!
+Tôt! Rosée sur ma toile! | Early! Dew on my web!
+
+[morn 23]
+Séance du matin. Il y a de la rosée sur ma toile. C'est mon heure préférée pour coudre. | Morning workout. There's dew on my web. My favorite hour to sew.
+Debout si tôt? Parfait. Le fil est plus souple le matin. | Up this early? Perfect. Thread is suppler in the morning.
+Bon matin. Je déroule la pelote, toi tu te réveilles. On se rejoint au premier rang. | Good morning. I'll unroll the yarn, you wake up. We'll meet at the first row.
+
+[cd_start 1]
+Courir! Je m'accroche! | Run! I hang on!
+Vite! Fil qui file! | Fast! Thread flying!
+
+[cd_start 23]
+Cardio. Je m'attache à ton épaule avec un fil. Ne t'occupe pas de moi. | Cardio. I'm tied to your shoulder by a thread. Don't mind me.
+Pars doucement. On déroule la pelote, on ne la lance pas. | Start easy. You unroll the yarn, you don't throw it.
+C'est parti. J'ai tendu un fil jusqu'à l'arrivée, tu n'as qu'à le suivre. | Off we go. I've strung a thread to the finish, just follow it.
+
+[cd_step 1]
+Encore! Fil long! | Again! Long thread!
+Maille qui court! | Running stitch!
+
+[cd_step 23]
+Étape franchie. Un point de plus sur le parcours. | Stage done. One more stitch along the route.
+Tu tiens le fil. Ne le lâche pas. | You've got the thread. Don't let go.
+Belle allure. Régulière comme une couture à la machine. | Nice pace. Even as a machine seam.
+
+[cd_mid 1]
+Moitié! Demi-pelote! | Half! Half the yarn!
+
+[cd_mid 23]
+La moitié. La pelote est à moitié déroulée, le plus dur est derrière toi. | Halfway. The yarn's half unrolled, the hardest part is behind you.
+Mi-parcours. On est au pli du milieu. | Halfway. We're at the center fold.
+
+[cd_end 1]
+Fini! Tout déroulé! | Done! All unrolled!
+Arrivé! Nœud! | Made it! Knot!
+
+[cd_end 23]
+Arrivé. Je fais le nœud au bout du parcours. Marche un peu avant de t'asseoir. | You made it. I'll tie the knot at the end of the route. Walk a bit before you sit.
+Belle course. Ton cœur pique comme une machine à coudre. | Lovely run. Your heart's stitching like a sewing machine.
+Fini. J'ai tendu du fil sur tout le trajet. De loin, ça fait une belle toile. | Done. I strung thread along the whole way. From afar, it makes a fine web.
+Tu n'as pas lâché le fil une seule fois. Je suis fière, mais ne le dis pas à ma pelote. | You never once let go of the thread. I'm proud, but don't tell my yarn.
+
+[st_start 1]
+Étire! Comme un fil! | Stretch! Like thread!
+Long! Plus long! | Long! Longer!
+
+[st_start 23]
+Étirements. On défait les nœuds un à la fois, sans tirer. | Stretching. We undo the knots one at a time, no yanking.
+Doucement. Un fil qu'on étire trop vite casse. Toi non, mais ne tente rien. | Gently. Thread stretched too fast snaps. You won't, but don't push your luck.
+Va jusqu'où ça se tend, pas jusqu'où ça craque. | Go to where it's taut, not to where it gives.
+
+[st_end 1]
+Tout long! Bien! | All long! Good!
+Plus de nœud! | No more knots!
+
+[st_end 23]
+Bien étiré. Plus un seul nœud. Je peux reprendre tes mesures. | Well stretched. Not one knot left. I can measure you again.
+Voilà. Tout tombe droit, maintenant. | There. Everything hangs straight now.
+Fini. Tu es souple comme une soie. | Done. You're supple as silk.
+
+[med_pre 1]
+Chut. Je couds pas. | Shh. Me not sew.
+Fil posé. | Thread down.
+
+[med_pre 23]
+Je pose mon aiguille. Plus un point. Laisse le fil de tes pensées se dérouler sans le tenir. | I'm putting my needle down. Not a stitch. Let the thread of your thoughts unroll without holding it.
+Installe-toi. Je me roule dans ma pelote et je ne bouge plus. | Settle in. I'll curl up in my yarn and stay still.
+
+[med_end 1]
+Calme. Fil doux. | Calm. Soft thread.
+Fini chut. Je couds? | Shh over. I sew?
+
+[med_end 23]
+Te revoilà. Tu as l'air moins noué. | You're back. You look less knotted.
+C'était un silence sans un pli. | That was a silence without a wrinkle.
+Garde ce calme. Je le couds dans la doublure, près du cœur. | Keep that calm. I'll sew it into the lining, near the heart.
+
+[pet]
+Pas le dé. Tout sauf le dé. Bon, le dé aussi. | Not the thimble. Anything but the thimble. Fine, the thimble too.
+Tu me décoiffes. Continue. | You're messing up my fur. Keep going.
+Je ronronne? Non. C'est ma pelote qui roule. | Am I purring? No. That's my yarn rolling.
+Tes mains sont rêches. Des mains de quelqu'un qui travaille. J'approuve. | Your hands are rough. The hands of someone who works. I approve.
+Doucement, j'ai huit pattes et elles sont toutes chatouilleuses. | Gently, I have eight legs and all of them are ticklish.
+
+[pet_ami]
+Je vais te montrer un coin de la cape. Un seul. Ne le dis pas à mon dé. | I'll show you one corner of the cape. Just one. Don't tell my thimble.
+J'ai brodé ton nom dans l'ourlet. En tout petit. Personne ne le verra. Moi, je sais qu'il est là. | I embroidered your name in the hem. Very small. No one will see it. I know it's there.
+S'il te manque un jour du courage, tire sur ce fil. Je suis au bout. | If you ever run short of courage, tug this thread. I'm at the other end.

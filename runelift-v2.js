@@ -86,7 +86,14 @@
     fantome: {n: ['Filaments de braise', 'Ember tendrils'], kind: 'damage', fx: {bleed: 1.5}},
     parasite: {n: ['Drain de rouille', 'Rust drain'], kind: 'heal', fx: {poison: 1.5}},
     lutin: {n: ['Poussière d’étoiles', 'Stardust'], kind: 'heal', fx: {heal: .03}},
-    globelin: {n: ['Lueur du phare', 'Lighthouse glow'], kind: 'heal', fx: {heal: .02}}
+    globelin: {n: ['Lueur du phare', 'Lighthouse glow'], kind: 'heal', fx: {heal: .02}},
+    /* 28 déc. 2026 : les six familiers arrivés avec la Garde du Refuge */
+    herisson: {n: ['Thé fumant', 'Steaming tea'], kind: 'heal', fx: {heal: .015, hp: .01}},
+    chauve: {n: ['Éclat de vitrail', 'Stained-glass shard'], kind: 'damage', fx: {crit: .015}},
+    araignee: {n: ['Fil tendu', 'Taut thread'], kind: 'break', fx: {dodge: .015}},
+    salamandre: {n: ['Mèche vive', 'Bright wick'], kind: 'damage', fx: {dmg: .02}},
+    corbeau: {n: ['Tache d’encre', 'Ink blot'], kind: 'break', fx: {brk: .04}},
+    souris: {n: ['Seconde gardée', 'Saved second'], kind: 'heal', fx: {parry: .06}}
   };
   const famStageOf = f => !f ? 0 : f.golden ? 3 : f.ev;
   function famSkill(id, f) {
