@@ -29,6 +29,11 @@ const GardeUI = (function () {
     corbeau: ['Tache un monstre d’encre : tout le monde lui fait plus de dégâts', 'Stains a monster with ink: everyone deals more damage to it'],
     souris: ['De temps en temps, arrête tous les monstres un instant', 'Every so often, stops every monster for a moment']};
   const RAR = {l: {n: ['Légendaire', 'Legendary'], c: '#ffb84d'}, e: {n: ['Épique', 'Epic'], c: '#c08bff'}, r: {n: ['Rare', 'Rare'], c: '#5db2ff'}, c: {n: ['Commun', 'Common'], c: '#a9b5c7'}};
+  /* Fiche d'un familier : son rôle et sa cible, comme sur une carte de collection */
+  const ROLES = {dmg: ['Dégâts', 'Damage'], sup: ['Soutien', 'Support'], ctl: ['Contrôle', 'Control'], fus: ['Fusion', 'Merge']};
+  const AIMS = {first: ['Le premier monstre', 'The first monster'], big: ['Le plus costaud', 'The toughest one'], zone: ['Une zone', 'An area'], all: ['Tous les monstres', 'Every monster'], clean: ['Un monstre sans tache', 'An unstained monster']};
+  const KINDS = {panda: ['dmg', 'first'], renard: ['dmg', 'zone'], axolotl: ['fus', 'first'], lion: ['dmg', 'big'], tortue: ['sup', 'first'], panthere: ['ctl', 'first'], pegase: ['sup', 'first'], rhino: ['ctl', 'first'], sanglier: ['dmg', 'first'], ours: ['dmg', 'first'],
+    fantome: ['dmg', 'first'], parasite: ['dmg', 'first'], lutin: ['fus', 'first'], globelin: ['dmg', 'all'], herisson: ['dmg', 'zone'], chauve: ['dmg', 'first'], araignee: ['ctl', 'first'], salamandre: ['dmg', 'first'], corbeau: ['sup', 'clean'], souris: ['ctl', 'all']};
   /* Pouvoir du héros : un par classe de Runelift (Garde.heroCast) */
   const HERO = {'': {n: ['Cri de ralliement', 'Rallying cry'], d: ['Tes familiers attaquent deux fois plus vite pendant 4 secondes.', 'Your familiars attack twice as fast for 4 seconds.']},
     g: {n: ['Coup de taille', 'Cleaving blow'], d: ['Un grand coup sur le premier monstre et ceux qui le suivent de près.', 'A mighty blow on the first monster and those right behind it.']},
@@ -91,7 +96,7 @@ const GardeUI = (function () {
     chaos: {img: 'boss_neant_leviathan', n: ['Le Léviathan', 'The Leviathan'], d: ['Il marque 3 familiers : fusionne-les avant qu’ils changent', 'It marks 3 familiars: merge them before they change']}};
   const FOE = {n: ['enemy_forge_diablotin', 'enemy_givre_esprit', 'enemy_neant_ombre', 'enemy_forge_molosse', 'enemy_givre_revenant', 'enemy_neant_acolyte', 'mob_garde_os', 'mob_spectre'],
     f: ['mob_rat', 'mob_loup', 'mob_araignee', 'mob_nuee'], e: ['elite_chevalier', 'elite_fossoyeur', 'elite_hydre', 'elite_alchimiste'], m: ['mob_rat', 'mob_nuee']};
-  const SIZE = {n: 0.8, f: 1.15, e: 1.3, b: 1.9, m: 0.52}, AURA = {n: '176,150,255', f: '255,214,90', e: '255,150,60', b: '255,70,70', m: '190,140,255'};
+  const SIZE = {n: 0.9, f: 1.2, e: 1.25, b: 1.8, m: 0.62, x: 0.78}, AURA = {n: '176,150,255', f: '255,214,90', e: '255,150,60', b: '255,70,70', m: '190,140,255'};
   const music = k => { try { if (k) RogueMusic.play(k); else RogueMusic.stop(); } catch (e) {} };
   const buzz = n => { try { haptic(n); } catch (e) {} };
   const SAY = {merge: [['Plus grand, plus fort!', 'Bigger, stronger!'], ['Ensemble, c’est mieux.', 'Better together.'], ['Je me sens pousser!', 'I’m growing!']],
@@ -111,7 +116,7 @@ const GardeUI = (function () {
   const decks = () => { const o = ls(), L = Array.isArray(o.decks) ? o.decks : []; return [0, 1, 2].map(i => okD(L[i]) ? L[i] : i === 0 && okD(o.deck) ? o.deck : Garde.DECK.slice()); };
   const di = () => { const i = +ls().di; return i === 1 || i === 2 ? i : 0; };
   const deck = () => decks()[di()];
-  let pickSet = null, slowmo = 0, white = 0;
+  let pickSet = null, slowmo = 0, white = 0, holdT = 0;
   const best = () => +ls().best || 0;
   const sfx = (k, a) => { const n = performance.now(); if (n - (sndAt[k] || 0) < 90) return; sndAt[k] = n; try { RogueSfx.play(k, a); } catch (e) {} };
   const icon = (n, z) => { try { return ic(n, z); } catch (e) { return ''; } };
@@ -143,15 +148,25 @@ const GardeUI = (function () {
       </div>
       <div class="gd-foot"><button class="gd-go${n === 5 ? '' : ' no'}" data-g="play">${n === 5 ? t('Défendre le Refuge', 'Defend the Refuge') : n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button></div></div>`;
   }
-  function tree(k) {
-    const ru = runes(), cur = ru[k], R = Garde.RUNES[k];
-    const node = (r) => `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}"><span class="gd-ri">${icon(RUNE[r].i, 22)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
-    const lock = lv => `<div class="gd-tier lock"><div class="gd-lv">${icon('lock', 13)} ${t('Niveau', 'Level')} ${lv}</div><div class="gd-two"><div class="gd-rn no"><span class="gd-ri">${icon('lock', 20)}</span><b>${t('Rune à venir', 'Rune to come')}</b></div>${lv === 30 ? '' : `<div class="gd-rn no"><span class="gd-ri">${icon('lock', 20)}</span><b>${t('Rune à venir', 'Rune to come')}</b></div>`}</div></div>`;
+  /* Fiche d'un familier : une image, sa règle, ses chiffres, puis l'arbre des Runes (un palier par ligne, deux Runes au choix, comme un arbre de talents).
+     live = {i} pendant une partie (appui long sur le plateau) : on lit, on ne change rien, et la partie attend. */
+  function tree(k, live) {
+    const ru = live ? st.ru : runes(), cur = ru[k], R = Garde.RUNES[k], F = Garde.FAM[k], rar = RAR[Garde.RAR[k]], kd = KINDS[k], u = live ? st.grid[live.i] : null, num = x => t(String(x).replace('.', ','), String(x));
+    const node = r => live ? `<div class="gd-rn${cur === r ? ' on' : ' off'}"><span class="gd-ri">${icon(RUNE[r].i, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></div>`
+      : `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${cur === r}"><span class="gd-ri">${icon(RUNE[r].i, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
+    const soon = () => `<div class="gd-rn no"><span class="gd-ri">${icon('lock', 20)}</span><b>${t('À venir', 'Coming later')}</b></div>`;
+    const lv = (n, lock) => `<span class="gd-lv" aria-label="${E(t('Niveau', 'Level') + ' ' + n)}">${n}</span>`;
+    const tx = u ? ruleTx(u, live.i) : '';
     pop = k;
-    el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet" style="--c:${col(k)}"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
-      <div class="gd-three">${[1, 2, 3].map(s => `<img src="${famSrc(k, s)}" alt="" class="s${s}">`).join('')}</div><h3>${E(nm(k))}</h3><p class="gd-rar" style="--r:${RAR[Garde.RAR[k]].c}">${t(...RAR[Garde.RAR[k]].n)}</p><p class="gd-role">${t(...ROLE[k])}</p>
-      ${scr === 'home' ? `<button class="gd-go gd-add${(pickSet || []).includes(k) ? ' out' : ''}" data-g="pick" data-k="${k}">${(pickSet || []).includes(k) ? t('Retirer du groupe', 'Remove from party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}
-      <div class="gd-tier"><div class="gd-lv">${t('Niveau 10 : choisis une Rune', 'Level 10: choose a Rune')}</div><div class="gd-two">${node(R[0])}${node(R[1])}</div><p class="gd-note">${t('Ouvert à tous pendant l’essai.', 'Open to everyone during the trial.')}</p></div>${lock(20)}${lock(30)}</div></div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet" style="--c:${col(k)};--r:${rar.c}"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
+      <div class="gd-one"><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div><h3>${E(nm(k))}</h3>
+      <p class="gd-chips"><span class="r">${t(...rar.n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
+      <p class="gd-role">${t(...ROLE[k])}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
+      <div class="gd-stats"><span><small>${t('Dégâts', 'Damage')}</small><b>${F.d}</b></span><span><small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span><small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
+      ${!live && scr === 'home' ? `<button class="gd-go gd-add${(pickSet || []).includes(k) ? ' out' : ''}" data-g="pick" data-k="${k}">${(pickSet || []).includes(k) ? t('Retirer du groupe', 'Remove from party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}
+      <h4 class="gd-th">${t('Runes', 'Runes')}<small>${live ? t('Gravées avant la partie', 'Engraved before the game') : t('Une par palier, à changer quand tu veux', 'One per tier, change it anytime')}</small></h4>
+      <div class="gd-tree"><div class="gd-tier">${node(R[0])}${lv(10)}${node(R[1])}</div><div class="gd-tier lock">${soon()}${lv(20)}${soon()}</div><div class="gd-tier lock one">${lv(30)}${soon()}</div></div>
+      <p class="gd-note">${t('Premier palier ouvert à tous pendant l’essai. Les paliers 20 et 30 arrivent plus tard.', 'First tier open to everyone during the trial. Tiers 20 and 30 come later.')}</p></div></div>`);
   }
   function popClose() { const p = el && el.querySelector('.gd-pop'); if (p) p.remove(); pop = null; }
 
@@ -165,7 +180,7 @@ const GardeUI = (function () {
       <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${icon('gem', 18)}<b></b></span><button class="gd-inv" data-g="spawn"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
       <div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div></div>`;
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
-    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
     st.deck.forEach(k => [1, 2, 3].forEach(s => { img(famSrc(k, s)); img(famSrc(k, s, 'c')); img(famSrc(k, s, 's')); }));
     /* la barre du bas change de hauteur quand ses images arrivent : le canevas suit */
     if (ro) ro.disconnect(); if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => { if (cv && Math.abs(cv.getBoundingClientRect().height - H) > 1) fit(); }); ro.observe(cv); }
@@ -175,8 +190,8 @@ const GardeUI = (function () {
   function fit() {
     if (!cv) return; const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.5); if (r.width < 10 || r.height < 10) return;
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
-    const pw = Math.max(32, Math.min(54, W * 0.092)), cell = Math.floor(Math.min((W - 2 * pw - 12) / 5, (H * 0.62 - pw) / 3.6, 96)), ch = Math.round(cell * 1.2), bw = cell * 5, bh = ch * 3, bx = (W - bw) / 2, by = H - pw - 12 - bh;
-    geo = {pw, cell, ch, bw, bh, bx, by, lx: bx - pw / 2 - 3, rx: bx + bw + pw / 2 + 3, yb: by + bh + pw / 2 + 3, y0: by - cell * 0.45, d};
+    const pw = Math.max(44, Math.min(70, W * 0.135)), cell = Math.floor(Math.min((W - 2 * pw - 8) / 5, (H * 0.62 - pw) / 3.6, 96)), ch = Math.round(cell * 1.2), bw = cell * 5, bh = ch * 3, bx = (W - bw) / 2, by = H - pw - 12 - bh;
+    geo = {pw, cell, ch, bw, bh, bx, by, lx: bx - pw / 2 - 2, rx: bx + bw + pw / 2 + 2, yb: by + bh + pw / 2 + 3, y0: by - pw * 0.35, d};   /* chemin entièrement dans l'écran : sa largeur règle la taille des monstres */
     paintBack();
   }
   const slotXY = i => ({x: geo.bx + (i % 5 + 0.5) * geo.cell, y: geo.by + (Math.floor(i / 5) + 0.5) * geo.ch});
@@ -222,7 +237,7 @@ const GardeUI = (function () {
     [[g.bx - 6, g.by - 6], [g.bx + g.bw + 6, g.by - 6], [g.bx - 6, g.by + g.bh + 6], [g.bx + g.bw + 6, g.by + g.bh + 6]].forEach(([x, y]) => glow(x, y, g.cell * 1.15, 'rgba(255,170,80,.2)'));
     glow(g.lx, g.y0 - 4, g.pw * 1.5, 'rgba(150,80,255,.5)'); glow(g.rx, g.y0 - 6, g.pw * 1.6, 'rgba(255,190,110,.5)'); b.globalCompositeOperation = 'source-over';
     [[g.bx - 6, g.by - 6], [g.bx + g.bw + 6, g.by - 6], [g.bx - 6, g.by + g.bh + 6], [g.bx + g.bw + 6, g.by + g.bh + 6]].forEach(([x, y]) => { b.fillStyle = '#2a2018'; b.beginPath(); b.arc(x, y, 5.5, 0, 7); b.fill(); b.fillStyle = '#ffd08a'; b.beginPath(); b.arc(x, y, 3, 0, 7); b.fill(); });
-    const por = need(GA + 'portail.webp'), gate = need(GA + 'porte.webp'), prop = (im, x) => { const h = g.pw * 1.9, w = h * im.naturalWidth / im.naturalHeight; x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x)); b.fillStyle = 'rgba(0,0,0,.4)'; b.beginPath(); b.ellipse(x, g.y0 + g.pw * 0.2, w * 0.46, g.pw * 0.2, 0, 0, 7); b.fill(); b.drawImage(im, x - w / 2, g.y0 + g.pw * 0.3 - h, w, h); };
+    const por = need(GA + 'portail.webp'), gate = need(GA + 'porte.webp'), prop = (im, x) => { const w = Math.min(g.pw * 1.25, 2 * Math.min(x, W - x) - 2), h = w * im.naturalHeight / im.naturalWidth; b.fillStyle = 'rgba(0,0,0,.4)'; b.beginPath(); b.ellipse(x, g.y0 + g.pw * 0.2, w * 0.46, g.pw * 0.2, 0, 0, 7); b.fill(); b.drawImage(im, x - w / 2, g.y0 + g.pw * 0.2 - h, w, h); };
     if (por && gate) { prop(por, g.lx); prop(gate, g.rx); }
     else {
   b.fillStyle = '#1a1026'; b.beginPath(); b.ellipse(g.lx, g.y0 - 4, g.pw * 0.5, g.pw * 0.34, 0, 0, 7); b.fill(); b.strokeStyle = '#a06bff'; b.lineWidth = 2.5; b.stroke();
@@ -288,7 +303,7 @@ const GardeUI = (function () {
     const im = img(famSrc(u.k, stg, asleep ? 's' : blinking ? 'c' : '')) || img(famSrc(u.k, stg));
     const born = age < 0.32 ? 0.35 + 0.65 * (1 - Math.pow(1 - age / 0.32, 3)) * (1 + 0.25 * Math.sin(age / 0.32 * Math.PI)) : 1;
     an.punch = Math.max(0, an.punch - 0.09);
-    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (1.2 + 0.09 * stg + Math.min(0.1, (u.rk - 1) * 0.015)) * born * (lifted ? 1.12 : 1), base = a.y + g.ch * 0.36;
+    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.ch * (0.78 + 0.045 * stg + Math.min(0.05, (u.rk - 1) * 0.008)) * born * (lifted ? 1.12 : 1), base = a.y + g.ch * 0.36;
     cx.save(); cx.globalAlpha = lifted ? 0.5 : 1; const rg = cx.createRadialGradient(a.x, base - 4, 2, a.x, base - 4, g.cell * 0.5); rg.addColorStop(0, hexA(col(u.k), asleep ? 0.2 : 0.55 + an.punch * 0.3)); rg.addColorStop(1, hexA(col(u.k), 0));
     cx.fillStyle = rg; cx.beginPath(); cx.ellipse(a.x, base - 4, g.cell * 0.5, g.cell * 0.26, 0, 0, 7); cx.fill();
     cx.strokeStyle = hexA(col(u.k), asleep ? 0.3 : 0.85); cx.lineWidth = u.rk >= 5 ? 2.6 : 1.8; cx.beginPath(); cx.ellipse(a.x, base - 4, g.cell * 0.38, g.cell * 0.17, 0, 0, 7); cx.stroke();
@@ -296,21 +311,23 @@ const GardeUI = (function () {
     cx.restore();
     if (im) { const sy = br * (1 - an.punch * 0.1), sx = (2 - br) * (1 + an.punch * 0.12), dy = lifted ? -8 : 0; cx.save(); cx.translate(a.x + (an.dx || 0) * an.punch * 7, base + z * 0.08 + dy + (an.dy || 0) * an.punch * 7); cx.scale(sx, sy); if (asleep) cx.globalAlpha = 0.8; cx.drawImage(im, -z / 2, -z, z, z); cx.restore(); }
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
-    const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = pz * 2.5, x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.42;
+    const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.42;
     for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
-    if (!lifted) { const rl = Garde.rule(st, i), F = Garde.FAM[u.k], tx = !rl ? '' : u.k === 'panda' ? '×' + (rl + 1) : F.solo ? '+' + Math.round((1 / F.solo - 1) * 100) + ' %' : F.odd ? '×' + F.odd : F.board ? '+' + Math.round(F.board * rl * 100) + ' %' : F.eat ? '+' + Math.round(F.eat * rl * 100) + ' %' : F.root ? '+' + Math.round(F.root * rl * 100) + ' %' : F.grow ? '+' + Math.round((st.ru[u.k] === 'mue' ? 0.08 : F.grow) * rl * 100) + ' %' : F.crowd ? t('Tous', 'All') : F.parity ? (rl === 1 ? t('Zone', 'Area') : t('Vite', 'Fast')) : F.focus ? '+' + Math.round(F.focus * rl * 100) + ' %' : '';
+    if (!lifted) { const tx = ruleTx(u, i);
       if (tx && !asleep) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.17)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tw = cx.measureText(tx).width + 8, bx = a.x + g.cell * 0.5 - tw / 2 - 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = col(u.k); cx.fillText(tx, bx, by + 3.5); } }
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
     if (u.weak && !lifted) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.16)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tx = '−' + Math.round((1 - Garde.WEAK) * 100) + ' %', tw = cx.measureText(tx).width + 8, bx = a.x - g.cell * 0.5 + tw / 2 + 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = '#9aa7b8'; cx.fillText(tx, bx, by + 3.5); }
     if (u.sleep > 0) { cx.strokeStyle = `rgba(207,233,255,${0.55 + 0.4 * Math.sin(now / 160)})`; cx.lineWidth = 2.5; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); }
     if (asleep) { cx.fillStyle = '#cfe9ff'; cx.font = '700 ' + Math.round(g.cell * 0.26) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const k = (now / 900) % 1; cx.globalAlpha = 1 - k; cx.fillText('z', a.x + g.cell * 0.22 + k * 6, a.y - g.cell * 0.3 - k * 14); cx.globalAlpha = 1; }
   }
+  /* Ce que la règle du familier lui donne en ce moment, en clair (pastille du plateau et fiche) */
+  function ruleTx(u, i) { const rl = Garde.rule(st, i), F = Garde.FAM[u.k]; return !rl ? '' : u.k === 'panda' ? '×' + (rl + 1) : F.solo ? '+' + Math.round((1 / F.solo - 1) * 100) + ' %' : F.odd ? '×' + F.odd : F.board ? '+' + Math.round(F.board * rl * 100) + ' %' : F.eat ? '+' + Math.round(F.eat * rl * 100) + ' %' : F.root ? '+' + Math.round(F.root * rl * 100) + ' %' : F.grow ? '+' + Math.round((st.ru[u.k] === 'mue' ? 0.08 : F.grow) * rl * 100) + ' %' : F.crowd ? t('Tous', 'All') : F.parity ? (rl === 1 ? t('Zone', 'Area') : t('Vite', 'Fast')) : F.focus ? '+' + Math.round(F.focus * rl * 100) + ' %' : ''; }
   function diamond(x, y, r) { cx.beginPath(); cx.moveTo(x, y - r); cx.lineTo(x + r * 0.8, y); cx.lineTo(x, y + r); cx.lineTo(x - r * 0.8, y); cx.closePath(); cx.fill(); }
   function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
   const FOE2 = {n: 'm-n', m: 'm-n', f: 'm-f', e: 'm-e'};
   function foeImg(f) { if (FOE2[f.type]) return img(GA + FOE2[f.type] + '.webp'); const L = f.type === 'b' ? [BOSS[f.pow].img] : FOE[f.type]; return img('assets/dungeon/' + L[f.img % L.length] + '_c.webp'); }
   function drawFoe(f, now) {
-    const g = geo, p = pathAt(f.p), z = g.cell * SIZE[f.type], bob = Math.sin(now / 110 + f.id * 1.7) * (f.rootT > 0 ? 0 : 1.6), im = foeImg(f);
+    const g = geo, z = g.pw * SIZE[f.type], p0 = pathAt(f.p), p = {x: Math.max(z * 0.46, Math.min(W - z * 0.46, p0.x)), y: Math.min(H - z * 0.5, p0.y)}, bob = Math.sin(now / 110 + f.id * 1.7) * (f.rootT > 0 ? 0 : 1.6), im = foeImg(f);
     if (AURA[f.type]) { const q = cx.createRadialGradient(p.x, p.y + z * 0.1, 2, p.x, p.y + z * 0.1, z * 0.62), k = f.type === 'b' ? 0.5 + 0.2 * Math.sin(now / 200) : f.type === 'e' ? 0.4 : 0.26; q.addColorStop(0, `rgba(${AURA[f.type]},${k})`); q.addColorStop(1, `rgba(${AURA[f.type]},0)`); cx.fillStyle = q; cx.beginPath(); cx.arc(p.x, p.y + z * 0.1, z * 0.62, 0, 7); cx.fill(); }
     cx.fillStyle = 'rgba(6,5,10,.55)'; cx.beginPath(); cx.ellipse(p.x, p.y + z * 0.36, z * 0.4, z * 0.14, 0, 0, 7); cx.fill();
     if (f.psnT > 0 && Math.random() < 0.35) parts.push({x: p.x + (Math.random() - 0.5) * z * 0.4, y: p.y + z * 0.1, vx: 0, vy: -34, l: 0.5, m: 0.5, z: 2.6, c: '#b6f05a', g: -20});
@@ -396,7 +413,7 @@ const GardeUI = (function () {
     if (!st || !cv) return; raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
-    if (!st.over) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (st.over) break; } }
+    if (!st.over && !pop) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (st.over) break; } }
     draw(now, dt); hudSync();
     if (st.over && scr === 'play') { scr = 'end'; setTimeout(end, 900); sfx('lose'); music('calm'); }
   }
@@ -409,8 +426,9 @@ const GardeUI = (function () {
 
   /* ---------- Doigt ---------- */
   const pt = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
-  function down(e) { if (!st || st.over) return; const p = pt(e), i = slotAt(p.x, p.y); if (i >= 0 && !st.grid[i] && sel >= 0 && doSwap(sel, i)) return; if (i < 0 || !st.grid[i]) { sel = -1; return; } if (Garde.wake(st, i)) { sel = -1; return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} drag = {i, x: p.x, y: p.y, x0: p.x, y0: p.y, on: false}; }
-  function move(e) { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (!drag.on && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 9) drag.on = true; }
+  function down(e) { if (!st || st.over) return; const p = pt(e), i = slotAt(p.x, p.y); if (i >= 0 && !st.grid[i] && sel >= 0 && doSwap(sel, i)) return; if (i < 0 || !st.grid[i]) { sel = -1; return; } if (Garde.wake(st, i)) { sel = -1; return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} drag = {i, x: p.x, y: p.y, x0: p.x, y0: p.y, on: false};
+    clearTimeout(holdT); holdT = setTimeout(() => { if (drag && !drag.on && drag.i === i && st && !st.over && st.grid[i]) { const k = st.grid[i].k; drag = null; sel = -1; buzz(12); sfx('card'); tree(k, {i}); } }, 480); }
+  function move(e) { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (!drag.on && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 9) { drag.on = true; clearTimeout(holdT); } }
   function doMerge(a, b) {
     if (!Garde.canMerge(st, a, b)) return false; const r0 = st.grid[b].rk, two = !!st.grid[a]; Garde.merge(st, a, b); if (st.grid[a] && st.grid[b] && two && st.grid[b].rk === r0) { sfx('reroll'); buzz(14); sel = -1; return true; } const p = slotXY(b), u = st.grid[b]; ringFx(p.x, p.y, geo.cell * 1.1, '#ffe9a8', 5); ringFx(p.x, p.y, geo.cell * 0.6, '#fff', 3); burst(p.x, p.y, '#ffe9a8', 22, 210, 3.5); float(t('Rang', 'Rank') + ' ' + u.rk, p.x, p.y - geo.ch * 0.55, '#ffe9a8', 14); buzz(u.rk >= 5 ? [15, 30, 25] : 14); if (u.rk >= 5) shake = Math.max(shake, 5);
     sfx(u.rk >= 5 ? 'xmult' : 'mult', u.rk); sel = -1; if (u.rk >= 3 && Math.random() < 0.6) say(b, 'merge'); return true;
@@ -421,7 +439,7 @@ const GardeUI = (function () {
   }
   function doEat(a, b) { if (!Garde.canEat(st, a, b)) return false; Garde.eat(st, a, b); sfx('slam'); buzz(16); sel = -1; return true; }
   function up(e) {
-    if (!drag) return; const d = drag, p = pt(e), i = slotAt(p.x, p.y); drag = null; if (!st || st.over) return;
+    clearTimeout(holdT); if (!drag) return; const d = drag, p = pt(e), i = slotAt(p.x, p.y); drag = null; if (!st || st.over) return;
     if (d.on) { if (i >= 0 && i !== d.i && !doMerge(d.i, i) && !doEat(d.i, i) && !doSwap(d.i, i)) sfx('tick'); return; }
     if (sel >= 0 && sel !== d.i) { if (!doMerge(sel, d.i) && !doEat(sel, d.i) && !(Garde.FAM[st.grid[sel] ? st.grid[sel].k : 'panda'].swap && doSwap(sel, d.i))) sel = d.i; } else sel = sel === d.i ? -1 : d.i;
   }
