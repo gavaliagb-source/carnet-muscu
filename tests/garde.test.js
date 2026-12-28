@@ -172,6 +172,25 @@ test('duel : mêmes vagues en même temps, chaque monstre tué part chez l’aut
   const tb = G.duel({seed: 3}); tb.botT = 1e9; tb.a.kills = 5; while (!tb.over) { G.duelStep(tb, 0.1); tb.a.ev.length = 0; } assert.equal(tb.win, 'a');
   /* même graine, même duel ; le niveau du rival compte vraiment */
   const r1 = G.duelRun({seed: 31, level: 6, meEvery: 1}), r2 = G.duelRun({seed: 31, level: 6, meEvery: 1}); assert.deepEqual([r1.win, Math.round(r1.t), r1.sent], [r2.win, Math.round(r2.t), r2.sent]);
-  const wins = lv => { let n = 0; for (let s = 1; s <= 10; s++) if (G.duelRun({seed: s * 17, level: lv, meEvery: 1}).win === 'a') n++; return n; };
-  const easy = wins(0), hard = wins(10); assert.ok(easy >= 8, 'niveau 0 : ' + easy + ' victoires sur 10'); assert.ok(hard <= 3, 'niveau 10 : ' + hard + ' victoires sur 10');
+  /* 20 duels par niveau : sur 10, un seul duel de plus ou de moins faisait échouer le test sans que l'équilibre ait bougé (mesuré sur 60 : environ 95 % au niveau 0, 20 % au niveau 10) */
+  const wins = lv => { let n = 0; for (let s = 1; s <= 20; s++) if (G.duelRun({seed: s * 17, level: lv, meEvery: 1}).win === 'a') n++; return n; };
+  const easy = wins(0), hard = wins(10); assert.ok(easy >= 16, 'niveau 0 : ' + easy + ' victoires sur 20'); assert.ok(hard <= 8, 'niveau 10 : ' + hard + ' victoires sur 20'); assert.ok(easy - hard >= 8, 'écart : ' + easy + ' contre ' + hard);
+});
+
+test('Renforcer fait aussi monter le pouvoir propre des familiers de soutien et de contrôle', () => {
+  const F = (id, type, p, hp) => ({id, type, hp, max: hp, p, spd: 0, slow: 0, slowT: 0, rootT: 0, burn: 0, burnT: 0, psn: 0, psnT: 0, markT: 0, rust: 0, img: id});
+  const base = lv => { const st = G.start({seed: 3, deck: ['lion', 'pegase', 'tortue', 'souris', 'corbeau']}); st.grid.fill(null); st.pause = 99; st.left = []; st.wave = 1; st.lv = {pegase: lv, tortue: lv, souris: lv, corbeau: lv}; return st; };
+  const first = (st, t, n = 400) => { for (let j = 0; j < n; j++) { G.step(st, 1 / 30); const e = st.ev.find(x => x.t === t); if (e) return e; st.ev.length = 0; } return null; };
+  /* Phalène : ses voisins frappent plus fort à chaque niveau */
+  const aura = lv => { const st = base(lv); st.grid[6] = {k: 'lion', rk: 1, cd: 0, n: 0}; st.grid[7] = {k: 'pegase', rk: 1, cd: 99, n: 0}; st.foes = [F(1, 'e', 0.3, 1e6)]; return first(st, 'hit').d; };
+  assert.ok(aura(5) > aura(1), `aura : ${aura(1)} puis ${aura(5)}`);
+  /* Reliquaire : plus d'Éclats à chaque niveau ; le butin réduit d'un rival de duel s'y applique aussi */
+  const gain = (lv, eco) => { const st = base(lv); if (eco) st.eco = eco; st.grid[6] = {k: 'tortue', rk: 2, cd: 99, n: 0}; return first(st, 'gain').n; };
+  assert.deepEqual([gain(1), gain(3), gain(5), gain(1, 0.5)], [12, 18, 24, 6]);
+  /* Tictac : l'arrêt dure plus longtemps */
+  const stop = lv => { const st = base(lv); st.grid[6] = {k: 'souris', rk: 1, cd: 99, n: 0}; st.foes = [F(1, 'n', 0.3, 1e6)]; first(st, 'stop'); return st.foes[0].rootT; };
+  assert.ok(stop(5) > stop(1) + 0.3, `arrêt : ${stop(1)} puis ${stop(5)}`);
+  /* Plumencre : la tache fait encore plus mal */
+  const ink = lv => { const st = base(lv); st.grid[6] = {k: 'lion', rk: 1, cd: 0, n: 0}; const f = F(1, 'e', 0.3, 1e6); f.inkT = 99; st.foes = [f]; first(st, 'hit'); return 1e6 - f.hp; };
+  assert.ok(ink(5) > ink(1) * 1.1, `encre : ${ink(1)} puis ${ink(5)}`);
 });
