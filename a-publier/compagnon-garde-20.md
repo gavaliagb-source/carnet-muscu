@@ -1,0 +1,4 @@
+type: nouveau
+fr: La Garde du Refuge (mode test) : six nouveaux familiers, Infusette, Vitrelle, Filandre, Cirelle, Plumencre et Tictac. Flaques de thé brûlant, fil qui renvoie les monstres au départ, encre qui les fragilise, temps arrêté : chacun a sa règle.
+en: Guarding the Refuge (test mode): six new familiars, Teapotling, Glasswing, Threadling, Waxling, Inkcrow and Ticktock. Puddles of scalding tea, a thread that sends monsters back to the start, ink that weakens them, time stopped: each has its own rule.
+journal: 60 images fam/ (infusette, vitrelle, filandre, cirelle, plumencre, tictac). garde-engine.js : herisson, chauve, araignee, salamandre, corbeau, souris (st.pools, parité, renvoi, même cible, inkT, st.stopAt), 12 Runes. garde-ui.js : NEWF (pas encore dans COMP). Reste : en faire de vrais familiers partout, avec le propriétaire.

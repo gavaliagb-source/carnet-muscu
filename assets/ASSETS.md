@@ -10,6 +10,7 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Héros en pied (20 × 3 teints) | `hero/<classe>-<m\|f>[-1\|-2\|-3].webp` | 768 × 1152 | `pclImg(…, full)`, `PCL_ART` (numéro de l'image sans suffixe) |
 | Héros en buste | `hero/b/<même nom>.webp` | 512 × 512 | `pclImg` (recadré automatiquement depuis le corps entier) |
 | Familiers (12 × 3 stades) | `fam/<p>-<1\|2\|3>.webp`, yeux fermés `…c.webp`, endormi `…s.webp` | 768 × 768 | `COMP[id].p`, `compPic` |
+| Six nouveaux familiers (28 déc. 2026, Garde du Refuge seulement pour l'instant) | `fam/infusette|vitrelle|filandre|cirelle|plumencre|tictac-<1|2|3>[c|s].webp` et `-oeuf.webp` | 768 × 768 | `garde-ui.js` (`NEWF`) |
 | Œufs | `fam/<p>-oeuf.webp`, Œuf mystérieux `fam/oeuf.webp` | 768 × 768 | `compEgg` |
 | Village (carte) | `assets/village/layers/…` | 1080 × 1920 | `village.js` (`THEMES`, `MAN`) |
 | Scènes des 8 intérieurs (Monument, Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge, Barnabé) | `assets/village/interiors/<bâtiment>.webp` | 1920 × 1080 (16:9) | `manifest.json` : `ar`, `pos`, `zone`, `glow` |
