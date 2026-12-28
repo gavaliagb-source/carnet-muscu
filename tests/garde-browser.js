@@ -29,6 +29,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     /* Partie */
     await page.click('[data-g="play"]'); await page.waitForFunction(() => GardeUI._state().geo); assert.equal(await page.evaluate(() => GardeUI._state().st.ru.lion), 'ressac'); assert.deepEqual(await fits(page), []);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.gd-up')].map(b => b.dataset.k)), ['panda', 'renard', 'axolotl', 'lion', 'rhino']);
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'fight', 'la musique joue pendant la partie');
     assert.equal(await page.locator('.gd-inv b').textContent(), '10'); await page.click('[data-g="spawn"]'); await page.click('[data-g="spawn"]');
     assert.deepEqual(await page.evaluate(() => { const s = GardeUI._state().st; return [s.grid.filter(Boolean).length, s.shards]; }), [2, 70]); await page.waitForFunction(() => document.querySelector('.gd-inv b').textContent === '30');
     const at = i => page.evaluate(i => { const s = GardeUI._state(), p = s.slotXY(i), r = document.querySelector('.gd-cv').getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, i);

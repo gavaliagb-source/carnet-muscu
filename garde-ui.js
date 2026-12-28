@@ -34,6 +34,7 @@ const GardeUI = (function () {
   const FOE = {n: ['enemy_forge_diablotin', 'enemy_givre_esprit', 'enemy_neant_ombre', 'enemy_forge_molosse', 'enemy_givre_revenant', 'enemy_neant_acolyte', 'mob_garde_os', 'mob_spectre'],
     f: ['mob_rat', 'mob_loup', 'mob_araignee', 'mob_nuee'], e: ['elite_chevalier', 'elite_fossoyeur', 'elite_hydre', 'elite_alchimiste'], m: ['mob_rat', 'mob_nuee']};
   const SIZE = {n: 0.8, f: 1.15, e: 1.3, b: 1.9, m: 0.52}, AURA = {n: '176,150,255', f: '255,214,90', e: '255,150,60', b: '255,70,70', m: '190,140,255'};
+  const music = k => { try { if (k) RogueMusic.play(k); else RogueMusic.stop(); } catch (e) {} };
   const buzz = n => { try { haptic(n); } catch (e) {} };
   const SAY = {merge: [['Plus grand, plus fort!', 'Bigger, stronger!'], ['Ensemble, c’est mieux.', 'Better together.'], ['Je me sens pousser!', 'I’m growing!']],
     boss: [['Il est énorme…', 'It’s huge…'], ['On tient le chemin!', 'Hold the path!'], ['Même pas peur.', 'Not scared.']],
@@ -59,7 +60,7 @@ const GardeUI = (function () {
 
   /* ---------- Accueil : le groupe et les arbres de Runes ---------- */
   function home() {
-    scr = 'home'; stop(); const ru = runes(), b = best(); if (!pickSet) pickSet = deck(); const n = pickSet.length;
+    scr = 'home'; stop(); music('calm'); const ru = runes(), b = best(); if (!pickSet) pickSet = deck(); const n = pickSet.length;
     el.innerHTML = `<div class="gd-home"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><span class="gd-tag">${t('Mode test', 'Test mode')}</span></div>
       <div class="gd-hero"><h2>${t('Les monstres montent vers le Refuge.', 'Monsters are climbing toward the Refuge.')}</h2><p>${t('Invoque tes familiers, fusionne ceux qui sont pareils, et tiens le chemin.', 'Summon your familiars, merge matching ones, and hold the path.')}</p>${b ? `<span class="gd-rec">${icon('trophy', 14)} ${t('Record : vague', 'Best: wave')} ${b}</span>` : ''}</div>
       <div class="gd-cnt${n === 5 ? ' ok' : ''}"><b>${t('Ton groupe', 'Your party')}</b><span>${n} ${t('sur', 'of')} 5</span></div>
@@ -80,7 +81,7 @@ const GardeUI = (function () {
   /* ---------- Partie ---------- */
   function play() {
     if (!Garde.okDeck(pickSet || deck())) return; scr = 'play'; popClose();
-    st = Garde.start({seed: (Date.now() % 2147483647) || 1, runes: runes(), deck: pickSet || deck()}); slowmo = 0; white = 0;
+    st = Garde.start({seed: (Date.now() % 2147483647) || 1, runes: runes(), deck: pickSet || deck()}); slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0;
     el.innerHTML = `<div class="gd-top"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button><b class="gd-wave"></b><span class="gd-hearts"></span><button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
       <canvas class="gd-cv"></canvas>
@@ -170,7 +171,7 @@ const GardeUI = (function () {
         if (e.e) { for (let j = 0; j < (big ? 8 : 2); j++) parts.push({shard: 1, x: p.x, y: p.y, sx: p.x + (Math.random() - 0.5) * 50, sy: p.y - 20 - Math.random() * 30, l: 0.7 + Math.random() * 0.25, m: 0.95}); float('+' + e.e, p.x, p.y - 16, '#8fe3ff', 12); }
         sfx(big ? 'slam' : 'coin'); if (e.type === 'b') { shake = 16; slowmo = 0.7; white = 0.6; buzz([30, 40, 60]); ringFx(p.x, p.y, g.cell * 2.4, '#ffe9a8', 6); sfx('win'); const i = anyUnit(); if (i >= 0) say(i, 'win'); } }
       else if (e.t === 'leak') { shake = 12; redFlash = 0.5; sfx('hurt'); buzz(70); const i = anyUnit(); if (i >= 0) say(i, 'leak'); }
-      else if (e.t === 'wave') { if (e.boss) { banner = {boss: e.boss, l: 3.4, m: 3.4}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 0) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); } else { banner = {s: t('Vague', 'Wave') + ' ' + e.w, l: 1.5, m: 1.5}; if (e.w > 1) sfx('card'); } }
+      else if (e.t === 'wave') { music(e.boss ? 'boss' : 'fight'); if (e.boss) { banner = {boss: e.boss, l: 3.4, m: 3.4}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 0) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); } else { banner = {s: t('Vague', 'Wave') + ' ' + e.w, l: 1.5, m: 1.5}; if (e.w > 1) sfx('card'); } }
       else if (e.t === 'sleep') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#9fd8ff'); sfx('glass'); }
       else if (e.t === 'chaos') { const a = slotXY(e.i); burst(a.x, a.y, '#b98cff', 14, 140, 3.5); ringFx(a.x, a.y, g.cell * 0.7, '#b98cff'); sfx('reroll'); const u = st.grid[e.i]; if (u) anim.delete(u); }
       else if (e.t === 'meute') sfx('enemy');
@@ -297,7 +298,7 @@ const GardeUI = (function () {
     if (slowmo > 0) slowmo -= dt;
     if (!st.over) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (st.over) break; } }
     draw(now, dt); hudSync();
-    if (st.over && scr === 'play') { scr = 'end'; setTimeout(end, 900); sfx('lose'); }
+    if (st.over && scr === 'play') { scr = 'end'; setTimeout(end, 900); sfx('lose'); music('calm'); }
   }
   function end() {
     if (!st || !el) return; const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
@@ -338,6 +339,6 @@ const GardeUI = (function () {
     if (el || typeof Garde === 'undefined') return; el = document.createElement('div'); el.id = 'garde'; el.className = 'gd'; document.body.appendChild(el); document.body.classList.add('gd-on');
     pickSet = null; el.addEventListener('click', click); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); home();
   }
-  function close() { stop(); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
+  function close() { stop(); music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
   return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed})};
 })();
