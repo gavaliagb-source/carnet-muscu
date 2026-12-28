@@ -122,6 +122,15 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-vsh { background: #1a2533; font-size: 12.5px; color: #c9d4e3; } .gd-vsh b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gd-vsh b:first-child { text-align: left; color: #8fe3ff; } .gd-vsh b:last-child { text-align: right; color: #ffb4a8; }
 .gd-vsl { border-top: 1px solid #222e3e; } .gd-vsl span { font-size: 12.5px; color: #8fa0b8; } .gd-vsl b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; } .gd-vsl b:first-child { text-align: left; } .gd-vsl b:last-child { text-align: right; }
 .gd-next { margin: 12px 0 14px; display: flex; flex-direction: column; gap: 2px; } .gd-next small { font-size: 12.5px; color: #8fa0b8; } .gd-next b { font-size: 15px; color: #ffd98a; }
+/* Écran de fin : dégâts de chaque familier du groupe (une barre par espèce, la plus forte à 100 %) */
+.gd-dmg { margin: 10px 0 4px; text-align: left; display: flex; flex-direction: column; gap: 3px; } .gd-dmg > small { font-size: 12.5px; color: #8fa0b8; text-align: center; margin-bottom: 2px; }
+.gd-dl { display: grid; grid-template-columns: 22px minmax(0, 34%) 1fr auto; align-items: center; gap: 8px; }
+.gd-di { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; color: #ffd98a; } .gd-di img { width: 22px; height: 22px; object-fit: contain; }
+/* les deux boutons de la fin restent en vue quand la feuille défile (petit écran) */
+.gd-acts { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 16px; background: linear-gradient(to bottom, rgba(20, 29, 41, 0), #141d29 12px); display: flex; flex-direction: column; }
+.gd-dl b { font-size: 13px; font-weight: 700; color: #e6edf7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd-dl i { height: 8px; border-radius: 4px; background: #222e3e; overflow: hidden; } .gd-dl u { display: block; height: 100%; border-radius: 4px; text-decoration: none; }
+.gd-dl em { font-style: normal; font-size: 13px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 /* « .gd button » remet la police de chaque bouton à zéro (elle pèse plus qu'une classe seule) : ces boutons la reprennent ici */
 .gd .gd-ib { font-weight: 800; font-size: 14px; } .gd .gd-inv, .gd .gd-go { font-weight: 800; font-size: 17px; } .gd .gd-sec { font-weight: 700; }
 .gd-stats.one { grid-template-columns: 1fr; margin-top: -4px; } .gd-stats.one b { color: #8fe3ff; }
