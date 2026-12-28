@@ -66,7 +66,9 @@ async function main() {
       assert.equal(await estime(page), await kcal(page, 6, 60), 'basketball léger : 6 MET');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${w} px : pas de débordement horizontal`);
       await page.locator('.cd-save').click();
-      const h1 = await page.evaluate(() => { const x = S.history.at(-1), e = x.exercises[0], s = e.sets[0]; return {rn: x.routineName, d: x.duration, n: e.name, u: s.u, r: s.r, kc: s.kc, eff: s.eff, inc: s.inc, st: s.st > 0, car: isCardio(e), k: CARDIO_KIND(e.name), jour: jcDone(dkey(new Date())).map(y => y.k).join()}; });
+      /* « jour » : le jour de la séance elle-même, pas aujourd'hui. Une séance entrée après coup commence « durée » minutes avant maintenant (cvSave) :
+         dans l'heure qui suit minuit elle tombe la veille, et ce test échouait alors (vérification du 28 déc. 2026 à 0 h 22, temps universel). */
+      const h1 = await page.evaluate(() => { const x = S.history.at(-1), e = x.exercises[0], s = e.sets[0]; return {rn: x.routineName, d: x.duration, n: e.name, u: s.u, r: s.r, kc: s.kc, eff: s.eff, inc: s.inc, st: s.st > 0, car: isCardio(e), k: CARDIO_KIND(e.name), jour: jcDone(dkey(x.date)).map(y => y.k).join()}; });
       assert.deepEqual(h1, {rn: 'Cardio', d: 60, n: 'Cardio · Basketball', u: 'c', r: 60, kc: await kcal(page, 6, 60), eff: 1, inc: undefined, st: true, car: true, k: 'basket', jour: 'cd'});
       assert.deepEqual(await page.locator('.cd-stats b').evaluateAll(g => g.map(b => b.textContent.replace(/\s/g, '')).slice(0, 2)), ['60', String(h1.kc)], 'compté dans les 7 derniers jours');
       /* 4. Historique de cardio : le nom du sport, son icône */

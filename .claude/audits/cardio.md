@@ -4,6 +4,7 @@ Cardio en direct (GPS, pouls), bilan avec tracé, plans cardio, récupération d
 Comment c'est fait : `.claude/domaines/cardio.md`.
 
 ## Fragile (à lire avant de toucher)
+- Tests et heure du jour : une séance entrée après coup (`cvSave`) commence « durée » minutes avant maintenant. Dans l'heure qui suit minuit, elle tombe donc la veille : un test ne doit jamais la chercher dans « aujourd'hui », mais dans le jour de la séance. `tests/sports-browser.js` le faisait et a bloqué une publication (vérification du 28 déc. 2026 à 0 h 22, temps universel, heure des machines de GitHub). Un test se rejoue à une autre heure avec l'horloge de Playwright (`page.clock.install`).
 - Sur le web et l'iPhone, le GPS s'arrête quand l'écran s'éteint : normal, l'appli Android seule continue.
 - Le résumé `set.tk` part dans la sauvegarde de chaque séance : il doit rester petit.
 - Le GPS écran éteint n'a été vérifié que sur l'émulateur, jamais par une vraie marche.
