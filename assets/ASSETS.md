@@ -16,6 +16,7 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Accueil : 4 fonds, 3 héros, boss, familier | `assets/onboard/*.webp` | variées | `obSlides` ; composées par `scripts/onboard_art.py` |
 | Grimoire : 3 pages | `assets/grimoire/page_attr|page_class|page_combat.webp` | 1080 × 1920 (9:16) | `grimoire.js` (`Grimoire.M` : positions en %) |
 | Grimoire : jetons et signet | `assets/grimoire/node_locked|node_open|node_on.webp`, `ribbon.webp` | 256², 160 × 480 | `grimoire.js` |
+| Garde du Refuge : dalles, chemin, portail, porte, 3 monstres (images du propriétaire, 27 déc. 2026) | `assets/garde/dalles|chemin|portail|porte|m-n|m-f|m-e.webp` | 1000 × 600, 384², ≤ 360 | `garde-ui.js` (`paintBack`, `foeImg`) ; sans elles, décor dessiné par le code |
 | Habitant (pas encore affiché) | `npc/alchemy.webp` | 768 × 1152 | à brancher sur la carte |
 
 ## Intérieurs des bâtiments (scènes avec postes cliquables)
