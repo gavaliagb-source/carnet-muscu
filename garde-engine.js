@@ -102,6 +102,16 @@ const Garde = (() => {
     st.grid[a] = null; st.grid[b] = {k, rk, cd: 0.4, n: 0};
     return true;
   }
+  /* Lâcher le familier a sur le familier b : c'est celui qu'on TIENT qui décide (28 déc. 2026 : un Rouillard glissé sur un Lutin se faisait copier, sur un Mousselin il fusionnait).
+     Rend l'action à faire : 'swap', 'eat', 'merge' (fusion, greffe ou copie) ou ''. Deux pareils du même rang fusionnent toujours. */
+  function drop(st, a, b) {
+    const A = st.grid[a], B = st.grid[b]; if (st.over || a === b || !A || !B) return '';
+    const F = FAM[A.k], same = A.k === B.k && A.rk === B.rk && canMerge(st, a, b);
+    if (same) return 'merge';
+    if (F.swap) return canSwap(st, a, b) ? 'swap' : canMerge(st, a, b) ? 'merge' : '';
+    if (F.eat) return canEat(st, a, b) ? 'eat' : canMerge(st, a, b) ? 'merge' : '';
+    return canMerge(st, a, b) ? 'merge' : canSwap(st, a, b) ? 'swap' : '';
+  }
   /* Rouillard : change de place avec n'importe quel familier, ou va sur une case vide */
   const napping = u => !!u && u.nap > 0;
   const canSwap = (st, a, b) => a !== b && a >= 0 && b >= 0 && a < SLOTS && b < SLOTS && !!st.grid[a] && ((!!FAM[st.grid[a].k].swap) || (!!st.grid[b] && !!FAM[st.grid[b].k].swap)) && (!st.grid[b] || st.grid[b].rk === st.grid[a].rk) && !napping(st.grid[a]) && !napping(st.grid[b]);
@@ -430,7 +440,7 @@ const Garde = (() => {
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, swap, canSwap, eat, canEat, wake, hold, HEROES, HERO_T, heroReady, heroCast,
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HEROES, HERO_T, heroReady, heroCast,
     duel, duelStep, duelRun, DU, waveT, bossCount, bossHp, refShare, hpFlow, rule, MET_T, MARK_T, DOOM_T, PUSH_T, SICK_T, CRIT, CRIT_X, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun, _addFoe: addFoe, _bossPower: bossPower};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

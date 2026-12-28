@@ -638,8 +638,10 @@ const GardeUI = (function () {
   function doEat(a, b) { if (!Garde.canEat(st, a, b)) return false; Garde.eat(st, a, b); sfx('slam'); buzz(16); sel = -1; return true; }
   function up(e) {
     clearTimeout(holdT); if (!drag) return; const d = drag, p = pt(e), i = slotAt(p.x, p.y); drag = null; if (!st || st.over) return;
-    if (d.on) { if (i >= 0 && i !== d.i && !doMerge(d.i, i) && !doEat(d.i, i) && !doSwap(d.i, i)) sfx('tick'); return; }
-    if (sel >= 0 && sel !== d.i) { if (!doMerge(sel, d.i) && !doEat(sel, d.i) && !(Garde.FAM[st.grid[sel] ? st.grid[sel].k : 'panda'].swap && doSwap(sel, d.i))) sel = d.i; } else sel = sel === d.i ? -1 : d.i;
+    /* celui qu'on tient décide (Garde.drop) ; sur une case vide, seul le Rouillard se déplace */
+    const go = (a, b) => { const w = st.grid[b] ? Garde.drop(st, a, b) : 'swap'; return w === 'merge' ? doMerge(a, b) : w === 'eat' ? doEat(a, b) : w === 'swap' ? doSwap(a, b) : false; };
+    if (d.on) { if (i >= 0 && i !== d.i && !go(d.i, i)) sfx('tick'); return; }
+    if (sel >= 0 && sel !== d.i) { if (!st.grid[sel] || !go(sel, d.i)) sel = d.i; } else sel = sel === d.i ? -1 : d.i;
   }
   function click(e) {
     const b = e.target.closest('[data-g]'); if (!b || !el) return; const a = b.dataset.g;

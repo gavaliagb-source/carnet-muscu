@@ -103,6 +103,10 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     await page.waitForFunction(() => GardeUI._state().duel.a.ref > 0, null, {timeout: 8000}); assert.equal(await page.evaluate(() => GardeUI._state().duel.a.lives), 3, 'le Reflet ne coûte pas de vie');
     await page.evaluate(() => { GardeUI._state().duel.pt = 0.2; }); await page.waitForFunction(() => { const d = GardeUI._state().duel, bs = st => st.foes.filter(f => f.type === 'b'); return d.ph === 'boss' && bs(d.a).length === 1 && bs(d.b).length === 1 && bs(d.a)[0].pow === 'meute'; }, null, {timeout: 6000});
     assert.ok(await page.evaluate(() => { const d = GardeUI._state().duel, a = d.a.foes.find(f => f.type === 'b'), b = d.b.foes.find(f => f.type === 'b'); return a.max >= Garde.bossHp(1, 1) && b.max > Garde.bossHp(1, 1); }), 'ce que j’ai fait à mon Reflet a grossi le boss du rival');
+    /* pouvoirs croisés : le Rouillard glissé sur un Lutin change de place avec lui (avant, le Lutin le copiait) */
+    await page.evaluate(() => { const g = GardeUI._state().st.grid; g.fill(null); g[10] = {k: 'rhino', rk: 2, cd: 9, n: 0}; g[11] = {k: 'lutin', rk: 2, cd: 9, n: 0}; });
+    { const a = await at(10), b = await at(11); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, a[1], {steps: 4}); await page.mouse.move(...b, {steps: 4}); await page.mouse.up(); }
+    assert.deepEqual(await page.evaluate(() => { const g = GardeUI._state().st.grid; return [g[10] && g[10].k, g[11] && g[11].k]; }), ['lutin', 'rhino']);
     /* le vent d'un boss vise une rangée : un toucher sur cette rangée la retient */
     await page.evaluate(() => { const s = GardeUI._state().st; s.push = {r: 1, dir: 1, t: 2.5}; }); { const c = await at(7); await page.mouse.click(...c); } assert.equal(await page.evaluate(() => GardeUI._state().st.push), null, 'rangée retenue');
     await page.evaluate(() => { const d = GardeUI._state().duel; [d.a, d.b].forEach(st => st.foes.forEach(f => { if (f.type === 'b') { f.hp = 1; f.p = Math.max(f.p, 0.3); } })); d.b.grid[7] = {k: 'panda', rk: 7, cd: 0, n: 0}; });

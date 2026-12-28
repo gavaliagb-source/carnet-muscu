@@ -290,3 +290,11 @@ test('Renforcer fait aussi monter le pouvoir propre des familiers de soutien et 
   const ink = lv => { const st = base(lv); st.grid[6] = {k: 'lion', rk: 1, cd: 0, n: 0}; const f = F(1, 'e', 0.3, 1e6); f.inkT = 99; st.foes = [f]; first(st, 'hit'); return 1e6 - f.hp; };
   assert.ok(ink(5) > ink(1) * 1.1, `encre : ${ink(1)} puis ${ink(5)}`);
 });
+
+test('pouvoirs qui se croisent : le familier qu’on tient décide (échange, manger, copie, greffe)', () => {
+  const mk = (ka, kb, ra = 2, rb = 2) => { const st = G.start({seed: 2, deck: ['rhino', 'lutin', 'axolotl', 'sanglier', 'panda']}); st.grid[0] = {k: ka, rk: ra, cd: 9, n: 0}; st.grid[1] = {k: kb, rk: rb, cd: 9, n: 0}; return st; };
+  assert.equal(G.drop(mk('rhino', 'lutin'), 0, 1), 'swap'); assert.equal(G.drop(mk('rhino', 'axolotl'), 0, 1), 'swap'); assert.equal(G.drop(mk('rhino', 'rhino'), 0, 1), 'merge'); assert.equal(G.drop(mk('rhino', 'panda', 2, 3), 0, 1), '');
+  assert.equal(G.drop(mk('lutin', 'rhino'), 0, 1), 'merge'); assert.equal(G.drop(mk('axolotl', 'rhino'), 0, 1), 'merge'); assert.equal(G.drop(mk('panda', 'rhino'), 0, 1), 'swap'); assert.equal(G.drop(mk('panda', 'lutin'), 0, 1), 'merge');
+  assert.equal(G.drop(mk('sanglier', 'lutin'), 0, 1), 'eat'); assert.equal(G.drop(mk('sanglier', 'axolotl'), 0, 1), 'eat'); assert.equal(G.drop(mk('sanglier', 'sanglier'), 0, 1), 'merge'); assert.equal(G.drop(mk('sanglier', 'panda', 1, 2), 0, 1), '');
+  const st = mk('lutin', 'rhino'); assert.ok(G.merge(st, 0, 1)); assert.equal(st.grid[0].k, 'rhino', 'tenu, le Lutin copie');
+});
