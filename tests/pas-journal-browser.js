@@ -9,6 +9,8 @@ const {APP_VERSION} = require('../runelift-config');
       une appli qui écrit les pas du jour d'un seul bloc de minuit à minuit (Samsung Health le fait) n'en rendait que les trois quarts à 18 h.
       La journée entière est maintenant demandée, jusqu'au minuit suivant (un jour de 25 heures perdait aussi sa dernière heure) ;
    2. le journal resté ouvert gardait les pas de son dernier dessin : au retour dans l'appli ils sont relus tout de suite.
+   3. (même soir) une fois Samsung Health relié à Health Connect, 7 928 pas au lieu de 4 790 : Health Connect additionnait presque les pas du téléphone et le bloc de Samsung Health.
+      Le journal garde maintenant la plus grande source (« src », module Android ver 8).
    Même cause ailleurs : la distance d'une séance sur tapis « corrigée » avec les pas de Health Connect (hcStepsFill) recevait la part d'un bloc, pas les pas de la séance.
    Health Connect est imité avec sa règle de partage par la durée ; l'heure est fixée à 18 h 11, heure de Montréal.
    Usage : node tests/pas-journal-browser.js http://localhost:8770/ */
@@ -23,7 +25,7 @@ async function open(browser, {w = 360, h = 760, lang = 'fr', plat = 'android', h
   await page.clock.setFixedTime(new Date(heure));
   await page.addInitScript(([v, lang, plat]) => {
     /* Health Connect imité : des enregistrements {s, e, n} ; une lecture rend, pour chacun, n × (durée commune avec la période) / (sa durée) */
-    const hc = window.__hc = {recs: [], calls: [], refuseAvenir: false, panne: false};
+    const hc = window.__hc = {recs: [], calls: [], refuseAvenir: false, panne: false, prio: [], v8: false, vide: false};
     const ok = async () => ({ok: true});
     const H = {status: async () => ({available: true, ver: 7, reason: 'ok', granted: ['workout', 'calories', 'weight', 'steps'], apple: plat === 'ios'}), request: async () => ({granted: ['steps']}), saveWorkout: ok, saveNutrition: ok,
       readWeight: async () => ({items: []}), readHeartRate: async () => ({items: []}), readRecovery: async () => ({sleep: [], rhr: [], hrv: []}), readExercise: async () => ({items: []}), openSettings: ok,
@@ -31,8 +33,17 @@ async function open(browser, {w = 360, h = 760, lang = 'fr', plat = 'android', h
         if (hc.panne) return Promise.reject(new Error('no_permission'));
         if (!(a < b)) return Promise.reject(new Error('end time needs be after start time'));
         if (hc.refuseAvenir && b > Date.now() + 60000) return Promise.reject(new Error('fin dans l’avenir refusée'));
-        let n = 0; for (const r of hc.recs) { const s = +new Date(r.s), e = +new Date(r.e), commun = Math.min(b, e) - Math.max(a, s); if (commun > 0) n += r.n * commun / (e - s); }
-        return Promise.resolve({steps: Math.round(n)}); }};
+        /* Comme le vrai : pour chaque tranche de temps, UN seul enregistrement compte (la source la plus haute dans hc.prio, puis le dernier écrit), pour la part de sa durée
+           qui tombe dans la tranche. Avec hc.v8 (module Android ver 8), la réponse donne aussi le total de chaque source prise seule. */
+        const T = x => +new Date(x), rang = r => { const k = hc.prio.indexOf(r.o || ''); return k < 0 ? 99 : k; };
+        const total = recs => { const R = recs.filter(r => Math.min(b, T(r.e)) > Math.max(a, T(r.s)));
+          const pts = [...new Set([a, b, ...R.flatMap(r => [T(r.s), T(r.e)])].filter(t => t >= a && t <= b))].sort((x, y) => x - y); let n = 0;
+          for (let i = 0; i + 1 < pts.length; i++) { const C = R.filter(r => T(r.s) <= pts[i] && T(r.e) >= pts[i + 1]); if (!C.length) continue;
+            const g = C.reduce((m, r) => rang(r) < rang(m) || (rang(r) === rang(m) && hc.recs.indexOf(r) > hc.recs.indexOf(m)) ? r : m); n += g.n * (pts[i + 1] - pts[i]) / (T(g.e) - T(g.s)); }
+          return Math.round(n); };
+        const rep = {steps: total(hc.recs)};
+        if (hc.v8) rep.src = hc.vide ? [] : [...new Set(hc.recs.map(r => r.o || ''))].map(o => ({p: o, n: total(hc.recs.filter(r => (r.o || '') === o))})).filter(x => x.n > 0);
+        return Promise.resolve(rep); }};
     const L = {shareFile: ok, shareText: ok, print: ok, saveImage: ok, live: ok, pending: async () => ({items: []}), launch: async () => ({}), widget: ok, bg: ok, remind: ok, remindTest: ok, bgNow: ok, status: async () => ({notif: true})};
     const P = {RLHealth: H, RLLive: L, RLGps: {start: ok, stop: ok, pull: async () => ({pts: [], n: 0, on: false}), status: async () => ({on: false, perm: true, ver: 1})}, SocialLogin: {initialize: ok, login: async () => { throw new Error('test'); }, logout: ok}};
     Object.values(P).forEach(x => { x.addListener = async () => ({remove: async () => {}}); });
@@ -133,6 +144,29 @@ async function main() {
     await page.evaluate(() => { const H = Capacitor.Plugins.RLHealth, lire = window.__lire = H.readSteps; let n = 0; H.readSteps = o => ++n === 2 ? Promise.reject(new Error('panne')) : lire(o); });
     assert.equal(await page.evaluate(() => hcStepsFill()), 0); assert.deepEqual(await etat(), [0, null]);
     await page.evaluate(() => { Capacitor.Plugins.RLHealth.readSteps = window.__lire; S.history = []; });
+
+    /* ---- Une seule source de pas à la fois (fdStepsBest) : le cas du propriétaire après avoir relié Samsung Health à Health Connect ---- */
+    /* 16. Le téléphone compte 3 290 pas par petits bouts (46 minutes en tout) et Samsung Health écrit 4 790 pas d'un seul bloc pour la journée. Le téléphone passe avant
+           dans la priorité : Health Connect additionne presque les deux (7 927 ; lui en voyait 7 928). Avec le module Android ver 8, le journal garde la plus grande source : 4 790. */
+    const TEL = 'tel', SH = 'com.sec.android.app.shealth';
+    const bouts = [...Array(46)].map((_, i) => ({o: TEL, s: new Date(Date.parse('2026-12-27T13:00:00.000Z') + i * 600000).toISOString(), e: new Date(Date.parse('2026-12-27T13:01:00.000Z') + i * 600000).toISOString(), n: i < 24 ? 72 : 71}));
+    assert.equal(bouts.reduce((t, r) => t + r.n, 0), 3290);
+    const double = [...bouts, {...bloc('2026-12-27', 4790), o: SH}];
+    const regler = (prio, v8, vide = false) => page.evaluate(([prio, v8, vide]) => { Object.assign(window.__hc, {prio, v8, vide}); }, [prio, v8, vide]);
+    await page.clock.setFixedTime(new Date('2026-12-27T19:55:00-05:00'));
+    await regler([TEL, SH], false); await poser(page, double); await ouvrir(page); await attendre(page, '7927'); /* vieille appli Android : le total de Health Connect, compté en double */
+    await regler([TEL, SH], true); await poser(page, double); await ouvrir(page); await attendre(page, '4790');
+    /* 17. Samsung Health en premier dans la priorité : Health Connect donne déjà 4 790, le journal aussi, vieille appli ou pas */
+    await regler([SH, TEL], false); await poser(page, double); await ouvrir(page); await attendre(page, '4790');
+    await regler([SH, TEL], true); await poser(page, double); await ouvrir(page); await attendre(page, '4790');
+    /* 18. Deux sources qui comptent les mêmes minutes par petits bouts, la plus petite en premier : Health Connect ne garde que la première (3 290) ; le journal montre celle de la montre (5 060) */
+    const montre = bouts.map(r => ({...r, o: 'montre', n: 110}));
+    await regler([TEL, 'montre'], false); await poser(page, [...bouts, ...montre]); await ouvrir(page); await attendre(page, '3290');
+    await regler([TEL, 'montre'], true); await poser(page, [...bouts, ...montre]); await ouvrir(page); await attendre(page, '5060');
+    /* 19. Liste « src » vide (iPhone : Apple Santé retire déjà les doublons) : le total reçu est gardé tel quel */
+    await regler([SH, TEL], true, true); await poser(page, double); await ouvrir(page); await attendre(page, '4790');
+    assert.deepEqual(await page.evaluate(() => [fdStepsBest({steps: 12, src: []}), fdStepsBest({steps: 12}), fdStepsBest({steps: 12, src: [{p: 'a', n: 0}]}), fdStepsBest({steps: 9000, src: [{p: 'a', n: 4000.4}, {p: 'b', n: 3000}]}), fdStepsBest(null)]), [12, 12, 12, 4000, 0]);
+    await regler([], false);
     assert.deepEqual(errors, []); await ctx.close();
 
     /* 11. Coquille iPhone (Apple Santé) : même lecture ; anglais, 320 px : la case s'appelle « Steps » et la rangée tient dans l'écran */
@@ -142,7 +176,7 @@ async function main() {
     assert.deepEqual(await appels(ip.page), [JOUR['2026-12-27'].join(' → ')]);
     assert.equal(await ip.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.fjst > *')].every(e => e.getBoundingClientRect().right <= innerWidth)), true);
     assert.deepEqual(ip.errors, []); await ip.ctx.close();
-    console.log('Pas du journal : journée entière demandée à Health Connect (un bloc de minuit à minuit n’est plus coupé à « maintenant »), jours de 23 et 25 heures, jour à venir sans pas, repli si la fin dans l’avenir est refusée, relecture au retour dans l’appli, délais de 2 et 10 minutes, panne sans erreur, coquille iPhone et anglais. Tapis : un bloc d’une journée ne « corrige » plus la distance, des pas à la minute oui.');
+    console.log('Pas du journal : journée entière demandée à Health Connect (un bloc de minuit à minuit n’est plus coupé à « maintenant »), jours de 23 et 25 heures, jour à venir sans pas, repli si la fin dans l’avenir est refusée, relecture au retour dans l’appli, délais de 2 et 10 minutes, panne sans erreur, coquille iPhone et anglais. Tapis : un bloc d’une journée ne « corrige » plus la distance, des pas à la minute oui. Une seule source à la fois : plus de pas comptés deux fois quand le téléphone et Samsung Health écrivent chacun les leurs.');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

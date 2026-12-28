@@ -707,11 +707,17 @@ function fdStepsRead(d) {
   const lire = fin => { try { return Promise.resolve(HC().readSteps({start: a.toISOString(), end: fin.toISOString()})); } catch (e) { return Promise.reject(e); } };
   return lire(b).catch(e => { const n = new Date(); if (b <= n || n <= a) throw e; return lire(n); });
 }
+/* 27 déc. 2026 : une seule source de pas à la fois, comme les autres applis. Le module Android (ver 8) donne dans « src » le total de chaque source prise seule :
+   on garde la plus grande. Le total de Health Connect (« steps ») additionnait presque les pas comptés par le téléphone et ceux de Samsung Health, écrits d'un seul bloc
+   pour la journée, quand le téléphone passait avant dans la priorité réglée par le joueur (7 928 au lieu de 4 790 chez le propriétaire) ; et quand deux sources comptent
+   les mêmes minutes, il ne garde que la première de la liste, même si elle a moins de pas. Appli Android plus vieille, ou iPhone (liste vide : Apple Santé retire
+   déjà les doublons) : « steps ». */
+const fdStepsBest = r => { const a = ((r && r.src) || []).map(x => +(x && x.n) || 0).filter(n => n > 0); return Math.round(a.length ? Math.max(...a) : +(r && r.steps) || 0); };
 function fdSteps(d) {
   try { if (typeof hcSteps !== 'function' || !hcSteps() || d > fdToday()) return null; } catch (e) { return null; } /* un jour à venir n'a pas de pas : rien à lire, rien à montrer */
   const c = fdStepC[d]; if (c && (c.busy || Date.now() - c.t < (d === fdToday() ? 2 : 10) * 60000)) return c.n; /* aujourd'hui : relu au plus toutes les 2 minutes (les pas montent) ; un autre jour : 10 */
   fdStepC[d] = {n: c ? c.n : null, t: c ? c.t : 0, busy: 1};
-  fdStepsRead(d).then(r => { const n = Math.round(+(r && r.steps) || 0), old = c ? c.n : null; fdStepC[d] = {n, t: Date.now()}; if (n !== old && ['food', 'foodm'].includes(cur().v)) render(); }, () => { fdStepC[d] = {n: c ? c.n : null, t: Date.now()}; });
+  fdStepsRead(d).then(r => { const n = fdStepsBest(r), old = c ? c.n : null; fdStepC[d] = {n, t: Date.now()}; if (n !== old && ['food', 'foodm'].includes(cur().v)) render(); }, () => { fdStepC[d] = {n: c ? c.n : null, t: Date.now()}; });
   return c ? c.n : null;
 }
 /* Retour dans l'appli (27 déc. 2026) : le journal resté ouvert montrait les pas de son dernier dessin, parfois vieux de plusieurs heures.
