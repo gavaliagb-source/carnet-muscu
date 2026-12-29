@@ -40,3 +40,23 @@
 - Il veut que Gemini serve aussi à regarder des vidéos quand un détail du jeu modèle n'est pas sûr.
 - Marche des ennemis, vue image par image dans une vidéo du jeu modèle : un seul dessin par monstre, de trois quarts et penché vers l'avant, jamais de dos ni retourné, même en montant. Les petits sont des boules sans jambes qui sortent du portail en gelée (minces, puis larges, puis normales) et glissent presque sans bouger. Le boss avance penché, les bras devant.
 - Le propriétaire trouve que les nôtres montent « comme en reculons » (de face, avec des jambes qui marchent). Essai mis dans la page « Combats sur six maps » : penchés vers l'avant, sautillement en montant, sortie du portail en gelée. En attente de sa réponse : redessiner les 12 ennemis de trois quarts.
+
+## Décidé à voix haute, fin de journée du 29 déc.
+- **Nourriture (idée du propriétaire)** : chaque famille a sa nourriture ; on nourrit un familier pour le monter de niveau. Elle remplace la réserve d'expérience et les copies du jeu modèle, pas de monnaie en plus. Gagnée par les séances et les coffres, famille au hasard ; la famille bénie donne plus de la sienne.
+- Nouveaux familiers par les œufs (coffres, Couvoir) ; un doublon devient de la nourriture de sa famille.
+- Même rareté que le jeu modèle, « que ça soit pas trop automatiquement » : ça se mérite. Relevé (Alucare, table de coûts) : du niveau 1 au maximum, une commune demande 13 576 cartes, une rare 4 376, une épique 584 (part du niveau 5), une légendaire 72 (part du niveau 7) ; environ 156 000 à 327 000 pièces.
+- **Dix héros, un personnage chacun** (fin des versions homme et femme), cinq hommes et cinq femmes, d'origines différentes. Changer le visage des héros déjà choisis n'est pas grave (seulement ses amis dans l'appli). Lui montrer les dix avant de toucher à l'appli.
+- Import de Hevy : à surveiller. Mesuré : 30 séances = niveau 11, 150 = niveau 25, 300 = niveau 35, 1 060 Or et 53 médailles ; aucun matériau, coffre ni bâtiment. Réparé le soir même (12.377.1) : l'import empêchait le coffre de départ.
+
+**À lui faire approuver**
+- Import : l'ancien historique donne le niveau du héros, les médailles et l'Or qui va avec, mais jamais de nourriture, d'œuf ni de coffre (la règle à écrire dans la Garde : seulement les séances finies dans l'appli).
+- Chiffres de la nourriture (simulation /tmp/sim.py, à refaire en test) : 20 portions par séance, coffre de 30 toutes les trois séances, échange 3 contre 1 ; niveaux 1 à 15 : 2, 4, 10, 20, 40, 60, 90, 130, 180, 240, 310, 390, 480, 580 portions. Équipe de cinq : à 3,5 séances par semaine, niveau 5 après 1 mois, 8 après 6 mois, 10 après 1 an, 12 après 2 ans.
+- Costumes par héros : trois à la sortie (gagné en s'entraînant, passe, boutique), soit 30 images, puis deux nouveaux par saison en tout.
+- Dix héros essayés : Guerrier noir, Rôdeuse autochtone, Moine asiatique (femme), Soigneur latino, Templière blanche, Paladin polynésien, Lame du Col (femme), Ombre du Moyen-Orient (homme), Druide blanc, Sage à la peau foncée (femme).
+
+**Ajouts de la soirée (29 déc., à voix haute)**
+- Oui : redessiner les douze ennemis de trois quarts, comme le jeu modèle.
+- Oui : ensembles d'équipement par famille. Arme, armure et anneau d'une même famille renforcent les familiers de cette famille.
+- Oui : dix héros, un personnage chacun, origines variées ; à lui montrer. Il trouve les héros actuels trop loin du style des familiers : quatre styles à lui montrer, il en choisit un, puis on refait les dix.
+- À vérifier : cohérence de tout le jeu ; chaque bâtiment ET chaque amélioration doivent servir ; combats de guilde en équipe dans le style du jeu modèle.
+- Demandé : lui montrer la chaîne de départ du Village (démo).
