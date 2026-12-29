@@ -144,3 +144,25 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-ri .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } .gd-rn:not(.on) .gd-ri .gd-rimg { filter: saturate(.55) brightness(.8); } .gd-rn.no .gd-ri .gd-rimg { filter: grayscale(1) brightness(.6); }
 .gd-fb em .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .gd-up { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+/* Bas de l'écran de partie, habillage « le Nid » (choisi par le propriétaire le 28 déc. 2026 parmi trois maquettes, pour ne ressembler à aucun autre jeu du genre) :
+   les familiers du groupe sont des médaillons de pierre en arc, l'invocation est un nid où repose l'œuf du familier actif. Ces règles passent après les anciennes, qu'elles remplacent. */
+.gd-bar { background: linear-gradient(#141b26, #0c1119); border-top: 2px solid #3b2f1c; padding: 8px 10px 12px; flex-direction: column-reverse; gap: 4px; }
+.gd-deck { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 2px; gap: 0; width: 100%; max-width: 440px; margin: 0 auto; }
+.gd-up { width: min(56px, 16.5vw); height: min(56px, 16.5vw); flex: none; border-radius: 50% !important; padding: 0 !important; background: radial-gradient(circle at 50% 35%, #3a4352, #1a212c 70%) !important; border: 3px solid #8d7a52 !important; box-shadow: inset 0 0 0 2px var(--c), 0 3px 0 #0a0d12; overflow: visible; }
+.gd-up:nth-child(2), .gd-up:nth-child(4) { translate: 0 -7px; } .gd-up:nth-child(3) { translate: 0 -11px; }
+.gd-up img { width: 78%; max-width: none; margin: 0; position: absolute; top: 3%; left: 11%; }
+.gd-up i { position: absolute; top: -7px; right: -7px; background: #8d7a52; color: #14100a; border-radius: 9px; padding: 0 5px; font-size: 9.5px; line-height: 1.55; white-space: nowrap; }
+.gd-up b { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; background: #0c1119; border: 1.5px solid #3b4a5e; border-radius: 9px; padding: 0 6px; font-size: 11px; line-height: 1.45; white-space: nowrap; }
+.gd-up.no { border-color: #4a4538 !important; box-shadow: inset 0 0 0 2px #2c3a4e, 0 3px 0 #0a0d12; } .gd-up.max b { border-color: #c9a24e; }
+.gd-row { justify-content: space-between; margin-top: 22px; }
+.gd-inv { flex: none; width: 78px; height: 78px; min-height: 0; border-radius: 50%; flex-direction: column; gap: 0; position: relative; background: radial-gradient(circle at 50% 60%, #6b4a22 0 38%, #3d2a12 39% 62%, #241708 63%) !important; box-shadow: 0 0 0 3px #8d7a52, 0 5px 0 #14100a, 0 0 22px rgba(255, 200, 110, .35); }
+.gd-inv::before { content: ''; width: 54px; height: 54px; background: var(--egg) center / contain no-repeat; margin-top: -8px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
+.gd-inv span { position: absolute; top: -21px; left: 50%; translate: -50% 0; font-size: 12px; color: #e9d7a8; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.gd-inv b { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; background: #f0c66a; color: #2a1a04; padding: 1px 12px; box-shadow: 0 2px 0 #7a5a16; white-space: nowrap; }
+.gd-inv:active { transform: translateY(2px); box-shadow: 0 0 0 3px #8d7a52, 0 3px 0 #14100a; }
+.gd-inv.no { background: radial-gradient(circle at 50% 60%, #3a3f48 0 38%, #262b33 39% 62%, #171b21 63%) !important; box-shadow: 0 0 0 3px #4a4f58, 0 5px 0 #0a0d12; } .gd-inv.no::before { filter: grayscale(.8) brightness(.6); } .gd-inv.no b { background: #3a4456; color: #a9b5c7; box-shadow: none; } .gd-inv.no span { color: #8394aa; }
+.gd-sh { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; } .gd-row .gd-hb { margin-left: auto; } .gd-row > .gd-sh + .gd-inv { margin: 0 auto; }
+.gd-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; } .gd-row .gd-hb { justify-self: end; width: 58px; height: 58px; } .gd-row .gd-hb span { width: 47px; height: 47px; }
+/* petit écran (téléphone court, clavier, paysage) : le nid et les médaillons rapetissent et l'arc s'aplatit, pour laisser la place au plateau */
+@media (max-height: 640px) { .gd-bar { padding: 6px 10px 10px; } .gd-up { width: min(46px, 15vw); height: min(46px, 15vw); } .gd-up:nth-child(n) { translate: none; } .gd-row { margin-top: 23px; } .gd-inv { width: 62px; height: 62px; } .gd-inv::before { width: 44px; height: 44px; margin-top: -6px; } .gd-row .gd-hb { width: 48px; height: 48px; } .gd-row .gd-hb span { width: 39px; height: 39px; } }
+

@@ -123,6 +123,8 @@ const GardeUI = (function () {
 
   const ls = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
+  /* Le bouton d'invocation est un nid : on y voit l'œuf du familier actif du joueur dans Runelift (l'œuf mystère s'il n'en a pas encore). Choix du propriétaire, 28 déc. 2026. */
+  const eggSrc = () => { try { return compEgg(compSt().act); } catch (e) { return 'fam/oeuf.webp'; } };
   const runes = () => Garde.okRunes(ls().ru);
   /* Chaque Rune a son image : celles déjà peintes pour le Puits des Runes (assets/rf/runes), choisies par thème. Une Rune sans image garde son icône. */
   const RUNE_ART = {constellation: 'constellation', oeil: 'devin', brasier: 'brasier', flambee: 'braise', racines: 'epines', mousse: 'bouquet', abysse: 'puits', ressac: 'maree', tresor: 'tresor', veilleuse: 'bougie',
@@ -247,7 +249,7 @@ const GardeUI = (function () {
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
     el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button>${duel ? `<span class="gd-rv"><span class="gd-ra">${heroIc(rival.hero, 18)}</span><span class="gd-rt"><b>${E(t(...RIVAL[rival.lv]))}</b><small>${t('Rival', 'Rival')}, ${t('niveau', 'level')} ${rival.lv + 1}</small></span></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
       <canvas class="gd-cv"></canvas>
-      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
+      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn" style="--egg:url(${eggSrc()})"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
       <div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div></div>`;
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
