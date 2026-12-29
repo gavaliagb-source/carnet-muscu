@@ -633,3 +633,4 @@
 | 2026-12-28 | 12.372.0 | Claude | garde-engine.js : start({pw, hw}), okPw, power, PW_MAX, HW_MAX, duel (d.P, rival à ma force), pK (DU.pk0, DU.pk1) ; garde-ui.js : famLvl, gearPct, heroLvl, famMul, force, ligne .gd-fo et fiche du familier ; tests/garde.test.js (test « force venue de Runelift »). |
 | 2026-12-28 | 12.373.0 | Claude | garde-ui.js : RUNE_ART, runeSrc, runeIm, pastille de Rune dans drawUnit, upDown / heldAt (appui long sur .gd-up, plus sur le plateau), conseil « i » ; garde.css (.gd-rimg, .gd-up) ; tests/garde-browser.js. |
 | 2026-12-28 | 12.374.0 | Claude | garde.css (bloc « le Nid » à la fin : .gd-bar, .gd-deck, .gd-up, .gd-row, .gd-inv, écrans courts) ; garde-ui.js : eggSrc, --egg sur .gd-inv. |
+| 2026-12-28 | 12.375.0 | Claude | src/js/compagnon/mouvement.js (FamMove : RIG, film, bake, draw, blink, live) ; garde-ui.js drawUnit, tree, loop, close ; garde.css .gd-one ; tests/mouvement-browser.js. |
