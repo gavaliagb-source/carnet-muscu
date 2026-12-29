@@ -227,7 +227,7 @@ const GardeUI = (function () {
     const tx = u ? ruleTx(u, live.i) : '';
     pop = k;
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet" style="--c:${col(k)};--r:${rar.c}"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
-      <div class="gd-one"><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div><h3>${E(nm(k))}</h3>
+      <div class="gd-one"><canvas width="288" height="288" data-s="${u ? stageOf(u.rk) : 2}"></canvas><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div><h3>${E(nm(k))}</h3>
       <p class="gd-chips"><span class="r">${t(...rar.n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
       <p class="gd-role">${(x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k]))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
       <div class="gd-stats"><span><small>${t('Dégâts', 'Damage')}</small><b>${Math.round(F.d * (u ? (st.pw[k] || 1) : famMul(k)))}</b></span><span><small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span><small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
@@ -237,6 +237,7 @@ const GardeUI = (function () {
       <h4 class="gd-th">${t('Runes', 'Runes')}<small>${live ? t('Gravées avant la partie', 'Engraved before the game') : t('Une par palier, à changer quand tu veux', 'One per tier, change it anytime')}</small></h4>
       <div class="gd-tree"><div class="gd-tier">${node(R[0])}${lv(10)}${node(R[1])}</div><div class="gd-tier lock">${soon()}${lv(20)}${soon()}</div><div class="gd-tier lock one">${lv(30)}${soon()}</div></div>
       <p class="gd-note">${t('Premier palier ouvert à tous pendant l’essai. Les paliers 20 et 30 arrivent plus tard.', 'First tier open to everyone during the trial. Tiers 20 and 30 come later.')}</p></div></div>`);
+    try { const bx = el.querySelector('.gd-pop .gd-one'), c = bx.querySelector('canvas'), s = +c.dataset.s, sh = new Image(); sh.src = famSrc(k, s, 'c'); FamMove.live(c, def(k).p, s, bx.querySelector('img'), sh, () => bx.classList.add('mv')); } catch (e) {}   /* il bouge ; le toucher le fait attaquer */
   }
   function popClose() { const p = el && el.querySelector('.gd-pop'); if (p) p.remove(); pop = null; }
 
@@ -357,7 +358,7 @@ const GardeUI = (function () {
       duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
-      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id); if (an) { an.punch = 1; if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; } } shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
+      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; } } shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
       else if (e.t === 'kill') { const p = pathAt(e.p), big = e.type === 'b' || e.type === 'e'; burst(p.x, p.y, 'rgba(40,30,50,.9)', big ? 26 : 9, big ? 190 : 110, big ? 6 : 4); burst(p.x, p.y, '#ffe9a8', big ? 14 : 4, 150, 2.5);
         if (e.e) { for (let j = 0; j < (big ? 8 : 2); j++) parts.push({shard: 1, x: p.x, y: p.y, sx: p.x + (Math.random() - 0.5) * 50, sy: p.y - 20 - Math.random() * 30, l: 0.7 + Math.random() * 0.25, m: 0.95}); float('+' + e.e, p.x, p.y - 16, '#8fe3ff', 12); }
         sfx(big ? 'slam' : 'coin'); if (e.type === 'b') { const full = !e.half; shake = full ? 16 : 8; if (full) { slowmo = duel ? 0.3 : 0.7; white = duel ? 0.35 : 0.6; buzz([30, 40, 60]); sfx('win'); const i = anyUnit(); if (i >= 0) say(i, 'win'); } ringFx(p.x, p.y, g.cell * (full ? 2.4 : 1.3), '#ffe9a8', 6); } }
@@ -406,6 +407,7 @@ const GardeUI = (function () {
   }
 
   /* ---------- Dessin ---------- */
+  const film = (k, s) => { try { return FamMove.film(def(k).p, s, img(famSrc(k, s)), window.devicePixelRatio > 1.5 ? 112 : 80); } catch (e) { return null; } };
   function drawUnit(u, i, now, lifted) {
     const g = geo, a = lifted || slotXY(i); let an = anim.get(u);
     if (!an) { an = {born: now, punch: 0, blink: now + 1500 + Math.random() * 4000, ph: Math.random() * 6}; anim.set(u, an); burst(a.x, a.y, col(u.k), 12, 150, 3); ringFx(a.x, a.y, g.cell * 0.7, col(u.k)); }
@@ -421,7 +423,10 @@ const GardeUI = (function () {
     cx.strokeStyle = hexA(col(u.k), asleep ? 0.3 : 0.85); cx.lineWidth = u.rk >= 5 ? 2.6 : 1.8; cx.beginPath(); cx.ellipse(a.x, base - 4, g.cell * 0.38, g.cell * 0.17, 0, 0, 7); cx.stroke();
     if (u.rk >= 5) { cx.strokeStyle = hexA('#ffe9a8', 0.5 + 0.3 * Math.sin(now / 260)); cx.lineWidth = 1.4; cx.beginPath(); cx.ellipse(a.x, base - 4, g.cell * 0.45, g.cell * 0.21, 0, 0, 7); cx.stroke(); }
     cx.restore();
-    if (im) { const sy = br * (1 - an.punch * 0.1), sx = (2 - br) * (1 + an.punch * 0.12), dy = lifted ? -8 : 0; cx.save(); cx.translate(a.x + (an.dx || 0) * an.punch * 7, base + z * 0.08 + dy + (an.dy || 0) * an.punch * 7); cx.scale(sx, sy); if (asleep) cx.globalAlpha = 0.8; cx.drawImage(im, -z / 2, -z, z, z); cx.restore(); }
+    if (im) { const sy = br * (1 - an.punch * 0.1), sx = (2 - br) * (1 + an.punch * 0.12), dy = lifted ? -8 : 0; cx.save(); cx.translate(a.x + (an.dx || 0) * an.punch * 7, base + z * 0.08 + dy + (an.dy || 0) * an.punch * 7); cx.transform(sx, 0, -(an.dx || 0) * an.punch * 0.16, sy, 0, 0); if (asleep) cx.globalAlpha = 0.8;
+      /* familier en mouvement (src/js/compagnon/mouvement.js) ; image fixe tant que son film se prépare, ou s'il dort */
+      const fm = asleep ? null : film(u.k, stg), ci = fm && blinking && img(famSrc(u.k, stg, 'c'));
+      if (ci) cx.drawImage(FamMove.blink(fm, ci, now, an.ph), -z / 2, -z, z, z); else if (fm) FamMove.draw(cx, fm, now, an.at || -9e9, an.ph, -z / 2, -z, z, z); else cx.drawImage(im, -z / 2, -z, z, z); cx.restore(); }
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
     const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.42;
     if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
@@ -610,7 +615,7 @@ const GardeUI = (function () {
     hud = h;
   }
   function loop(now) {
-    if (!st || !cv) return; raf = requestAnimationFrame(loop);
+    if (!st || !cv) return; raf = requestAnimationFrame(loop); FamMove.bake(4);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
     const fini = () => duel ? duel.over : st.over;
@@ -692,6 +697,6 @@ const GardeUI = (function () {
     if (el || typeof Garde === 'undefined') return; el = document.createElement('div'); el.id = 'garde'; el.className = 'gd'; document.body.appendChild(el); document.body.classList.add('gd-on');
     pickSet = null; el.addEventListener('click', click); el.addEventListener('pointerdown', upDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, upEnd)); el.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.gd-up')) e.preventDefault(); }); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); home();
   }
-  function close() { stop(); music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
+  function close() { stop(); try { FamMove.clear(); } catch (e) {} music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
   return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed, duel, geoB, rival, tip: tipK})};
 })();

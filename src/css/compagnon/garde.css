@@ -76,7 +76,7 @@ body.gd-on { overflow: hidden; }
 .gd-sheet h3 { margin: 6px 0 4px; font-size: 21px; text-align: center; } .gd-role { margin: 8px 0 10px; text-align: center; color: #c9d4e3; font-size: 14px; line-height: 1.4; text-wrap: balance; }
 /* Fiche : une seule image, dans un halo de la couleur de sa rareté */
 .gd-one { width: 148px; height: 148px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--c) 42%, transparent), transparent 68%); border: 2px solid color-mix(in srgb, var(--r) 70%, transparent); box-shadow: 0 0 26px color-mix(in srgb, var(--r) 28%, transparent); }
-.gd-one img { width: 132px; height: 132px; object-fit: contain; }
+.gd-one img, .gd-one canvas { grid-area: 1 / 1; width: 132px; height: 132px; object-fit: contain; } .gd-one.mv img { visibility: hidden; }
 .gd-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; } .gd-chips span { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #1c2838; color: #c9d4e3; border: 1px solid #2c3a4e; }
 .gd-chips .r { color: #10161f; background: var(--r); border-color: var(--r); }
 .gd-now { margin: -2px 0 10px; text-align: center; font-size: 13.5px; color: #a9b5c7; } .gd-now b { color: var(--c); font-size: 15px; }

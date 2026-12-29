@@ -130,6 +130,7 @@ js/heros/attributs.js
 js/heros/arbre.js
 js/compagnon/compagnon.js
 js/compagnon/marionnette.js
+js/compagnon/mouvement.js
 js/compagnon/familier-noel.js
 js/compagnon/enclos.js
 js/compagnon/expedition.js
