@@ -18,8 +18,13 @@
 - (12 images prêtes, montrées, pas encore approuvées) Tous les ennemis et les boss de la Garde à redessiner : ronds et mignons comme les familiers et le petit monstre mauve (`m-n`), le seul qui va bien. Les anciens viennent du Puits (sombres, réalistes) et y restent.
 - Émotes (demandées le 29 déc.) : six dessinées avec ses personnages (rire, pleurer, fâché, bien joué, surpris, cœur), bulle de 2,6 s, bouton pour couper celles du rival. À prévoir pour de vrais joueurs : une à la fois, pas de texte libre, et le mode invisible.
 - Marche des monstres, relevée image par image sur une vidéo du jeu modèle : file serrée, chacun se dandine, vie écrite en chiffres sous lui (elle rougit et grossit quand il est frappé), sortie du portail en ombre qui grandit, il se penche dans les tournants, éclat à la mort. Fait par le code avec UNE image : les deux jambes sont les moitiés du bas de l'image (`HA` = hauteur des hanches), le corps bascule au-dessus. Code dans la page d'essai, fonctions `monstre` et `vie`.
+- Émotes : tout le dessin tient dans la bulle ronde (images composées dans un cercle, buste coupé par le bas de la bulle).
+- Sortie sur le Play Store (compte accepté le 29 déc.) : le propriétaire veut d'abord un jeu de base correct ; le peaufinage peut suivre. Ordre dit à voix haute : chaîne de départ, cinq familiers avec leur niveau, 40 talents, familles bénies.
 
 **Proposé, en attente de sa réponse**
+- Costumes : un ou deux par saison dans le passe, quelques-uns en boutique, un ou deux qui se gagnent seulement en s'entraînant.
+- Refaire deux boss (Seigneur du blizzard trop proche de la Reine du givre, Titan de l'enclume trop proche du monstre mauve).
+- Nombre d'ennemis du jeu modèle : 3 sortes ordinaires (normal, rapide, mini-boss) et 12 boss ; chez nous 4 et 8.
 - Ordre de la chaîne : Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis après la deuxième séance Atelier des Gemmes et Monument de Guilde.
 - Choix parmi six maps (jardin, ruines, forge, sommet, ciel, grotte), montrées avec un vrai combat sur la page « Combats sur six maps » ; images 756 × 1344 à reprendre en grand dans Gemini (discussions « Cartes de Duel »).
 - La Garde jouable avant d'avoir bâti le Refuge.
