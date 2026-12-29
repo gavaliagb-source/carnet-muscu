@@ -636,3 +636,4 @@
 | 2026-12-28 | 12.375.0 | Claude | src/js/compagnon/mouvement.js (FamMove : RIG, film, bake, draw, blink, live) ; garde-ui.js drawUnit, tree, loop, close ; garde.css .gd-one ; tests/mouvement-browser.js. |
 | 2026-12-28 | 12.375.1 | Claude | mouvement.js : DIR, dir, pose(D), réglages RIG revus ; garde-ui.js drawUnit (an.fl, an.fs) ; tests/mouvement-browser.js. |
 | 2026-12-28 | 12.375.2 | Claude | mouvement.js : 9e valeur facultative d'une partie souple (bord net) pour un petit objet collé à autre chose ; RIG.epavine[2]. |
+| 2026-12-29 | 12.375.3 | Claude | mouvement.js : warp (recherche du point de départ), RIG des 13 signalés (phalene, mangerouille, globelin, filandre, suiron, larve, cirelle, rouillard, tictac), coup un peu plus doux. |
