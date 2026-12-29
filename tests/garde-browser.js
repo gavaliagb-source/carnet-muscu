@@ -41,10 +41,14 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     await page.click('[data-g="play"]'); await page.waitForFunction(() => GardeUI._state().geo); assert.equal(await page.evaluate(() => GardeUI._state().st.ru.lion), 'ressac'); assert.deepEqual(await fits(page), []);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.gd-up')].map(b => b.dataset.k)), ['panda', 'renard', 'axolotl', 'lion', 'rhino']);
     assert.equal(await page.evaluate(() => RogueMusic.mood), 'fight', 'la musique joue pendant la partie');
-    /* Appui long : la fiche du familier s'ouvre, en lecture seule, et la partie attend */
+    /* Appui long sur une carte du bas : la fiche du familier s'ouvre, en lecture seule, et la partie attend */
     await page.evaluate(() => { const s = GardeUI._state().st; s.grid.fill(null); s.grid[7] = {k: 'lion', rk: 3, cd: 9, n: 0}; s.pause = 99; s.foes = []; s.left = []; });
     { const c = await page.evaluate(() => { const r = document.querySelector('#garde canvas').getBoundingClientRect(), g = GardeUI._state().geo; return {x: r.left + g.bx + 2.5 * g.cell, y: r.top + g.by + 1.5 * g.ch}; });
-      await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.waitForSelector('.gd-pop'); await page.mouse.up();
+      /* sur le plateau, l'appui long ne fait plus rien (le doigt y sert à glisser) ; c'est sur la carte du bas qu'on lit le talent, et relever le doigt ne renforce pas */
+      await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); assert.equal(await page.locator('.gd-pop').count(), 0, 'plus d’appui long sur le plateau');
+      const lv0 = await page.evaluate(() => { const s = GardeUI._state().st; window.__sh = s.shards; s.shards = 5000; return Garde.lvOf(s, 'lion'); }), bb = await page.locator('.gd-up[data-k="lion"]').boundingBox();
+      await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForSelector('.gd-pop'); await page.mouse.up(); await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => { const s = GardeUI._state().st, l = Garde.lvOf(s, 'lion'); s.shards = window.__sh; return l; }), lv0, 'l’appui long n’a pas renforcé');
       assert.match(await page.locator('.gd-chips').textContent(), /Rang 3/); assert.equal(await page.locator('.gd-pop [data-g="rune"]').count(), 0, 'pendant la partie, on ne change pas de Rune'); assert.equal(await page.locator('.gd-add').count(), 0);
       const t0 = await page.evaluate(() => GardeUI._state().st.t); await page.waitForTimeout(500); assert.equal(await page.evaluate(() => GardeUI._state().st.t), t0, 'la partie attend pendant la lecture');
       await page.click('.gd-px'); await page.waitForTimeout(300); assert.ok(await page.evaluate(() => GardeUI._state().st.t) > t0, 'puis elle reprend'); assert.equal(await page.evaluate(() => GardeUI._state().st.grid[7].k), 'lion'); }

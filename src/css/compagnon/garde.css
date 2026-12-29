@@ -141,3 +141,6 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 @media (min-width: 520px) { .gd-grid { gap: 9px; } .gd-fb b, .gd-slot b { font-size: 12.5px; } .gd-fb b { min-height: 28px; } .gd-ck { width: 28px; height: 28px; top: 4px; right: 4px; } .gd-fb em { width: 24px; height: 24px; top: 4px; left: 4px; } }
 @media (prefers-reduced-motion: reduce) { .gd-sheet, .gd-bump, .gd-hb.ok { animation: none; } .gd-inv.tip, .gd-up.tip { animation: none; box-shadow: 0 0 0 3px rgba(255, 217, 138, .6); } }
 .gd-ht i.gd-fo { color: #8fd3a8; }
+.gd-ri .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } .gd-rn:not(.on) .gd-ri .gd-rimg { filter: saturate(.55) brightness(.8); } .gd-rn.no .gd-ri .gd-rimg { filter: grayscale(1) brightness(.6); }
+.gd-fb em .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.gd-up { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }

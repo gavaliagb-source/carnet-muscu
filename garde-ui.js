@@ -124,6 +124,13 @@ const GardeUI = (function () {
   const ls = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
   const runes = () => Garde.okRunes(ls().ru);
+  /* Chaque Rune a son image : celles déjà peintes pour le Puits des Runes (assets/rf/runes), choisies par thème. Une Rune sans image garde son icône. */
+  const RUNE_ART = {constellation: 'constellation', oeil: 'devin', brasier: 'brasier', flambee: 'braise', racines: 'epines', mousse: 'bouquet', abysse: 'puits', ressac: 'maree', tresor: 'tresor', veilleuse: 'bougie',
+    venin: 'serpent', peste: 'os', halo: 'supernova', cendre: 'eclipse', enclume: 'forgeron', rouille: 'erosion', gloutonnerie: 'hydre', festin: 'fruit', seve: 'elixir', souche: 'egide',
+    faucheuse: 'sournois', eclat: 'prisme', mue: 'ouroboros', essaim: 'trio', malice: 'miroir', poussiere: 'midas', tempete: 'orage', gel: 'glace', bouilloire: 'catalyseur', tisane: 'ivrogne',
+    rosace: 'trinite', eclats: 'pointe', toile: 'famille', pelote: 'chat', meche: 'fusee', cire: 'sanguine', tache: 'eclaboussure', encrier: 'savant', ressort: 'patience', minuit: 'nuit'};
+  const runeSrc = r => RUNE_ART[r] ? 'assets/rf/runes/' + RUNE_ART[r] + '.webp' : '';
+  const runeIm = (r, z) => runeSrc(r) ? `<img class="gd-rimg" src="${runeSrc(r)}" width="${z}" height="${z}" alt="" loading="lazy" draggable="false">` : icon(RUNE[r].i, z);
   /* Force venue de Runelift : niveau de chaque familier (4 % de dégâts par niveau), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
      niveau du héros (pouvoir rechargé 1 % plus vite par niveau, le double au plus). Tout est lu dans l'appli au moment de jouer : rien n'est gardé ici. */
   const famLvl = k => { try { const f = RuneliftV2.famOf(S, k); return f ? Math.max(1, +f.lv || 1) : 1; } catch (e) { return 1; } };
@@ -158,7 +165,7 @@ const GardeUI = (function () {
     m: ['Glisse un familier sur son jumeau : ils fusionnent en un plus fort.', 'Drag a familiar onto its twin: they merge into a stronger one.'],
     u: ['Tu as assez d’Éclats : renforce une espèce, tout en bas.', 'You have enough Shards: power up a species, at the bottom.'],
     h: ['Ton pouvoir de héros est prêt : touche le bouton rond.', 'Your hero power is ready: tap the round button.'],
-    i: ['Appuie longtemps sur un familier pour lire sa règle.', 'Press and hold a familiar to read its rule.'],
+    i: ['Appuie longtemps sur un familier, en bas, pour lire son talent.', 'Press and hold a familiar at the bottom to read its talent.'],
     d: ['Chaque monstre que tu bats repart chez ton rival.', 'Every monster you beat goes over to your rival.'],
     r: ['Frappe le Reflet : tout ce que tu lui fais grossit les boss de ton rival.', 'Hit the Reflection: all the damage you deal makes your rival’s bosses tougher.']};
   let tipK = '', tipT = 0, tipFor = 0, tipPair = null;
@@ -194,7 +201,7 @@ const GardeUI = (function () {
     /* un nom dont un mot est long s'écrit plus petit : il tient sur une carte étroite sans être coupé au milieu */
     const fs = n => { const w = Math.max(...n.split(/[\s-]+/).map(x => x.length)); return w >= 10 ? ' style="--fs:8.6px;--fv:2.39vw"' : w === 9 ? ' style="--fs:9.4px;--fv:2.61vw"' : ''; };
     const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (locked(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
-      return `<div class="gd-fam${on ? ' on' : ''}" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${icon(RUNE[ru[k]].i, 12)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
+      return `<div class="gd-fam${on ? ' on' : ''}" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 12)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
     const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="--c:${col(k)};--r:${RAR[Garde.RAR[k]].c}"><img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 20)}</span>`; };
     el.innerHTML = `<div class="gd-home"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><span class="gd-tag">${t('Mode test', 'Test mode')}</span></div>
       <div class="gd-list">
@@ -208,11 +215,11 @@ const GardeUI = (function () {
         : `<button class="gd-go no" data-g="play">${n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button>`}</div></div>`;
   }
   /* Fiche d'un familier : une image, sa règle, ses chiffres, puis l'arbre des Runes (un palier par ligne, deux Runes au choix, comme un arbre de talents).
-     live = {i} pendant une partie (appui long sur le plateau) : on lit, on ne change rien, et la partie attend. */
+     live = {i} pendant une partie (appui long sur une carte du bas ; i = son plus haut rang sur le plateau, ou -1) : on lit, on ne change rien, et la partie attend. */
   function tree(k, live) {
     const ru = live ? st.ru : runes(), cur = ru[k], R = Garde.RUNES[k], F = Garde.FAM[k], rar = RAR[Garde.RAR[k]], kd = KINDS[k], u = live ? st.grid[live.i] : null, num = x => t(String(x).replace('.', ','), String(x));
-    const node = r => live ? `<div class="gd-rn${cur === r ? ' on' : ' off'}"><span class="gd-ri">${icon(RUNE[r].i, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></div>`
-      : `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${cur === r}"><span class="gd-ri">${icon(RUNE[r].i, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
+    const node = r => live ? `<div class="gd-rn${cur === r ? ' on' : ' off'}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></div>`
+      : `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${cur === r}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
     const soon = () => `<div class="gd-rn no"><span class="gd-ri">${icon('lock', 20)}</span><b>${t('À venir', 'Coming later')}</b></div>`;
     const lv = (n, lock) => `<span class="gd-lv" aria-label="${E(t('Niveau', 'Level') + ' ' + n)}">${n}</span>`;
     const tx = u ? ruleTx(u, live.i) : '';
@@ -417,6 +424,11 @@ const GardeUI = (function () {
     const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.42;
     if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
     else for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
+    /* la Rune choisie pour ce familier, gravée dans son coin ; elle s'allume à chacun de ses coups */
+    { const r = st.ru[u.k], ri = r && runeSrc(r) && img(runeSrc(r)); if (ri && !lifted) { const rz = Math.max(6, g.cell * (mini ? 0.13 : 0.15)), rx = a.x - g.cell * 0.36, ry = a.y - g.ch * 0.34, k = asleep ? 0 : an.punch;
+      cx.save(); if (asleep) cx.globalAlpha = 0.55; if (k > 0.02) { cx.shadowColor = '#ffd98a'; cx.shadowBlur = 5 + 12 * k; } cx.fillStyle = '#0d131c'; cx.beginPath(); cx.arc(rx, ry, rz + 1.5, 0, 7); cx.fill(); cx.shadowBlur = 0;
+      cx.beginPath(); cx.arc(rx, ry, rz, 0, 7); cx.clip(); cx.drawImage(ri, rx - rz, ry - rz, rz * 2, rz * 2); cx.restore();
+      cx.strokeStyle = k > 0.02 ? '#fff0c9' : '#c9a24e'; cx.lineWidth = mini ? 1 : 1.5; cx.beginPath(); cx.arc(rx, ry, rz + 0.5, 0, 7); cx.stroke(); } }
     if (!lifted && !mini) { const tx = ruleTx(u, i);
       if (tx && !asleep) { cx.font = '800 ' + Math.max(9, Math.round(g.cell * 0.17)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const tw = cx.measureText(tx).width + 8, bx = a.x + g.cell * 0.5 - tw / 2 - 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = col(u.k); cx.fillText(tx, bx, by + 3.5); } }
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
@@ -633,7 +645,7 @@ const GardeUI = (function () {
   /* ---------- Doigt ---------- */
   const pt = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
   function down(e) { if (!st || st.over) return; const p = pt(e), i = slotAt(p.x, p.y); if (i >= 0 && Garde.hold(st, i)) { sel = -1; return; } if (i >= 0 && !st.grid[i] && sel >= 0 && doSwap(sel, i)) return; if (i < 0 || !st.grid[i]) { sel = -1; return; } if (Garde.wake(st, i)) { sel = -1; return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} drag = {i, x: p.x, y: p.y, x0: p.x, y0: p.y, on: false};
-    clearTimeout(holdT); holdT = setTimeout(() => { if (drag && !drag.on && drag.i === i && st && !st.over && st.grid[i]) { const k = st.grid[i].k; drag = null; sel = -1; buzz(12); sfx('card'); tutDone('i'); tree(k, {i}); } }, 480); }
+    clearTimeout(holdT); }
   function move(e) { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (!drag.on && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 9) { drag.on = true; clearTimeout(holdT); } }
   function doMerge(a, b) {
     if (!Garde.canMerge(st, a, b)) return false; const r0 = st.grid[b].rk, two = !!st.grid[a]; Garde.merge(st, a, b); if (st.grid[a] && st.grid[b] && two && st.grid[b].rk === r0) { sfx('reroll'); buzz(14); sel = -1; return true; } const p = slotXY(b), u = st.grid[b]; ringFx(p.x, p.y, geo.cell * 1.1, '#ffe9a8', 5); ringFx(p.x, p.y, geo.cell * 0.6, '#fff', 3); burst(p.x, p.y, '#ffe9a8', 22, 210, 3.5); float(t('Rang', 'Rank') + ' ' + u.rk, p.x, p.y - geo.ch * 0.55, '#ffe9a8', 14); buzz(u.rk >= 5 ? [15, 30, 25] : 14); if (u.rk >= 5) shake = Math.max(shake, 5);
@@ -651,8 +663,14 @@ const GardeUI = (function () {
     if (d.on) { if (i >= 0 && i !== d.i && !go(d.i, i)) sfx('tick'); return; }
     if (sel >= 0 && sel !== d.i) { if (!st.grid[sel] || !go(sel, d.i)) sel = d.i; } else sel = sel === d.i ? -1 : d.i;
   }
+  /* Appui long sur une carte du bas (là où on renforce) : la fiche du familier et son talent, en lecture seule ; la partie attend. Demande du propriétaire, 28 déc. 2026 : pas sur le plateau, où le doigt sert à glisser. */
+  let heldAt = 0;
+  function upDown(e) { const b = e.target.closest && e.target.closest('.gd-up'); clearTimeout(holdT); if (!b || scr !== 'play' || !st || st.over || pop) return; const k = b.dataset.k;
+    holdT = setTimeout(() => { if (scr !== 'play' || !st || st.over || pop) return; let i = -1; st.grid.forEach((u, j) => { if (u && u.k === k && (i < 0 || u.rk > st.grid[i].rk)) i = j; }); heldAt = Date.now(); sel = -1; buzz(12); sfx('card'); tutDone('i'); tree(k, {i}); }, 480); }
+  const upEnd = () => clearTimeout(holdT);
   function click(e) {
     const b = e.target.closest('[data-g]'); if (!b || !el) return; const a = b.dataset.g;
+    if (a === 'up' && Date.now() - heldAt < 900) return;   /* le doigt qui se relève après l'appui long ne renforce pas */
     if (a === 'pop-x') { if (e.target === b || b.classList.contains('gd-px')) popClose(); return; }
     if (a === 'close') return close();
     if (a === 'quit' || a === 'home') return home();
@@ -670,7 +688,7 @@ const GardeUI = (function () {
   }
   function open() {
     if (el || typeof Garde === 'undefined') return; el = document.createElement('div'); el.id = 'garde'; el.className = 'gd'; document.body.appendChild(el); document.body.classList.add('gd-on');
-    pickSet = null; el.addEventListener('click', click); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); home();
+    pickSet = null; el.addEventListener('click', click); el.addEventListener('pointerdown', upDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, upEnd)); el.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.gd-up')) e.preventDefault(); }); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); home();
   }
   function close() { stop(); music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
   return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed, duel, geoB, rival, tip: tipK})};
