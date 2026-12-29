@@ -160,7 +160,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.deepEqual(Object.keys((await scene()).layers).length, 7);
     await page.locator('#app .vldev [data-l="0"]').click();
     await page.locator('#app .vldev [data-act="vl-devanim"]').click();
-    await page.waitForSelector('#app .vlhit[data-id="forge"].vlwork .vlscaf');
+    await page.waitForSelector('#app .vlhit[data-id="forge"].vlwork');
     await page.waitForSelector('.vldone', {timeout: 6000});
     assert.match(await page.locator('.vldone').textContent(), /Aperçu du mode test/);
     assert.equal(await page.evaluate(() => document.querySelector('#app .vlly[data-ly="forge"]').getAttribute('src')), L('forge', 1), 'construction progressive : ruines → niveau 1');
@@ -188,7 +188,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await sheet.waitFor();
     assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100tu as /s);
     const paid = await page.evaluate(() => { const b = [goldN(), S.mats.ore, S.mats.herb]; document.querySelector('#vlb [data-act="vl-build"]').click(); return [b, [goldN(), S.mats.ore, S.mats.herb]]; });
-    await page.waitForSelector('#app .vlhit[data-id="runes"].vlwork .vlscaf');
+    await page.waitForSelector('#app .vlhit[data-id="runes"].vlwork');
     await page.waitForSelector('.vldone', {timeout: 6000});
     assert.match(await page.locator('.vldone').textContent(), /CONSTRUIT.*Atelier des Gemmes · niveau 1/s);
     const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlhit[data-id="runes"]').classList.contains('ruin'), document.querySelector('#app .vlpin[data-id="runes"]').textContent.trim(), !!document.querySelector('#app .vlly[data-ly="runes"]')]);

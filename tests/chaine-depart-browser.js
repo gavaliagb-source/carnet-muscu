@@ -28,7 +28,10 @@ async function main() {
     await page.waitForTimeout(2200);
     await page.locator('.chfin [data-act="vl-open"]').click(); await page.waitForSelector('#vlb'); await cap('fiche');
     assert.match(await page.locator('#vlb').innerText(), /Payé par ton coffre de départ/);
-    const b0 = await bourse(); await page.locator('#vlb [data-act="vl-build"]').click(); await page.waitForSelector('.vldone'); await cap('refuge');
+    const b0 = await bourse(); await page.locator('#vlb [data-act="vl-build"]').click();
+    /* Chantier : la caméra s'approche, puis tout est rendu comme avant */
+    await page.waitForSelector('#app .vlmap.vlcam .vlcht'); await page.waitForTimeout(900); assert.match(await page.evaluate(() => document.querySelector('#app .vlmap').style.transform), /scale\(1\.[1-5]/); await cap('chantier');
+    await page.waitForSelector('.vldone'); assert.deepEqual(await page.evaluate(() => { const m = document.querySelector('#app .vlmap'), l = m.querySelector('.vlly[data-ly="refuge"]'); return [m.style.transform, m.className, m.querySelectorAll('.vlcht').length, l.style.clipPath, l.style.transform, getComputedStyle(l).opacity, m.querySelectorAll('.vlly[data-ly="refuge"]').length]; }), ['', 'vlmap', 0, '', '', '1', 1]); await cap('refuge');
     assert.deepEqual(await bourse(), b0, 'le coffre paie, pas la bourse');
     await page.locator('.vldone [data-act="vl-essai"]').click(); await page.waitForSelector('#vlst'); await cap('essai-refuge');
     /* On s'arrête ici, l'appli se ferme : la chaîne reprend au même point */

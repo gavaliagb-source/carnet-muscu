@@ -177,7 +177,7 @@ const vif = (p, th) => p.waitForFunction(th => !!document.querySelector('#app .v
     assert.deepEqual(await p.evaluate(t0 => [DVC.cv.dataset.m, DVC.t0 === t0, DVC.C.drapeaux.length, document.querySelectorAll('canvas.dv2').length], t0), ['y', true, 2, 1]);
     /* 8. Un chantier (mode test) : le décor apprend la nouvelle silhouette, puis le bâtiment apparaît ; même canvas, la clé suit ce que la page montre */
     await p.evaluate(() => { S.settings.lab = true; render(); }); await p.click('#app .vldev [data-l="2"]'); await p.waitForFunction(() => DVC.cle === 'day|2222222');
-    await p.click('#app .vldev [data-act="vl-devanim"]'); await p.waitForSelector('#app .vlhit[data-id="forge"].vlwork .vlscaf');
+    await p.click('#app .vldev [data-act="vl-devanim"]'); await p.waitForSelector('#app .vlhit[data-id="forge"].vlwork');
     await p.waitForFunction(() => { const i = Village.ORDER.indexOf('forge'); return DVC.cle.split('|')[1][i] === '3'; }, null, {timeout: 8000});
     assert.deepEqual(await p.evaluate(() => [DVC.cv.dataset.m, DVC.C.fumee.length, document.querySelectorAll('canvas.dv2').length]), ['y', 4, 1], 'la Forge au niveau 3 a deux cheminées');
     await p.waitForSelector('.vldone', {timeout: 6000}); await p.evaluate(() => { closeAll(); S.settings.lab = false; render(); });
