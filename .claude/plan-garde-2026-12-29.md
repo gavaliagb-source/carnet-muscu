@@ -38,3 +38,5 @@
 - Décidé : ordre de la chaîne de départ (Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis Atelier et Monument à la 2e séance). Codé et publié (domaine `village`).
 - Décidé et fait : Seigneur du blizzard = nuage gris orage sans couronne ; Titan de l'enclume = blaireau brun.
 - Il veut que Gemini serve aussi à regarder des vidéos quand un détail du jeu modèle n'est pas sûr.
+- Marche des ennemis, vue image par image dans une vidéo du jeu modèle : un seul dessin par monstre, de trois quarts et penché vers l'avant, jamais de dos ni retourné, même en montant. Les petits sont des boules sans jambes qui sortent du portail en gelée (minces, puis larges, puis normales) et glissent presque sans bouger. Le boss avance penché, les bras devant.
+- Le propriétaire trouve que les nôtres montent « comme en reculons » (de face, avec des jambes qui marchent). Essai mis dans la page « Combats sur six maps » : penchés vers l'avant, sautillement en montant, sortie du portail en gelée. En attente de sa réponse : redessiner les 12 ennemis de trois quarts.
