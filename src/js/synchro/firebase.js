@@ -67,7 +67,7 @@ const CB_LIST_KEYS = {
   'suivi.ci': x => x.w, 'suivi.h': x => x.id /* suivi d'objectif : bilans par semaine, objectifs passés */
 };
 const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h|mats\.[^.]+|familiars\.list\.[^.]+\.xp)$/;
-const CB_HIGHEST = /^(?:village\.[^.]+|inv\.weapons\.[^.]+\.lv|food\.w\.[^.]+|food\.wm\.[^.]+)$/; /* Runelift 2.0 : un niveau de bâtiment ou d'arme ne redescend jamais */
+const CB_HIGHEST = /^(?:chn|village\.[^.]+|inv\.weapons\.[^.]+\.lv|food\.w\.[^.]+|food\.wm\.[^.]+)$/; /* Runelift 2.0 : un niveau de bâtiment ou d'arme ne redescend jamais */
 /* 12.111.0 : journal alimentaire fusionné aliment par aliment (jours, Mes aliments, repas enregistrés) : rien ne se perd entre deux appareils */
 function cbListKey(path) { if (Object.hasOwn(CB_LIST_KEYS, path)) return CB_LIST_KEYS[path]; if (/^food\.ph\.[^.]+\.[^.]+$/.test(path)) return x => x; return /^food\.(?:log\.[^.]+|plan\.[^.]+|mine|meals|rec|shop)$/.test(path) ? x => x.id : null; }
 function mergeSnapshotValue(base, here, there, path = '') {

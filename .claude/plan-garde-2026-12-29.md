@@ -33,3 +33,8 @@
 **Costumes : méthode essayée et bonne** (Guerrier à l'épée, Rôdeur à l'arc, Moine). Envoyer à Gemini `hero/<classe>-m.webp` en PNG 1024 × 1536, demander deux tenues, fond transparent, « change seulement la tenue, tout le reste au pixel près ». Les images reviennent superposables sans aucun décalage, arme et mains comprises. Une image par costume et par héros.
 
 **Village au niveau 1** (calcul) : 700 Or, 30 bois, 38 éclats, 37 herbes pour les sept bâtiments. À 4 séances par semaine : les matériaux rentrent en moins d'une semaine, c'est l'Or qui fixe le temps : environ 4 jours avec le Puits et le raid (1 200 par semaine), 12 jours avec seulement séances, coffres et quêtes (394 par semaine).
+
+## Fin de journée (29 déc., 16 h)
+- Décidé : ordre de la chaîne de départ (Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis Atelier et Monument à la 2e séance). Codé et publié (domaine `village`).
+- Décidé et fait : Seigneur du blizzard = nuage gris orage sans couronne ; Titan de l'enclume = blaireau brun.
+- Il veut que Gemini serve aussi à regarder des vidéos quand un détail du jeu modèle n'est pas sûr.

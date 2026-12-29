@@ -37,7 +37,8 @@ const Village = (() => {
   const name = id => T(...V2.VB[id].n);
   const lv = id => V2.lvOf(S, id);
   const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
-  const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
+  /* Le prochain bâtiment de la chaîne de départ est payé par le coffre (src/js/village/chaine-depart.js) */
+  const check = id => { const c = V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()}); return c && !c.lvl && V2.chainNext(S) === id ? {...c, ok: true, lack: {}, gift: true} : c; };
   /* Jour de 6 h à 19 h 59 (heure de l'appareil), nuit de 20 h à 5 h 59 ; le mode test peut forcer l'un ou l'autre */
   const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
   /* Saisons (12.21.0) : printemps mars-mai, été juin-août, automne sept.-nov., hiver déc.-févr. ; l'été garde les calques day/night d'origine */
@@ -73,6 +74,7 @@ const Village = (() => {
   /* 12.59.0 : objectif guidé tant que Forge, Refuge et Alchimiste ne sont pas bâtis (ce que coûte le prochain, ce qu'on a déjà) */
   const GOALS = ['forge', 'refuge', 'alchemy'];
   function goalBar() {
+    const ch = chBarre(); if (ch) return ch;
     const id = GOALS.find(k => !(lv(k) >= 1)); if (!id) return '';
     const c = check(id); if (!c) return '';
     const parts = [['gold', c.cost.gold], ...Object.entries(c.cost.mats)].filter(([, n]) => n > 0)
@@ -133,7 +135,7 @@ const Village = (() => {
   function pin(id) {
     const L = shownLv(id), c = check(id), p = MAN[id].pin, up = !demoOn() && !!(c && c.ok);
     /* Un seul bâtiment mis en avant tant que l'objectif guidé existe : les autres « Construire » restent discrets (audit des 9 lois, 27 déc. 2026) */
-    const gl = GOALS.find(k => !(lv(k) >= 1)), gcls = !L && gl ? (id === gl ? ' goal' : ' dim') : '';
+    const gl = V2.chainNext(S) || (chNeuf() ? 'refuge' : S.chn === 1 ? '' : GOALS.find(k => !(lv(k) >= 1))), gcls = !L && gl ? (id === gl ? ' vlbut' : ' dim') : '';
     return `<button class="vlpin${L ? '' : ' ruin'}${gcls}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}${todoDot(id)}</button>`;
   }
   /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
@@ -165,7 +167,7 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     if (typeof firstTip === 'function') firstTip('village'); /* 12.56.0 */
-    if (S.village && !(S.village.house >= 1)) { S.village.house = 1; saveLocal(); } /* 12.57.0 : tout aventurier commence avec sa Maison (Miroir, équipement, coffre) */
+    if (S.village && !(S.village.house >= 1) && !chNeuf() && V2.chainNext(S) !== 'house' && !(S.chn && V2.chainNext(S))) { S.village.house = 1; saveLocal(); } /* 12.57.0 : tout aventurier commence avec sa Maison (Miroir, équipement, coffre) */
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(scrStart); Promise.resolve().then(() => { if (typeof decorCarte === 'function') decorCarte(); }); /* décor vivant (src/js/village/decor-carte.js) : dès que la page est en place, avant qu'elle ne s'affiche */ requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
@@ -315,9 +317,9 @@ const Village = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (FX.raf) cancelAnimationFrame(FX.raf); FX.raf = 0; } else fxStart(); });
 
   /* ---------- Construction ---------- */
-  function costRows(cost) {
+  function costRows(cost, gift = false) {
     const rows = [['gold', cost.gold], ...Object.entries(cost.mats), ...(cost.raidCore ? [['raidCore', cost.raidCore]] : [])];
-    return `<div class="vlcost">${rows.map(([k, n]) => { const ok = have(k) >= n; return `<div class="vlci${ok ? '' : ' no'}">${resIc(k, 18)}<span>${esc(cap(resName(k, n)))}</span><b>${fmt(n)}<small class="${ok ? 'ok' : 'no'}">${T(`tu as ${fmt(have(k))}`, `you have ${fmt(have(k))}`)}</small></b></div>`; }).join('')}</div>`;
+    return `<div class="vlcost">${rows.map(([k, n]) => { const ok = gift || have(k) >= n; return `<div class="vlci${ok ? '' : ' no'}">${resIc(k, 18)}<span>${esc(cap(resName(k, n)))}</span><b>${fmt(n)}<small class="${ok ? 'ok' : 'no'}">${gift ? T('payé', 'paid') : T(`tu as ${fmt(have(k))}`, `you have ${fmt(have(k))}`)}</small></b></div>`; }).join('')}</div>`;
   }
   function buildSheet(id) {
     const c = check(id); if (!c) return;
@@ -325,8 +327,8 @@ const Village = (() => {
     const ben = V2.BEN[id][c.next];
     modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${c.lvl ? T(`Améliorer : ${esc(name(id))}`, `Upgrade: ${esc(name(id))}`) : T(`Construire : ${esc(name(id))}`, `Build: ${esc(name(id))}`)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       <div class="vlnext">${pic(id, c.next, 'vlnimg')}<div><div class="small muted">${c.lvl ? T(`Niveau ${c.lvl} → ${c.next}`, `Level ${c.lvl} → ${c.next}`) : T('Niveau 1', 'Level 1')}</div><b>${esc(T(ben[0], ben[1]))}</b></div></div>
-      <h3 class="vlh3">${T('Coût', 'Cost')}</h3>${costRows(c.cost)}
-      ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${missText(c)}</p>`}
+      <h3 class="vlh3">${c.gift ? T('Payé par ton coffre de départ', 'Paid by your starter chest') : T('Coût', 'Cost')}</h3>${costRows(c.cost, c.gift)}
+      ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${chNeuf() ? T('Termine ta première séance : ton coffre de départ paiera ce bâtiment.', 'Finish your first workout: your starter chest will pay for this building.') : missText(c)}</p>`}
       <button class="btn primary block" style="margin-top:12px" data-act="vl-build" data-id="${id}" ${c.ok ? '' : 'disabled'}>${ic('hammer', 16)} ${c.lvl ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>`, {id: 'vlb'});
   }
   function missText(c) {
@@ -337,21 +339,22 @@ const Village = (() => {
   function doBuild(id) {
     if (busy.id) return;
     goldN();
-    const r = V2.build(S, id, {heroLevel: heroLv(), gold: goldN()});
+    const r = V2.chainBuild(S, id) || V2.build(S, id, {heroLevel: heroLv(), gold: goldN()}), essai = r && r.gift ? chEssai(id) : null;
+    if (r && r.gift) (S.tips = S.tips || {})[id] = 1; /* la fenêtre « Construit » a déjà dit à quoi il sert */
     if (!r) { toast(T('Il manque encore quelque chose.', 'Something is still missing.')); return; }
     RC = {}; DV++; save();
     closeAll();
     if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); }
-    animate(id, r.lvl);
+    animate(id, r.lvl, false, r.gift ? {g: essai} : null);
   }
-  function animate(id, L, demo = false) {
+  function animate(id, L, demo = false, ch = null) {
     const zone = document.querySelector(`#app .vlhit[data-id="${id}"]`), map = document.querySelector('#app .vlmap'), still = compStill();
     const done = () => {
       busy.id = '';
       const ben = V2.BEN[id][L];
       try { sfx('victory'); } catch (e) {} confetti(L >= 4 ? 160 : 90);
       modal(`<div class="vldone">${pic(id, L, 'vldimg')}<div class="sysh">[ ${L === 1 ? T('CONSTRUIT', 'BUILT') : T('AMÉLIORÉ', 'UPGRADED')} ]</div><h2>${esc(name(id))} · ${T(`niveau ${L}`, `level ${L}`)}</h2>
-        <p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p>${demo ? `<p class="small muted">${T('Aperçu du mode test : ton compte n’a pas changé.', 'Test mode preview: your account did not change.')}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>` : `<div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div>`}</div>`, {onclose: () => { if (cur().v === 'village') render(); }});
+        ${ch ? chFini(id, ch.g) : `<p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p>`}${ch ? '' : demo ? `<p class="small muted">${T('Aperçu du mode test : ton compte n’a pas changé.', 'Test mode preview: your account did not change.')}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>` : `<div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div>`}</div>`, {onclose: () => { if (cur().v === 'village') render(); }});
       if (!demo) notice(T(`${name(id)} : niveau ${L}`, `${name(id)}: level ${L}`));
     };
     if (!zone || !map || still) { done(); return; }
@@ -372,7 +375,7 @@ const Village = (() => {
         const show = () => { const dv = typeof decorCarte === 'function' ? decorCarte() : null; if (dv && dv.then) Promise.race([dv, new Promise(r => setTimeout(r, 600))]).then(show0, show0); else show0(); };
         if (nu.complete) show(); else { nu.onload = show; nu.onerror = show; }
       } else if (old) old.remove();
-      const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up', 'goal', 'dim'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
+      const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up', 'vlbut', 'dim'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
       resSync();
       setTimeout(done, 950);
     }, 1600);
@@ -670,6 +673,7 @@ const Village = (() => {
     const id = b.dataset.id, k = b.dataset.k, I = invSt(), F = V2.fx(S), refresh = pid => { RC = {}; DV++; save(); rePanel(pid); };
     switch (a) {
       case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } if (!busy.id && V2.VB[id] && !lv(id) && b.dataset.build) { buildSheet(id); break; } open(id); break;
+      case 'vl-essai': { closeAll(); open(id); const p = CH_DIT[id] && CH_DIT[id].k; if (p) setTimeout(() => { if (cur().v === 'vint' && cur().k === id && !document.querySelector('.modal')) Interiors.station(id, p); }, 350); break; }
       case 'vl-res': resInfo(k); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
@@ -871,9 +875,9 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlpin b{font-weight:600}.vlpin i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
 .vlpin.ruin{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlpin.ruin i{color:var(--accent)}
 .vlpin.ruin.dim{border-color:rgba(201,168,106,.35);opacity:.82}.vlpin.ruin.dim i{color:#b9ad92}
-.vlpin.ruin.goal{font-size:11.5px;padding:3px 9px;z-index:21;border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent),0 2px 10px rgba(0,0,0,.55);animation:vlpg 2.2s ease-in-out infinite}
+.vlpin.ruin.vlbut{font-size:11.5px;padding:3px 9px;z-index:21;border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent),0 2px 10px rgba(0,0,0,.55);animation:vlpg 2.2s ease-in-out infinite}
 @keyframes vlpg{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent),0 2px 10px rgba(0,0,0,.55)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent),0 2px 10px rgba(0,0,0,.55)}}
-@media (prefers-reduced-motion:reduce){.vlpin.ruin.goal{animation:none}}
+@media (prefers-reduced-motion:reduce){.vlpin.ruin.vlbut{animation:none}}
 .vlplay{position:absolute;left:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;border-radius:14px;border:1px solid #c9a86a88;background:linear-gradient(180deg,#2e2014f2,#1a120bf2);color:#f0dfbf;box-shadow:0 6px 18px #000b,inset 0 1px 0 #ffffff1a;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vlplay b{display:block;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:.3px}.vlplay small{display:block;font-size:11.5px;color:#cdb689}.vlplay .ico{flex:none;color:#e2a24c}
 .vlplay.go{border-color:#f0b860;background:linear-gradient(180deg,#e0963c,#b0621f);color:#1d1006;animation:vlplayG 2.4s ease-in-out infinite}.vlplay.go small{color:#3a2208}.vlplay.go .ico{color:#1d1006}.vlplay:active{transform:scale(.97)}
@@ -907,7 +911,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlci{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a)}.vlci span{flex:1}.vlci b{font-variant-numeric:tabular-nums}.vlci.no b{color:#f87171}
 .vlnext{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:12px}.vlnimg{width:96px;height:auto;max-height:96px;object-fit:contain;flex:none}.vlnimg.vlbimg{width:104px;max-height:none}
 .vlsock{display:flex;gap:8px;margin-bottom:8px}.vlsk{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--muted);background:none;font-size:11px}.vlsk.on{--rc:var(--accent);border-style:solid;border-color:var(--rc);color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,transparent)}.vlcut{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px}.vlgemres{margin-top:10px}.vlgemres.bad b{color:#fb7185}#vlgemz .d3stage{margin:8px auto}
-.vldone{text-align:center}.vldone .vldimg{width:min(260px,78%);margin:0 auto;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
+.chpas{display:flex;justify-content:center;gap:6px;margin:2px 0 12px}.chpas i{width:22px;height:5px;border-radius:3px;background:#ffffff26}.chpas i.on{background:var(--accent)}.vldone{text-align:center}.vldone .vldimg{width:min(260px,78%);margin:0 auto;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
 @keyframes vlpop{from{transform:scale(.6);opacity:0}}
 @keyframes vlshake{25%{transform:translateX(-1.5px) rotate(-.4deg)}75%{transform:translateX(1.5px) rotate(.4deg)}}
 .vlscaf{position:absolute;inset:10% 14% 18%;pointer-events:none;border:2px solid #c69a5a;border-radius:4px;background:repeating-linear-gradient(90deg,#0000 0 22%,#c69a5a88 22% 24%),repeating-linear-gradient(0deg,#0000 0 30%,#c69a5a88 30% 33%)}

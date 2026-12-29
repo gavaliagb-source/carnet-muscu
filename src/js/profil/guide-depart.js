@@ -11,6 +11,7 @@ function startGuide() {
     [S.history.length > 0, T('Fais ta première séance', 'Do your first workout'), T('Touche « Démarrer » sur une routine : les charges se rempliront ensuite automatiquement', 'Tap “Start” on a routine: after that, weights fill in automatically'), ''],
     [!!S.settings.nutriSeen, T('Regarde ton plan nutrition', 'See your nutrition plan'), T('Calories, protéines, glucides et lipides pour ton objectif', 'Calories, protein, carbs and fat for your goal'), 'data-act="nutri-info"'],
     [fr.length > 0, T('Ajoute un ami', 'Add a friend'), T('On progresse mieux à deux', 'Progress comes easier together'), 'data-act="go" data-v="friends"']];
+  { const c = chGuide(); if (c) steps.splice(5, 0, c); } /* chaîne de départ du Village, après la première séance */
   const done = steps.filter(x => x[0]).length; if (done === steps.length) return '';
   return `<div class="card guide"><div class="row between"><b>${T('Bien démarrer', 'Get started')}</b><span class="row" style="gap:8px"><span class="small muted">${done}/${steps.length}</span><button class="btn sm ghost" data-act="guide-off" aria-label="${T('Masquer', 'Hide')}">${ic('x', 14)}</button></span></div>
     <div class="gbar"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>

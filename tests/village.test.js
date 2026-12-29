@@ -245,3 +245,17 @@ test('Sanctuaire : 48 h au niveau 3, deux bénédictions au niveau 5, ancienne s
   assert.equal(V2.blessOut(s, 'lien', t), 'seve', 'la plus proche de sa fin'); V2.blessSet(s, 'lien', t); assert.deepEqual(V2.blessAll(s, t).map(x => [x.id, x.until - t]), [['lien', 48 * 36e5], ['garde', 48 * 36e5]]);
   V2.blessSet(s, 'garde', t + 5); assert.equal(V2.blessAll(s, t).length, 2, 'renouveler ne double pas');
 });
+
+test('chaîne de départ : ordre, deux coffres, la bourse ne bouge pas, rien pour les joueurs d’avant', () => {
+  assert.deepEqual([...V2.CHAIN.flat()].sort(), [...V2.BUILDINGS].sort(), 'les sept bâtiments, une fois chacun');
+  const s = base({gold: 37});
+  assert.equal(V2.chainNext(s), '', 'sans coffre, pas de chaîne'); assert.equal(V2.chainBuild(s, 'refuge'), null);
+  s.chn = 1; const faits = [], avant = JSON.stringify([s.gold, s.mats]);
+  assert.equal(V2.chainBuild(s, 'forge'), null, 'seulement le prochain');
+  for (let id; (id = V2.chainNext(s));) { assert.ok(V2.chainBuild(s, id)); assert.equal(V2.chainBuild(s, id), null, 'jamais deux fois'); faits.push(id); }
+  assert.deepEqual(faits, ['refuge', 'forge', 'house', 'alchemy', 'sanctuary']); assert.deepEqual(V2.chainStep(s), [5, 5]);
+  s.chn = 2; assert.equal(V2.chainNext(s), 'runes'); s.village.runes = 1; /* bâti avec son propre Or : on passe au suivant */
+  assert.equal(V2.chainNext(s), 'monument'); assert.ok(V2.chainBuild(s, 'monument')); assert.deepEqual(V2.chainStep(s), [7, 7]); assert.equal(V2.chainNext(s), '');
+  assert.equal(JSON.stringify([s.gold, s.mats]), avant);
+  assert.equal(V2.chainNext(V2.migrateToV2({...s, chn: 2, village: {...s.village, monument: 0}}, {oreLeft: 0, heroLevel: 1})), 'monument', 'survit au redémarrage');
+});

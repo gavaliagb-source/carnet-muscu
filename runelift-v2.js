@@ -290,6 +290,16 @@
     s.village[id] = c.next;
     return {id, lvl: c.next, cost: c.cost};
   }
+  /* ----- Chaîne de départ (29 déc. 2026) : s.chn = nombre de coffres reçus ; le coffre paie le prochain bâtiment pas encore bâti, dans cet ordre ----- */
+  const CHAIN = [['refuge', 'forge', 'house', 'alchemy', 'sanctuary'], ['runes', 'monument']];
+  const chainList = s => CHAIN.slice(0, Math.min(CHAIN.length, int(obj(s) ? s.chn : 0))).flat();
+  const chainNext = s => chainList(s).find(id => lvOf(s, id) < 1) || '';
+  const chainStep = s => { const L = chainList(s); return [L.filter(id => lvOf(s, id) >= 1).length, L.length]; };
+  /* Bâtir avec le coffre : la bourse ne bouge pas */
+  function chainBuild(s, id) {
+    if (!id || chainNext(s) !== id) return null;
+    s.village[id] = 1; return {id, lvl: 1, gift: true, cost: buildCost(id, 1)};
+  }
   const lvOf = (s, id) => Math.min(BUILD_MAX, int(obj(s.village) ? s.village[id] : 0));
   /* ----- Sous-sol de la Maison (12.138.0) : 4 coffres achetés avec de l'Or et du bois, dès la Maison niveau 2.
      Un coffre acheté = niveau 1 = 10 cases, puis +5 cases par niveau ; son niveau ne dépasse jamais celui de la Maison (170 cases en tout au plus). ----- */
@@ -923,7 +933,7 @@ alchemy: [null, ['Potion de soin et Potion de second souffle', 'Healing potion a
   const MIXES = [];
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
-  return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, EXPE, EXPE_MS, expeLoot, expeState, expeGo, expeTake, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
+  return {VB, TIERS, buildCost, buildCheck, build, CHAIN, chainNext, chainStep, chainBuild, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, EXPE, EXPE_MS, expeLoot, expeState, expeGo, expeTake, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, RING_MAT_P, ringMat, heavyOf, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, blessAll, blessHas, blessOut, blessSet, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
