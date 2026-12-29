@@ -15,7 +15,9 @@
 - Une map de base (les Ruines), puis les autres copiées dessus : mêmes cases, mêmes chemins, mêmes portails, un seul jeu de coordonnées.
 - Cinq familles de familiers, comme le jeu modèle, et la map de la semaine suit la famille bénie : une map par famille.
 - Les cinq familles et leur map (oui du propriétaire) : Nature = Jardin, Feu = Forge, Glace = Sommet gelé, Ciel = Îles du ciel, Ombre = Grotte ; Ruines = map normale. Ranger les 40 familiers dedans et lui montrer la liste.
-- Tous les ennemis et les boss de la Garde à redessiner : ronds et mignons comme les familiers et le petit monstre mauve (`m-n`), le seul qui va bien. Les anciens viennent du Puits (sombres, réalistes) et y restent.
+- (12 images prêtes, montrées, pas encore approuvées) Tous les ennemis et les boss de la Garde à redessiner : ronds et mignons comme les familiers et le petit monstre mauve (`m-n`), le seul qui va bien. Les anciens viennent du Puits (sombres, réalistes) et y restent.
+- Émotes (demandées le 29 déc.) : six dessinées avec ses personnages (rire, pleurer, fâché, bien joué, surpris, cœur), bulle de 2,6 s, bouton pour couper celles du rival. À prévoir pour de vrais joueurs : une à la fois, pas de texte libre, et le mode invisible.
+- Marche des monstres, relevée image par image sur une vidéo du jeu modèle : file serrée, chacun se dandine, vie écrite en chiffres sous lui (elle rougit et grossit quand il est frappé), sortie du portail en ombre qui grandit, il se penche dans les tournants, éclat à la mort. Fait par le code avec UNE image : les deux jambes sont les moitiés du bas de l'image (`HA` = hauteur des hanches), le corps bascule au-dessus. Code dans la page d'essai, fonctions `monstre` et `vie`.
 
 **Proposé, en attente de sa réponse**
 - Ordre de la chaîne : Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis après la deuxième séance Atelier des Gemmes et Monument de Guilde.
