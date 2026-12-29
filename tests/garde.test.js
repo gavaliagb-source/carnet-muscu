@@ -307,3 +307,16 @@ test('pouvoirs qui se croisent : le familier qu’on tient décide (échange, ma
   assert.equal(G.drop(mk('sanglier', 'lutin'), 0, 1), 'eat'); assert.equal(G.drop(mk('sanglier', 'axolotl'), 0, 1), 'eat'); assert.equal(G.drop(mk('sanglier', 'sanglier'), 0, 1), 'merge'); assert.equal(G.drop(mk('sanglier', 'panda', 1, 2), 0, 1), '');
   const st = mk('lutin', 'rhino'); assert.ok(G.merge(st, 0, 1)); assert.equal(st.grid[0].k, 'rhino', 'tenu, le Lutin copie');
 });
+
+test('force venue de Runelift : le niveau d’un familier multiplie ses dégâts, le niveau du héros recharge son pouvoir plus vite, le rival a toujours ma force et la vie des monstres la rattrape passé la vague 3', () => {
+  const one = pw => { const st = G.start({seed: 4, deck: ['panda', 'renard', 'axolotl', 'lion', 'tortue'], pw}); st.wave = 1; st.grid[7] = U('panda', 1, 0); st.foes = [F(1, 'b', 0.3, 1e6)]; for (let i = 0; i < 300; i++) G.step(st, 1 / 30); return st.dm.panda; };
+  const a = one(), b = one({panda: 2}); assert.ok(Math.abs(b / a - 2) < 0.25, 'deux fois plus fort : ' + b / a);
+  assert.deepEqual(G.start({pw: {panda: 99, renard: 0.2, bidon: 3, lion: 'x'}}).pw, {panda: G.PW_MAX, renard: 1}, 'valeurs bornées, espèces inconnues ignorées'); assert.equal(G.start({hw: 9}).hw, G.HW_MAX); assert.equal(G.start({}).hw, 1);
+  const hc = hw => { const st = G.start({seed: 4, hero: 'g', hw}); st.wave = 1; for (let i = 0; i < 150; i++) G.step(st, 1 / 30); return st.hc; }; assert.ok(Math.abs(hc(2) / hc(1) - 2) < 0.05);
+  /* duel : le rival reçoit la force moyenne de mon groupe et mon niveau de héros */
+  const dk = ['panda', 'renard', 'axolotl', 'lion', 'tortue'], d = G.duel({seed: 6, level: 3, me: {deck: dk, pw: {panda: 3, renard: 2, axolotl: 2, lion: 2, tortue: 1}, hw: 1.4}, bot: {deck: ['souris', 'herisson', 'chauve', 'corbeau', 'araignee']}});
+  assert.equal(d.P, 2); assert.deepEqual(Object.values(d.b.pw), [2, 2, 2, 2, 2]); assert.equal(d.b.hw, 1.4);
+  /* vagues 1 à 3 : la même vie pour tout le monde ; à la vague 8, elle a rattrapé la force */
+  const d1 = G.duel({seed: 6, level: 3}); assert.equal(d.a.hpNow, d1.a.hpNow); const at = (x, w) => { x.wave = w; x.ph = 'run'; x.pt = x.wt = G.waveT(w); x.tau0 = 0; x.spN = G.DU.n; G.duelStep(x, 1 / 30); return x.a.hpNow; };
+  assert.equal(at(d, 3), at(d1, 3)); assert.ok(Math.abs(at(d, 8) / at(d1, 8) - 2) < 0.02); const m = at(d, 5) / at(d1, 5); assert.ok(m > 1.2 && m < 1.5, 'entre les deux : ' + m);
+});

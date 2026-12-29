@@ -124,6 +124,13 @@ const GardeUI = (function () {
   const ls = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
   const runes = () => Garde.okRunes(ls().ru);
+  /* Force venue de Runelift : niveau de chaque familier (4 % de dégâts par niveau), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
+     niveau du héros (pouvoir rechargé 1 % plus vite par niveau, le double au plus). Tout est lu dans l'appli au moment de jouer : rien n'est gardé ici. */
+  const famLvl = k => { try { const f = RuneliftV2.famOf(S, k); return f ? Math.max(1, +f.lv || 1) : 1; } catch (e) { return 1; } };
+  const gearPct = () => { let p = 0; try { Gear.SLOTS.forEach(sl => { const w = Gear.worn(sl); if (w && w.it) p += 2 * (Gear.rarOf(w.it) + 1) + (+w.it.lv || 0); }); } catch (e) {} return Math.min(30, Math.max(0, Math.round(p))); };
+  const heroLvl = () => { try { return Math.max(1, +hunter().lvl || 1); } catch (e) { return 1; } };
+  const famMul = k => (1 + 0.04 * (famLvl(k) - 1)) * (1 + gearPct() / 100);
+  const force = dk => { const pw = {}; dk.forEach(k => { pw[k] = Math.min(Garde.PW_MAX, famMul(k)); }); return {pw, hw: Math.min(Garde.HW_MAX, 1 + 0.01 * (heroLvl() - 1))}; };
   /* Les familiers secrets (COMP[k].egg : grenier, Noël, méduse perdue, larve) ne se montrent ici qu'à ceux qui les ont trouvés */
   const secret = k => { try { return !!COMP[k].egg; } catch (e) { return false; } }, own = k => { try { return !!(S.comp && S.comp.own && S.comp.own[k]); } catch (e) { return false; } }, keys = () => Garde.KEYS.filter(k => !secret(k) || own(k));
   const locked = k => secret(k) && !own(k);
@@ -191,7 +198,7 @@ const GardeUI = (function () {
     const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="--c:${col(k)};--r:${RAR[Garde.RAR[k]].c}"><img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 20)}</span>`; };
     el.innerHTML = `<div class="gd-home"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><span class="gd-tag">${t('Mode test', 'Test mode')}</span></div>
       <div class="gd-list">
-        <div class="gd-hs"><span class="gd-hp">${bust || heroIc(hk, 26)}</span><span class="gd-ht"><small>${hk ? t('Ton héros', 'Your hero') + ' : ' + E(pclName(hk)) : t('Sans classe', 'No class yet')}</small><b>${icon('zap', 14)} ${t(...H.n)}</b><i>${t(...H.d)}${hk ? '' : ' ' + t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</i></span></div>
+        <div class="gd-hs"><span class="gd-hp">${bust || heroIc(hk, 26)}</span><span class="gd-ht"><small>${hk ? t('Ton héros', 'Your hero') + ' : ' + E(pclName(hk)) : t('Sans classe', 'No class yet')}</small><b>${icon('zap', 14)} ${t(...H.n)}</b><i>${t(...H.d)}${hk ? '' : ' ' + t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</i><i class="gd-fo">${(hp => hp ? t(`Niveau ${heroLvl()} : pouvoir rechargé ${hp} % plus vite.`, `Level ${heroLvl()}: power recharges ${hp}% faster.`) + ' ' : '')(Math.round((force([]).hw - 1) * 100))}${(g => g ? t(`Équipement : +${g} % de dégâts pour tous.`, `Gear: +${g}% damage for all.`) + ' ' : '')(gearPct())}${t('Ton rival a toujours ta force.', 'Your rival always matches your strength.')}</i></span></div>
         <div class="gd-cnt${n === 5 ? ' ok' : ''}"><div class="gd-tabs" role="tablist">${[0, 1, 2].map(i => `<button class="${i === cur ? 'on' : ''}" data-g="deck" data-i="${i}" role="tab" aria-selected="${i === cur}">${t('Groupe', 'Party')} ${i + 1}</button>`).join('')}</div><span>${n} ${t('sur', 'of')} 5</span></div>
         <div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
         ${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 14)} ${dr.w} ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</span>` : ''}
@@ -214,7 +221,8 @@ const GardeUI = (function () {
       <div class="gd-one"><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div><h3>${E(nm(k))}</h3>
       <p class="gd-chips"><span class="r">${t(...rar.n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
       <p class="gd-role">${(x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k]))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
-      <div class="gd-stats"><span><small>${t('Dégâts', 'Damage')}</small><b>${F.d}</b></span><span><small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span><small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
+      <div class="gd-stats"><span><small>${t('Dégâts', 'Damage')}</small><b>${Math.round(F.d * (u ? (st.pw[k] || 1) : famMul(k)))}</b></span><span><small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span><small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
+      <div class="gd-stats one"><span><small>${t('Sa force dans Runelift', 'Its strength in Runelift')}</small><b>${(pc => pc ? t(`Niveau ${famLvl(k)} : +${pc} % de dégâts`, `Level ${famLvl(k)}: +${pc}% damage`) : t('Niveau', 'Level') + ' ' + famLvl(k))(Math.round((famMul(k) - 1) * 100))}</b></span></div>
       <div class="gd-stats one"><span><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small><b>${E(upg(k))}</b></span></div>
       ${!live && scr === 'home' ? `<button class="gd-go gd-add${(pickSet || []).includes(k) ? ' out' : ''}" data-g="pick" data-k="${k}">${(pickSet || []).includes(k) ? t('Retirer du groupe', 'Remove from party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}
       <h4 class="gd-th">${t('Runes', 'Runes')}<small>${live ? t('Gravées avant la partie', 'Engraved before the game') : t('Une par palier, à changer quand tu veux', 'One per tier, change it anytime')}</small></h4>
@@ -226,7 +234,7 @@ const GardeUI = (function () {
   /* ---------- Partie ---------- */
   function play(vs) {
     if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose();
-    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK()};
+    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
     if (vs) { const lv = duelRec().lv; rival = {...rivalSet(seed, lv), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
