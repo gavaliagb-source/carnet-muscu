@@ -6,9 +6,11 @@
 - Bannière animée quand le héros lance son pouvoir.
 - Armes, armures, héros, pouvoirs et arbres de talents à revoir pour la Garde.
 - Deux terrains de duel de la même taille, map refaite avec Gemini.
+- Affichage de la puissance choisi : « gros coups » (chiffres au-dessus des monstres, critiques dorés, en K, M, B, allure de runes gravées, police Metamorphous) et « bilan de vague » (chaque familier montre ses dégâts, puis le total).
+- Les 40 talents de classe à refaire pour la Garde ; lui montrer la liste avant de coder.
 
 **Proposé, en attente de sa réponse**
-- Affichage de la puissance (cinq styles montrés) ; choix parmi six maps (le Sommet gelé a quatre rangées : à refaire).
+- Choix parmi six maps (jardin, ruines, forge, sommet, ciel, grotte), montrées avec un vrai combat sur la page « Combats sur six maps » ; images 756 × 1344 à reprendre en grand dans Gemini (discussions « Cartes de Duel »).
 - La Garde jouable avant d'avoir bâti le Refuge.
 - Rôle des armes, des armures et des talents dans la Garde.
 
