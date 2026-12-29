@@ -1,4 +1,0 @@
-type: nouveau
-fr: Garde du Refuge (mode test) : ce que tu gagnes en t’entraînant compte maintenant dans le jeu. Chaque niveau d’un familier lui donne 4 % de dégâts, l’équipement de ton héros renforce tous tes familiers, et le niveau de ton héros recharge son pouvoir plus vite. Ton rival a toujours ta force.
-en: Refuge Guard (test mode): what you earn by training now counts in the game. Each familiar level gives it 4% more damage, your hero’s gear strengthens all your familiars, and your hero’s level recharges their power faster. Your rival always matches your strength.
-journal: garde-engine.js : start({pw, hw}), okPw, power, PW_MAX, HW_MAX, duel (d.P, rival à ma force), pK (DU.pk0, DU.pk1) ; garde-ui.js : famLvl, gearPct, heroLvl, famMul, force, ligne .gd-fo et fiche du familier ; tests/garde.test.js (test « force venue de Runelift »).
