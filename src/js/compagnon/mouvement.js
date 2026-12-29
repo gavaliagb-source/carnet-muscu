@@ -2,7 +2,7 @@
    Une seule image se déforme en douceur, donc rien n'est caché derrière et rien ne peut apparaître en double.
    RIG[nom][âge - 1] = {h: la tête (ou le haut du corps), m: ampleur de la tête, a: les parties souples}, tout en fraction de l'image :
      h = [pivot x, y, centre x, y, longueur de la transition, demi-largeur, rayon autour du centre au-delà duquel rien ne suit (facultatif)] ;
-     a = [racine x, y, bout x, y, demi-largeur, ampleur, retard du bout (0 = rigide comme une aile), tours par cycle].
+     a = [racine x, y, bout x, y, demi-largeur, ampleur, retard du bout (0 = rigide comme une aile), tours par cycle, bord net (facultatif : largeur du fondu, pour un petit objet collé à autre chose)].
    bake() prépare un petit film (FN poses au repos, FA pour un coup) par familier et par âge, quelques millisecondes à la fois ; draw() le joue. */
 const FamMove = (() => {
   const B = (m = 1) => ({h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m});
@@ -13,7 +13,7 @@ const FamMove = (() => {
     mousselin: [{...B(), a: [[0.42, 0.3, 0.4, 0.18, 0.1, 0.02, 0.5, 1]]}, {...B(), a: [[0.42, 0.31, 0.41, 0.18, 0.12, 0.02, 0.5, 1]]}, {...B(0.8), a: [[0.46, 0.34, 0.47, 0.12, 0.2, 0.022, 0.5, 1]]}],
     epavine: [{h: [0.5, 0.42, 0.5, 0.22, 0.05, 0.18], m: 0.35, a: [[0.35, 0.8, 0.22, 0.79, 0.07, 0.022, 1, 1], [0.66, 0.8, 0.78, 0.79, 0.07, -0.022, 1, 1]]},
       {...B(0), a: [[0.26, 0.68, 0.08, 0.58, 0.09, 0.026, 1.5, 1], [0.28, 0.76, 0.12, 0.88, 0.07, 0.024, 1.5, 1], [0.79, 0.7, 0.9, 0.6, 0.05, -0.024, 1.2, 1], [0.7, 0.78, 0.88, 0.84, 0.06, -0.024, 1.5, 1], [0.52, 0.8, 0.64, 0.94, 0.07, 0.022, 1.5, 1]]},
-      {...B(0), a: [[0.24, 0.62, 0.13, 0.48, 0.09, 0.024, 1.5, 1], [0.28, 0.77, 0.14, 0.87, 0.08, 0.024, 1.5, 1], [0.8, 0.72, 0.88, 0.78, 0.08, -0.024, 1.5, 1], [0.54, 0.78, 0.68, 0.87, 0.07, 0.02, 1.5, 1], [0.28, 0.36, 0.28, 0.46, 0.045, 0.018, 0, 2]]}],
+      {...B(0), a: [[0.22, 0.62, 0.13, 0.48, 0.055, 0.024, 1.5, 1], [0.28, 0.77, 0.14, 0.87, 0.08, 0.024, 1.5, 1], [0.8, 0.72, 0.88, 0.78, 0.08, -0.024, 1.5, 1], [0.54, 0.78, 0.68, 0.87, 0.07, 0.02, 1.5, 1], [0.29, 0.355, 0.29, 0.465, 0.045, 0.011, 0, 2, 0.018]]}],
     reliquaire: [{h: [0.5, 0.47, 0.5, 0.25, 0.08, 0.5], m: 0.6, a: [FL(0.5, 0.21)]}, {h: [0.5, 0.41, 0.5, 0.2, 0.06, 0.5], m: 0.6, a: [FL(0.45, 0.16), FL(0.57, 0.2)]}, {h: [0.5, 0.445, 0.5, 0.2, 0.06, 0.5], m: 0.45, a: [[0.28, 0.52, 0.2, 0.75, 0.08, 0.022, 1.8, 1], [0.76, 0.52, 0.82, 0.64, 0.06, 0.02, 1.8, 1]]}],
     suiron: [{...B(), a: [[0.5, 0.25, 0.47, 0.13, 0.2, 0.018, 2, 2], [0.27, 0.45, 0.15, 0.4, 0.16, 0.02, 2, 2], [0.7, 0.45, 0.82, 0.45, 0.16, 0.016, 2, 2]]}, {h: [0.36, 0.52, 0.36, 0.3, 0.15, 0.22], a: [[0.72, 0.6, 0.82, 0.25, 0.14, 0.048, 1.8, 1], [0.55, 0.48, 0.68, 0.43, 0.05, 0.02, 1.8, 2]]}, {h: [0.35, 0.4, 0.35, 0.22, 0.12, 0.2], a: [[0.72, 0.6, 0.82, 0.26, 0.2, 0.048, 1.8, 1]]}],
     phalene: [{...B(0.6), a: [[0.34, 0.36, 0.27, 0.19, 0.07, 0.02, 0.8, 1], [0.54, 0.36, 0.62, 0.19, 0.07, -0.02, 0.8, 1], [0.66, 0.46, 0.8, 0.35, 0.1, -0.035, 0, 3], [0.27, 0.46, 0.2, 0.36, 0.06, 0.03, 0, 3]]},
@@ -45,8 +45,8 @@ const FamMove = (() => {
     if (!part) { const [px, py, cx, cy, f, r, lim] = H, L = Math.hypot(cx - px, cy - py), ux = (cx - px) / L, uy = (cy - py) / L, rx = new Float32Array(n), ry = new Float32Array(n), w = new Float32Array(n);
       for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i++) { const x = (k + 0.5) / N - px, y = (j + 0.5) / N - py, d = x * ux + y * uy; if (d <= 0) continue; const q = ss(d, f) * (1 - ss(Math.abs(y * ux - x * uy) - r, 0.12)) * (lim ? 1 - ss(Math.hypot(x + px - cx, y + py - cy) - lim, 0.1) : 1); w[i] = q; rx[i] = -y * q; ry[i] = x * q; }
       const z = new Float32Array(n); put(rx, ry, p => p.hr); put(w, z, p => p.hx); put(z, w, p => p.hy); }
-    else { const [px, py, tx, ty, r, am, lag, tr] = R.a[part - 1], L = Math.hypot(tx - px, ty - py), ux = (tx - px) / L, uy = (ty - py) / L, ax = new Float32Array(n), ay = new Float32Array(n), bx = new Float32Array(n), by = new Float32Array(n);
-      for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i++) { const x = (k + 0.5) / N - px, y = (j + 0.5) / N - py, d = (x * ux + y * uy) / L; if (d <= 0) continue; const q = Math.min(1.25, d), w = Math.pow(q, 1.5) * (1 - ss(Math.abs(y * ux - x * uy) - r, 0.05 + r * 0.25)) * (1 - ss(d - 1.15, 0.35)) * am; if (!w) continue; const c = w * Math.cos(lag * q), s = -w * Math.sin(lag * q); ax[i] = -uy * c; ay[i] = ux * c; bx[i] = -uy * s; by[i] = ux * s; }
+    else { const [px, py, tx, ty, r, am, lag, tr, net] = R.a[part - 1], L = Math.hypot(tx - px, ty - py), ux = (tx - px) / L, uy = (ty - py) / L, ax = new Float32Array(n), ay = new Float32Array(n), bx = new Float32Array(n), by = new Float32Array(n);
+      for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i++) { const x = (k + 0.5) / N - px, y = (j + 0.5) / N - py, d = (x * ux + y * uy) / L; if (d <= 0) continue; const q = Math.min(1.25, d), w = Math.pow(q, 1.5) * (1 - ss(Math.abs(y * ux - x * uy) - r, net || 0.05 + r * 0.25)) * (1 - (net ? ss(d - 1, net / L) : ss(d - 1.15, 0.35))) * am; if (!w) continue; const c = w * Math.cos(lag * q), s = -w * Math.sin(lag * q); ax[i] = -uy * c; ay[i] = ux * c; bx[i] = -uy * s; by[i] = ux * s; }
       put(ax, ay, p => Math.sin(p.ph * tr) + p.wh); put(bx, by, p => Math.cos(p.ph * tr)); }
   }
   /* Pose : f = moment du cycle de repos (0 à 1) ; k = moment d'un coup (0 à 1), ou -1 */
