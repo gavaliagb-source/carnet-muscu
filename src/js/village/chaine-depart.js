@@ -16,14 +16,16 @@ const CH_DIT = {
   runes: {s: ['L’Atelier taille des Gemmes. Posée sur ton arme, une Gemme lui donne un pouvoir de plus.', 'The Workshop cuts Gems. Set in your weapon, a Gem gives it one more power.'], k: 'cut', b: ['Tailler une Gemme', 'Cut a Gem']},
   monument: {s: ['Le Monument est la place de ta guilde : les raids, le chat et les classements.', 'The Monument is your guild’s place: raids, chat and rankings.'], k: '', b: ['Entrer', 'Go inside']}
 };
-/* Tout nouveau : jamais entraîné, rien de bâti, pas encore de coffre */
-const chNeuf = () => !S.chn && !Object.values(S.village || {}).some(n => +n >= 1) && !S.welcomeGift && !(S.history || []).length && !(S.stretchLog || []).length && !(S.medLog || []).length;
+/* Tout nouveau dans le jeu : rien de bâti, pas encore de coffre. Un historique importé (Hevy, Strong) n'y change rien ; quelqu'un qui n'a fait que du cardio,
+   des étirements ou de la méditation garde sa Maison d'office, puisque le coffre vient à la fin d'une séance de musculation. */
+const chMuscu = () => (S.history || []).some(h => (h.exercises || []).some(e => (e.sets || []).some(s => s.u !== 'c')));
+const chNeuf = () => !S.chn && !S.welcomeGift && !Object.values(S.village || {}).some(n => +n >= 1) && (chMuscu() || !((S.history || []).length || (S.stretchLog || []).length || (S.medLog || []).length));
 /* Fin de séance : le premier coffre à la première séance, le deuxième à la suivante. Rend le numéro du coffre reçu, ou 0. */
 function chSeance() {
   if (!GAME()) return 0;
   if (S.chn === 1) { S.chn = 2; return 2; }
   if (S.welcomeGift) return 0;
-  S.welcomeGift = 1; if (S.history.length > 1) return 0; /* joueurs déjà installés : rien */
+  S.welcomeGift = 1; if (Object.entries(S.village || {}).some(([k, n]) => +n > (k === 'house' ? 1 : 0))) return 0; /* village déjà commencé : rien */
   S.chn = 1; return 1;
 }
 /* Carte de la fin de séance */
@@ -33,7 +35,7 @@ function chFinSeance(n) {
 }
 /* Barre du haut du Village tant que la chaîne n'est pas finie ; '' = la barre d'objectif habituelle */
 function chBarre() {
-  if (chNeuf()) return `<button class="vlgoal" data-tab="train"><b>${T('Un coffre t’attend à la fin de ta première séance', 'A chest awaits you after your first workout')}</b><span class="vlgp">${T('de quoi bâtir ton village', 'enough to build your village')}</span></button>`;
+  if (chNeuf()) return `<button class="vlgoal" data-tab="train"><b>${chMuscu() ? T('Un coffre t’attend à la fin de ta prochaine séance', 'A chest awaits you after your next workout') : T('Un coffre t’attend à la fin de ta première séance', 'A chest awaits you after your first workout')}</b><span class="vlgp">${T('de quoi bâtir ton village', 'enough to build your village')}</span></button>`;
   if (!S.chn) return '';
   const id = RuneliftV2.chainNext(S), [n, t] = RuneliftV2.chainStep(S);
   if (id) return `<button class="vlgoal ready" data-act="vl-open" data-id="${id}" data-build="1"><b>${T(`Coffre de départ : bâtis ${chLe(id)}`, `Starter chest: build ${chLe(id)}`)}</b><span class="vlgp">${T(`${n} sur ${t}`, `${n} of ${t}`)}</span></button>`;

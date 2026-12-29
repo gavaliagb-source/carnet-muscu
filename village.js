@@ -328,7 +328,7 @@ const Village = (() => {
     modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${c.lvl ? T(`Améliorer : ${esc(name(id))}`, `Upgrade: ${esc(name(id))}`) : T(`Construire : ${esc(name(id))}`, `Build: ${esc(name(id))}`)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       <div class="vlnext">${pic(id, c.next, 'vlnimg')}<div><div class="small muted">${c.lvl ? T(`Niveau ${c.lvl} → ${c.next}`, `Level ${c.lvl} → ${c.next}`) : T('Niveau 1', 'Level 1')}</div><b>${esc(T(ben[0], ben[1]))}</b></div></div>
       <h3 class="vlh3">${c.gift ? T('Payé par ton coffre de départ', 'Paid by your starter chest') : T('Coût', 'Cost')}</h3>${costRows(c.cost, c.gift)}
-      ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${chNeuf() ? T('Termine ta première séance : ton coffre de départ paiera ce bâtiment.', 'Finish your first workout: your starter chest will pay for this building.') : missText(c)}</p>`}
+      ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${chNeuf() ? T('Termine une séance : ton coffre de départ paiera ce bâtiment.', 'Finish a workout: your starter chest will pay for this building.') : missText(c)}</p>`}
       <button class="btn primary block" style="margin-top:12px" data-act="vl-build" data-id="${id}" ${c.ok ? '' : 'disabled'}>${ic('hammer', 16)} ${c.lvl ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>`, {id: 'vlb'});
   }
   function missText(c) {

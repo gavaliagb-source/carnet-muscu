@@ -18,7 +18,7 @@ async function main() {
     assert.match(await page.locator('#app .vlgoal').innerText(), /coffre t’attend à la fin de ta première séance/);
     assert.equal(await page.evaluate(() => S.village.house || 0), 0, 'la Maison se bâtit dans la chaîne');
     await cap('avant');
-    await page.locator('#app .vlpin[data-id="refuge"]').click(); assert.match(await page.locator('#vlb').innerText(), /Termine ta première séance/); assert.ok(await page.locator('#vlb [data-act="vl-build"]').isDisabled());
+    await page.locator('#app .vlpin[data-id="refuge"]').click(); assert.match(await page.locator('#vlb').innerText(), /Termine une séance/); assert.ok(await page.locator('#vlb [data-act="vl-build"]').isDisabled());
     await page.evaluate(() => closeAll());
     await page.locator('#app .vlgoal').click(); await page.waitForFunction(() => cur().v === 'train');
     const seance = () => page.evaluate(() => { closeAll(); startWorkout(S.routines[0].id); S.active.start = new Date(Date.now() - 40 * 60000).toISOString(); S.active.exercises.forEach(e => e.sets.forEach(s => { s.w = 60; s.r = 8; s.done = true; })); finishWorkout(); });
@@ -64,6 +64,10 @@ async function main() {
     await page.evaluate(() => { delete S.chn; S.welcomeGift = 1; Object.keys(S.village).forEach(k => { S.village[k] = 0; }); setRoot('village'); render(); });
     assert.match(await page.locator('#app .vlgoal').innerText(), /Forge/); assert.equal(await page.evaluate(() => S.village.house), 1);
     await seance(); assert.equal(await page.locator('.chfin').count(), 0); assert.equal(await page.evaluate(() => S.chn), undefined);
+    /* Quelqu'un qui arrive de Hevy avec ses anciennes séances : son niveau suit, mais il bâtit son village comme tout le monde */
+    await page.evaluate(() => { delete S.chn; delete S.welcomeGift; S.gold = 0; S.gk = {}; Object.keys(S.village).forEach(k => { S.village[k] = 0; }); const h = S.history[0]; S.history = Array.from({length: 40}, (_, i) => ({...h, id: 'i' + i, date: new Date(Date.now() - (i + 2) * 864e5).toISOString()})); closeAll(); setRoot('village'); render(); });
+    assert.match(await page.locator('#app .vlgoal').innerText(), /coffre t’attend à la fin de ta prochaine séance/); assert.equal(await page.evaluate(() => S.village.house), 0);
+    await seance(); await page.waitForSelector('.chfin'); assert.deepEqual(await page.evaluate(() => [S.chn, RuneliftV2.chainNext(S)]), [1, 'refuge'], 'coffre de départ après un import');
     assert.deepEqual(errors, []);
     console.log('Chaîne de départ : première séance, coffre, cinq bâtiments expliqués et essayés, reprise, deuxième coffre, joueurs d’avant inchangés.');
   } finally { await browser.close(); }
