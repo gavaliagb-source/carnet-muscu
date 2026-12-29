@@ -34,7 +34,7 @@ function chantier(o) {
   function bois(x1, y1, x2, y2, e) { g.lineCap = 'round'; g.strokeStyle = '#2a190c'; g.lineWidth = e + 1.6; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = '#a9743c'; g.lineWidth = e; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
   function pas(n) {
     if (stop) return; if (!cv.isConnected) { bout(); return; }
-    const dt = Math.min(.05, (n - (last || n)) / 1000) * fast; last = n; t += dt; g.clearRect(0, 0, W, H);
+    const dt = Math.min(.3, (n - (last || n)) / 1000) * fast; /* téléphone lent : on saute des images, le chantier ne dure pas plus longtemps */ last = n; t += dt; g.clearRect(0, 0, W, H);
     if (!deb && t > .75) { deb = 1; pousse(cx, sol, 14, 1); }
     while (coup < 3 && t >= CHT.coup[coup]) { coup++; hc = coup / 3; sec = 1; try { sfx('hammer'); } catch (e) {} pousse(cx, sol, 12, 1.05); eclat(cx, by + bh * (1 - hc * .8), 16, 1); }
     if (!fini && t >= CHT.fin) { fini = 1; lum = 1; sec = 1.5; planche(); pousse(cx, sol, 30, 1.5); eclat(cx, by + bh * .35, 46, 1.5); if (old) old.style.opacity = 0; if (nu) { nu.style.clipPath = ''; } map.style.transition = 'transform .75s cubic-bezier(.4,0,.2,1)'; map.style.transform = 'translate(0px,0px) scale(1)'; map.classList.remove('vlcam'); o.fini && o.fini(); }
