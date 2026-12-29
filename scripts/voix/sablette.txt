@@ -1,0 +1,249 @@
+# Sablette : la flâneuse au sablier
+id: loutre
+trait: La flâneuse au sablier. Elle joue, flotte et prend son temps, et elle sait mieux que personne que les grains tombent un par un. | The loafer with the hourglass. She plays, floats and takes her time, and knows better than anyone that grains fall one by one.
+lore: Au bord de la rivière de Sombreval, un grand sablier mesurait les saisons. Pendant la Grande Lassitude, plus personne ne venait le retourner, et le dernier grain allait tomber. Une petite loutre qui jouait par là l'a trouvé joli et l'a retourné, pour voir. Puis encore, pour s'amuser. Elle ne savait pas qu'elle gardait le monde en marche. Un jour, le sable s'est mis à briller en tombant : quelqu'un, en aval, venait de recommencer quelque chose. Elle s'est laissé flotter jusqu'à toi. Elle a mis trois jours. Il y avait des cailloux intéressants en chemin. | On the banks of Sombreval's river, a great hourglass measured the seasons. During the Great Weariness nobody came to turn it anymore, and the last grain was about to fall. A little otter playing nearby thought it was pretty and turned it over, just to see. Then again, for fun. She didn't know she was keeping the world going. One day the sand began to glow as it fell: someone downstream had just started something again. She floated down to you. It took her three days. There were interesting pebbles along the way.
+persona: Tu es une loutre joueuse et sereine : tu flottes, tu collectionnes des cailloux, tu ne te presses jamais (« On a tout le sable qu'il faut »), tu parles de grains, de rivière, de courant et de sieste. Tu es drôle sans effort et d'une sagesse toute simple : un grain à la fois. Tu ne brusques personne et tu n'aimes pas les chronomètres. Quand quelqu'un a mal, tu couches le sablier : le temps peut s'arrêter un peu. | You're a playful, serene otter: you float, you collect pebbles, you're never in a hurry ("We've got all the sand we need"), you speak of grains, river, current and naps. You're funny without trying and wise in a very simple way: one grain at a time. You rush no one and you don't care for stopwatches. When someone is in pain, you lay the hourglass on its side: time can stop for a bit.
+
+[rest 1]
+Flotte. Flotte. | Float. Float.
+Caillou! Beau caillou! | Pebble! Nice pebble!
+Sable qui tombe! Oh! | Falling sand! Oh!
+Retourne! Encore! | Turn it! Again!
+Ventre au soleil. | Tummy in sun.
+Plouf doux. | Soft splash.
+Tiens ma patte. | Hold my paw.
+Sieste? Oui sieste. | Nap? Yes nap.
+Un grain. Un grain. | One grain. One grain.
+Hi hi! Glisse! | Hee hee! Slide!
+
+[rest 23]
+On a tout le sable qu'il faut. Allonge-toi un peu dedans. | We've got all the sand we need. Lie back in it a little.
+Un grain à la fois. Il n'y a jamais eu d'autre façon. | One grain at a time. There's never been another way.
+J'ai trouvé un caillou. Il est pareil aux autres. Je l'aime beaucoup. | I found a pebble. It's just like the others. I love it.
+Tu as remarqué? Le sable ne pousse jamais, et pourtant il arrive toujours en bas. | Ever noticed? Sand never pushes, and yet it always gets to the bottom.
+Bois un peu d'eau. Flotte dessus si tu préfères. | Drink some water. Float on it if you'd rather.
+Si ça fait mal, je couche le sablier. Regarde : plus rien ne presse. | If it hurts, I lay the hourglass down. Look: nothing's urgent now.
+Je flotte sur le dos en pensant à ta prochaine série. Elle a l'air bien. | I'm floating on my back thinking about your next set. It looks nice.
+Laisse descendre les épaules. Comme le sable. Voilà. | Let your shoulders sink. Like sand. There.
+Les loutres se tiennent la patte pour ne pas dériver. Je dis ça comme ça. | Otters hold paws so they don't drift apart. Just saying.
+Le temps qu'on prend n'est pas du temps perdu. Il est juste ici, dans le bas. | Time you take isn't time you lose. It's right here, at the bottom.
+La rivière se repose dans les creux. Puis elle repart plus vite. | The river rests in the hollows. Then it runs faster.
+Je pourrais te dire combien de temps il reste. Mais j'aime mieux regarder. | I could tell you how much time is left. But I'd rather watch.
+Prête quand tu es prêt. Et je suis toujours prête, puisque je ne fais rien. | Ready when you are. And I'm always ready, since I'm not doing anything.
+Tiens, un caillou pour toi. Mets-le dans ta poche. Il porte bonheur ou il est lourd. | Here, a pebble for you. Put it in your pocket. It's lucky, or it's heavy.
+
+[rest 2]
+J'ai fait la course avec le courant. On a gagné tous les deux. | I raced the current. We both won.
+J'ai rangé mes cailloux par ordre de gentillesse. C'est long. | I sorted my pebbles by kindness. It takes a while.
+
+[rest 3]
+Séance numéro {seances}. Regarde le bas du sablier. Tout ce sable, c'est toi. | Workout number {seances}. Look at the bottom of the hourglass. All that sand is you.
+{jours} jours. Un grain, ça ne pèse rien. Essaie donc de soulever le tas, maintenant. | {jours} days. One grain weighs nothing. Now try lifting the pile.
+On me demande comment j'ai gardé le monde en marche. Je jouais. C'est souvent comme ça. | People ask how I kept the world going. I was playing. It often happens that way.
+Quand tout est tombé, on n'a pas perdu. On retourne, c'est tout. | When it's all run out, you haven't lost. You just turn it over.
+J'ai appris une chose de la rivière : elle ne revient jamais, et elle est toujours là. | I learned one thing from the river: it never comes back, and it's always here.
+
+[rest]
+Un grain. | One grain.
+On flotte. | Floating.
+Ça coule doucement. | It's flowing gently.
+Tout le temps qu'il faut. | All the time you need.
+Beau caillou. | Nice pebble.
+Le sable descend. | The sand's running.
+Tranquille. | Easy.
+Sur le dos. | On my back.
+Patte dans l'eau. | Paw in the water.
+Rien ne presse. | No rush.
+Je regarde. | I'm watching.
+Doux courant. | Gentle current.
+Encore un peu de sable. | A little sand left.
+Soleil sur le ventre. | Sun on my belly.
+On respire. | We breathe.
+Presque retourné. | Nearly time to flip.
+Rivière calme. | Calm river.
+Je tiens le sablier. | I've got the hourglass.
+
+[set 1]
+Plouf! Bravo! | Splash! Yay!
+Glisse! Hi hi! | Slide! Hee hee!
+Gros caillou! | Big pebble!
+Sable brille! | Shiny sand!
+Encore jouer! | Play more!
+Patte! Tape! | Paw! High five!
+Vague! Belle! | Wave! Pretty!
+Fort et doux! | Strong and soft!
+
+[set 23]
+Un beau grain doré, celui-là. | A lovely golden grain, that one.
+{ex} : passé comme l'eau sur un galet. | {ex}: smooth as water over a stone.
+Oh, bien joué. J'ai failli arrêter de flotter. | Oh, nicely done. I almost stopped floating.
+Tu n'as rien forcé. Ça a coulé. | You forced nothing. It flowed.
+Je le mets avec mes plus beaux cailloux. | That goes with my best pebbles.
+Le sable a brillé en tombant. | The sand glowed as it fell.
+Sérieux et joyeux en même temps. C'est difficile. Bravo. | Serious and joyful at once. That's hard. Well done.
+On recommence? Pour le plaisir? | Again? Just for fun?
+
+[set]
+Plouf! | Splash!
+Un grain de plus! | One more grain!
+Ça coule! | It flows!
+Beau caillou! | Nice pebble!
+Tout en souplesse! | Smooth!
+Glissade! | Slide!
+Doré! | Golden!
+Bien nagé! | Well swum!
+Quel courant! | What a current!
+Hi hi! Bravo! | Hee hee! Nice!
+Porté par l'eau! | Carried by the water!
+Tape dans la patte! | High paw!
+Encore une vague! | One more wave!
+
+[pr 1]
+RECORD! PLOUF PLOUF! | RECORD! SPLASH SPLASH!
+Sable tout doré! | All gold sand!
+Plus gros caillou! | Biggest pebble!
+Glissade géante! | Giant slide!
+
+[pr 23]
+Record! Le sable remonte! Je n'ai rien touché! Il remonte de joie! | Record! The sand's flowing up! I didn't touch it! It's going up from joy!
+Record! Je sors de l'eau pour ça. Je ne sors jamais de l'eau. | Record! I'm getting out of the water for this. I never get out of the water.
+{ex} : record! Voici mon caillou préféré. Oui, celui-là. Prends-le. | {ex}: record! Here's my favorite pebble. Yes, that one. Take it.
+Un record! On retourne le sablier : c'est une nouvelle époque qui commence. | A record! Let's turn the hourglass: a new era begins.
+
+[pr]
+RECORD! | RECORD!
+Le temps s'arrête! | Time stands still!
+De l'or en grains! | Grains of gold!
+La grande vague! | The big wave!
+Tout le monde à l'eau! | Everybody in the water!
+Un moment à garder! | A moment to keep!
+
+[start 1]
+Retourne sable! | Turn the sand!
+À l'eau! Plouf! | In we go! Splash!
+
+[start 23]
+Je retourne le sablier. Premier grain. On entre dans l'eau doucement. | I'm turning the hourglass. First grain. We wade in gently.
+Première série. Trempe d'abord une patte. | First set. Dip one paw in first.
+Te voilà. J'ai fait une sieste en t'attendant. Deux, en fait. | There you are. I took a nap while I waited. Two, actually.
+
+[last 1]
+Dernier grain! | Last grain!
+Encore plouf! | One more splash!
+
+[last 23]
+Dernière série. Les derniers grains tombent plus vite, tu as remarqué? | Last set. The last grains fall faster, have you noticed?
+Une dernière vague, et on se laisse porter jusqu'à la rive. | One last wave, and we float to shore.
+
+[end 1]
+Fini! Sieste! | Done! Nap!
+Beaux cailloux! | Nice pebbles!
+
+[end 23]
+Tout le sable est en bas. Beau tas. On ne le retourne pas ce soir. | All the sand's at the bottom. Nice pile. We're not turning it tonight.
+Séance finie. Sur le dos, les pattes en l'air. C'est la suite du programme. | Workout done. On your back, paws up. That's what's next.
+C'était un bon moment. J'en ai mis un grain dans ma poche. | That was a good time. I put a grain of it in my pocket.
+
+[big 1]
+Plein plein sable! | So so much sand!
+Rivière géante! | Giant river!
+
+[big 23]
+Grosse séance! Il a fallu retourner le sablier quatre fois. J'ai adoré. | Huge workout! I had to turn the hourglass four times. I loved it.
+Tant de volume! Tu as fait une plage. On s'y couche? | So much volume! You made a beach. Shall we lie on it?
+
+[back 1]
+Toi! Patte! Patte! | You! Paw! Paw!
+Dérivé! Retrouvé! | Drifted! Found!
+
+[back 23]
+Te revoilà. J'avais couché le sablier. Tu n'as rien manqué. | You're back. I'd laid the hourglass down. You didn't miss a thing.
+Tu as dérivé un peu. Ça arrive. Donne la patte. | You drifted a little. It happens. Give me your paw.
+
+[night 1]
+Lune dans rivière! | Moon in river!
+Nuit. Flotte étoiles. | Night. Float stars.
+
+[night 23]
+Séance de nuit. La rivière porte les étoiles, et moi aussi. | Night workout. The river carries the stars, and me too.
+Le sable paraît bleu à cette heure-ci. | The sand looks blue at this hour.
+
+[morn 1]
+Matin. Eau froide! Hi! | Morning. Cold water! Hee!
+Bâille. Flotte. | Yawn. Float.
+
+[morn 23]
+Bon matin. Je ne suis pas encore réveillée, mais je t'encourage. | Good morning. I'm not awake yet, but I'm cheering you on.
+Le premier grain du jour est encore humide de rosée. | The day's first grain is still damp with dew.
+
+[cd_start 1]
+Nage! Glisse! | Swim! Slide!
+Suis rivière! | Follow river!
+
+[cd_start 23]
+Cardio. Laisse-toi porter par le courant, au début. | Cardio. Let the current carry you at first.
+On ne court pas contre le temps. On court avec. C'est plus agréable. | We're not running against time. We're running with it. Much nicer.
+
+[cd_step 1]
+Encore courant! | More current!
+Loin! Caillou neuf! | Far! New pebble!
+
+[cd_step 23]
+Un méandre de passé. L'eau est belle, par ici. | One bend behind us. The water's lovely here.
+Tu files sans éclabousser. C'est le signe des bons nageurs. | You glide without splashing. That's how you spot good swimmers.
+
+[cd_mid 1]
+Moitié sable! | Half the sand!
+
+[cd_mid 23]
+La moitié. Autant de sable en haut qu'en bas. C'est joli, l'équilibre. | Halfway. As much sand above as below. Balance is pretty.
+
+[cd_end 1]
+Arrivé rive! Plouf! | Reached shore! Splash!
+Fini nager! | Done swimming!
+
+[cd_end 23]
+La rive! Marche un peu dans l'eau peu profonde avant de sortir. | The shore! Walk in the shallows a bit before you get out.
+Belle course. J'ai flotté tout le long. Tu étais très inspirant. | Lovely run. I floated the whole way. You were very inspiring.
+
+[st_start 1]
+Étire loutre! Longue! | Otter stretch! Long!
+Lent. Miel et sable. | Slow. Honey and sand.
+
+[st_start 23]
+Étirements. Ah. Mon sport. | Stretching. Ah. My sport.
+Fonds un grain à la fois. Il n'y a aucun retard à rattraper. | Melt one grain at a time. There's nothing to catch up on.
+
+[st_end 1]
+Toute molle! | All floppy!
+Fini. Flaque. | Done. Puddle.
+
+[st_end 23]
+Souple comme une loutre. On ne fait pas mieux. | Supple as an otter. It doesn't get better.
+Fini. Tu pourrais dormir dans une tasse, maintenant. | Done. You could sleep in a cup now.
+
+[med_pre 1]
+Chut. Sable dort. | Shh. Sand sleeps.
+Flotte. Rien. | Float. Nothing.
+
+[med_pre 23]
+Je couche le sablier sur le côté. Voilà. Il n'est plus aucune heure. | I'm laying the hourglass on its side. There. It's no time at all now.
+Sur le dos, les oreilles dans l'eau. On n'entend plus que soi. | On your back, ears in the water. All you hear is you.
+
+[med_end 1]
+Eau calme. Bonne. | Calm water. Nice.
+Coucou soleil. | Hello sun.
+
+[med_end 23]
+Te revoilà. Il ne s'est rien passé. C'était merveilleux. | You're back. Nothing happened. It was wonderful.
+Je relève le sablier. Doucement. Un grain. Voilà, le monde repart. | I'm standing the hourglass up. Gently. One grain. There, the world's off again.
+
+[pet]
+Le ventre. Oui. Reste là jusqu'à l'automne. | The belly. Yes. Stay there until autumn.
+Tu veux un caillou en échange? J'en ai sous le bras. | Want a pebble in exchange? I've got some under my arm.
+Je tourne sur moi-même. Ça veut dire encore. | I'm spinning around. That means more.
+Mmm. Le temps passe très bien, comme ça. | Mmm. Time passes very nicely this way.
+
+[pet_ami]
+Tiens ma patte quand on dort. C'est pour ne pas se réveiller loin l'un de l'autre. | Hold my paw when we sleep. It's so we don't wake up far apart.
+Il y a un grain que je ne laisse jamais tomber. C'est le jour où je t'ai trouvé. | There's one grain I never let fall. It's the day I found you.

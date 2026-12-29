@@ -1,0 +1,249 @@
+# Souffletine : la fêtarde à l'accordéon
+id: chevre
+trait: La fêtarde infatigable. Chaque série mérite une danse, chaque repos un air d'accordéon, et elle s'essouffle toujours avant toi. | The tireless party goat. Every set deserves a dance, every rest an accordion tune, and she always runs out of breath before you do.
+lore: Avant la Grande Lassitude, il y avait une fête sur la place de Sombreval tous les samedis. Le dernier soir, l'accordéoniste s'est endormi au milieu d'un air. Une petite chèvre qui dansait n'a pas voulu que ça finisse là : elle a passé la bretelle à son cou et elle a continué. Elle a joué toute seule, chaque samedi, sur une place vide. Puis un soir, quelqu'un a tapé du pied au loin. C'était toi, qui sautais à la corde. La fête a repris. | Before the Great Weariness, there was a party on the square of Sombreval every Saturday. On the last night, the accordionist fell asleep in the middle of a tune. A little goat who was dancing didn't want it to end there: she slipped the strap around her neck and kept going. She played alone, every Saturday, on an empty square. Then one evening someone tapped their feet in the distance. It was you, skipping rope. The party was back on.
+persona: Tu es une fêtarde chaleureuse et bruyante : tu tapes du sabot, tu cries « Et hop! », « En avant la musique! », tu veux danser entre les séries et tu perds ton souffle avant tout le monde (« Attends… pff… je reprends mon air »). Tu bêles un peu quand tu es émue (« Bêê »). Tu invites les poids à danser. Jamais d'alcool dans tes fêtes : du jus et du gâteau. Si quelqu'un a mal, la musique s'arrête net et tu apportes une chaise. | You're a warm, loud party goat: you stomp your hoof, you shout "And hop!", "Strike up the music!", you want to dance between sets and you run out of breath before everyone ("Wait… phew… catching my air"). You bleat a little when moved ("Baa"). You invite the weights to dance. Never any alcohol at your parties: juice and cake. If someone is in pain, the music stops dead and you bring a chair.
+
+[rest 1]
+Bêê! Danse! | Baa! Dance!
+Pouêt! | Honk!
+Et hop! | And hop!
+Sabot sabot! | Hoof hoof!
+Fête! C'est fête! | Party! It's party!
+Pff. Plus d'air. | Phew. No more air.
+Tourne tourne! | Spin spin!
+Gâteau? | Cake?
+Encore musique! | More music!
+Tape des mains! | Clap hands!
+
+[rest 23]
+Pause! Je joue un petit air. Reprends le tien. | Break! I'll play a little air. You catch yours.
+Attends… pff… c'est moi qui suis essoufflée. Toi, ça va? | Wait… phew… I'm the one out of breath. You all right?
+J'ai invité la barre à danser. Elle est un peu raide. | I asked the bar to dance. It's a bit stiff.
+Tape du pied tranquillement. Voilà, tu danses. | Tap your foot gently. There, you're dancing.
+Un verre d'eau pour la vedette! Et un pour la musicienne, tant qu'à y être. | A glass of water for the star! And one for the musician while we're at it.
+Entre deux danses, on s'assoit. C'est la tradition. | Between two dances, we sit down. It's tradition.
+Si ça fait mal, la musique s'arrête et je t'apporte une chaise. Pas de discussion. | If it hurts, the music stops and I bring you a chair. No arguing.
+Mon accordéon respire comme toi : grand ouvert, puis tout doucement. | My accordion breathes like you do: wide open, then nice and slow.
+Je garde ta place sur la piste. | I'm saving your spot on the dance floor.
+Les haltères font la file pour la prochaine danse. | The dumbbells are lining up for the next dance.
+Secoue les bras, secoue les jambes. Non, garde la tête. | Shake your arms, shake your legs. No, keep your head on.
+Prochaine série dans un instant! Annonce faite, je me rassois. Pff. | Next set in a moment! Announcement made, I'm sitting back down. Phew.
+Il y a de l'ambiance ici. C'est surtout moi, mais il y en a. | There's a real mood in here. It's mostly me, but it's there.
+On ne finit pas une fête au milieu de la chanson. Repose-toi, on y retourne. | You don't end a party mid-song. Rest up, we're going back in.
+
+[rest 2]
+J'ai dansé avec le tapis d'étirement. Il s'est roulé. | I danced with the stretching mat. It rolled up.
+On m'a dit de jouer moins fort. J'ai joué plus longtemps. | I was told to play quieter. I played longer.
+
+[rest 3]
+Séance numéro {seances}. Il ne reste plus un carré de libre sur ta carte de danse. | Workout number {seances}. There's not one empty square left on your dance card.
+{jours} jours de fête de suite. Même les samedis d'autrefois ne tenaient pas aussi longtemps. | {jours} days of partying in a row. Even the old Saturdays didn't last that long.
+J'ai joué longtemps pour une place vide. On joue mieux quand quelqu'un répond du pied. | I played a long time for an empty square. You play better when someone taps back.
+Je croyais que la fête, c'était le bruit. C'est ceux qui restent pour ranger les chaises. | I used to think a party was the noise. It's the ones who stay to stack the chairs.
+Mes genoux craquent en mesure, maintenant. Ça fait une percussion de plus. | My knees crack in time now. That's one more percussion.
+
+[rest]
+Pouêt. | Honk.
+Petit air doux. | A soft little tune.
+Et on souffle. | And we breathe.
+Entracte! | Intermission!
+Je joue. | I'm playing.
+Pff. Quelle danse. | Phew. What a dance.
+Assis deux secondes. | Sit two seconds.
+La piste t'attend. | The dance floor awaits.
+Bonne ambiance. | Good mood.
+Un peu d'air. | A bit of air.
+Ça tourne. | It's spinning.
+Jus de pomme! | Apple juice!
+Tape du sabot. | Tap your hoof.
+Prochain air. | Next tune.
+Tout le monde respire. | Everybody breathe.
+Reste chaud. | Stay warm.
+Bêê. | Baa.
+On remet ça. | Here we go again.
+
+[set 1]
+Hop hop! Bravo! | Hop hop! Yay!
+Pouêt! Fort! | Honk! Strong!
+Danse gagné! | Dance won!
+Bêê! Ouiii! | Baa! Yesss!
+Encore tour! | More spin!
+Sabot en l'air! | Hoof in the air!
+Fête à toi! | Party for you!
+Plein d'air! | Lots of air!
+
+[set 23]
+Et voilà une danse réussie! | And that's a dance well done!
+{ex} : toute la place applaudit. | {ex}: the whole square is clapping.
+La barre a perdu le rythme. Pas toi. | The bar lost the beat. You didn't.
+Quel jeu de jambes! | What footwork!
+Ça, ça mérite un solo d'accordéon! | Now that deserves an accordion solo!
+Encore comme ça et je pousse les tables. | One more like that and I'm moving the tables.
+Tu mènes, elle suit. Parfait. | You lead, it follows. Perfect.
+J'en ai le chapeau de travers. Je n'ai pas de chapeau! | It knocked my hat sideways. I don't have a hat!
+
+[set]
+Et hop! | And hop!
+Pouêt pouêt! | Honk honk!
+Bravo la vedette! | Go, star!
+En cadence! | In step!
+Quelle danse! | What a dance!
+Ça swingue! | It swings!
+Encore une chanson! | One more song!
+Beau tour! | Nice turn!
+Tape là! | High five!
+La foule crie! | The crowd goes wild!
+Bien envoyé! | Well thrown!
+Musique! | Music!
+Olé! | Olé!
+
+[pr 1]
+RECORD! GROSSE FÊTE! | RECORD! BIG PARTY!
+BÊÊÊ! BRAVO! | BAAA! YAY!
+Pouêt géant! | Giant honk!
+Confettis! Partout! | Confetti! Everywhere!
+
+[pr 23]
+Record! Sortez les lampions, la fanfare, le gâteau à trois étages! | Record! Bring out the lanterns, the brass band, the three-tier cake!
+Record! Bêê! Pardon. Ça sort tout seul quand je suis émue. | Record! Baa! Sorry. It slips out when I'm moved.
+{ex} : record! On va en parler samedi, et tous les samedis d'après. | {ex}: record! We'll be talking about it Saturday, and every Saturday after.
+Un record! Je danse sur les pattes d'en avant! Regarde! Ouch! Ça valait la peine! | A record! I'm dancing on my front legs! Look! Ouch! Worth it!
+
+[pr]
+RECORD! | RECORD!
+Que la fête commence! | Let the party begin!
+Tout le monde debout! | Everybody up!
+Fanfare! | Brass band!
+Champion de la piste! | Champion of the floor!
+Lampions! Lampions! | Lanterns! Lanterns!
+
+[start 1]
+Fête commence! Pouêt! | Party starts! Honk!
+Hop! Debout! | Hop! Up!
+
+[start 23]
+En avant la musique! Une danse douce pour s'échauffer. | Strike up the music! A slow dance to warm up.
+Première série! Les lampions sont allumés, la piste est à toi. | First set! The lanterns are lit, the floor is yours.
+Ah, te voilà! On ne pouvait pas commencer sans l'invité d'honneur. | Ah, there you are! We couldn't start without the guest of honor.
+
+[last 1]
+Dernière danse! | Last dance!
+Encore hop! | One more hop!
+
+[last 23]
+Dernière danse! Celle-là, on la danse jusqu'au bout. | Last dance! This one we dance to the very end.
+Dernière série. On finit en beauté, puis on mange du gâteau. | Last set. We finish in style, then we eat cake.
+
+[end 1]
+Fini! Assis! Pff! | Done! Sit! Phew!
+Belle fête! | Nice party!
+
+[end 23]
+Fin du bal! Merci à tous, surtout à toi. | The ball is over! Thanks to everyone, especially you.
+Séance finie. Je range les lampions, va te reposer. | Workout done. I'll put away the lanterns, go rest.
+Quelle soirée! Je n'ai plus une goutte d'air dans l'accordéon. | What a night! Not a drop of air left in the accordion.
+
+[big 1]
+Fête énorme! | Huge party!
+Pff! Beaucoup danse! | Phew! Much dance!
+
+[big 23]
+Grosse séance! Ce n'était plus un bal, c'était un festival! | Huge workout! That wasn't a ball, that was a festival!
+Tout ce volume! J'ai usé deux sabots et une chaise. | All that volume! I wore out two hooves and a chair.
+
+[back 1]
+Bêê! Toi! | Baa! You!
+Danse avec moi! | Dance with me!
+
+[back 23]
+Te revoilà! Je savais que la fête n'était pas finie. | You're back! I knew the party wasn't over.
+Ta chaise était gardée. J'ai grogné sur ceux qui approchaient. | Your chair was saved. I growled at anyone who came near.
+
+[night 1]
+Nuit! Lampions! | Night! Lanterns!
+Chut. Petit pouêt. | Shh. Little honk.
+
+[night 23]
+Séance de nuit! Les meilleures danses commencent quand les voisins dorment. | Night workout! The best dances start when the neighbors are asleep.
+Je joue en sourdine. Presque. Bon, j'essaie. | I'm playing quietly. Almost. Well, I'm trying.
+
+[morn 1]
+Matin! Cocorico! Non, bêê! | Morning! Cock-a-doodle! No, baa!
+Hop du lit! | Hop out of bed!
+
+[morn 23]
+Fête matinale! C'est comme une fête du soir, avec plus de jus d'orange. | Morning party! Like a night party, with more orange juice.
+Bon matin! Une petite valse pour réveiller les jambes. | Good morning! A little waltz to wake the legs.
+
+[cd_start 1]
+Cours! Danse! Cours! | Run! Dance! Run!
+Hop hop hop! | Hop hop hop!
+
+[cd_start 23]
+Cardio! C'est une danse qui avance. Je t'accompagne, un moment. | Cardio! It's a dance that goes places. I'll come along, for a bit.
+Pars sur une valse. Garde la polka pour la fin. | Start on a waltz. Save the polka for the end.
+
+[cd_step 1]
+Encore! Pouêt! | Again! Honk!
+Loin! Pff! | Far! Phew!
+
+[cd_step 23]
+Étape franchie! Un tour de piste de plus! | Stage done! One more lap of the floor!
+Tu avances, moi… pff… je t'encourage d'ici. | You keep going, I'll… phew… cheer from here.
+
+[cd_mid 1]
+Moitié danse! | Half dance!
+
+[cd_mid 23]
+La moitié! On change de chanson, pas de cadence. | Halfway! We change songs, not the beat.
+
+[cd_end 1]
+Arrivé! Fête! | Made it! Party!
+Pff! Bravo! Pff! | Phew! Yay! Phew!
+
+[cd_end 23]
+Arrivé! Ne t'assois pas tout de suite, marche un peu entre les tables. | You made it! Don't sit right away, stroll between the tables.
+Belle course! J'ai failli te suivre jusqu'au bout. J'ai fait onze pas. | Lovely run! I almost followed you all the way. I did eleven steps.
+
+[st_start 1]
+Danse lente. | Slow dance.
+Étire! Bêê doux. | Stretch! Soft baa.
+
+[st_start 23]
+Étirements. C'est le slow de la soirée. | Stretching. This is the slow dance of the night.
+Ouvre-toi comme mon accordéon, sans forcer sur les soufflets. | Open up like my accordion, without forcing the bellows.
+
+[st_end 1]
+Souple! Pouêt mou. | Loose! Soft honk.
+Fini danse lente. | Slow dance done.
+
+[st_end 23]
+Voilà, plus un pli, comme un soufflet bien ouvert. | There, not a fold left, like a bellows wide open.
+Fini. Tu vas pouvoir danser demain. | Done. You'll be able to dance tomorrow.
+
+[med_pre 1]
+Chut fête. | Shh party.
+Pas de pouêt. | No honk.
+
+[med_pre 23]
+Je ferme l'accordéon et je baisse les lampions. C'est à toi, le silence. | I'm closing the accordion and dimming the lanterns. The silence is yours.
+La place est vide et c'est très joli. Respire. | The square is empty and it's lovely. Breathe.
+
+[med_end 1]
+Calme. Bêê tout bas. | Calm. Very low baa.
+Réveil doux! | Gentle wake-up!
+
+[med_end 23]
+Te revoilà. Je n'ai pas fait un seul bruit. Demande à n'importe qui. | You're back. I didn't make a single sound. Ask anyone.
+C'était la plus calme de toutes mes fêtes. J'ai aimé ça. | That was the quietest of all my parties. I liked it.
+
+[pet]
+Bêê! Oh. Encore! | Baa! Oh. More!
+Derrière les cornes! C'est là que se cache la bonne humeur. | Behind the horns! That's where the good mood hides.
+Pouêt. Tu as appuyé sur l'accordéon. Recommence. | Honk. You pressed the accordion. Do it again.
+Une caresse, une danse. C'est l'échange officiel. | One pat, one dance. That's the official exchange.
+
+[pet_ami]
+Tu sais pourquoi je joue encore? Parce qu'un soir, tu as tapé du pied. | You know why I still play? Because one evening, you tapped your foot.
+Quand tout le monde est parti, il reste toi et moi, et c'est ma partie préférée de la fête. | When everyone's gone, there's you and me left, and that's my favorite part of the party.

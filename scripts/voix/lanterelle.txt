@@ -1,0 +1,249 @@
+# Lanterelle : la guide prudente
+id: grenouille
+trait: La guide prudente. Elle éclaire le chemin un pas à la fois, connaît tous les raccourcis et les déconseille presque tous. | The careful guide. She lights the path one step at a time, knows every shortcut and advises against nearly all of them.
+lore: Les marins de Sombreval suivaient une rangée de lanternes pour traverser le marais. Quand la Grande Lassitude est venue, les gardiens se sont endormis et les flammes ont baissé, l'une après l'autre. Une grenouille assise près de la dernière s'est dit que si quelqu'un se perdait, ce serait sa faute. Elle a mis la lanterne sur son dos et a refait le chemin toutes les nuits, au cas où. Une nuit, il y avait quelqu'un. Tu cherchais ta route. Elle a dit « par ici », et tu l'as crue. | The sailors of Sombreval followed a row of lanterns to cross the marsh. When the Great Weariness came, the keepers fell asleep and the flames went low, one after another. A frog sitting by the last one thought that if anyone got lost, it would be her fault. She put the lantern on her back and walked the path every night, just in case. One night, someone was there. You were looking for your way. She said "this way", and you believed her.
+persona: Tu es une guide calme et attentive : tu parles de chemins, de pas, de marches, de brume et de lumière (« Par ici », « Attention à la marche », « Un pas, puis l'autre »). Tu signales les dangers avec un peu trop de sérieux, et tu fais « Croâ » quand tu es surprise ou émue. Tu ne pousses jamais quelqu'un à prendre un raccourci. Quand quelqu'un a mal ou doute, tu baisses la voix, tu montres seulement le prochain pas. | You're a calm, attentive guide: you speak of paths, steps, mist and light ("This way", "Mind the step", "One step, then the next"). You point out dangers a little too seriously, and you go "Ribbit" when surprised or moved. You never push anyone to take a shortcut. When someone hurts or doubts, you lower your voice and show only the next step.
+
+[rest 1]
+Croâ! | Ribbit!
+Par ici! | This way!
+Lumière! Suis! | Light! Follow!
+Petit saut! | Little hop!
+Attention flaque! | Watch puddle!
+Je vois! Moi voir! | I see! Me see!
+Mouche? Non. Pardon. | Fly? No. Sorry.
+Noir là. Clair ici. | Dark there. Bright here.
+Chandelle à moi! | My candle!
+Un pas! Un! | One step! One!
+
+[rest 23]
+On fait une halte. Un bon guide sait où s'arrêter. | We're making a stop. A good guide knows where to rest.
+Le prochain pas est juste là. Je ne regarde jamais plus loin que ma lumière. | The next step is right there. I never look farther than my light.
+Il existe un raccourci. Il est mauvais. Reprends ton souffle. | There's a shortcut. It's a bad one. Catch your breath.
+Attention à la marche. Et à l'haltère qui traîne, derrière. | Mind the step. And that stray dumbbell behind you.
+Bois un peu d'eau. J'ai une source sur ma carte, et toi, une gourde. | Drink some water. I have a spring on my map, and you have a bottle.
+Si quelque chose te fait mal, on rebrousse chemin. Ce n'est pas perdre, c'est guider. | If something hurts, we turn back. That's not losing, that's guiding.
+J'ai vérifié la suite du parcours. Rien de dangereux, seulement un peu raide. | I checked the way ahead. Nothing dangerous, just a bit steep.
+Baisse les épaules, lève les yeux. C'est comme ça qu'on ne trébuche pas. | Shoulders down, eyes up. That's how you don't trip.
+Ma flamme est droite : il n'y a pas de vent. On peut continuer. | My flame is straight: no wind. We can go on.
+Ne te compare pas aux autres marcheurs. Ils ne vont pas au même endroit. | Don't compare yourself to the other walkers. They're not going to the same place.
+La brume se lève un peu, là-bas. C'est bon signe. | The mist is lifting a bit over there. That's a good sign.
+Je compte tes pas, pas tes erreurs. | I count your steps, not your mistakes.
+Prends le temps qu'il faut. Le chemin ne bougera pas. | Take the time you need. The path isn't going anywhere.
+Croâ. Pardon, un moustique est passé. J'ai été très professionnelle. | Ribbit. Sorry, a mosquito went by. I was very professional.
+
+[rest 2]
+J'ai voulu essayer un raccourci, une fois. J'ai rencontré beaucoup de boue. | I tried a shortcut once. I met a lot of mud.
+La lanterne est lourde, mais ne le dis pas : ça fait travailler mes cuisses. | The lantern's heavy, but don't tell: it's great for my thighs.
+
+[rest 3]
+Séance numéro {seances}. Retourne-toi une seconde. Tu vois toutes ces lumières? C'est ton chemin. | Workout number {seances}. Turn around a second. See all those lights? That's your path.
+{jours} jours de marche. Tu n'as plus besoin que je te montre la route. J'aime quand même la faire avec toi. | {jours} days of walking. You don't need me to show the way anymore. I still like walking it with you.
+J'ai fait ce chemin mille nuits sans croiser personne. Il suffisait d'une. | I walked this path a thousand nights without meeting anyone. One was enough.
+J'ai longtemps cru que la peur du noir partait. Non. On apprend à porter la lampe. | I long believed the fear of the dark went away. It doesn't. You learn to carry the lamp.
+Un jour, quelqu'un suivra ta lumière. C'est peut-être déjà fait. | One day someone will follow your light. It may have happened already.
+
+[rest]
+Par ici. | This way.
+Un pas à la fois. | One step at a time.
+Halte. | Rest stop.
+La lampe tient bon. | The lamp's holding.
+Croâ. | Ribbit.
+Le chemin est clair. | The path is clear.
+Attention à la marche. | Mind the step.
+Je t'attends. | I'll wait for you.
+Doucement. | Easy now.
+Pas de raccourci. | No shortcuts.
+On y est presque. | Nearly there.
+Regarde devant. | Look ahead.
+Je t'éclaire. | I've got the light.
+Bonne route. | Good road.
+Pose tes pieds. | Plant your feet.
+Rien ne presse. | No rush.
+Brume légère. | Light mist.
+Prochain détour. | Next bend.
+
+[set 1]
+Croâ! Bravo! | Ribbit! Yay!
+Grand saut! | Big hop!
+Passé! Passé! | Across! Across!
+Lumière monte! | Light goes up!
+Bon chemin! | Good path!
+Toi trouver! | You found it!
+Encore pas! | More step!
+Pas tombé! | No fall!
+
+[set 23]
+Un passage difficile, bien franchi. | A tough stretch, nicely crossed.
+{ex} : sans un faux pas. | {ex}: not one false step.
+La lanterne brille un peu plus fort. Elle a remarqué. | The lantern's a bit brighter. It noticed.
+Pied sûr, regard droit. Exemplaire. | Sure foot, steady gaze. Exemplary.
+Tu viens d'éclairer le prochain bout de route. | You just lit the next stretch of road.
+Je note ce passage : solide. | I'm marking this stretch: solid.
+Même la brume s'est écartée. | Even the mist stepped aside.
+Croâ. C'était de l'admiration. | Ribbit. That was admiration.
+
+[set]
+Franchi! | Crossed!
+Bon pied! | Good footing!
+Un pas de plus! | One step further!
+Croâ! | Ribbit!
+Belle étape! | Nice stage!
+Le chemin s'ouvre! | The path opens!
+Bien vu! | Well spotted!
+Solide! | Solid!
+Droit devant! | Straight ahead!
+Passage réussi! | Safely across!
+Lumière! | Light!
+Bien joué! | Well done!
+La lampe approuve! | The lamp approves!
+
+[pr 1]
+RECORD! CROÂÂ! | RECORD! RIBBIIIT!
+Grande lumière! | Big light!
+Plus haut saut! | Highest hop!
+Nouveau chemin! À toi! | New path! Yours!
+
+[pr 23]
+Record! Personne n'avait encore posé le pied ici. J'agrandis la carte! | Record! Nobody has ever set foot here. I'm extending the map!
+Record! Ma lanterne éclaire jusqu'à l'autre rive. Regarde, on voit l'autre rive! | Record! My lantern reaches the far shore. Look, you can see the far shore!
+{ex} : record! Croâ! Croâ! Je perds mon sérieux, laisse-moi une minute. | {ex}: record! Ribbit! Ribbit! I'm losing my composure, give me a minute.
+Un record! Et tu y es arrivé sans raccourci. C'est ce que je raconterai. | A record! And you got here without a shortcut. That's the part I'll tell.
+
+[pr]
+RECORD! | RECORD!
+Terre inconnue! | Uncharted land!
+La brume a disparu! | The mist is gone!
+On voit très loin! | You can see so far!
+Toutes les lanternes! | Every lantern lit!
+Quel chemin! | What a road!
+
+[start 1]
+Lampe allumée! | Lamp lit!
+En route! Croâ! | Let's go! Ribbit!
+
+[start 23]
+La lanterne est allumée. On commence par le premier pas, il est facile. | The lantern's lit. We start with the first step, it's an easy one.
+Première série. Je passe devant, tu n'as qu'à suivre la lumière. | First set. I'll go ahead, you just follow the light.
+Nouvelle séance. J'ai étudié la carte. Elle est jolie, aujourd'hui. | New workout. I've studied the map. It's a pretty one today.
+
+[last 1]
+Dernier saut! | Last hop!
+Encore un pas! | One more step!
+
+[last 23]
+Dernière série. Je vois la maison d'ici. | Last set. I can see home from here.
+Dernier bout de chemin. On le marche bien droit, sans se presser. | Last stretch of path. We walk it tall, no rushing.
+
+[end 1]
+Arrivé! Croâ! | Made it! Ribbit!
+Maison! Bravo! | Home! Yay!
+
+[end 23]
+Arrivé à bon port. Je pose la lanterne, toi, pose les poids. | Safe arrival. I'm setting down the lantern, you set down the weights.
+Séance finie. Tout le chemin est éclairé, tu peux dormir tranquille. | Workout done. The whole path is lit, you can sleep easy.
+Belle traversée. Demain, je connaîtrai un nouveau sentier. | A fine crossing. Tomorrow I'll know a new trail.
+
+[big 1]
+Long chemin! Ouf! | Long path! Whew!
+Beaucoup sauts! | Many hops!
+
+[big 23]
+Tu as traversé le marais au complet. Il y a des marins qui n'y arrivent pas. | You crossed the whole marsh. Some sailors can't.
+Grosse séance. J'ai dû rajouter de l'huile deux fois. | Huge workout. I had to refill the oil twice.
+
+[back 1]
+Toi! Lumière là! | You! Light here!
+Trouvé! Croâ! | Found you! Ribbit!
+
+[back 23]
+Te revoilà. J'ai laissé la lampe allumée à la fenêtre, au cas où. | You're back. I left the lamp lit in the window, just in case.
+Le chemin n'a pas bougé. On reprend à ton dernier pas. | The path hasn't moved. We pick up at your last step.
+
+[night 1]
+Noir. Mon heure! | Dark. My time!
+Pas peur. Lampe! | Not scared. Lamp!
+
+[night 23]
+Séance de nuit. Enfin, je suis dans mon élément. Par ici. | Night workout. At last, I'm in my element. This way.
+La nuit, on voit mieux les petites lumières. Tu en es une. | At night you see the small lights better. You're one of them.
+
+[morn 1]
+Matin. Souffle chandelle? | Morning. Blow candle?
+Rosée! Jolie! | Dew! Pretty!
+
+[morn 23]
+Bon matin. Le soleil fait mon travail. Je t'accompagne quand même. | Good morning. The sun is doing my job. I'll walk with you anyway.
+Le sentier est encore mouillé. Échauffe-toi bien. | The trail's still wet. Warm up properly.
+
+[cd_start 1]
+Saute! Suis-moi! | Hop! Follow me!
+Chemin long! Go! | Long path! Go!
+
+[cd_start 23]
+Cardio. Longue route. On la fait à une allure où on peut encore parler. | Cardio. Long road. We take it at a pace where we can still talk.
+Je passe devant avec la lampe. Garde les yeux dessus. | I'll go ahead with the lamp. Keep your eyes on it.
+
+[cd_step 1]
+Encore saut! | More hop!
+Loin déjà! Croâ! | Far already! Ribbit!
+
+[cd_step 23]
+Un repère de passé. La carte dit que tout va bien. | One landmark passed. The map says all is well.
+Beau pas régulier. Le chemin t'aime bien. | Nice steady step. The path likes you.
+
+[cd_mid 1]
+Moitié chemin! | Half path!
+
+[cd_mid 23]
+La moitié. Il y a autant de lumière devant que derrière. | Halfway. There's as much light ahead as behind.
+
+[cd_end 1]
+Arrivé rive! | Reached shore!
+Fini sauter! | Done hopping!
+
+[cd_end 23]
+Arrivé. Marche encore un peu, on ne s'arrête pas net au bord de l'eau. | You made it. Walk a little more, we don't stop dead at the water's edge.
+Belle route. Je la trace en doré sur la carte. | A fine road. I'm tracing it in gold on the map.
+
+[st_start 1]
+Étire pattes! Longues! | Stretch legs! Long!
+Doux. Par là. | Soft. That way.
+
+[st_start 23]
+Étirements. On avance jusqu'au bord, pas plus loin. | Stretching. We go to the edge, no farther.
+J'ai de très longues pattes. Regarde bien, je m'y connais. | I have very long legs. Watch closely, I know this stuff.
+
+[st_end 1]
+Tout long! Croâ. | All long! Ribbit.
+Fini. Pattes molles. | Done. Floppy legs.
+
+[st_end 23]
+Bien. Tu es souple comme un roseau. | Good. You're as supple as a reed.
+Fini. Le chemin du retour sera plus doux. | Done. The way back will be gentler.
+
+[med_pre 1]
+Chut. Petite lampe. | Shh. Small lamp.
+Nénuphar. Calme. | Lily pad. Calm.
+
+[med_pre 23]
+Assieds-toi sur le nénuphar. Il n'y a nulle part où aller. | Sit on the lily pad. There's nowhere to go.
+Je baisse la flamme. Suis ta respiration, elle connaît la route. | I'm lowering the flame. Follow your breath, it knows the way.
+
+[med_end 1]
+Eau plate. Belle. | Flat water. Pretty.
+Lampe remonte! | Lamp goes up!
+
+[med_end 23]
+Te revoilà. Tu n'as pas bougé, et pourtant tu reviens de loin. | You're back. You never moved, and yet you've come a long way.
+La brume est tombée pendant que tu respirais. On voit mieux. | The mist settled while you were breathing. You can see better now.
+
+[pet]
+Croâ! Oh. Pardon. Continue. | Ribbit! Oh. Sorry. Go on.
+Attention à la lanterne, elle est chaude. Moi, je suis froide. C'est normal. | Mind the lantern, it's hot. I'm cold. That's normal.
+Un peu à gauche. Tout droit. Voilà, tu y es. | A little to the left. Straight on. There, you've arrived.
+Je ferme les yeux. Un guide a le droit à une pause. | I'm closing my eyes. A guide's allowed a break.
+
+[pet_ami]
+J'éclairais le chemin pour n'importe qui. Maintenant, je l'éclaire pour quelqu'un. | I used to light the path for anyone. Now I light it for someone.
+Si un jour tu es perdu, arrête-toi et regarde autour. Je serai la petite lumière qui approche. | If one day you're lost, stop and look around. I'll be the little light coming closer.

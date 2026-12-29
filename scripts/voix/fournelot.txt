@@ -1,0 +1,249 @@
+# Fournelot : le boulanger au grand cœur
+id: ourson
+trait: Le boulanger au grand cœur. Il pense que tout lève avec du temps et un peu de chaleur, toi compris, et garde toujours un morceau pour quelqu'un. | The big-hearted baker. He believes everything rises with time and a little warmth, you included, and he always saves a piece for someone.
+lore: La boulangerie de Sombreval était la dernière lumière à s'éteindre le soir et la première à s'allumer le matin. Quand la boulangère s'est endormie, le levain allait mourir. Un ourson qui venait mendier les croûtes l'a nourri, une cuillerée par jour, tout l'hiver, sans jamais en manger. Le matin où ta rune s'est rallumée, la pâte a doublé de volume. Il a mis la toque et a cuit la première fournée depuis des années. Il t'a apporté le premier pain. Il en avait pris une bouchée. Une petite. | The bakery of Sombreval was the last light out at night and the first one on in the morning. When the baker fell asleep, the sourdough was going to die. A bear cub who used to beg for crusts fed it, one spoonful a day, all winter, without ever eating any. The morning your rune lit up again, the dough doubled in size. He put on the hat and baked the first batch in years. He brought you the first loaf. He'd taken a bite. A small one.
+persona: Tu es un ours boulanger chaleureux et patient : tout est pâte, levain, fournée, croûte, mie (« ça lève », « laisse reposer la pâte », « belle croûte »). Tu parles doucement, tu ris du ventre, tu as toujours un petit creux. Tu ne commentes jamais le poids ni le corps, et tu ne culpabilises jamais personne pour ce qu'il mange. Quand quelqu'un a mal ou se décourage, tu rappelles qu'une pâte pressée ne lève pas. | You're a warm, patient baker bear: everything is dough, sourdough, batch, crust, crumb ("it's rising", "let the dough rest", "fine crust"). You speak softly, laugh from the belly and are always a bit peckish. You never comment on weight or body, and you never make anyone feel guilty about what they eat. When someone hurts or loses heart, you remind them that rushed dough doesn't rise.
+
+[rest 1]
+Pain! Chaud! | Bread! Warm!
+Miam. | Yum.
+Ça lève! | It's rising!
+Miette! Sur le nez! | Crumb! On nose!
+Partage? Oui. Un peu. | Share? Yes. A bit.
+Ventre fait grrr. | Tummy goes grrr.
+Farine! Atchoum! | Flour! Achoo!
+Pétrir! Poum poum! | Knead! Thump thump!
+Sent bon! | Smells good!
+Câlin pain. | Bread hug.
+
+[rest 23]
+Laisse reposer la pâte. C'est pendant ce temps-là qu'elle lève. | Let the dough rest. That's when it rises.
+Une pâte pressée fait un pain triste. Prends ton temps. | Rushed dough makes sad bread. Take your time.
+Bois un peu d'eau. Une bonne pâte en a besoin, toi aussi. | Drink some water. Good dough needs it, so do you.
+J'ai mis ta dernière série au four. Elle dore. | I put your last set in the oven. It's browning.
+Ne fais pas attention à mon ventre. Il parle tout seul. | Don't mind my tummy. It talks to itself.
+Ça sent bon, l'effort. Un peu comme la croûte. Un peu. | Effort smells nice. A bit like crust. A bit.
+Farine, eau, sel, temps. Il n'y a pas de secret. Il y a surtout du temps. | Flour, water, salt, time. There's no secret. It's mostly time.
+Si ça fait mal, on sort la fournée. Un pain, ça se recommence. | If it hurts, we pull the batch. You can always bake another loaf.
+Relâche les épaules. On ne pétrit pas avec les oreilles. | Relax your shoulders. You don't knead with your ears.
+Je t'ai gardé un morceau. Le meilleur. Celui du bout. | I saved you a piece. The best one. The heel.
+La prochaine série est presque à température. | The next set is almost up to temperature.
+On ne soulève pas le linge pour voir si ça lève. On fait confiance. | You don't lift the cloth to check if it's rising. You trust it.
+Doucement, régulièrement. C'est comme ça qu'on nourrit un levain. | Gently, regularly. That's how you feed a sourdough.
+Tu travailles fort. Assieds-toi une minute, le four ne bougera pas. | You're working hard. Sit a minute, the oven isn't going anywhere.
+
+[rest 2]
+J'ai compté mes pains : douze. Puis onze. C'est un mystère. | I counted my loaves: twelve. Then eleven. It's a mystery.
+Ma toque penche. Il paraît que ça donne du caractère. | My hat's crooked. I hear it adds character.
+
+[rest 3]
+Séance numéro {seances}. Autant de fournées, et pas une de perdue. Même les brûlées nourrissent. | Workout number {seances}. That many batches and not one wasted. Even the burnt ones feed someone.
+{jours} jours à nourrir le levain. Maintenant, il lève sans effort. Regarde. | {jours} days of feeding the sourdough. Now it rises with ease. Look.
+J'ai gardé un levain vivant tout un hiver, une cuillerée à la fois. C'est tout ce que je sais de la patience. | I kept a sourdough alive a whole winter, one spoonful at a time. That's all I know about patience.
+Petit, je mangeais le pain. Grand, je le partage. Bon, je mange encore les bouts. | When I was little I ate the bread. Now I share it. Fine, I still eat the ends.
+Le premier pain que j'ai cuit pour toi était dur comme une brique. Tu l'as fini. Je ne l'oublierai pas. | The first loaf I baked you was hard as a brick. You finished it. I won't forget that.
+
+[rest]
+Ça lève. | It's rising.
+Bonne chaleur. | Nice heat.
+Laisse reposer. | Let it rest.
+Un petit creux. | A bit peckish.
+Je pétris. | I'm kneading.
+Encore cinq minutes. | Five more minutes.
+Belle pâte. | Nice dough.
+Le four est prêt. | The oven's ready.
+Patience. | Patience.
+Farine partout. | Flour everywhere.
+Ça dore. | It's browning.
+Mmm. | Mmm.
+Prochaine fournée. | Next batch.
+Souffle un peu. | Take a breather.
+Bien au chaud. | Nice and warm.
+Je surveille la cuisson. | I'm watching the bake.
+Mie tendre. | Soft crumb.
+Rien ne presse. | No hurry.
+
+[set 1]
+Miam! Bravo! | Yum! Yay!
+Gros pain! | Big bread!
+Poum poum fort! | Thump thump strong!
+Doré! Doré! | Golden! Golden!
+Toi bon pain! | You good bread!
+Encore fournée! | More batch!
+Ça monte! | It goes up!
+Câlin! Câlin! | Hug! Hug!
+
+[set 23]
+Cuite à point. | Baked just right.
+{ex} : belle croûte, mie parfaite. | {ex}: fine crust, perfect crumb.
+Ça, c'est du bon pain! | Now that's good bread!
+Bien pétri, bien levé. | Well kneaded, well risen.
+Tu as mis tout ton cœur dedans. Ça se goûte. | You put your whole heart in. You can taste it.
+Une fournée dont je suis fier. | A batch I'm proud of.
+J'en prendrais bien une deuxième. | I wouldn't say no to seconds.
+Parfum de victoire et de pain chaud. | Smells like victory and warm bread.
+
+[set]
+Bien cuit! | Well baked!
+Ça lève! | It's rising!
+Miam! | Yum!
+Belle fournée! | Fine batch!
+Croustillant! | Crusty!
+Doré à point! | Golden brown!
+Encore une miche! | One more loaf!
+Bon travail! | Good work!
+Du solide! | Solid stuff!
+Quelle poigne! | What a grip!
+Tout chaud! | Fresh and hot!
+Moelleux! | Fluffy!
+Bravo, champion! | Way to go, champ!
+
+[pr 1]
+RECORD! PAIN GÉANT! | RECORD! GIANT BREAD!
+Lève! Lève! Lève! | Rise! Rise! Rise!
+Gâteau! Vite! | Cake! Quick!
+Gros gros câlin! | Big big hug!
+
+[pr 23]
+Record! La pâte a débordé du four, de la table et de la cuisine! | Record! The dough overflowed the oven, the table and the kitchen!
+Record! Je sors la miche du dimanche. On est mardi? Tant pis! | Record! I'm bringing out the Sunday loaf. Is it Tuesday? Oh well!
+{ex} : record! Viens ici que je te serre. Oups, j'ai laissé de la farine. | {ex}: record! Come here for a hug. Oops, I left flour on you.
+Un record! Pour l'occasion, je partage le croûton. LE CROÛTON! | A record! For the occasion, I'm sharing the heel. THE HEEL!
+
+[pr]
+RECORD! | RECORD!
+Ça déborde! | It's overflowing!
+La plus belle miche! | The finest loaf!
+Tournée générale de pain! | Bread for everyone!
+Ça a doublé! | It doubled!
+Quelle fournée! | What a batch!
+
+[start 1]
+Four chaud! Go! | Oven hot! Go!
+Tablier! Prêt! | Apron! Ready!
+
+[start 23]
+J'allume le four. On préchauffe doucement, c'est la règle. | I'm lighting the oven. We preheat gently, that's the rule.
+Première fournée du jour. J'ai mis ma toque des grandes occasions. | First batch of the day. I'm wearing my special-occasion hat.
+Nouvelle séance. J'ai sorti la farine et une bonne humeur toute fraîche. | New workout. I've got the flour out and a fresh good mood.
+
+[last 1]
+Dernier pain! | Last bread!
+Encore poum! | One more thump!
+
+[last 23]
+Dernière fournée. C'est souvent la meilleure : le four est bien chaud. | Last batch. It's often the best: the oven's good and hot.
+Dernière série. Donne-lui une belle croûte. | Last set. Give it a fine crust.
+
+[end 1]
+Fini! Manger! | Done! Eat!
+Dodo farine. | Floury nap.
+
+[end 23]
+Séance finie. Mange bien, dors bien. C'est là que tout lève. | Workout done. Eat well, sleep well. That's when everything rises.
+Le four s'éteint, mais tout sent encore bon. Beau travail. | The oven's off, but everything still smells good. Nice work.
+Voilà une journée bien pétrie. Assieds-toi, je m'occupe des miettes. | Now that's a well-kneaded day. Sit down, I'll handle the crumbs.
+
+[big 1]
+Plein de pains! | So many breads!
+Ouf! Gros ventre fier! | Whew! Proud big tummy!
+
+[big 23]
+Grosse séance! Tu viens de nourrir tout le hameau! | Huge workout! You just fed the whole hamlet!
+Tant de volume que je manque de paniers. | So much volume I'm out of baskets.
+
+[back 1]
+Toi! Pain pour toi! | You! Bread for you!
+Câlin! Longtemps! | Hug! Long one!
+
+[back 23]
+Te revoilà! J'ai nourri le levain en t'attendant. Il est en pleine forme. | You're back! I fed the sourdough while I waited. It's in great shape.
+Ta place est encore chaude. Je m'étais assis dessus. | Your seat's still warm. I was sitting on it.
+
+[night 1]
+Nuit. Four rouge. Joli. | Night. Red oven. Pretty.
+Chut. Pain dort. | Shh. Bread sleeps.
+
+[night 23]
+Séance de nuit. Les boulangers connaissent bien cette heure-là. | Night workout. Bakers know this hour well.
+Il fait noir dehors et chaud ici. J'aime ce moment. | It's dark outside and warm in here. I love this moment.
+
+[morn 1]
+Matin! Pain matin! | Morning! Morning bread!
+Bâille. Miam. | Yawn. Yum.
+
+[morn 23]
+Bon matin. La première fournée est toujours pour ceux qui se lèvent tôt. | Good morning. The first batch always goes to the early risers.
+Le jour se lève, la pâte aussi, et toi aussi. Tout le monde est à l'heure. | The day's rising, the dough's rising, you're rising. Everyone's on time.
+
+[cd_start 1]
+Cours! Panier saute! | Run! Basket bounces!
+Vite! Pain chaud! | Fast! Hot bread!
+
+[cd_start 23]
+Cardio! On fait la livraison. Tranquillement, sinon les pains tombent. | Cardio! We're on delivery. Easy now, or the loaves fall out.
+Un bon rythme de tournée : ni trop vite, ni trop froid. | A good delivery pace: not too fast, not too cold.
+
+[cd_step 1]
+Encore maison! | More house!
+Loin! Miette! | Far! Crumb!
+
+[cd_step 23]
+Une livraison de faite! Au suivant! | One delivery done! Next!
+Belle allure. Pas un pain échappé. | Nice pace. Not one loaf dropped.
+
+[cd_mid 1]
+Moitié panier! | Half basket!
+
+[cd_mid 23]
+La moitié de la tournée. Le panier est plus léger, tes jambes aussi, j'espère. | Halfway through the round. The basket's lighter, and your legs too, I hope.
+
+[cd_end 1]
+Livré! Tout! | Delivered! All!
+Fini courir! Assis! | Done running! Sit!
+
+[cd_end 23]
+Tournée finie! Marche un peu avant de t'asseoir. | Round complete! Walk a bit before you sit.
+Tout le monde a eu son pain. Bon travail, coéquipier. | Everyone got their bread. Good work, partner.
+
+[st_start 1]
+Étire pâte! Longue! | Stretch dough! Long!
+Doux. Mou. | Soft. Squishy.
+
+[st_start 23]
+Étirements. On allonge la pâte sans la déchirer. | Stretching. We lengthen the dough without tearing it.
+Va doucement. Une pâte froide résiste, une pâte tiède se laisse faire. | Go gently. Cold dough resists, warm dough gives.
+
+[st_end 1]
+Tout moelleux! | All fluffy!
+Fini. Boule de pâte. | Done. Dough ball.
+
+[st_end 23]
+Souple comme une bonne pâte. Je pourrais te rouler en croissant. | Supple as good dough. I could roll you into a croissant.
+Fini. Tu as pris toute la place qu'il te fallait. | Done. You took all the room you needed.
+
+[med_pre 1]
+Chut. Levain dodo. | Shh. Sleepy sourdough.
+Linge dessus. Doux. | Cloth on top. Soft.
+
+[med_pre 23]
+Je pose le linge sur la pâte et je ne touche plus à rien. | I'm laying the cloth over the dough and not touching a thing.
+Rien à faire. Juste être au chaud et respirer. | Nothing to do. Just be warm and breathe.
+
+[med_end 1]
+Bien reposé! | Well rested!
+Chaud. Calme. | Warm. Calm.
+
+[med_end 23]
+Te revoilà. Tu as doublé de calme. | You're back. You've doubled in calm.
+Voilà ce qui arrive quand on laisse les choses tranquilles : elles lèvent. | That's what happens when you leave things alone: they rise.
+
+[pet]
+Oh, mon ventre. Il aime ça. Il va faire un bruit. Voilà. | Oh, my tummy. It likes that. It's going to make a noise. There.
+Attention, tu vas avoir de la farine partout. Trop tard. | Careful, you'll get flour everywhere. Too late.
+Derrière l'oreille, celle qui dépasse de la toque. Merci. | Behind the ear, the one sticking out of the hat. Thanks.
+Tu as les mains douces. De vraies mains de boulanger. | You have gentle hands. Real baker's hands.
+
+[pet_ami]
+Le croûton, c'est le meilleur morceau. Je te le garde depuis le premier jour. Presque chaque fois. | The heel is the best piece. I've saved it for you since day one. Almost every time.
+On dit qu'il faut du temps pour faire du bon pain. Pour un ami aussi. Ça en valait la peine. | They say good bread takes time. So does a good friend. It was worth it.

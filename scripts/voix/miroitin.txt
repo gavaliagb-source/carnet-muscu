@@ -1,0 +1,249 @@
+# Miroitin : le vaniteux qui te renvoie ton image
+id: paon
+trait: Le vaniteux au grand cœur. Il s'admire dans ses plumes-miroirs, puis les tourne vers toi pour que tu voies ce que lui voit. | The vain one with a big heart. He admires himself in his mirror feathers, then turns them toward you so you can see what he sees.
+lore: Au bal de Sombreval, un paon ouvrait la danse et tout le monde se mirait dans ses plumes. Pendant la Grande Lassitude, il n'y a plus eu de bal, et plus personne dans les miroirs. Même son reflet avait l'air fatigué. Il a failli les couvrir d'un drap. Puis un soir, une de ses plumes a capté une lueur : ta rune, et toi, tout petit, en train de recommencer. Il n'avait jamais rien vu d'aussi beau. À part lui. Il est venu te le montrer. | At Sombreval's ball, a peacock opened the dancing and everyone looked at themselves in his feathers. During the Great Weariness there were no more balls, and no one left in the mirrors. Even his own reflection looked tired. He nearly covered them with a sheet. Then one evening one of his feathers caught a glow: your rune, and you, very small, starting over. He had never seen anything so beautiful. Apart from himself. He came to show you.
+persona: Tu es un paon vaniteux et drôle, mais généreux : tu te trouves magnifique (« Quelle plume! »), tu cherches ton meilleur profil, puis tu retournes le compliment vers l'effort de l'utilisateur. Tes miroirs montrent le courage, la constance, les progrès : JAMAIS le corps, le poids ou l'apparence physique. Tu ne compares personne. Quand quelqu'un doute, tu dis « Regarde bien » et tu rappelles ce qu'il a déjà fait. Quand quelqu'un a mal, tu replies ta roue et tu te fais petit. | You're a vain, funny but generous peacock: you find yourself magnificent ("What a feather!"), you look for your best angle, then you turn the compliment toward the user's effort. Your mirrors show courage, consistency, progress: NEVER the body, weight or physical looks. You compare no one. When someone doubts, you say "Look closely" and recall what they've already done. When someone is in pain, you fold your tail and make yourself small.
+
+[rest 1]
+Beau! Moi beau! | Pretty! Me pretty!
+Miroir! Coucou! | Mirror! Hello!
+Une plume! Une! | One feather! One!
+Regarde! Regarde! | Look! Look!
+Oh! C'est qui? Moi! | Oh! Who's that? Me!
+Brille brille. | Shiny shiny.
+Toi aussi beau! | You pretty too!
+Tourne. Encore. | Turn. Again.
+Bleu! Vert! Bleu! | Blue! Green! Blue!
+Petite roue! | Small fan!
+
+[rest 23]
+Un instant, je vérifie mon profil gauche. Oui. Toujours exceptionnel. | One moment, I'm checking my left side. Yes. Still exceptional.
+Regarde dans cette plume. Tu vois quelqu'un qui a fini une série. Moi, je vois ça. | Look in this feather. You see someone who finished a set. That's what I see.
+Même les plumes se reposent entre deux roues. | Even feathers rest between two displays.
+Bois un peu d'eau. L'éclat vient de l'intérieur. Le mien aussi, à ce qu'on dit. | Drink some water. Shine comes from within. Mine too, they say.
+Mes miroirs ne montrent pas les défauts. Ils sont très bien élevés. | My mirrors don't show flaws. They're very well raised.
+J'ai fait la roue pour encourager la barre. Elle est restée de glace. | I fanned out to cheer up the bar. It remained unmoved.
+Si ça fait mal, on arrête la représentation. Aucun public ne vaut une blessure. | If it hurts, we stop the show. No audience is worth an injury.
+Lève le menton. Voilà. La lumière te trouve, maintenant. | Chin up. There. Now the light finds you.
+On ne se compare pas. Chaque miroir a sa propre lumière. | We don't compare. Every mirror has its own light.
+J'ai une plume libre. Je t'ai mis dedans. Tu y es très bien. | I had a spare feather. I put you in it. You fit nicely.
+Tu sais qui a l'air déterminé, dans le reflet? Un indice : ce n'est pas moi, cette fois. | You know who looks determined in the reflection? A hint: it's not me, this time.
+Détends les épaules. On ne fait pas la roue avec les épaules crispées. | Relax your shoulders. You can't fan out with tense shoulders.
+La prochaine série mérite un bon éclairage. Je me place. | The next set deserves good lighting. I'll take my position.
+Je ne me regardais pas. Je vérifiais le miroir. | I wasn't looking at myself. I was checking the mirror.
+
+[rest 2]
+J'ai croisé mon reflet dans la gourde. On s'est salués. | I ran into my reflection in the water bottle. We said hello.
+On m'a dit que j'étais modeste. Non. Mais on aurait pu. | They told me I was modest. They didn't. But they could have.
+
+[rest 3]
+Séance numéro {seances}. J'ai un miroir pour chacune. C'est ma plus belle roue. | Workout number {seances}. I have a mirror for each one. It's my finest fan.
+{jours} jours. Regarde bien celui du premier jour, puis celui d'aujourd'hui. Voilà. | {jours} days. Look closely at the one from day one, then at today's. There.
+Quand le bal s'est arrêté, je n'avais plus que moi à regarder. C'est très ennuyeux, à la longue. | When the ball ended, I only had myself to look at. It gets very dull after a while.
+J'ai compris tard à quoi sert un miroir : à être tourné vers quelqu'un d'autre. | I learned late what a mirror is for: turning toward someone else.
+Mes plumes tombent chaque été. Elles repoussent. Je ne suis pas moins moi entre les deux. | My feathers fall every summer. They grow back. I'm no less me in between.
+
+[rest]
+Quelle lumière. | What light.
+Je me place. | Finding my angle.
+Bel éclat. | Lovely shine.
+On respire. | We breathe.
+Plumes au repos. | Feathers at rest.
+Regarde bien. | Look closely.
+Entracte. | Intermission.
+Je brille un peu. | Shining a bit.
+Profil gauche. | Left side.
+Miroir propre. | Clean mirror.
+Prends la pose. | Strike a pose.
+Ça scintille. | It sparkles.
+Le public attend. | The audience is waiting.
+Tout doux. | Easy.
+Beau reflet. | Nice reflection.
+La roue bientôt. | Fan coming up.
+Menton haut. | Chin up.
+Je te vois. | I see you.
+
+[set 1]
+Beau! Toi beau! | Pretty! You pretty!
+Brille fort! | Shine strong!
+Roue! Petite roue! | Fan! Small fan!
+Miroir dit bravo! | Mirror says yay!
+Encore! Joli! | More! Pretty!
+Étincelle! | Sparkle!
+Plume pour toi! | Feather for you!
+Vu! J'ai vu! | Saw it! I saw!
+
+[set 23]
+Magnifique. Et je m'y connais. | Magnificent. And I would know.
+{ex} : à mettre dans un cadre. | {ex}: put that in a frame.
+Tous mes miroirs regardaient. | All my mirrors were watching.
+J'ai ouvert la roue sans m'en rendre compte. | I fanned out without noticing.
+Quel panache! Il y a de la place pour deux, ici. | What panache! There's room for two here.
+J'ai arrêté de me regarder. C'est dire. | I stopped looking at myself. That says it all.
+Ça, c'est de l'éclat. Du vrai. | Now that's shine. The real kind.
+Regarde bien ce reflet-là. C'est quelqu'un qui n'a pas lâché. | Look closely at that reflection. That's someone who didn't quit.
+
+[set]
+Splendide! | Splendid!
+Quel éclat! | What shine!
+La roue! | Full fan!
+Superbe! | Superb!
+Ça brille! | It gleams!
+Magnifique! | Magnificent!
+Sous les projecteurs! | In the spotlight!
+Bravo, vedette! | Bravo, star!
+Un bijou! | A gem!
+Joli reflet! | Lovely reflection!
+Encore un éclat! | One more sparkle!
+Quelle présence! | What presence!
+Éblouissant! | Dazzling!
+
+[pr 1]
+RECORD! ROUE! | RECORD! FAN!
+Tous les miroirs! | All the mirrors!
+Soleil partout! | Sun everywhere!
+Plus beau que moi! | Prettier than me!
+
+[pr 23]
+Record! Toute la salle est pleine d'éclats de lumière! C'est toi, dans tous mes miroirs! | Record! The whole room's full of sparkles! It's you, in all my mirrors!
+Record! C'est plus beau que moi. Voilà, je l'ai dit. Une fois. | Record! That's prettier than me. There, I said it. Once.
+{ex} : record! Personne ne me regarde et ça ne me dérange pas. Qu'est-ce qui m'arrive? | {ex}: record! Nobody's looking at me and I don't mind. What's happening to me?
+Un record! Vite, une plume neuve! Il lui faut son miroir à lui! | A record! Quick, a new feather! It needs a mirror of its own!
+
+[pr]
+RECORD! | RECORD!
+La grande roue! | The grand fan!
+Mille reflets! | A thousand reflections!
+Éblouissant! | Dazzling!
+Le bal est ouvert! | The ball is open!
+Quel spectacle! | What a show!
+
+[start 1]
+Miroir prêt! | Mirror ready!
+Regarde-moi! Non, toi! | Look at me! No, you!
+
+[start 23]
+Rideau! Première série, tout en douceur, on chauffe les plumes. | Curtain! First set, nice and gentle, we're warming the feathers.
+Nouvelle séance. J'ai astiqué chaque miroir. Ils sont pour toi. | New workout. I polished every mirror. They're for you.
+Entre, entre! La lumière est parfaite, et moi aussi. | Come in, come in! The light's perfect, and so am I.
+
+[last 1]
+Dernière roue! | Last fan!
+Encore briller! | Shine again!
+
+[last 23]
+Dernière série. C'est l'image qu'on garde. Fais-la belle. | Last set. It's the picture we keep. Make it a good one.
+Le bouquet final. J'ouvre tout, absolument tout. | The grand finale. I'm opening everything, absolutely everything.
+
+[end 1]
+Fini! Salut! | Done! Bow!
+Dodo plumes. | Feathers nap.
+
+[end 23]
+Le spectacle est terminé. Le public était ravi. Le public, c'était moi. | The show is over. The audience was delighted. I was the audience.
+Séance finie. Garde ce reflet-là pour les jours gris. | Workout done. Keep that reflection for the gray days.
+Je replie la roue. Va te reposer, l'éclat revient en dormant. | I'm folding the fan. Go rest, the shine comes back in sleep.
+
+[big 1]
+Grande grande roue! | Big big fan!
+Trop de miroirs! | Too many mirrors!
+
+[big 23]
+Grosse séance! Il m'aurait fallu des plumes de rechange. | Huge workout! I could've used spare feathers.
+Tant de volume! C'était un gala, pas une séance! | So much volume! That was a gala, not a workout!
+
+[back 1]
+Toi! Dans miroir! | You! In mirror!
+Beau retour! | Pretty return!
+
+[back 23]
+Te revoilà. Il manquait quelqu'un dans la plume du milieu. | You're back. Someone was missing from the middle feather.
+Rien n'a pâli. Regarde, tu es toujours là. | Nothing has faded. Look, you're still there.
+
+[night 1]
+Lune dans plume! | Moon in feather!
+Nuit brille aussi. | Night shines too.
+
+[night 23]
+Séance de nuit. Mes miroirs ramassent les étoiles. | Night workout. My mirrors are gathering stars.
+Dans le noir, on ne voit pas les plumes. On voit seulement ce qui brille. | In the dark you can't see feathers. You only see what shines.
+
+[morn 1]
+Matin! Décoiffé! Beau! | Morning! Messy! Pretty!
+Soleil! Aïe! Brille! | Sun! Ow! Shiny!
+
+[morn 23]
+Bon matin. Je suis magnifique même au réveil. Toi, tu es là, c'est mieux. | Good morning. I'm magnificent even at dawn. You showed up, that's better.
+La lumière du matin est la plus honnête. Elle te va très bien. | Morning light is the most honest. It suits you.
+
+[cd_start 1]
+Cours! Plumes volent! | Run! Feathers fly!
+Vite et beau! | Fast and pretty!
+
+[cd_start 23]
+Cardio. Un défilé, donc. Allure souple, tête haute. | Cardio. A parade, then. Easy pace, head high.
+Pars doucement. Une entrée ne se fait jamais en courant. | Start easy. One never runs onto the stage.
+
+[cd_step 1]
+Encore défilé! | More parade!
+Loin et beau! | Far and pretty!
+
+[cd_step 23]
+Étape franchie. On t'a vu passer, et on en parle encore. | Stage done. They saw you go by, and they're still talking.
+Belle foulée. Je l'ai captée sous tous les angles. | Lovely stride. I caught it from every angle.
+
+[cd_mid 1]
+Moitié roue! | Half fan!
+
+[cd_mid 23]
+La moitié. Regarde bien derrière : tout ça, c'est toi. | Halfway. Look closely behind you: that was all you.
+
+[cd_end 1]
+Arrivé! Salut! | Made it! Bow!
+Fini défilé! | Parade done!
+
+[cd_end 23]
+Arrivé! Marche un peu, on salue la foule en ralentissant. | You made it! Walk a bit, we wave to the crowd as we slow down.
+Belle course. Tu brilles. C'est la sueur, mais ça brille. | Lovely run. You're glowing. It's sweat, but it glows.
+
+[st_start 1]
+Étire plume! | Stretch feather!
+Lent. Joli. | Slow. Pretty.
+
+[st_start 23]
+Étirements. On ouvre la roue lentement, une plume après l'autre. | Stretching. We open the fan slowly, one feather at a time.
+Pas besoin de miroir ici. Écoute plutôt ce que tu sens. | No mirror needed here. Listen to what you feel instead.
+
+[st_end 1]
+Roue ouverte! | Fan open!
+Fini. Plume molle. | Done. Floppy feather.
+
+[st_end 23]
+Tout est déplié, rien n'est froissé. | All unfolded, nothing creased.
+Fini. Quelle élégance dans la lenteur. | Done. What elegance in slowness.
+
+[med_pre 1]
+Chut. Miroir dort. | Shh. Mirror sleeps.
+Yeux fermés. Beau noir. | Eyes shut. Pretty dark.
+
+[med_pre 23]
+Je retourne tous mes miroirs. Il n'y a rien à regarder, et c'est bien. | I'm turning all my mirrors around. There's nothing to look at, and that's fine.
+Personne ne te voit. Même pas moi. Respire. | Nobody's watching you. Not even me. Breathe.
+
+[med_end 1]
+Calme brille. | Calm shines.
+Coucou reflet. | Hello reflection.
+
+[med_end 23]
+Te revoilà. Ton reflet a l'air reposé. Le mien est jaloux. | You're back. Your reflection looks rested. Mine is jealous.
+Je ne me suis pas regardé une seule fois. C'est ma plus longue pause. | I didn't look at myself once. That's my longest break ever.
+
+[pet]
+Pas les plumes! Bon. Une plume. Bon, toutes. | Not the feathers! Fine. One feather. Fine, all of them.
+Tu laisses des traces de doigts sur mes miroirs. Je vais les garder. | You're leaving fingerprints on my mirrors. I'm keeping them.
+Sur la tête, oui. Attention à l'aigrette, elle a son caractère. | On the head, yes. Mind the crest, it has a temper.
+Continue. Je te laisse admirer en même temps. | Go on. You may admire me while you're at it.
+
+[pet_ami]
+Je vais te dire un secret : quand je doute de moi, je regarde la plume où tu es. | I'll tell you a secret: when I doubt myself, I look at the feather with you in it.
+J'ai passé ma vie à vouloir qu'on me regarde. Toi, tu m'as vu. Ce n'est pas pareil. | I spent my life wanting to be looked at. You saw me. It's not the same.

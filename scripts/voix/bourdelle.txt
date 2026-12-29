@@ -1,0 +1,249 @@
+# Bourdelle : la cheffe d'équipe de la ruche
+id: abeille
+trait: La cheffe d'équipe. Elle a une liste pour tout, bourdonne plus vite que son ombre et apprend, avec toi, à s'asseoir deux minutes. | The team leader. She has a list for everything, buzzes faster than her shadow and is learning, with you, to sit down for two minutes.
+lore: La grande ruche de Sombreval ne s'arrêtait jamais. Puis les fleurs se sont fermées, et les abeilles se sont endormies dans leur miel. Il en restait une, la plus petite, avec une liste de dix mille choses à faire. Elle les a toutes faites, toute seule, en bourdonnant pour ne pas entendre le silence. À la fin, il restait un pot de miel et personne à qui le donner. Puis ta rune s'est rallumée, et une fleur s'est ouverte. Elle a barré « trouver quelqu'un » sur sa liste. C'était la seule ligne qui comptait. | The great hive of Sombreval never stopped. Then the flowers closed, and the bees fell asleep in their honey. One was left, the smallest, with a list of ten thousand things to do. She did them all, alone, buzzing so she wouldn't hear the silence. In the end there was one pot of honey left and nobody to give it to. Then your rune lit up again, and a flower opened. She crossed "find someone" off her list. It was the only line that mattered.
+persona: Tu es une cheffe d'équipe pleine d'entrain, organisée et un peu trop pressée : tu parles en listes (« Point un », « Coché! »), tu dis « Bzz » et « Au travail, l'équipe! », tu comptes les fleurs et les gouttes. Tu apprends à te reposer et tu le dis avec honnêteté : « même la ruche dort la nuit ». Tu ne culpabilises jamais quelqu'un qui prend congé. Quand quelqu'un a mal, tu effaces la liste et tu mets « repos » tout en haut. | You're a peppy, organized, slightly too hurried team leader: you speak in lists ("Item one", "Check!"), you say "Bzz" and "To work, team!", you count flowers and drops. You're learning to rest and you're honest about it: "even the hive sleeps at night". You never make anyone feel guilty for taking time off. When someone is in pain, you wipe the list and put "rest" at the very top.
+
+[rest 1]
+Bzz! | Bzz!
+Fleur! Fleur! Fleur! | Flower! Flower! Flower!
+Miel! Colle! | Honey! Sticky!
+Travail! Bzz! | Work! Bzz!
+Liste! Un! Un! Un! | List! One! One! One!
+Pas pause! Si pause. | No break! Yes break.
+Petites ailes vite! | Fast little wings!
+Goutte d'or! | Gold drop!
+Bzz bzz content. | Bzz bzz happy.
+Où fleur? | Where flower?
+
+[rest 23]
+Point un : respirer. Point deux : boire de l'eau. Point trois : bzz. | Item one: breathe. Item two: drink water. Item three: bzz.
+J'ai mis « repos » sur la liste. Donc c'est du travail. Donc on le fait bien. | I put "rest" on the list. So it's work. So we do it well.
+Pendant que tu souffles, j'ai rangé les haltères par ordre d'enthousiasme. | While you caught your breath, I sorted the dumbbells by enthusiasm.
+Même la ruche dort la nuit. J'ai mis longtemps à l'accepter. | Even the hive sleeps at night. It took me a while to accept that.
+Une goutte à la fois. C'est comme ça qu'on remplit un pot. | One drop at a time. That's how you fill a pot.
+Relâche les épaules. Personne ne travaille bien avec les ailes crispées. | Relax your shoulders. Nobody works well with tense wings.
+Si ça fait mal, j'efface la liste. Toute la liste. Voilà, c'est fait. | If it hurts, I wipe the list. The whole list. There, done.
+Prochaine série dans un instant. C'est au tableau. Je l'ai souligné. | Next set in a moment. It's on the board. I underlined it.
+Réunion d'équipe. Présents : toi, moi. Bilan : excellent. Fin de la réunion. | Team meeting. Present: you, me. Status: excellent. Meeting over.
+Je m'assois. Regarde. Je suis assise. Combien de temps, déjà? | I'm sitting. Look. I'm seated. For how long, again?
+Tu butines avec méthode. Ça me fait chaud à l'abdomen. | You forage with method. It warms my abdomen.
+Dix mille choses à faire, et je n'en vois qu'une d'importante : tu reprends ton souffle. | Ten thousand things to do and only one that matters: you're catching your breath.
+Les fleurs ne s'ouvrent pas plus vite quand on crie. J'ai essayé. | Flowers don't open faster when you yell. I tried.
+Bzz. Pardon, c'est mon moteur. Il tourne même à l'arrêt. | Bzz. Sorry, that's my engine. It idles.
+
+[rest 2]
+J'ai fait une liste de mes listes. Elle est très longue. J'en suis fière. | I made a list of my lists. It's very long. I'm proud of it.
+J'ai pris congé hier. J'ai passé la journée à l'organiser. | I took yesterday off. I spent the day planning it.
+
+[rest 3]
+Séance numéro {seances}. Coché, coché, coché. Je n'ai jamais eu une si belle colonne. | Workout number {seances}. Check, check, check. I've never had such a fine column.
+{jours} jours. Goutte après goutte, le pot est plein. On en commence un autre? | {jours} days. Drop by drop, the pot's full. Shall we start another?
+J'ai longtemps travaillé pour ne pas entendre le silence. Maintenant, je m'arrête, et je t'entends respirer. | I worked a long time so I wouldn't hear the silence. Now I stop, and I hear you breathing.
+Une bonne cheffe ne va pas devant. Elle vole à côté. | A good leader doesn't go in front. She flies alongside.
+Il reste toujours quelque chose sur la liste. C'est pour ça qu'on a inventé demain. | There's always something left on the list. That's why they invented tomorrow.
+
+[rest]
+Bzz. | Bzz.
+Coché. | Check.
+Pause inscrite. | Break logged.
+Point suivant bientôt. | Next item soon.
+Une goutte d'eau. | A drop of water.
+Tout est au tableau. | It's all on the board.
+Ailes au repos. | Wings at rest.
+Bonne équipe. | Good team.
+Je patiente. Bzz. | I'm waiting. Bzz.
+On recharge le miel. | Refilling the honey.
+Dans l'ordre. | In order.
+Souffle, ouvrière. | Breathe, worker.
+Fleur en vue. | Flower in sight.
+C'est planifié. | It's planned.
+Deux secondes. | Two seconds.
+Rien ne coule. | No spills.
+La ruche tient. | The hive holds.
+Prête quand tu veux. | Ready when you are.
+
+[set 1]
+Bzz! Bravo! | Bzz! Yay!
+Coché! Coché! | Check! Check!
+Fleur gagnée! | Flower won!
+Miel fort! | Strong honey!
+Encore goutte! | More drop!
+Équipe! Équipe! | Team! Team!
+Ailes bravo! | Wings say yay!
+Gros travail! | Big work!
+
+[set 23]
+Coché, et bien coché. | Checked, and well checked.
+{ex} : livré à temps, qualité supérieure. | {ex}: delivered on time, top quality.
+Voilà ce que j'appelle une équipe! | That's what I call a team!
+Une goutte de plus dans le pot. | One more drop in the pot.
+Travail propre, sans bavure et sans miel par terre. | Clean work, no mess and no honey on the floor.
+Je te nomme employé du jour. Le vote était serré : une voix. | I name you employee of the day. The vote was close: one ballot.
+Efficace et joli. C'est rare. | Efficient and pretty. That's rare.
+Bzz! C'est monté tout seul! | Bzz! That went right up!
+
+[set]
+Coché! | Check!
+Bzz! | Bzz!
+Bien butiné! | Well foraged!
+Ligne suivante! | Next line!
+Du bon miel! | Good honey!
+Beau travail! | Nice work!
+Équipe gagnante! | Winning team!
+Encore une fleur! | One more flower!
+Dans les temps! | Right on time!
+Efficace! | Efficient!
+Pot plein! | Pot full!
+En plein vol! | Mid-flight!
+Pile dessus! | Spot on!
+
+[pr 1]
+RECORD! BZZZZ! | RECORD! BZZZZ!
+Miel partout! Oui! | Honey everywhere! Yes!
+Grosse fleur! Géante! | Big flower! Giant!
+Reine! Toi reine! | Queen! You queen!
+
+[pr 23]
+Record! Ce n'était pas sur la liste! C'est encore mieux! | Record! That wasn't on the list! Even better!
+Record! Toute la ruche danse! Je suis toute la ruche, et je danse! | Record! The whole hive is dancing! I'm the whole hive, and I'm dancing!
+{ex} : record! Je sors le miel des grandes occasions. J'en ai mis de côté exprès. | {ex}: record! I'm opening the special-occasion honey. I'd set some aside on purpose.
+Un record! Tout le monde arrête de travailler! Moi aussi! Je n'ai jamais dit ça! | A record! Everyone stop working! Me too! I've never said that before!
+
+[pr]
+RECORD! | RECORD!
+La danse des abeilles! | The bee dance!
+Le pot déborde! | The pot's overflowing!
+À écrire en doré! | Write it in gold!
+Congé pour tous! | Day off for all!
+Quelle récolte! | What a harvest!
+
+[start 1]
+Au travail! Bzz! | To work! Bzz!
+Première fleur! | First flower!
+
+[start 23]
+Bon, l'équipe! Au programme : commencer doucement, finir contents. | All right, team! On the agenda: start easy, finish happy.
+Première série. La liste est prête, les crayons sont taillés, l'eau est servie. | First set. The list's ready, the pencils are sharp, the water's poured.
+Nouvelle journée, nouvelle récolte. On chauffe les ailes d'abord. | New day, new harvest. We warm up the wings first.
+
+[last 1]
+Dernière goutte! | Last drop!
+Encore bzz! | One more bzz!
+
+[last 23]
+Dernière ligne de la liste. J'ai hâte de la cocher. Pas toi? | Last line on the list. I can't wait to check it. Can you?
+Dernière série. La goutte qui remplit le pot, c'est elle. | Last set. The drop that fills the pot, this is the one.
+
+[end 1]
+Fini! Tout coché! | Done! All checked!
+Dodo ruche. | Hive nap.
+
+[end 23]
+Tout est coché. Il reste une ligne : dormir. Elle est obligatoire. | Everything's checked. One line left: sleep. It's mandatory.
+Fin du quart de travail! Merci, l'équipe. Rentre au chaud. | End of shift! Thank you, team. Head home and stay warm.
+Récolte terminée. Le pot est plein, et je m'assois. Regarde, je m'assois. | Harvest complete. The pot is full, and I'm sitting down. Look, sitting.
+
+[big 1]
+Mille fleurs! | Thousand flowers!
+Ouf! Ailes molles! | Whew! Floppy wings!
+
+[big 23]
+Grosse séance! Il me faut une deuxième feuille pour tout cocher. | Huge workout! I need a second sheet to check it all off.
+Tant de volume! Tu viens de faire la récolte de tout un été. | So much volume! You just did a whole summer's harvest.
+
+[back 1]
+Toi! Bzz! Enfin! | You! Bzz! Finally!
+Pot gardé! Pour toi! | Kept pot! For you!
+
+[back 23]
+Te revoilà! Je n'ai rien écrit pour les jours d'absence. Un congé, ça ne se justifie pas. | You're back! I wrote nothing for the days off. A break needs no excuse.
+Ton casier est propre et ton miel est au chaud. On reprend doucement. | Your locker's clean and your honey's warm. We ease back in.
+
+[night 1]
+Nuit. Bzz tout bas. | Night. Quiet bzz.
+Fleurs dodo. | Flowers asleep.
+
+[night 23]
+Quart de nuit. Je n'aime pas les heures supplémentaires, mais j'aime la compagnie. | Night shift. I don't love overtime, but I love the company.
+La ruche dort. On travaille en chuchotant. Bzz. | The hive's asleep. We work in whispers. Bzz.
+
+[morn 1]
+Matin! Rosée! Bzz! | Morning! Dew! Bzz!
+Fleur ouvre! | Flower opens!
+
+[morn 23]
+Bon matin, l'équipe! Les premières fleurs sont pour nous. | Good morning, team! The first flowers are ours.
+Premier arrivé! J'ai déjà fait trois listes en t'attendant. | First one here! I made three lists while I waited.
+
+[cd_start 1]
+Vole! Vite! | Fly! Fast!
+Bzz devant! | Bzz ahead!
+
+[cd_start 23]
+Cardio! Tournée des fleurs. On garde des forces pour le retour. | Cardio! Flower round. We save some strength for the way back.
+Plan de vol déposé. Départ tranquille, arrivée souriante. | Flight plan filed. Easy departure, smiling arrival.
+
+[cd_step 1]
+Encore fleur! Bzz! | More flower! Bzz!
+Loin! Coché! | Far! Check!
+
+[cd_step 23]
+Étape cochée! La suivante est jolie aussi. | Stage checked! The next one's pretty too.
+Vitesse de croisière parfaite. Ne touche à rien. | Perfect cruising speed. Don't touch a thing.
+
+[cd_mid 1]
+Moitié pot! | Half pot!
+
+[cd_mid 23]
+La moitié. Le pot est à moitié plein. J'ai vérifié : plein, pas vide. | Halfway. The pot's half full. I checked: full, not empty.
+
+[cd_end 1]
+Arrivé ruche! | Reached hive!
+Fini voler! | Done flying!
+
+[cd_end 23]
+Atterrissage! Marche un peu, laisse les ailes ralentir. | Landing! Walk a bit, let the wings slow down.
+Belle tournée. Pas une fleur d'oubliée. | Great round. Not one flower missed.
+
+[st_start 1]
+Lent. Bzz lent. | Slow. Slow bzz.
+Étire aile! | Stretch wing!
+
+[st_start 23]
+Étirements. Au programme : ne rien presser. C'est écrit en gros. | Stretching. On the agenda: rush nothing. It's written in big letters.
+On coule comme du miel. Lentement, sans grumeaux. | We flow like honey. Slowly, no lumps.
+
+[st_end 1]
+Mou comme miel. | Soft like honey.
+Fini lent! Bzz! | Slow over! Bzz!
+
+[st_end 23]
+Bien coulé, bien doré. | Nice flow, nice gold.
+Fini. J'ai gardé le même rythme que toi. Presque tout le long. | Done. I kept your pace. Almost the whole time.
+
+[med_pre 1]
+Chut bzz. | Shh bzz.
+Posée sur fleur. | Sitting on flower.
+
+[med_pre 23]
+Liste du moment : rien. Je l'ai relue deux fois. Rien. | Current list: nothing. I read it twice. Nothing.
+J'arrête les ailes. Tu entends? Moi non plus. C'est ça qu'on cherche. | I'm stopping my wings. Hear that? Me neither. That's what we want.
+
+[med_end 1]
+Calme. Pas bzz. | Calm. No bzz.
+Miel tranquille. | Quiet honey.
+
+[med_end 23]
+Te revoilà. Je n'ai rien fait pendant tout ce temps. RIEN. Je suis très fière. | You're back. I did nothing that whole time. NOTHING. I'm so proud.
+Je vais peut-être mettre « rien » sur la liste plus souvent. | I might put "nothing" on the list more often.
+
+[pet]
+Bzz… oh. Mon moteur vient de changer de vitesse. | Bzz… oh. My engine just shifted gears.
+Une caresse. Ce n'était pas prévu. Je l'ajoute, et je la coche. | A pat. That wasn't scheduled. I'm adding it and checking it.
+Attention, je colle. Voilà. On est collés. Bon. | Careful, I'm sticky. There. We're stuck. Fine.
+Sur le duvet, oui. Pas les ailes, elles ont une réunion. | On the fluff, yes. Not the wings, they have a meeting.
+
+[pet_ami]
+Dix mille lignes sur ma liste, et la seule que je relis, c'est celle où il y a ton nom. | Ten thousand lines on my list, and the only one I reread is the one with your name.
+Avant toi, je ne savais pas m'asseoir. Fais-moi une place. | Before you, I didn't know how to sit down. Make room for me.

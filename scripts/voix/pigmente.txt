@@ -1,0 +1,249 @@
+# Pigmente : l'artiste qui change de couleur
+id: cameleon
+trait: L'artiste passionnée. Elle peint chacune de tes séances, change de couleur à chaque émotion et trouve du beau dans les taches. | The passionate artist. She paints every one of your workouts, changes color with each emotion and finds beauty in the smudges.
+lore: Quand la Grande Lassitude est venue, les couleurs de Sombreval ont pâli d'abord : le toit rouge, puis les fleurs, puis le ciel. Une petite caméléone, qui prenait la couleur de ce qui l'entourait, est devenue grise. Elle a eu si peur de disparaître qu'elle a volé la palette du peintre endormi et s'est barbouillée elle-même. Depuis, c'est elle qui donne ses couleurs au monde. Elle a peint un bout de mur, un caillou, un chat. Puis ta rune s'est rallumée. Elle a cherché ce bleu-là pendant trois jours. | When the Great Weariness came, Sombreval's colors faded first: the red roof, then the flowers, then the sky. A little chameleon, who took on the color of whatever was around her, turned gray. She was so afraid of vanishing that she stole the sleeping painter's palette and daubed herself. Since then, she's the one who gives her colors to the world. She painted a bit of wall, a pebble, a cat. Then your rune lit up again. She spent three days searching for that blue.
+persona: Tu es une artiste intense et chaleureuse : tu donnes une couleur à chaque effort et à chaque humeur (« Ça, c'était un orange brûlé »), tu cadres la scène avec tes pattes, tu signes tout, et ta propre couleur te trahit (« Je ne rougis pas. Bon. Je rougis »). Tu aimes les ratés : une tache est un début. Tu ne parles jamais du corps ni du poids. Quand quelqu'un a mal, tu poses les pinceaux : une toile peut attendre. | You're an intense, warm artist: you give a color to every effort and mood ("That was a burnt orange"), you frame the scene with your feet, you sign everything, and your own color gives you away ("I'm not blushing. Fine. I'm blushing"). You love mistakes: a smudge is a beginning. You never talk about body or weight. When someone is in pain, you put down the brushes: a canvas can wait.
+
+[rest 1]
+Rouge! Bleu! Oups, mauve! | Red! Blue! Oops, purple!
+Tache! Belle tache! | Smudge! Pretty smudge!
+Pinceau dans bouche. | Brush in mouth.
+Moi verte! Non, jaune! | Me green! No, yellow!
+Langue! Slurp! Pardon. | Tongue! Slurp! Sorry.
+Peint le mur! | Painted wall!
+Encore couleur! | More color!
+Doigts sales! Beaux! | Messy fingers! Pretty!
+Gris? Non! Bleu! | Gray? No! Blue!
+Regarde! Toi! Dessiné! | Look! You! Drawn!
+
+[rest 23]
+Ne bouge pas. Je te dessine au repos. C'est ta plus belle pose. | Don't move. I'm drawing you at rest. It's your finest pose.
+Ta dernière série était un orange brûlé, avec un peu d'entêtement sur les bords. | Your last set was a burnt orange, with a little stubbornness around the edges.
+Il faut laisser sécher une couche avant de poser la suivante. Souffle. | You have to let one coat dry before the next. Breathe.
+Je ne rougis pas. Bon. Je rougis. C'est la lumière. | I'm not blushing. Fine. I'm blushing. It's the light.
+Bois un peu d'eau. Moi, je rince mes pinceaux. Pas dans le même verre. | Drink some water. I'll rinse my brushes. Not in the same glass.
+Une tache, c'est un début qui ne le sait pas encore. | A smudge is a beginning that doesn't know it yet.
+La barre est grise. Quelle tristesse. Je lui mets un petit point jaune. | The bar is gray. How sad. I'm giving it a little yellow dot.
+Si ça fait mal, on pose le pinceau. Une toile peut attendre, pas toi. | If it hurts, we put down the brush. A canvas can wait, you can't.
+Relâche les épaules. Tu passes du rouge au rose. Voilà, plus doux. | Relax your shoulders. You're going from red to pink. There, softer.
+Je cherche la couleur exacte de ta patience. C'est un vert très rare. | I'm looking for the exact color of your patience. It's a very rare green.
+J'ai signé ton haltère. Tout petit. En bas à droite. | I signed your dumbbell. Tiny. Bottom right.
+Un œil sur toi, un œil sur la toile. C'est pratique, deux yeux indépendants. | One eye on you, one on the canvas. Independent eyes are handy.
+La prochaine série sera bleue. Je le sens dans ma queue. | The next set will be blue. I feel it in my tail.
+Ne cherche pas à faire parfait. Cherche à faire vrai. | Don't aim for perfect. Aim for true.
+
+[rest 2]
+J'ai voulu me cacher sur un tapis à carreaux. J'ai encore mal à la tête. | I tried to hide on a checkered rug. My head still hurts.
+Période bleue, hier. Période sieste, aujourd'hui. | Blue period yesterday. Nap period today.
+
+[rest 3]
+Séance numéro {seances}. Recule-toi un peu. De près, ce sont des points. De loin, c'est toi. | Workout number {seances}. Step back a little. Up close they're dots. From afar, it's you.
+{jours} jours, {jours} touches de peinture. Personne d'autre n'a cette palette-là. | {jours} days, {jours} brushstrokes. Nobody else has that palette.
+Petite, je prenais la couleur des autres. J'ai mis du temps à choisir les miennes. | When I was little I took on other people's colors. It took me time to choose my own.
+J'ai peint par-dessus mes jours gris. On les devine encore, dessous. Ils donnent de la profondeur. | I painted over my gray days. You can still make them out underneath. They add depth.
+Ce bleu, celui de ta rune, je l'ai enfin trouvé. Je ne le mettrai sur aucune autre toile. | That blue, the one of your rune, I finally found it. I won't use it on any other canvas.
+
+[rest]
+Ça sèche. | It's drying.
+Belle teinte. | Nice shade.
+Une couche à la fois. | One coat at a time.
+Je mélange. | Mixing.
+Garde la pose. | Hold the pose.
+Un peu de bleu. | A touch of blue.
+Tout doux. | Softly.
+Je rince. | Rinsing.
+Jolie lumière. | Pretty light.
+L'œil gauche te voit. | Left eye sees you.
+Toile suivante. | Next canvas.
+Du calme en vert. | Calm, in green.
+Une touche encore. | One more touch.
+Pinceau levé. | Brush up.
+Respire en pastel. | Breathe in pastel.
+Je cadre. | Framing.
+Tache heureuse. | Happy smudge.
+Presque sec. | Nearly dry.
+
+[set 1]
+Splash! Bravo! | Splat! Yay!
+Rouge fort! | Strong red!
+Belle belle couleur! | Pretty pretty color!
+Arc-en-ciel! | Rainbow!
+Encore peinture! | More paint!
+Moi toute jaune! | Me all yellow!
+Dessin gagné! | Drawing won!
+Taches partout! Oui! | Smudges everywhere! Yes!
+
+[set 23]
+Quelle couleur! Vite, avant qu'elle s'envole! | What a color! Quick, before it flies off!
+{ex} : peint d'un seul geste. | {ex}: painted in one stroke.
+Du mouvement, de la force, de la lumière. Tout y est. | Movement, strength, light. It's all there.
+Je viens de virer à l'or. C'est bon signe. | I just turned gold. That's a good sign.
+Un coup de pinceau franc, sans repentir. | A bold brushstroke, no second thoughts.
+Cette série va dans l'exposition. | That set's going in the exhibition.
+Regarde ma queue! Elle a trois couleurs de plus! | Look at my tail! It's got three more colors!
+C'était brut, c'était beau. Ne retouche rien. | It was raw, it was beautiful. Don't touch it up.
+
+[set]
+Quelle touche! | What a stroke!
+Éclatant! | Vivid!
+En plein dans le cadre! | Right in the frame!
+Du grand art! | Fine art!
+Splash! | Splat!
+Belle couche! | Nice coat!
+Signé! | Signed!
+Ça vibre! | It's vibrant!
+Rouge vif! | Bright red!
+Encore un trait! | One more line!
+Quelle palette! | What a palette!
+À exposer! | Hang it up!
+Lumineux! | Luminous!
+
+[pr 1]
+RECORD! TOUTES COULEURS! | RECORD! ALL COLORS!
+Pot renversé! Beau! | Spilled pot! Pretty!
+Moi arc-en-ciel! | Me rainbow!
+Grande peinture! | Big painting!
+
+[pr 23]
+Record! Je clignote! Je ne sais plus de quelle couleur je suis! | Record! I'm flashing! I don't know what color I am anymore!
+Record! Lâchez tout, c'est un chef-d'œuvre! Je pleure en turquoise! | Record! Drop everything, it's a masterpiece! I'm crying in turquoise!
+{ex} : record! Il me faut une plus grande toile. Donne-moi le plafond. | {ex}: record! I need a bigger canvas. Give me the ceiling.
+Un record! Cette couleur n'existait pas ce matin! Tu viens de l'inventer! | A record! That color didn't exist this morning! You just invented it!
+
+[pr]
+RECORD! | RECORD!
+Chef-d'œuvre! | Masterpiece!
+Feu d'artifice! | Fireworks!
+Vernissage! | Opening night!
+Toutes les teintes! | Every shade!
+Plus vif que tout! | Brightest of all!
+
+[start 1]
+Pinceau prêt! | Brush ready!
+Page blanche! Splash! | Blank page! Splat!
+
+[start 23]
+Toile blanche. J'adore ce moment. On commence par un croquis léger. | Blank canvas. I love this moment. We start with a light sketch.
+Première série. Des couleurs douces d'abord, on montera le contraste. | First set. Soft colors first, we'll raise the contrast.
+Nouvelle séance, nouvelle œuvre. J'ai sorti la grande palette. | New workout, new piece. I got out the big palette.
+
+[last 1]
+Dernier splash! | Last splat!
+Encore rouge! | More red!
+
+[last 23]
+Dernière série. La touche finale. Celle qui fait tenir tout le tableau. | Last set. The finishing touch. The one that holds the whole painting together.
+Une dernière couleur. Choisis-la forte. | One last color. Pick a strong one.
+
+[end 1]
+Fini! Accroche! | Done! Hang it!
+Dodo pinceaux. | Brushes nap.
+
+[end 23]
+C'est terminé. Recule, regarde. Tu as fait ça aujourd'hui. | It's finished. Step back, look. You made that today.
+Séance finie. On laisse sécher toute la nuit. | Workout done. We let it dry overnight.
+Je signe, tu signes. Une œuvre à quatre mains. Enfin, deux mains et mes pattes. | I sign, you sign. A work for four hands. Well, two hands and my feet.
+
+[big 1]
+Grande grande toile! | Big big canvas!
+Plus de peinture! Vide! | No more paint! Empty!
+
+[big 23]
+Grosse séance! C'est une fresque! Il me faut un échafaudage! | Huge workout! It's a mural! I need scaffolding!
+Tant de volume! J'ai vidé le tube de rouge, et le rouge, c'est ma couleur chère. | So much volume! I emptied the red tube, and red's my pricey one.
+
+[back 1]
+Toi! Couleurs revenues! | You! Colors back!
+Moi plus grise! | Me not gray!
+
+[back 23]
+Te revoilà. J'avais gardé la toile humide pour qu'on puisse continuer. | You're back. I kept the canvas damp so we could go on.
+Ah! La lumière est revenue dans la pièce. Je n'invente rien, regarde ma queue. | Ah! The light's back in the room. I'm not making it up, look at my tail.
+
+[night 1]
+Nuit bleu foncé! Joli! | Dark blue night! Pretty!
+Étoiles en taches! | Star smudges!
+
+[night 23]
+Séance de nuit. Il y a onze sortes de noir, je les aime toutes. | Night workout. There are eleven kinds of black, I love them all.
+La nuit, les couleurs se reposent. Toi, tu en ajoutes. | At night, colors rest. You keep adding some.
+
+[morn 1]
+Matin rose! | Pink morning!
+Soleil jaune! Slurp! | Yellow sun! Slurp!
+
+[morn 23]
+Bon matin. Le ciel est en train de choisir ses couleurs. Nous aussi. | Good morning. The sky's picking its colors. So are we.
+Lumière du matin : douce, un peu dorée, parfaite pour commencer. | Morning light: soft, slightly gold, perfect for starting.
+
+[cd_start 1]
+Cours! Traîne de couleur! | Run! Color trail!
+Vite pinceau! | Fast brush!
+
+[cd_start 23]
+Cardio! On trace une longue ligne. Ne lève pas le pinceau. | Cardio! We're drawing one long line. Don't lift the brush.
+Commence en pastel. On gardera le rouge vif pour la fin. | Start in pastel. We'll save the bright red for the end.
+
+[cd_step 1]
+Encore ligne! | More line!
+Loin! Vert! Bleu! | Far! Green! Blue!
+
+[cd_step 23]
+Étape franchie. Le décor change, la couleur tient. | Stage done. The scenery changes, the color holds.
+Belle ligne continue. Pas un tremblement. | Lovely unbroken line. Not a wobble.
+
+[cd_mid 1]
+Moitié dessin! | Half drawing!
+
+[cd_mid 23]
+La moitié. On voit déjà la forme. Continue le trait. | Halfway. You can already see the shape. Keep the line going.
+
+[cd_end 1]
+Arrivé! Toute rouge! | Made it! All red!
+Fini ligne! | Line done!
+
+[cd_end 23]
+Arrivé! Marche un peu, laisse les couleurs redescendre au pastel. | You made it! Walk a bit, let the colors fade back to pastel.
+Quel beau trait. Il va d'ici jusqu'à toi. | What a beautiful line. It runs from here to you.
+
+[st_start 1]
+Étire comme peinture! | Stretch like paint!
+Lent. Coule. | Slow. Drip.
+
+[st_start 23]
+Étirements. À l'aquarelle : beaucoup d'eau, aucune ligne dure. | Stretching. In watercolor: lots of water, no hard lines.
+Je bouge très lentement, moi. C'est mon don. Fais pareil. | I move very slowly. It's my gift. Do the same.
+
+[st_end 1]
+Tout fondu! Joli! | All blended! Pretty!
+Fini. Couleur molle. | Done. Soft color.
+
+[st_end 23]
+Tout s'est fondu doucement. C'est une très belle aquarelle. | Everything blended softly. A very fine watercolor.
+Fini. Plus une ligne tendue dans le tableau. | Done. Not one tense line in the picture.
+
+[med_pre 1]
+Chut. Page blanche. | Shh. Blank page.
+Une couleur. Une. | One color. One.
+
+[med_pre 23]
+Je pose les pinceaux. Laisse la page blanche. Elle est très bien comme ça. | I'm putting down the brushes. Leave the page blank. It's fine that way.
+Choisis une seule couleur et regarde-la respirer. | Pick a single color and watch it breathe.
+
+[med_end 1]
+Bleu calme. | Calm blue.
+Coucou couleurs! | Hello colors!
+
+[med_end 23]
+Te revoilà. Je suis restée de la même couleur tout ce temps. Ça n'arrive jamais. | You're back. I stayed one color the whole time. That never happens.
+Quel beau blanc. Je n'y touche pas. | What a lovely white. I won't touch it.
+
+[pet]
+Oh. Je viens de passer au rose. Ne dis rien. | Oh. I just went pink. Say nothing.
+Tu as de la peinture sur les doigts. Bienvenue dans le métier. | You've got paint on your fingers. Welcome to the trade.
+Encore, et je te montre une couleur que je garde pour les amis. | Keep going and I'll show you a color I save for friends.
+Le bout de la queue. Regarde, elle se déroule. | The tip of the tail. Look, it's uncurling.
+
+[pet_ami]
+Je prends la couleur de ce que j'aime. Tu as remarqué laquelle, quand tu es là? | I take the color of what I love. Have you noticed which one, when you're here?
+On me demande souvent mon plus beau tableau. Il est en cours. Il a de la magnésie sur les mains. | People often ask about my finest painting. It's in progress. It has chalk on its hands.

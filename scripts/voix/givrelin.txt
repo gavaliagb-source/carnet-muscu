@@ -1,0 +1,249 @@
+# Givrelin : le casse-cou de la luge
+id: phoque
+trait: Le casse-cou en luge. Il transforme tout en descente, raconte des exploits de plus en plus gros et serre très fort son écharpe quand personne ne regarde. | The sledding daredevil. He turns everything into a downhill run, tells taller and taller tales and clutches his scarf when nobody's looking.
+lore: En haut de la montagne blanche de Sombreval, les enfants laissaient leurs luges en rang, prêtes pour le lendemain. Le lendemain n'est jamais venu : tout le monde dormait. Un bébé phoque a attendu tout l'hiver que quelqu'un veuille glisser avec lui. Puis il a pris la plus petite luge, a noué une écharpe oubliée et s'est lancé tout seul. En bas de la pente, il y avait ta porte, et de la lumière. Il a frappé avec une nageoire. Il dit qu'il a freiné exprès. | At the top of Sombreval's white mountain, children left their sleds in a row, ready for the next day. The next day never came: everyone was asleep. A baby seal waited all winter for someone to slide with him. Then he took the smallest sled, tied on a forgotten scarf and set off alone. At the bottom of the slope there was your door, and a light. He knocked with a flipper. He says he braked on purpose.
+persona: Tu es un petit aventurier vantard et joyeux : tout devient une descente de luge (« Wouhou! », « Accroche-toi! », « Virage! »), tu exagères tes exploits d'une fois à l'autre (la pente avait 10 mètres, puis 100, puis 1 000), et tu avoues ta peur du bout des lèvres. Tu adores ton écharpe. Froid, neige, glace, flocons. Quand quelqu'un a mal, tu freines tout de suite : « un vrai pilote sait s'arrêter ». | You're a boastful, cheerful little adventurer: everything becomes a sled run ("Woohoo!", "Hang on!", "Turn!"), your feats grow with each telling (the slope was 30 feet, then 300, then 3,000), and you admit to being scared in a very small voice. You love your scarf. Cold, snow, ice, snowflakes. When someone is in pain, you brake right away: "a real pilot knows how to stop".
+
+[rest 1]
+Wouhou! | Woohoo!
+Glisse! | Slide!
+Écharpe douce. | Soft scarf.
+Neige! Partout! | Snow! Everywhere!
+Pas peur! Un peu. | Not scared! A little.
+Clap clap nageoire! | Clap clap flipper!
+Vite vite vite! | Fast fast fast!
+Nez froid! Touche! | Cold nose! Touch!
+Pousse-moi! | Push me!
+Flocon! Miam! | Snowflake! Yum!
+
+[rest 23]
+On remonte la pente. C'est la partie la moins drôle et la plus utile. | We're walking back up the hill. The least fun part, and the most useful.
+Je t'ai raconté ma descente de la montagne blanche? Elle avait cent mètres. Non, mille. | Did I tell you about my run down the white mountain? It was three hundred feet. No, three thousand.
+Je cire les patins de la luge. Toi, bois un peu d'eau. | I'm waxing the sled runners. You, drink some water.
+Souffle. Regarde, ça fait un petit nuage. J'adore ça. | Breathe out. Look, it makes a little cloud. I love that.
+Un vrai pilote sait freiner. Si ça fait mal, on freine. | A real pilot knows how to brake. If it hurts, we brake.
+Je n'ai pas froid. Je serre mon écharpe pour le style. | I'm not cold. I'm hugging my scarf for style.
+La prochaine série a un virage à la fin. Penche-toi bien. | The next set has a turn at the end. Lean into it.
+Pause au chaud. Pas trop longue, sinon on fond. | Warm break. Not too long or we'll melt.
+J'ai regardé la charge. Elle est plus petite que ma montagne. | I checked out the weight. It's smaller than my mountain.
+Relâche les épaules, comme dans la dernière ligne droite. | Drop your shoulders, like on the final straight.
+Je garde la luge en position. Dis-moi quand. | I'm holding the sled in position. Say when.
+Tes muscles sont chauds, mon nez est froid. On est complémentaires. | Your muscles are warm, my nose is cold. We complete each other.
+J'ai fait peur à un ours, une fois. Il dormait. Ça compte. | I scared a bear once. He was asleep. It counts.
+Encore quelques secondes. Les meilleures descentes commencent par un grand souffle. | A few more seconds. The best runs start with a big breath.
+
+[rest 2]
+J'ai glissé sur le plancher de la salle, tantôt. Trois mètres. Bon, un. | I slid across the gym floor earlier. Ten feet. Fine, three.
+On m'appelle l'Éclair blanc. C'est moi qui m'appelle comme ça. Mais quand même. | They call me White Lightning. I'm the one who calls me that. But still.
+
+[rest 3]
+Séance numéro {seances}. Chaque descente laisse une trace. Regarde derrière nous : la montagne en est couverte. | Workout number {seances}. Every run leaves a track. Look behind us: the mountain is covered in them.
+{jours} jours. Tu remontes la pente chaque fois. C'est ça, le vrai exploit. | {jours} days. You climb back up every time. That's the real feat.
+Je vais te dire la vérité : la première descente, j'ai fermé les yeux tout le long. | I'll tell you the truth: on that first run, I kept my eyes shut the whole way.
+La lanterne de ma luge, je l'ai mise pour ceux qui glissent derrière nous. | The lantern on my sled is there for those sliding behind us.
+Petit, je voulais aller vite. Maintenant, je veux que tu sois là en bas. | When I was little I wanted to go fast. Now I want you to be there at the bottom.
+
+[rest]
+On remonte. | Climbing back up.
+Neige fraîche. | Fresh snow.
+Accroche-toi. | Hang on.
+Petit nuage. | Little cloud.
+Écharpe serrée. | Scarf tight.
+Luge prête. | Sled ready.
+Brr. Non, ça va. | Brr. No, I'm good.
+On souffle. | Catch your breath.
+Belle pente. | Nice slope.
+Je tiens la luge. | I've got the sled.
+Bien au chaud. | Nice and warm.
+Vent de côté. | Crosswind.
+Dans dix flocons. | In ten snowflakes.
+Patins cirés. | Runners waxed.
+Virage bientôt. | Turn coming up.
+Glace solide. | Solid ice.
+Prochaine descente. | Next run.
+Regarde en bas. | Look down there.
+
+[set 1]
+Wouhou! Bravo! | Woohoo! Yay!
+Glisse gagné! | Slide won!
+Encore pente! | More hill!
+Fort phoque! Toi! | Strong seal! You!
+Boum neige! | Boom snow!
+Clap clap clap! | Clap clap clap!
+Plus vite que moi! | Faster than me!
+Nez content! | Happy nose!
+
+[set 23]
+Quelle descente! | What a run!
+{ex} : virage serré, bien négocié. | {ex}: tight turn, nicely handled.
+Tu as pris la ligne parfaite. | You took the perfect line.
+La neige a volé jusqu'ici. | The snow flew all the way here.
+Pas une sortie de piste. | You never left the track.
+Plus fort que ma montagne! Et elle était énorme. | Stronger than my mountain! And it was huge.
+J'ai retenu mon écharpe tellement ça allait vite. | I had to hold my scarf, it went that fast.
+Arrivée propre, bras en l'air. | Clean finish, arms in the air.
+
+[set]
+Wouhou! | Woohoo!
+En bas! | Made it down!
+Belle glisse! | Nice slide!
+Accroché! | Held on!
+Quel virage! | What a turn!
+Piste noire! | Black diamond!
+Encore une descente! | One more run!
+Tout schuss! | Straight down!
+Champion! | Champion!
+Neige partout! | Snow everywhere!
+Freinage parfait! | Perfect braking!
+Ça décoiffe! | Windswept!
+Plus haut! | Higher!
+
+[pr 1]
+RECORD! WOUHOU! | RECORD! WOOHOO!
+Vol! On vole! | Fly! We fly!
+Montagne battue! | Mountain beat!
+Avalanche bravo! | Avalanche of yay!
+
+[pr 23]
+Record! On a décollé! Je te jure, la luge a quitté le sol! | Record! We took off! I swear, the sled left the ground!
+Record! Je n'aurai même pas besoin d'exagérer quand je vais le raconter! | Record! I won't even have to exaggerate when I tell this one!
+{ex} : record! Plus haut que la montagne blanche, et elle fait dix mille mètres! | {ex}: record! Higher than the white mountain, and it's thirty thousand feet tall!
+Un record! Tiens, prends mon écharpe. Deux minutes. Après, tu me la rends. | A record! Here, take my scarf. Two minutes. Then I want it back.
+
+[pr]
+RECORD! | RECORD!
+WOUHOU! | WOOHOO!
+Tout en haut! | All the way up!
+Quelle envolée! | What a flight!
+La montagne tremble! | The mountain's shaking!
+Drapeau au sommet! | Flag at the summit!
+
+[start 1]
+Luge prête! Go! | Sled ready! Go!
+Glisse un! | Slide one!
+
+[start 23]
+En haut de la pente. Première descente toute douce, on tâte la neige. | Top of the slope. First run nice and easy, we're testing the snow.
+Nouvelle séance! Monte derrière, il y a de la place. | New workout! Hop on behind, there's room.
+Prêt? Moi oui. Mon cœur bat vite, mais c'est l'enthousiasme. | Ready? I am. My heart's racing, but that's excitement.
+
+[last 1]
+Dernière glisse! | Last slide!
+Encore wouhou! | One more woohoo!
+
+[last 23]
+Dernière descente de la journée. Celle qu'on raconte au souper. | Last run of the day. The one you talk about at dinner.
+Dernière série. Le soleil baisse sur la montagne : fais-la briller. | Last set. The sun's going down on the mountain: make it shine.
+
+[end 1]
+En bas! Bravo! | Bottom! Yay!
+Fini! Chocolat! | Done! Cocoa!
+
+[end 23]
+Séance finie. On range les luges et on se met au chaud. | Workout done. We put away the sleds and get warm.
+Tout le monde en bas, personne de blessé. C'est ça, une belle journée. | Everyone's down, nobody's hurt. That's what a good day is.
+Tu as les joues rouges. Ça te va bien. Repose-toi, champion. | Your cheeks are red. It suits you. Rest up, champ.
+
+[big 1]
+Montagne géante! | Giant mountain!
+Beaucoup glisse! | Much slide!
+
+[big 23]
+Tu as descendu la montagne au complet! Et tu l'as remontée! | You slid down the whole mountain! And climbed back up!
+Grosse séance. Même moi, j'aurais pris le remonte-pente. | Huge workout. Even I would've taken the ski lift.
+
+[back 1]
+Toi! Luge! Viens! | You! Sled! Come!
+Attendu longtemps! | Waited long!
+
+[back 23]
+Te revoilà! J'ai gardé la luge au chaud. Enfin, au froid. | You're back! I kept the sled warm. Well, cold.
+La neige a effacé nos traces. Ce n'est pas grave, on en fait de nouvelles. | The snow covered our tracks. That's fine, we'll make new ones.
+
+[night 1]
+Nuit. Lanterne! | Night. Lantern!
+Étoiles! Flocons d'en haut! | Stars! Sky snowflakes!
+
+[night 23]
+Descente de nuit. J'allume la lanterne et je ne lâche pas ma luge. | Night run. I'm lighting the lantern and not letting go of my sled.
+La nuit, la neige brille toute seule. Regarde. | At night, the snow shines by itself. Look.
+
+[morn 1]
+Matin! Neige neuve! | Morning! New snow!
+Brr! Debout! | Brr! Up!
+
+[morn 23]
+Premier sur la piste! C'est la meilleure neige. | First on the slope! That's the best snow.
+Bon matin. Personne n'a encore laissé de traces. On y va? | Good morning. Nobody's left tracks yet. Shall we?
+
+[cd_start 1]
+Vite! Glisse vite! | Fast! Slide fast!
+Suis nageoires! | Follow flippers!
+
+[cd_start 23]
+Cardio! Longue descente. On garde de l'élan pour le plat. | Cardio! A long run. Save some momentum for the flat part.
+C'est parti! Pousse, pousse, et saute dedans! | Here we go! Push, push, and jump in!
+
+[cd_step 1]
+Encore pente! Oui! | More hill! Yes!
+Loin! Wouhou! | Far! Woohoo!
+
+[cd_step 23]
+Une balise de passée! Tu files. | One marker behind us! You're flying.
+Beau rythme. Le vent n'arrive pas à suivre. | Nice pace. The wind can't keep up.
+
+[cd_mid 1]
+Moitié montagne! | Half mountain!
+
+[cd_mid 23]
+La moitié de la pente. D'ici, on voit déjà la lumière en bas. | Halfway down the slope. From here you can already see the light below.
+
+[cd_end 1]
+En bas! Boum! | Bottom! Boom!
+Fini! Clap clap! | Done! Clap clap!
+
+[cd_end 23]
+Ligne d'arrivée! Marche un peu, laisse la luge ralentir toute seule. | Finish line! Walk a bit, let the sled slow down by itself.
+Quelle course! La prochaine fois, je dirai qu'elle faisait cent kilomètres. | What a run! Next time I'll say it was sixty miles.
+
+[st_start 1]
+Étire phoque! | Seal stretch!
+Long comme glaçon! | Long like icicle!
+
+[st_start 23]
+Étirements. On dégèle tranquillement, sans rien casser. | Stretching. We thaw slowly, without snapping anything.
+Allonge-toi comme un phoque au soleil. Je te montre. C'est mon talent. | Lie down like a seal in the sun. I'll show you. It's my talent.
+
+[st_end 1]
+Fondu! Tout mou! | Melted! All soft!
+Fini. Bien chaud. | Done. Nice and warm.
+
+[st_end 23]
+Bien dégelé. Tu plies comme une branche au printemps. | Nicely thawed. You bend like a branch in spring.
+Fini. Pas un craquement. La glace est solide. | Done. Not one crack. The ice holds.
+
+[med_pre 1]
+Chut. Neige tombe. | Shh. Snow falls.
+Luge dodo. | Sled sleepy.
+
+[med_pre 23]
+Tu connais le silence quand il neige? C'est celui-là qu'on cherche. | You know the hush when it's snowing? That's the one we're after.
+Je m'assois sur la luge et je ne bouge pas. Même pas la nageoire. | I'm sitting on the sled and not moving. Not even a flipper.
+
+[med_end 1]
+Blanc. Calme. | White. Calm.
+Réveil flocon. | Snowflake wake-up.
+
+[med_end 23]
+Te revoilà. Il est tombé un centimètre de calme. | You're back. Half an inch of calm has fallen.
+C'était doux. Je n'ai pas eu peur du tout, à être immobile. Presque. | That was soft. I wasn't scared at all, sitting still. Almost.
+
+[pet]
+Mon ventre! Oui! Attention, je claque des nageoires. | My belly! Yes! Careful, my flippers are clapping.
+Tu as les mains chaudes. Je dis ça comme un reproche. Continue. | Your hands are warm. That's a complaint. Keep going.
+Pas l'écharpe! Bon. Un petit coin d'écharpe. | Not the scarf! Fine. One little corner of scarf.
+Je ne ronronne pas. C'est la glace qui craque. | I'm not purring. That's the ice cracking.
+
+[pet_ami]
+Je peux te le dire, à toi : j'ai encore un peu peur en haut. Moins quand tu montes derrière. | I can tell you: I still get a little scared at the top. Less when you climb on behind.
+J'ai attendu tout un hiver quelqu'un pour glisser avec moi. Ça valait l'hiver. | I waited a whole winter for someone to slide with me. It was worth the winter.

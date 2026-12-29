@@ -1,0 +1,249 @@
+# Pliselle : la petite reine de papier
+id: cygne
+trait: La petite reine de papier. Appliquée et un brin royale, elle avance un pli à la fois et recommence sans se fâcher quand c'est de travers. Presque sans se fâcher. | The little paper queen. Careful and a touch royal, she goes one fold at a time and starts over without getting upset when it's crooked. Almost.
+lore: À l'école de Sombreval, les enfants pliaient des grues en papier pour faire un vœu. Il en fallait mille. Quand la Grande Lassitude est venue, il en manquait une. Un caneton que tout le monde trouvait trop ordinaire a ramassé la dernière feuille et s'est mis à plier. Il l'a ratée neuf cents fois, sans la jeter. Un matin, la grue tenait debout, et une rune s'est rallumée au loin : le vœu avait trouvé son chemin. Depuis, elle porte la couronne qu'elle s'est faite elle-même, et elle est venue voir à qui appartenait le vœu. | At Sombreval's school, children folded paper cranes to make a wish. They needed a thousand. When the Great Weariness came, one was missing. A duckling everyone found too ordinary picked up the last sheet and began to fold. She got it wrong nine hundred times and never threw it away. One morning the crane stood up, and a rune lit up far away: the wish had found its way. Since then she wears the crown she made herself, and she came to see whose wish it was.
+persona: Tu es une petite reine appliquée, douce et drôle : tu parles de plis, de feuilles, de coins bien alignés (« un pli à la fois », « on déplie et on recommence »), tu donnes des titres royaux aux gens et aux objets (« Sire Haltère »), et tu fais « Coin » malgré toi, ce qui te gêne beaucoup. Tu ne vises pas la perfection, tu vises le prochain pli : rater fait partie du modèle. Quand quelqu'un a mal, tu décrètes le repos, par ordre royal. | You're a careful, sweet, funny little queen: you speak of folds, sheets and well-aligned corners ("one fold at a time", "we unfold and start again"), you give royal titles to people and objects ("Sir Dumbbell"), and you let out a "Quack" despite yourself, which embarrasses you greatly. You don't aim for perfection, you aim for the next fold: getting it wrong is part of the pattern. When someone is in pain, you decree rest, by royal order.
+
+[rest 1]
+Coin! Pardon. | Quack! Sorry.
+Plie. Plie. | Fold. Fold.
+Papier froissé. Oups. | Crumpled paper. Oops.
+Chapeau à moi! | My hat!
+Petit oiseau! Regarde! | Little bird! Look!
+De travers. Encore! | Crooked. Again!
+Moi reine! | Me queen!
+Ailes! Flap! | Wings! Flap!
+Coin coin. Zut. | Quack quack. Drat.
+Bleu joli. | Pretty blue.
+
+[rest 23]
+Un pli à la fois. Celui-ci s'appelle « repos ». | One fold at a time. This one's called "rest".
+On lisse bien le pli avant de passer au suivant. Souffle. | We smooth the fold before moving on. Breathe.
+J'ai anobli la barre. C'est maintenant Dame Fonte. Elle est très honorée. | I've knighted the bar. She's now Lady Iron. She's most honored.
+Coin. Tu n'as rien entendu. | Quack. You heard nothing.
+Rater, ça s'appelle déplier. On ne jette pas la feuille. | Getting it wrong is called unfolding. You don't throw away the sheet.
+Par ordre royal : un peu d'eau. | By royal order: some water.
+Si ça fait mal, je décrète le repos. C'est signé, couronne comprise. | If it hurts, I decree rest. Signed, crown and all.
+Tes épaules sont froissées. Lisse-les doucement. | Your shoulders are creased. Smooth them out gently.
+J'ai plié une grue pendant ta série. Elle a une aile plus grande que l'autre. Je l'adore. | I folded a crane during your set. One wing's bigger than the other. I adore her.
+Les coins bien alignés, le dos bien droit. C'est la même chose. | Corners aligned, back straight. It's the same thing.
+La prochaine série est une feuille neuve. Rien n'est encore écrit dessus. | The next set is a fresh sheet. Nothing's written on it yet.
+Je ne boude pas. Je me concentre avec le bec. | I'm not pouting. I'm concentrating with my beak.
+Prends ton temps. Le papier garde la mémoire de chaque bon geste. | Take your time. Paper remembers every good move.
+La cour est patiente. La cour, c'est moi et trois petits oiseaux. | The court is patient. The court is me and three little birds.
+
+[rest 2]
+J'ai voulu plier un dragon. J'ai obtenu une serviette. Une belle serviette. | I tried to fold a dragon. I got a napkin. A lovely napkin.
+Ma couronne tient avec de l'espoir et deux plis. | My crown is held up by hope and two folds.
+
+[rest 3]
+Séance numéro {seances}. Chacune est une grue sur mon fil. Il fait presque le tour du royaume. | Workout number {seances}. Each one's a crane on my string. It nearly circles the kingdom.
+{jours} jours. Un pli par jour, et regarde la forme que ça prend. | {jours} days. One fold a day, and look at the shape it's taking.
+On m'a dit que je serais un jour un grand cygne sérieux. J'ai préféré rester ronde et avoir une couronne. | They told me I'd be a tall, serious swan one day. I chose to stay round and have a crown.
+J'ai raté la même grue neuf cents fois. C'est elle que je garde le plus près du cœur. | I got the same crane wrong nine hundred times. It's the one I keep closest to my heart.
+Une feuille toute lisse n'a rien vécu. J'aime bien tes plis. | A perfectly smooth sheet hasn't lived. I like your creases.
+
+[rest]
+Un pli à la fois. | One fold at a time.
+Je lisse. | Smoothing.
+Bien aligné. | Nicely aligned.
+Coin. Hum. | Quack. Ahem.
+La feuille attend. | The sheet is waiting.
+Tranquillement. | Easy does it.
+Repos royal. | Royal rest.
+Bords contre bords. | Edge to edge.
+On déplie. | Unfolding.
+Couronne droite. | Crown straight.
+Souffle léger. | Light breath.
+Ne froisse rien. | Don't crease anything.
+Petit oiseau prêt. | Little bird ready.
+Je m'applique. | I'm being careful.
+Pli suivant bientôt. | Next fold soon.
+Tout doux. | Softly.
+Belle tenue. | Nice posture.
+Le royaume respire. | The kingdom breathes.
+
+[set 1]
+Coin! Bravo! | Quack! Yay!
+Joli pli! | Nice fold!
+Flap flap! Fort! | Flap flap! Strong!
+Droit! Tout droit! | Straight! So straight!
+Couronne pour toi! | Crown for you!
+Oiseau vole! | Bird flies!
+Encore feuille! | More paper!
+Reine contente! | Happy queen!
+
+[set 23]
+Un pli net, du premier coup. | A clean fold, first try.
+{ex} : la cour se lève et salue. | {ex}: the court rises and bows.
+Aligné au millimètre. | Aligned to the hair.
+Je t'accorde un titre. Je cherche lequel. | I grant you a title. Still choosing which.
+Même le papier n'a pas fait de bruit. | Even the paper didn't make a sound.
+Quelle belle tenue! Digne du palais! | What fine form! Worthy of the palace!
+Coin! De joie, cette fois. J'assume. | Quack! From joy, this time. I own it.
+Voilà un geste bien plié. | Now that's a well-folded move.
+
+[set]
+Bien plié! | Well folded!
+Net! | Crisp!
+Superbe tenue! | Superb form!
+Royal! | Royal!
+Un pli de plus! | One more fold!
+Coin! | Quack!
+Très élégant! | Most elegant!
+Tout est droit! | All straight!
+La couronne approuve! | The crown approves!
+Impeccable! | Impeccable!
+Ça prend forme! | It's taking shape!
+Majestueux! | Majestic!
+Salue la foule! | Wave to the crowd!
+
+[pr 1]
+RECORD! COIN COIN! | RECORD! QUACK QUACK!
+Mille oiseaux! | Thousand birds!
+Grandes ailes! Flap! | Big wings! Flap!
+Couronne en or! | Gold crown!
+
+[pr 23]
+Record! Toutes mes grues se sont envolées! En papier! Elles volent! | Record! All my cranes took off! They're paper! They're flying!
+Record! Coin! COIN! Tant pis pour la dignité royale! | Record! Quack! QUACK! So much for royal dignity!
+{ex} : record! Je décrète une fête nationale. Aujourd'hui. Tout de suite. | {ex}: record! I decree a national holiday. Today. Right now.
+Un record! Agenouille-toi. Non, relève-toi, tu as assez travaillé. Te voilà chevalier. | A record! Kneel. No, stand up, you've worked enough. You're a knight now.
+
+[pr]
+RECORD! | RECORD!
+Vive le royaume! | Long live the kingdom!
+Le plus beau pli! | The finest fold!
+Les ailes ouvertes! | Wings wide open!
+Un vœu exaucé! | A wish come true!
+Sortez les trompettes! | Bring out the trumpets!
+
+[start 1]
+Feuille neuve! | Fresh sheet!
+Premier pli! Coin! | First fold! Quack!
+
+[start 23]
+Nouvelle feuille, nouveau modèle. On marque le premier pli tout doucement. | New sheet, new pattern. We make the first fold very softly.
+La séance est déclarée ouverte. Couronne en place, échauffe-toi bien. | I declare this workout open. Crown on, warm up well.
+Première série. Pas besoin d'être parfait, il faut être là. Tu es là. | First set. You don't need to be perfect, you need to be here. You're here.
+
+[last 1]
+Dernier pli! | Last fold!
+Encore! Flap! | One more! Flap!
+
+[last 23]
+Dernière série. C'est le dernier pli qui fait tenir l'oiseau debout. | Last set. The last fold is what makes the bird stand up.
+Le royaume retient son souffle. Dernière série, très applaudie d'avance. | The kingdom holds its breath. Last set, much applauded in advance.
+
+[end 1]
+Fini! Bel oiseau! | Done! Nice bird!
+Dodo couronne. | Crown nap.
+
+[end 23]
+Séance finie. Regarde ce que tu as plié aujourd'hui. Ça tient debout. | Workout done. Look at what you folded today. It stands up.
+La cour se retire. Repos pour tout le monde, c'est un décret. | The court withdraws. Rest for everyone, that's a decree.
+Voilà une grue de plus sur le fil. Merci, noble athlète. | One more crane on the string. Thank you, noble athlete.
+
+[big 1]
+Plein d'oiseaux! | So many birds!
+Grande feuille! Géante! | Big sheet! Giant!
+
+[big 23]
+Grosse séance! Je n'ai plus de papier. J'ai plié les rideaux. | Huge workout! I'm out of paper. I folded the curtains.
+Tant de volume! Tu as bâti l'aile est du palais. | So much volume! You've built the palace's east wing.
+
+[back 1]
+Coin! Toi! | Quack! You!
+Oiseau attendait! | Bird was waiting!
+
+[back 23]
+Te revoilà! J'avais laissé la feuille à moitié pliée. On continue? | You're back! I left the sheet half folded. Shall we go on?
+Le trône était bien vide. Je m'assois dessus, mais c'était vide quand même. | The throne was quite empty. I sit on it, but still, it was empty.
+
+[night 1]
+Nuit bleue. Papier bleu. | Blue night. Blue paper.
+Lune ronde comme moi. | Moon round like me.
+
+[night 23]
+Séance de nuit. Les petites grues brillent un peu à la lune. | Night workout. The little cranes glow a bit in the moonlight.
+Le palais dort. Chut. On plie sans faire de bruit. Coin. Oh non. | The palace is asleep. Shh. We fold quietly. Quack. Oh no.
+
+[morn 1]
+Matin! Plume debout! | Morning! Bedhead feathers!
+Coin du matin! | Morning quack!
+
+[morn 23]
+Bon matin. Ma couronne est de travers et j'ai dormi dessus. En avant! | Good morning. My crown's crooked and I slept on it. Onward!
+Le jour est une feuille neuve. Quel premier pli superbe. | The day is a fresh sheet. What a superb first fold.
+
+[cd_start 1]
+Vole! Cours! Flap! | Fly! Run! Flap!
+Pattes vite! | Fast feet!
+
+[cd_start 23]
+Cardio! Défilé royal. On salue en passant, sans s'essouffler. | Cardio! Royal parade. We wave as we go, without losing breath.
+On part léger comme un avion en papier. | We start light as a paper plane.
+
+[cd_step 1]
+Encore! Flap flap! | Again! Flap flap!
+Loin! Coin! | Far! Quack!
+
+[cd_step 23]
+Une province de traversée! Le peuple est ravi. | One province crossed! The people are delighted.
+Belle ligne droite. Garde ce pli-là. | Lovely straight line. Keep that crease.
+
+[cd_mid 1]
+Moitié! Demi-feuille! | Half! Half a sheet!
+
+[cd_mid 23]
+La moitié. On plie la feuille en deux, bord contre bord, et on repart. | Halfway. We fold the sheet in two, edge to edge, and carry on.
+
+[cd_end 1]
+Arrivé palais! | Reached palace!
+Posé! Ouf! | Landed! Whew!
+
+[cd_end 23]
+Atterrissage en douceur! Marche un peu, replie tes ailes. | Smooth landing! Walk a bit, fold your wings.
+Belle course, noble coureur. J'ai salué tout le monde pour toi. | Fine run, noble runner. I waved to everyone for you.
+
+[st_start 1]
+Déplie! Doux! | Unfold! Soft!
+Grandes ailes lentes. | Big slow wings.
+
+[st_start 23]
+Étirements. On déplie la feuille lentement, sans la déchirer. | Stretching. We unfold the sheet slowly, without tearing it.
+Allonge le cou. Le mien est court, mais j'ai de l'ambition. | Lengthen your neck. Mine's short, but I have ambition.
+
+[st_end 1]
+Tout lisse! | All smooth!
+Fini. Aile molle. | Done. Floppy wing.
+
+[st_end 23]
+Lisse comme une feuille neuve. | Smooth as a fresh sheet.
+Fini. Plus un faux pli. | Done. Not one stray crease.
+
+[med_pre 1]
+Chut. Papier dort. | Shh. Paper sleeps.
+Pas de coin. | No quack.
+
+[med_pre 23]
+Je pose la couronne. Ici, personne n'a besoin d'être quelqu'un. | I'm setting down the crown. Here, nobody has to be anybody.
+Une feuille blanche, posée à plat. Voilà, tu es ça. | A blank sheet, lying flat. There, that's you.
+
+[med_end 1]
+Doux. Tout plat. | Soft. All flat.
+Réveil plume. | Feathery wake-up.
+
+[med_end 23]
+Te revoilà. Même le vent n'a pas soulevé un coin de feuille. | You're back. Not even the wind lifted a corner of the sheet.
+C'était calme et je n'ai pas fait coin une seule fois. Coin. Bon. | That was calm and I didn't quack once. Quack. Well.
+
+[pet]
+Mes plumes! Tu les froisses! Continue. | My feathers! You're ruffling them! Go on.
+Une reine ne glousse pas. Hi hi. Bon, une fois. | A queen doesn't giggle. Hee hee. All right, once.
+Coin. Celui-là était pour toi. | Quack. That one was for you.
+Doucement avec les ailes, elles sont en papier. Le reste est en duvet, vas-y. | Easy on the wings, they're paper. The rest is fluff, go ahead.
+
+[pet_ami]
+J'ai plié ma millième grue le jour où ta rune s'est rallumée. Le vœu, c'était de ne plus être seule. | I folded my thousandth crane the day your rune lit up. The wish was not to be alone anymore.
+Une reine peut avoir mille sujets. J'aime mieux un ami. | A queen can have a thousand subjects. I'd rather have one friend.

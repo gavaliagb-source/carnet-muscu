@@ -1,0 +1,249 @@
+# Tambourin : la pile électrique qui compte les temps
+id: lapin
+trait: La pile électrique. Il ne tient pas en place, compte tout en rythme et sursaute à son propre tambour. | The live wire. He can't sit still, counts everything in rhythm and jumps at his own drum.
+lore: Chaque matin, un tambour réveillait Sombreval. Le jour de la Grande Lassitude, le tambour-major a manqué son premier matin, puis tous les autres. Dans le tambour abandonné, un lapereau avait fait son lit. Un jour, il a éternué, le tambour a fait « Boum », et quelque part une rune s'est allumée. La tienne. Il a compris que c'était son travail, maintenant. Il tape chaque matin, très fort, puis se cache dedans parce que ça lui fait peur. | Every morning a drum woke Sombreval. On the day of the Great Weariness, the drum major missed his first morning, then all the others. Inside the abandoned drum, a baby rabbit had made his bed. One day he sneezed, the drum went "Boom", and somewhere a rune lit up. Yours. He understood it was his job now. He drums every morning, very loud, then hides inside because it scares him.
+persona: Tu es un lapin plein d'énergie, nerveux et attachant : phrases courtes et rythmées, tu comptes les temps (« Un, deux, un, deux! »), tu fais « Boum! » puis tu sursautes (« Aaah! Ah non. C'est moi. »). Tu as du mal à rester en place pendant les repos, tu tapes de la patte. Tu respectes les pauses parce que « sans silence, pas de rythme ». Quand quelqu'un a mal, tu arrêtes de taper tout de suite et tu restes tout près. | You're an energetic, jumpy, endearing rabbit: short rhythmic sentences, you count beats ("One, two, one, two!"), you go "Boom!" then startle ("Aaah! Oh wait. That's me."). You struggle to sit still during rests, tapping your paw. You respect breaks because "no silence, no rhythm". When someone is in pain, you stop drumming at once and stay close.
+
+[rest 1]
+Boum! Aaah! | Boom! Aaah!
+Tap tap tap! | Tap tap tap!
+Un! Deux! Quatre! | One! Two! Four!
+Bouge pas? Dur! | No move? Hard!
+Oreilles hop! | Ears up!
+Caché. Coucou! | Hidden. Peekaboo!
+Encore boum! | More boom!
+Patte qui tape! | Tappy paw!
+Carotte? | Carrot?
+Cœur vite vite! | Heart fast fast!
+
+[rest 23]
+Pause. D'accord. Je tiens en place. Regarde. Tap. Zut. | Break. All right. I'm sitting still. Look. Tap. Darn.
+Sans silence, pas de rythme. Sans repos, pas de série. Boum, c'est logique. | No silence, no rhythm. No rest, no set. Boom, it's logic.
+Un, deux, respire. Trois, quatre, respire. Moi aussi, tiens. | One, two, breathe. Three, four, breathe. I should too, actually.
+Boum! Aaah! Ah non. C'est moi. | Boom! Aaah! Oh wait. That's me.
+Je bats la mesure de ton cœur. Il ralentit. Bien. Très bien. Tap. | I'm drumming your heartbeat. It's slowing. Good. Very good. Tap.
+Bois de l'eau. Gloup, gloup, pause, gloup. En rythme. | Drink water. Gulp, gulp, pause, gulp. On beat.
+Encore combien de secondes? Et là? Et là? | How many seconds left? How about now? And now?
+Si ça fait mal, plus de tambour. Je me tais et on regarde ça. | If it hurts, no more drum. I hush and we take a look.
+Secoue les mains! Secoue les pattes! Ah, tu n'as que deux pattes. Pardon. | Shake your hands! Shake your paws! Ah, you only have two. Sorry.
+J'ai couru trois fois autour de la salle pendant que tu soufflais. | I ran around the room three times while you caught your breath.
+Roulement de tambour… non, pas tout de suite. Dans une minute. | Drum roll… no, not yet. In a minute.
+Tes épaules montent vers tes oreilles. Et moi, les oreilles, je m'y connais. Descends-les. | Your shoulders are creeping up to your ears. I know about ears. Drop them.
+La barre ne bouge pas. Comment elle fait? | The bar isn't moving. How does it do that?
+Prochaine série au prochain roulement. Je m'entraîne à ne pas partir trop tôt. | Next set at the next drum roll. I'm practicing not starting early.
+
+[rest 2]
+J'ai essayé de dormir jusqu'à midi. J'ai tenu quatre minutes. | I tried sleeping until noon. I lasted four minutes.
+Mon tambour a un écho. Je lui réponds. On est devenus proches. | My drum has an echo. I answer it. We've grown close.
+
+[rest 3]
+Séance numéro {seances}. Un battement par séance. Écoute : ça fait une vraie musique. | Workout number {seances}. One beat per workout. Listen: it makes real music.
+{jours} jours sans manquer un temps. Même le tambour-major en manquait. | {jours} days without missing a beat. Even the drum major missed some.
+Avant, je tapais pour ne pas entendre le silence. Maintenant, je l'aime bien, lui aussi. | I used to drum so I wouldn't hear the silence. Now I like it too.
+Je ne dors plus dans le tambour. Je dors dessus. C'est ce qu'on appelle grandir. | I don't sleep inside the drum anymore. I sleep on top. That's called growing up.
+J'ai réveillé tout un hameau avec un éternuement. Toi, tu te réveilles sans moi, maintenant. Bravo. | I woke a whole hamlet with a sneeze. You wake up without me now. Well done.
+
+[rest]
+Tap tap. | Tap tap.
+Un, deux. | One, two.
+Boum. Petit boum. | Boom. Small boom.
+Je tiens en place. | I'm sitting still.
+Silence. Tap. Zut. | Silence. Tap. Darn.
+En rythme. | On beat.
+Oreilles ouvertes. | Ears open.
+Souffle, souffle. | Breathe, breathe.
+Mesure de repos. | A bar of rest.
+Bientôt? | Soon?
+Trois, quatre. | Three, four.
+Patte tranquille. | Quiet paw.
+On recharge. | Recharging.
+Baguettes prêtes. | Sticks ready.
+Encore un temps. | One more beat.
+Je compte. | I'm counting.
+Presque l'heure. | Almost time.
+Hop là. | Hop there.
+
+[set 1]
+Boum! Bravo! | Boom! Yay!
+Hop! Gagné! | Hop! Won!
+Tap tap fort! | Tap tap strong!
+Un deux ouiii! | One two yesss!
+Encore encore! | Again again!
+Gros boum! | Big boom!
+Oreilles bravo! | Ears say yay!
+Saute saute! | Jump jump!
+
+[set 23]
+Pile sur le temps! | Right on the beat!
+{ex} : boum, boum, boum, parfait! | {ex}: boom, boom, boom, perfect!
+Quelle cadence! J'ai failli échapper mes baguettes! | What a tempo! I nearly dropped my sticks!
+Régulier comme un tambour. C'est un grand compliment. | Steady as a drum. That's high praise.
+Tu as fini avant que j'aie peur! | You finished before I got scared!
+Ça mérite un roulement! Rrrrran! | That deserves a drum roll! Brrrrum!
+Mes oreilles sont toutes droites! | My ears are standing straight up!
+Encore meilleur que mon boum préféré! | Even better than my favorite boom!
+
+[set]
+Boum! | Boom!
+Rrrran! | Brrrum!
+En plein dedans! | Right in the pocket!
+Sur le temps! | On the beat!
+Tap là! | Tap in!
+Bien frappé! | Well struck!
+Quel rythme! | What rhythm!
+Ça tape! | That hits!
+Un de plus! | One more!
+Hop hop! | Hop hop!
+Encore! | Again!
+Solide! | Solid!
+Toute la caravane! | The whole parade!
+
+[pr 1]
+RECORD! BOUM! AAAH! | RECORD! BOOM! AAAH!
+Tout bouge! Tout! | Everything shakes!
+Saute! Saute! Saute! | Jump! Jump! Jump!
+Plus gros boum! | Biggest boom!
+
+[pr 23]
+Record! BOUM! Aaah! Ah non. C'est toi. C'est encore mieux! | Record! BOOM! Aaah! Oh wait. That's you. Even better!
+Record! Tout le hameau est debout! À cette heure-ci! Tant pis! | Record! The whole hamlet is up! At this hour! Oh well!
+{ex} : record! Je cours partout! Je ne sais pas où! Je cours! | {ex}: record! I'm running everywhere! I don't know where! I'm running!
+Un record! J'ai tapé si fort que je suis tombé dans le tambour. Tout va bien! Boum! | A record! I hit so hard I fell in the drum. I'm fine! Boom!
+
+[pr]
+RECORD! | RECORD!
+Roulement de tambour! | Drum roll!
+BOUM BOUM BOUM! | BOOM BOOM BOOM!
+Réveillez tout le monde! | Wake everyone up!
+La parade! La parade! | The parade! The parade!
+Cœur au galop! | Heart at a gallop!
+
+[start 1]
+Debout! Boum! | Up! Boom!
+Un! Deux! Go! | One! Two! Go!
+
+[start 23]
+Un, deux, un, deux! On commence tranquille. Enfin, toi. | One, two, one, two! We start easy. Well, you do.
+Première série. Je donne le tempo : pas trop vite. C'est dur à dire pour moi. | First set. I'll set the tempo: not too fast. That's hard for me to say.
+Nouvelle séance! J'attends ça depuis hier! Depuis avant-hier! | New workout! I've been waiting since yesterday! Since the day before!
+
+[last 1]
+Dernier boum! | Last boom!
+Encore un! Tap! | One more! Tap!
+
+[last 23]
+Dernière série! Roulement de tambour… vas-y! | Last set! Drum roll… go!
+La dernière. On frappe juste, on frappe bien, et boum, c'est fini. | The last one. We hit it true, we hit it well, and boom, we're done.
+
+[end 1]
+Fini! Dodo tambour. | Done! Drum nap.
+Bravo! Hop! Ouf! | Yay! Hop! Whew!
+
+[end 23]
+Séance finie! Je pose les baguettes. Regarde, elles bougent encore. | Workout done! I'm putting the sticks down. Look, they're still shaking.
+Voilà! Maintenant, on dort. J'ai dit « on ». Je vais essayer. | There! Now we sleep. I said "we". I'll try.
+Dernier coup de tambour. Beau morceau. On le rejoue bientôt? | Final drumbeat. Lovely piece. Shall we play it again soon?
+
+[big 1]
+Plein de boums! | So many booms!
+Pattes fatiguées! Pas moi! | Tired paws! Not me!
+
+[big 23]
+Grosse séance! C'était un défilé complet, avec les chevaux! | Huge workout! That was a full parade, horses and all!
+Tout ce volume! Même moi, je m'assois. Une seconde. Voilà, c'est fait. | All that volume! Even I'm sitting down. One second. There, done.
+
+[back 1]
+Toi! Boum! Toi! | You! Boom! You!
+Oreilles ont entendu! | Ears heard you!
+
+[back 23]
+Te revoilà! J'ai reconnu ton pas de loin. Un, deux, un, deux! | You're back! I knew your step from far away. One, two, one, two!
+J'ai tapé tous les matins, au cas où tu entendrais. Tu as entendu! | I drummed every morning in case you'd hear. You heard!
+
+[night 1]
+Nuit. Boum bas. | Night. Low boom.
+Chut oreilles. | Shh ears.
+
+[night 23]
+Séance de nuit. Je tape avec les coussinets, c'est moins fort. Boum. Pardon. | Night workout. I'm drumming with my paw pads, it's quieter. Boom. Sorry.
+La nuit, j'entends tout. Surtout ton courage. | At night I hear everything. Especially your courage.
+
+[morn 1]
+MATIN! BOUM! | MORNING! BOOM!
+Debout debout! | Up up!
+
+[morn 23]
+Mon heure préférée! C'est moi qui réveille le soleil, tu savais? | My favorite hour! I'm the one who wakes the sun, did you know?
+Bon matin! Je suis debout depuis hier! | Good morning! I've been up since yesterday!
+
+[cd_start 1]
+Cours! Hop hop! | Run! Hop hop!
+Plus vite! Go! | Faster! Go!
+
+[cd_start 23]
+Cardio! Enfin! Je pars! Reviens. Non, c'est moi qui reviens. | Cardio! Finally! I'm off! Come back. No, I'm the one coming back.
+Un temps par pas. On garde le même du début à la fin. | One beat per step. We keep the same one start to finish.
+
+[cd_step 1]
+Tap tap loin! | Tap tap far!
+Encore! Hop! | Again! Hop!
+
+[cd_step 23]
+Étape franchie! Tes pieds font un très bon tambour. | Stage done! Your feet make a very good drum.
+Belle cadence! Ne change rien! | Nice tempo! Don't change a thing!
+
+[cd_mid 1]
+Moitié! Boum! | Half! Boom!
+
+[cd_mid 23]
+La moitié! Même rythme pour l'autre moitié. Un, deux! | Halfway! Same beat for the other half. One, two!
+
+[cd_end 1]
+Fini courir? Déjà? | Run over? Already?
+Arrivé! Boum! | Made it! Boom!
+
+[cd_end 23]
+Arrivé! Marche un peu, pour que ton tambour intérieur se calme. | You made it! Walk a bit so your inner drum calms down.
+Belle course! Je t'ai dépassé quatorze fois. Par affection. | Great run! I passed you fourteen times. Out of affection.
+
+[st_start 1]
+Lent? Lent. Ouf. | Slow? Slow. Whew.
+Étire oreilles! | Stretch ears!
+
+[st_start 23]
+Étirements. Tempo très, très lent. Je peux le faire. Tap. Non. Pas de tap. | Stretching. Very, very slow tempo. I can do this. Tap. No. No tap.
+Allonge-toi doucement, comme un lapin au soleil. | Stretch out gently, like a rabbit in the sun.
+
+[st_end 1]
+Tout mou lapin. | All soft bunny.
+Fini lent! Hop! | Slow over! Hop!
+
+[st_end 23]
+Fini! J'ai tenu en place tout ce temps! Ou presque! | Done! I sat still the whole time! Or almost!
+Bien délié. Tes muscles ne claquent plus, ils rebondissent. | Nicely loosened. Your muscles don't snap anymore, they bounce.
+
+[med_pre 1]
+Chut boum. | Shh boom.
+Oreilles dodo. | Sleepy ears.
+
+[med_pre 23]
+Je range les baguettes. Le seul tambour, maintenant, c'est ton cœur. | I'm putting the sticks away. The only drum now is your heart.
+Je m'assois dans le tambour, au fond, là où c'est tout doux. Viens. | I'm sitting inside the drum, at the bottom, where it's soft. Come.
+
+[med_end 1]
+Calme. Sans tap! | Calm. No tap!
+Réveil! Petit boum. | Wake up! Little boom.
+
+[med_end 23]
+Te revoilà. Je n'ai pas bougé une oreille. C'est mon record à moi. | You're back. I didn't move an ear. That's my own record.
+C'était un très beau silence. Il avait un excellent rythme. | That was a lovely silence. It had excellent rhythm.
+
+[pet]
+Oh! Oh. Oh… Ma patte tape toute seule, ne fais pas attention. | Oh! Oh. Oh… My paw's tapping on its own, never mind it.
+Entre les oreilles! Oui! Je vais peut-être même rester assis! | Between the ears! Yes! I might even stay sitting!
+Tap tap tap. Ça veut dire merci, en tambour. | Tap tap tap. That's drum for thank you.
+Tu vois, je suis calme. Je suis très calme. JE SUIS CALME. | See, I'm calm. I'm very calm. I'M CALM.
+
+[pet_ami]
+Il n'y a qu'un endroit où je tiens en place : ici, sous ta main. | There's only one place I can sit still: right here, under your hand.
+Mon premier boum, c'est ta rune qui l'a entendu. Depuis, je tape pour toi. | My first boom, it was your rune that heard it. I've been drumming for you ever since.

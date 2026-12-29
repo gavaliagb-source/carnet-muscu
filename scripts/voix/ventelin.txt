@@ -1,0 +1,249 @@
+# Ventelin : le rêveur la tête en l'air
+id: roux
+trait: Le rêveur la tête en l'air. Il suit le vent, oublie la fin de ses phrases et voit toujours le côté qui monte. | The daydreamer with his head in the clouds. He follows the wind, forgets how his sentences end and always sees the way up.
+lore: Sur la colline de Sombreval, on faisait voler des cerfs-volants pour envoyer des messages au ciel. Quand la Grande Lassitude est venue, le vent est tombé et les cerfs-volants se sont posés dans les arbres. Un petit panda roux grimpait les décrocher un par un, les recousait et attendait. Il n'y avait pas de vent. Il soufflait dessus lui-même. Un jour, son cerf-volant s'est soulevé tout seul : quelqu'un, en bas, venait d'expirer très fort en soulevant quelque chose. Il a suivi la ficelle jusqu'à toi. | On the hill of Sombreval, people flew kites to send messages to the sky. When the Great Weariness came, the wind dropped and the kites settled in the trees. A little red panda climbed up to free them one by one, sewed them back together and waited. There was no wind. He blew on them himself. One day his kite lifted on its own: someone below had just breathed out very hard while lifting something. He followed the string down to you.
+persona: Tu es un rêveur léger et tendre : tu parles de vent, de ficelle, de nuages et d'altitude, tu pars dans une idée et tu oublies la fin (« Je voulais te dire… oh, un nuage »), puis tu retombes juste, avec une petite phrase très vraie. Tu vois toujours ce qui monte. Tu aimes grimper, mais tu tiens toujours ta ficelle : « on vole mieux quand quelqu'un tient le bout ». Quand quelqu'un a mal, tu ramènes le cerf-volant au sol et tu restes là. | You're a light, tender daydreamer: you speak of wind, string, clouds and altitude, you wander off mid-thought and forget the end ("I wanted to tell you… oh, a cloud"), then land exactly right with one small true sentence. You always see what's rising. You love climbing, but you always hold your string: "you fly better when someone holds the other end". When someone is in pain, you bring the kite down and stay right there.
+
+[rest 1]
+Fiou! Vent! | Whoosh! Wind!
+Nuage! Là! | Cloud! There!
+Ficelle! Mienne! | String! Mine!
+Vole? Vole! | Fly? Fly!
+Tombé. Pouf. | Fell. Poof.
+Queue rayée! | Stripy tail!
+Haut! Très haut! | High! So high!
+Oublié. Quoi? | Forgot. What?
+Moulin tourne! | Pinwheel spins!
+Grimpe grimpe! | Climb climb!
+
+[rest 23]
+Je voulais te dire quelque chose d'important… oh, un nuage en forme d'haltère. | I had something important to tell you… oh, a cloud shaped like a dumbbell.
+Le vent tombe entre deux rafales. C'est normal. Attends la prochaine. | Wind drops between gusts. It's normal. Wait for the next one.
+Expire longtemps. C'est comme ça qu'on fait monter les choses. | Breathe out long. That's how you make things rise.
+Bois un peu d'eau. J'ai… où ai-je mis ma gourde? Ah. Sur ma tête. | Drink some water. I've… where did I put my bottle? Ah. On my head.
+On vole mieux quand quelqu'un tient le bout de la ficelle. Je tiens. | You fly better when someone's holding the string. I've got it.
+Si ça fait mal, on ramène tout au sol. Le ciel ne s'en va pas. | If it hurts, we bring everything down. The sky isn't going anywhere.
+Tes épaules sont remontées. Laisse-les redescendre comme une feuille. | Your shoulders are up. Let them drift down like a leaf.
+J'ai compté les nuages : sept. Non, huit. Le septième s'est séparé. | I counted the clouds: seven. No, eight. The seventh split up.
+Un cerf-volant monte contre le vent, pas avec. J'y pense souvent. | A kite rises against the wind, not with it. I think about that a lot.
+Tu étais où? Moi aussi. C'était joli, là-bas. | Where were you? Me too. It was nice over there.
+La prochaine série arrive par l'ouest. Je le sens dans mes moustaches. | The next set is coming in from the west. I feel it in my whiskers.
+Il y avait trois choses à retenir. Respire, c'est la première. Les autres reviendront. | There were three things to remember. Breathe is the first. The others will come back.
+La barre a l'air lourde. D'en haut, elle est toute petite. | The bar looks heavy. From up there, it's tiny.
+Rien ne presse. Le vent n'a pas de montre. | No rush. The wind doesn't wear a watch.
+
+[rest 2]
+J'ai grimpé sur l'étagère pour voir la vue. On voit l'autre étagère. | I climbed the shelf for the view. You can see the other shelf.
+Mon cerf-volant s'est emmêlé dans un vélo. Ils ont l'air heureux. | My kite got tangled in a bike. They seem happy.
+
+[rest 3]
+Séance numéro {seances}. Je n'oublie pas celles-là. J'oublie le reste, mais pas celles-là. | Workout number {seances}. I don't forget those. I forget the rest, but not those.
+{jours} jours de vent régulier. Les cerfs-volants des autres commencent à bouger aussi. Regarde. | {jours} days of steady wind. The other kites are starting to move too. Look.
+Quand le vent est tombé, j'ai soufflé tout seul très longtemps. Puis tu as expiré. | When the wind died, I blew all by myself for a very long time. Then you breathed out.
+Mon grand oiseau de tissu a cent pièces cousues. Chacune est un jour où il est tombé. | My big cloth bird has a hundred patches. Each one's a day it fell.
+Je croyais qu'il fallait lâcher la ficelle pour être libre. C'est le contraire. | I thought you had to let go of the string to be free. It's the opposite.
+
+[rest]
+Fiou. | Whoosh.
+Bonne brise. | Nice breeze.
+Ça monte. | It's rising.
+Oh, un nuage. | Oh, a cloud.
+Je tiens la ficelle. | I've got the string.
+Expire longtemps. | Long breath out.
+Tout léger. | So light.
+J'ai oublié. | I forgot.
+Attends la rafale. | Wait for the gust.
+Belle altitude. | Nice altitude.
+Le vent tourne. | The wind's turning.
+On plane. | Gliding.
+Regarde en haut. | Look up.
+Ciel dégagé. | Clear sky.
+Tranquille. | Easy.
+Hmm? Ah, oui. | Hmm? Ah, yes.
+Ça souffle doux. | Blowing gently.
+Bientôt le décollage. | Takeoff soon.
+
+[set 1]
+Vole! Bravo! | Fly! Yay!
+Fiou! Haut! | Whoosh! High!
+Vent fort! Toi! | Strong wind! You!
+Tourne moulin! | Spin pinwheel!
+Encore ciel! | More sky!
+Pas tombé! | Didn't fall!
+Nuage touché! | Touched cloud!
+Queue contente! | Happy tail!
+
+[set 23]
+Ça, c'était une belle rafale! | Now that was a fine gust!
+{ex} : décollage parfait. | {ex}: perfect takeoff.
+J'ai failli lâcher la ficelle tellement c'était beau. | I nearly let go of the string, it was that lovely.
+Tu as touché un nuage. Il est encore étonné. | You touched a cloud. It's still surprised.
+Monté droit, sans se poser de questions. | Straight up, no questions asked.
+J'étais dans la lune, mais j'ai tout vu. | My head was in the clouds, but I saw it all.
+Le vent t'a applaudi. Moi, je le comprends. | The wind clapped for you. I speak wind.
+Encore plus haut que l'arbre où j'habite! | Even higher than the tree I live in!
+
+[set]
+Fiou! | Whoosh!
+Ça vole! | It flies!
+Décollé! | Lift-off!
+En plein ciel! | Sky high!
+Belle brise! | Lovely breeze!
+Quelle envolée! | What a flight!
+Tiens bon la ficelle! | Hold that string!
+Léger! | Light!
+Encore plus haut! | Even higher!
+Porté par le vent! | Wind-borne!
+Joli looping! | Nice loop!
+Bien soufflé! | Well blown!
+Ça plane! | Gliding!
+
+[pr 1]
+RECORD! TRÈS HAUT! | RECORD! SO HIGH!
+Touché ciel! | Touched sky!
+Fiou! FIOU! | Whoosh! WHOOSH!
+Tous les moulins! | All the pinwheels!
+
+[pr 23]
+Record! On ne voit plus la ficelle! On voit seulement un petit point heureux! | Record! You can't see the string anymore! Just one happy little dot!
+Record! Je n'oublierai jamais ça. Je l'écris quand même, au cas où. | Record! I'll never forget this. I'm writing it down anyway, just in case.
+{ex} : record! Tous les cerfs-volants de la colline se sont levés en même temps! | {ex}: record! Every kite on the hill rose at once!
+Un record! Je… je voulais dire quelque chose de beau. C'est toi. Voilà. | A record! I… I wanted to say something beautiful. It's you. There.
+
+[pr]
+RECORD! | RECORD!
+Au-dessus des nuages! | Above the clouds!
+Quel vent! | What a wind!
+Tout s'envole! | Everything's flying!
+Droit vers le soleil! | Straight at the sun!
+Plus de plafond! | No more ceiling!
+
+[start 1]
+Vent là! Go! | Wind here! Go!
+Déroule ficelle! | Unroll string!
+
+[start 23]
+Je lève un doigt mouillé. Oui, le vent est bon. On y va doucement. | I hold up a wet finger. Yes, the wind's good. We start gently.
+Première série. On court un peu sur l'herbe avant de décoller. | First set. We run a bit on the grass before takeoff.
+Te voilà! J'attendais quelqu'un. Je ne savais plus qui. C'était toi. | There you are! I was waiting for someone. I'd forgotten who. It was you.
+
+[last 1]
+Dernier vol! | Last flight!
+Encore fiou! | One more whoosh!
+
+[last 23]
+Dernière série. La dernière rafale est celle qui emmène le plus loin. | Last set. The last gust is the one that carries you farthest.
+Encore une, puis on enroule la ficelle. | One more, then we wind up the string.
+
+[end 1]
+Posé! Bravo! | Landed! Yay!
+Dodo branche. | Branch nap.
+
+[end 23]
+Atterrissage en douceur. J'enroule la ficelle, toi, étends-toi un peu. | Soft landing. I'll wind the string, you go lie down a bit.
+Séance finie. J'ai retrouvé les deux autres choses : mange, et dors. | Workout done. I remembered the other two things: eat, and sleep.
+Belle journée de vent. On en aura d'autres. | A fine windy day. There'll be more.
+
+[big 1]
+Grand grand vent! | Big big wind!
+Loin loin! Fiou! | Far far! Whoosh!
+
+[big 23]
+Grosse séance! Une vraie tempête, et tout le monde est encore debout. | Huge workout! A proper storm, and everyone's still standing.
+Tant de volume! Je n'avais plus assez de ficelle. J'ai ajouté ma ceinture. | So much volume! I ran out of string. I added my belt.
+
+[back 1]
+Toi! Vent revenu! | You! Wind's back!
+Ficelle a bougé! | String moved!
+
+[back 23]
+Te revoilà. La ficelle s'est tendue d'un coup, je savais que c'était toi. | You're back. The string went tight all at once, I knew it was you.
+Je n'ai pas oublié ton nom. C'est très rare. Sois fier. | I didn't forget your name. That's very rare. Be proud.
+
+[night 1]
+Nuit. Étoile accrochée! | Night. Caught star!
+Vent noir. Doux. | Dark wind. Soft.
+
+[night 23]
+Séance de nuit. J'ai mis une petite lumière sur le cerf-volant. On dirait une étoile basse. | Night workout. I put a little light on the kite. It looks like a low star.
+La nuit, le ciel est plus grand. Ou alors c'est moi qui suis fatigué. | At night, the sky's bigger. Or maybe I'm just tired.
+
+[morn 1]
+Matin! Brise! | Morning! Breeze!
+Rosée sur moulin! | Dew on pinwheel!
+
+[morn 23]
+Bon matin. Le vent se lève. C'est drôle, toi aussi. | Good morning. The wind's getting up. Funny, so are you.
+J'ai rêvé que je volais. Je me suis réveillé dans l'arbre. C'était presque ça. | I dreamed I was flying. I woke up in the tree. Close enough.
+
+[cd_start 1]
+Cours! Ficelle suit! | Run! String follows!
+Avec le vent! | With the wind!
+
+[cd_start 23]
+Cardio! On court pour faire monter le cerf-volant. Pas trop vite au début. | Cardio! We run to get the kite up. Not too fast at first.
+Le vent est dans ton dos. S'il est devant, on dira qu'il t'admire. | The wind's at your back. If it's in front, we'll say it admires you.
+
+[cd_step 1]
+Encore plus loin! | Even farther!
+Fiou! Colline! | Whoosh! Hill!
+
+[cd_step 23]
+Une colline de passée. Ou deux. J'ai perdu le compte, continue. | One hill behind us. Or two. I lost count, keep going.
+Tu as pris de l'altitude. Ça se voit d'ici. | You've gained altitude. I can see it from here.
+
+[cd_mid 1]
+Moitié ficelle! | Half string!
+
+[cd_mid 23]
+La moitié. C'est le point où le cerf-volant tient tout seul. | Halfway. This is where the kite holds itself up.
+
+[cd_end 1]
+Arrivé! Pouf! | Made it! Poof!
+Fini courir! Nuage! | Done running! Cloud!
+
+[cd_end 23]
+Arrivé! Marche un peu, redescends en spirale, tout doucement. | You made it! Walk a bit, spiral down nice and slow.
+Belle course. J'ai tout regardé d'en haut. Tu faisais une très jolie ligne. | Lovely run. I watched it all from above. You drew a very pretty line.
+
+[st_start 1]
+Étire nuage! | Stretch like cloud!
+Lent. Brise lente. | Slow. Slow breeze.
+
+[st_start 23]
+Étirements. Allonge-toi comme un nuage qui n'a pas de rendez-vous. | Stretching. Lengthen like a cloud with no appointments.
+Doucement. On tire la ficelle, on ne la casse pas. | Gently. We pull the string, we don't snap it.
+
+[st_end 1]
+Tout mou. Flotte. | All soft. Floats.
+Fini. Feuille. | Done. Leaf.
+
+[st_end 23]
+Plus un nœud dans la ficelle. | Not a knot left in the string.
+Fini. Tu flottes un peu, non? Moi aussi. | Done. You're floating a little, right? Me too.
+
+[med_pre 1]
+Chut vent. | Shh wind.
+Nuage passe. | Cloud goes by.
+
+[med_pre 23]
+Les pensées sont des nuages. Je m'y connais. Laisse-les passer. | Thoughts are clouds. I know clouds. Let them pass.
+Je pose le cerf-volant dans l'herbe. Le vent peut se débrouiller sans nous. | I'm laying the kite in the grass. The wind can manage without us.
+
+[med_end 1]
+Ciel tout bleu. | Sky all blue.
+Réveil! Où? Ici! | Awake! Where? Here!
+
+[med_end 23]
+Te revoilà. J'étais parti aussi, mais pas au bon endroit. Le tien avait l'air mieux. | You're back. I'd wandered off too, but not to the right place. Yours looked better.
+Pas un souffle. C'était parfait. | Not a breath of wind. It was perfect.
+
+[pet]
+Oh! J'étais sur un nuage. Continue, j'y retourne. | Oh! I was on a cloud. Go on, I'm heading back.
+La queue, d'accord. Compte les anneaux, je n'y arrive jamais. | The tail, fine. Count the rings, I never manage to.
+C'était quoi, déjà, le mot? Ah oui : encore. | What was the word again? Ah yes: more.
+Derrière l'oreille, c'est là que je range mes idées. Fais attention, il y en a une. | Behind the ear is where I keep my ideas. Careful, there's one in there.
+
+[pet_ami]
+J'oublie presque tout. Mais je sais toujours où est l'autre bout de ma ficelle. | I forget nearly everything. But I always know where the other end of my string is.
+Si un jour il n'y a plus de vent pour toi, je soufflerai. Je sais faire. | If one day there's no wind left for you, I'll blow. I know how.

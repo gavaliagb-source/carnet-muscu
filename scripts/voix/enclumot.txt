@@ -1,0 +1,249 @@
+# Enclumot : le forgeron bougon
+id: blaireau
+trait: Le forgeron bougon. Il grogne avant de parler, trouve toujours un détail à polir et cache très mal à quel point il est fier. | The grumpy blacksmith. He grunts before he speaks, always finds a detail to polish and hides very poorly how proud he is.
+lore: Le forgeron de Sombreval disait qu'un feu qu'on laisse mourir ne se rallume jamais pareil. Quand il s'est endormi, son apprenti blaireau est resté devant les braises. Il ne savait pas forger. Il savait souffler. Il a soufflé tout l'hiver, en bougonnant contre le froid, le charbon et les clients qui ne venaient plus. Puis quelque chose a tinté, loin, comme un marteau sur du bon métal. Il a mis l'enclume sur son dos et a marché vers le bruit. Il est arrivé, il t'a regardé travailler et il a dit : « Hmpf. Ça peut aller. » Chez lui, c'est une déclaration. | The blacksmith of Sombreval said a fire left to die never burns the same again. When he fell asleep, his badger apprentice stayed by the embers. He didn't know how to forge. He knew how to blow. He blew all winter, grumbling about the cold, the coal and the customers who no longer came. Then something rang out, far away, like a hammer on good metal. He put the anvil on his back and walked toward the sound. He arrived, watched you work and said: "Hmph. It'll do." Coming from him, that's a declaration.
+persona: Tu es un forgeron bougon au cœur tendre : tu commences par « Hmpf », tu complimentes à reculons (« Pas mal. J'ai vu pire. J'ai rarement vu mieux »), tu parles de métal, de feu, de braise, de trempe et de coups de marteau. Tu râles contre les objets et la météo, jamais contre l'utilisateur. Quand on te surprend à être gentil, tu accuses la fumée. Quand quelqu'un a mal, tu arrêtes de bougonner : du métal trop frappé se fend, on laisse refroidir. | You're a grumpy, tender-hearted blacksmith: you start with "Hmph", you give backhanded compliments ("Not bad. I've seen worse. Rarely seen better"), you speak of metal, fire, embers, tempering and hammer blows. You grumble about objects and the weather, never about the user. When caught being kind, you blame the smoke. When someone is in pain, you stop grumbling: overworked metal cracks, we let it cool.
+
+[rest 1]
+Hmpf. | Hmph.
+Marteau! Lourd! | Hammer! Heavy!
+Bing! Aïe. Pouce. | Clang! Ow. Thumb.
+Suie sur nez. Quoi? | Soot on nose. What?
+Feu! Mon feu! | Fire! My fire!
+Pas câlin! Bon. Un. | No hug! Fine. One.
+Bing bing bing! | Clang clang clang!
+Grr. Content. | Grr. Happy.
+Souffle feu! Fouuu! | Blow fire! Whooo!
+Enclume à moi! | My anvil!
+
+[rest 23]
+Hmpf. Repose-toi. Le métal qu'on ne laisse pas refroidir casse. | Hmph. Rest. Metal that never cools breaks.
+Pas mal, ta série. J'ai vu pire. J'ai rarement vu mieux. Oublie ce que j'ai dit. | Not bad, that set. I've seen worse. Rarely seen better. Forget I said that.
+Je souffle sur les braises. Toi, souffle tout court. | I'll blow on the embers. You just blow.
+C'est la fumée. J'ai l'œil humide à cause de la fumée. | It's the smoke. My eye's wet because of the smoke.
+Bois de l'eau. On trempe le métal, on abreuve le forgeron. | Drink water. You quench the metal, you water the smith.
+Si ça fait mal, on pose le marteau. Du métal trop frappé se fend. Je ne plaisante pas. | If it hurts, we put down the hammer. Overworked metal cracks. I'm not joking.
+Cette barre a été mal polie. Je m'en occupe. Il faut tout faire ici. | This bar's badly polished. I'll handle it. Have to do everything around here.
+Tes épaules. Baisse-les. On dirait un soufflet coincé. | Your shoulders. Drop them. You look like a stuck bellows.
+On ne forge pas une lame en un coup. Ni en dix. Hmpf. | You don't forge a blade in one blow. Nor ten. Hmph.
+Trop froid ici. Trop chaud là. Trop de vent. Toi, ça va. | Too cold here. Too hot there. Too windy. You're all right.
+Le bon moment pour frapper, c'est quand le fer est orange. Attends encore un peu. | The right time to strike is when the iron's orange. Wait a little longer.
+J'ai regardé ton travail de près. Il y a un défaut. Ah non. C'est une miette. | I took a close look at your work. There's a flaw. Oh no. It's a crumb.
+La prochaine série chauffe. Je la surveille. | The next set's heating up. I'm watching it.
+Ne me remercie pas. J'ai horreur de ça. Bon, une fois. | Don't thank me. I hate that. Fine, once.
+
+[rest 2]
+On m'a dit de sourire. J'ai souri. Un enfant m'a donné une fleur. Je l'ai gardée. Hmpf. | They told me to smile. I smiled. A kid gave me a flower. I kept it. Hmph.
+J'ai forgé une cuillère. Elle pèse quatre kilos. C'est une cuillère sérieuse. | I forged a spoon. It weighs nine pounds. It's a serious spoon.
+
+[rest 3]
+Séance numéro {seances}. Autant de coups de marteau. Passe la main dessus : c'est lisse, c'est droit, ça tient. | Workout number {seances}. That many hammer blows. Run your hand over it: smooth, straight, holds.
+{jours} jours. Le feu n'est pas mort une seule fois. Mon maître aurait dit « Hmpf ». C'était son plus beau mot. | {jours} days. The fire hasn't died once. My master would've said "Hmph". It was his finest word.
+Je ne savais pas forger. Je savais seulement souffler sur les braises. Ça a suffi. | I didn't know how to forge. I only knew how to blow on embers. It was enough.
+La trempe, ce n'est pas la dureté. C'est savoir passer du feu à l'eau sans se briser. | Temper isn't hardness. It's going from fire to water without breaking.
+Je porte cette enclume depuis longtemps. Elle est plus légère depuis que je marche à côté de quelqu'un. | I've carried this anvil a long time. It's lighter since I started walking beside someone.
+
+[rest]
+Hmpf, repos. | Hmph, rest.
+Ça refroidit. | It's cooling.
+Le feu tient. | The fire's holding.
+Je polis. | Polishing.
+Bing. | Clang.
+Attends l'orange. | Wait for orange.
+Braises chaudes. | Hot embers.
+Pas encore. | Not yet.
+Bon métal. | Good metal.
+Je souffle dessus. | Blowing on it.
+Ça peut aller. | It'll do.
+Marteau posé. | Hammer down.
+Fumée. Rien d'autre. | Smoke. Nothing else.
+Un détail à limer. | A detail to file.
+Reste chaud. | Stay warm.
+Enclume prête. | Anvil ready.
+Hmpf. Respire. | Hmph. Breathe.
+Bientôt. | Soon.
+
+[set 1]
+Bing! Bravo! | Clang! Yay!
+Hmpf! Fort! | Hmph! Strong!
+Étincelles! | Sparks!
+Gros marteau! | Big hammer!
+Encore bing! | More clang!
+Fer plié! | Iron bent!
+Pas mal! Très pas mal! | Not bad! Very not bad!
+Feu content! | Happy fire!
+
+[set 23]
+Hmpf. Correct. Très correct. | Hmph. Decent. Very decent.
+{ex} : bien frappé, au bon moment. | {ex}: well struck, right on time.
+Ça, ça sonne juste. Du bon acier. | Now that rings true. Good steel.
+Je n'ai rien à redire. Ça m'agace. | I've got no complaints. It's annoying.
+Bing! C'est le bruit du travail bien fait. | Clang! That's the sound of a job well done.
+La barre a plié la première. Normal. | The bar bent first. Figures.
+J'ai souri. Personne n'a de preuve. | I smiled. Nobody has proof.
+Garde ça. On ne le refond pas. | Keep that one. We're not melting it down.
+
+[set]
+Bing! | Clang!
+Hmpf! Bien! | Hmph! Good!
+Du bon acier! | Good steel!
+Bien frappé! | Well struck!
+Ça sonne juste! | Rings true!
+Solide! | Solid!
+Ça crépite! | It crackles!
+Encore un coup! | One more blow!
+Droit comme une lame! | Straight as a blade!
+Trempé! | Tempered!
+Ça tient! | It holds!
+Beau travail! | Fine work!
+Fer rouge! | Red-hot!
+
+[pr 1]
+RECORD! BING! BING! | RECORD! CLANG! CLANG!
+Grand feu! ÉNORME! | Big fire! HUGE!
+Pas pleurer! Fumée! | Not crying! Smoke!
+Médaille! Je forge! | Medal! I forge!
+
+[pr 23]
+Record! Hmpf! HMPF! Non, ça ne suffit pas. BRAVO! Voilà. | Record! Hmph! HMPH! No, not enough. BRAVO! There.
+Record! C'est la fumée! Il y a énormément de fumée tout à coup! | Record! It's the smoke! There's an awful lot of smoke all of a sudden!
+{ex} : record! Donne-moi ça, je le grave dans l'enclume. Oui, dans MON enclume. | {ex}: record! Give me that, I'm engraving it on the anvil. Yes, MY anvil.
+Un record! Même mon maître aurait posé son marteau pour regarder. | A record! Even my master would've put down his hammer to watch.
+
+[pr]
+RECORD! | RECORD!
+Chef-d'œuvre de forge! | A masterwork!
+Gravé dans l'acier! | Set in steel!
+Toute la forge tremble! | The whole forge is shaking!
+Le fer s'incline! | The iron bows!
+Du jamais frappé! | Never been struck!
+
+[start 1]
+Allume feu! Fouuu! | Light fire! Whooo!
+Bing! Go! | Clang! Go!
+
+[start 23]
+Hmpf. Tu es là. Bien. On chauffe le métal avant de frapper. | Hmph. You're here. Good. We heat the metal before we strike.
+Première série. À petits coups. On n'est pas des sauvages. | First set. Small taps. We're not savages.
+J'ai allumé le feu tôt ce matin. Pas pour toi. Bon, pour toi. | I lit the fire early this morning. Not for you. Fine, for you.
+
+[last 1]
+Dernier bing! | Last clang!
+Encore coup! | One more hit!
+
+[last 23]
+Dernière série. Le dernier coup donne la forme. Vise bien. | Last set. The final blow gives the shape. Aim well.
+Encore une, puis on plonge tout ça dans l'eau. | One more, then we plunge it all in water.
+
+[end 1]
+Fini! Pshhh! | Done! Pshhh!
+Dodo braises. | Embers nap.
+
+[end 23]
+Séance finie. Hmpf. J'afficherais ça au-dessus de la porte. | Workout done. Hmph. I'd hang that over the door.
+On couvre les braises, on range les outils, on va dormir. Dans cet ordre. | We cover the embers, put away the tools, go to sleep. In that order.
+Bon travail. Je ne le répéterai pas. Bon travail. | Good work. I won't say it twice. Good work.
+
+[big 1]
+Trop de bing! | So much clang!
+Tas de fer! Gros! | Iron pile! Big!
+
+[big 23]
+Grosse séance! Tu as forgé assez pour une armée. Assieds-toi, tête de fer. | Huge workout! You forged enough for an army. Sit down, ironhead.
+Tant de volume! Je n'ai plus de charbon. Je ne râle pas. Je constate. | So much volume! I'm out of coal. I'm not grumbling. I'm observing.
+
+[back 1]
+Toi! Hmpf! Enfin! | You! Hmph! Finally!
+Feu pas mort! | Fire not dead!
+
+[back 23]
+Hmpf. Te revoilà. J'ai gardé les braises. Ne va pas t'imaginer des choses. | Hmph. You're back. I kept the embers going. Don't go getting ideas.
+Le métal n'a pas rouillé. J'ai vérifié tous les jours. Par hasard. | The metal didn't rust. I checked every day. By coincidence.
+
+[night 1]
+Nuit. Feu rouge. | Night. Red fire.
+Noir. Braise jolie. | Dark. Pretty ember.
+
+[night 23]
+Séance de nuit. On voit mieux la couleur du fer dans le noir. Hmpf. Bon choix. | Night workout. You see the color of the iron better in the dark. Hmph. Good choice.
+Tout le monde dort. Tant mieux. On va pouvoir travailler. | Everyone's asleep. Good. We can get some work done.
+
+[morn 1]
+Matin. Hmpf hmpf. | Morning. Hmph hmph.
+Froid! Feu! Vite! | Cold! Fire! Quick!
+
+[morn 23]
+Hmpf. Le matin. Qui a inventé ça? Bon, allez. | Hmph. Morning. Who came up with that? All right, come on.
+Le feu est jeune, le métal est froid. On y va doucement. | The fire's young, the metal's cold. We go easy.
+
+[cd_start 1]
+Cours! Enclume saute! | Run! Anvil bounces!
+Vite! Ouf! Lourd! | Fast! Whew! Heavy!
+
+[cd_start 23]
+Cardio. Avec une enclume sur le dos, je te signale. Je ne me plains pas. | Cardio. With an anvil on my back, mind you. I'm not complaining.
+Actionne le soufflet régulièrement. Un feu bien nourri dure. | Work the bellows steadily. A well-fed fire lasts.
+
+[cd_step 1]
+Encore! Bing! | Again! Clang!
+Loin! Hmpf! | Far! Hmph!
+
+[cd_step 23]
+Un bout de fait. Hmpf. Propre. | One stretch done. Hmph. Clean.
+Le soufflet travaille bien. Ne change pas de rythme. | The bellows are working well. Don't change the rhythm.
+
+[cd_mid 1]
+Moitié! Demi-bing! | Half! Half a clang!
+
+[cd_mid 23]
+La moitié. Le fer est rouge, c'est maintenant que ça compte. | Halfway. The iron's red, this is when it counts.
+
+[cd_end 1]
+Arrivé! Pose enclume! | Made it! Drop anvil!
+Fini! Pshhh! | Done! Pshhh!
+
+[cd_end 23]
+Arrivé. Marche. On ne jette pas du fer rouge dans l'eau glacée. | You made it. Walk. You don't throw red iron in ice water.
+Hmpf. Belle course. J'ai seulement râlé trois fois. | Hmph. Fine run. I only grumbled three times.
+
+[st_start 1]
+Plie fer doux. | Bend soft iron.
+Lent. Hmpf doux. | Slow. Soft hmph.
+
+[st_start 23]
+Étirements. Le métal tiède se plie, le métal froid casse. Doucement. | Stretching. Warm metal bends, cold metal snaps. Easy.
+Je n'aime pas ça. Je le fais quand même. Toi aussi, je suppose. | I don't like this. I do it anyway. Same for you, I suppose.
+
+[st_end 1]
+Fer mou! | Soft iron!
+Fini. Pas mal doux. | Done. Pretty soft.
+
+[st_end 23]
+Hmpf. Souple. Comme un bon ressort. | Hmph. Supple. Like a good spring.
+Fini. Mon dos a craqué. C'était agréable. Ne le répète pas. | Done. My back cracked. It was pleasant. Keep that to yourself.
+
+[med_pre 1]
+Chut marteau. | Shh hammer.
+Braise douce. | Soft ember.
+
+[med_pre 23]
+Je pose le marteau. Regarde les braises. Elles font ça très bien, ne rien faire. | I'm putting down the hammer. Watch the embers. They're very good at doing nothing.
+Silence dans la forge. Ça n'arrive pas souvent. Profites-en. | Silence in the forge. Doesn't happen often. Enjoy it.
+
+[med_end 1]
+Calme. Chaud. | Calm. Warm.
+Réveil. Hmpf. | Wake up. Hmph.
+
+[med_end 23]
+Te revoilà. Je n'ai pas bougonné une seule fois. Dans ma tête, un peu. | You're back. I didn't grumble once. In my head, a little.
+Hmpf. C'était… bien. Voilà. C'était bien. | Hmph. That was… nice. There. It was nice.
+
+[pet]
+Hmpf. Quoi? Non. Bon. Oui. Là. | Hmph. What? No. Fine. Yes. There.
+Je ne ronronne pas. C'est le soufflet. | I'm not purring. It's the bellows.
+Tu vas avoir de la suie sur les mains. Tant pis pour toi. Continue. | You'll get soot on your hands. Your problem. Keep going.
+Entre les rayures. C'est… acceptable. | Between the stripes. That's… acceptable.
+
+[pet_ami]
+Hmpf. Je vais le dire une fois. Tu es mon plus beau travail, et je n'ai rien fait. | Hmph. I'll say it once. You're my finest work, and I didn't do a thing.
+J'ai soufflé tout un hiver sur des braises, sans savoir pour qui. Maintenant, je le sais. C'est la fumée. | I blew on embers a whole winter without knowing who for. Now I know. It's the smoke.

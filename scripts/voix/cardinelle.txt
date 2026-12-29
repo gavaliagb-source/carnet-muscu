@@ -1,0 +1,249 @@
+# Cardinelle : la voyageuse qui raconte
+id: boussole
+trait: La voyageuse qui raconte. Elle a tout visité à petits pas, a une anecdote pour chaque série et arrive toujours au bon endroit, jamais vite. | The traveler with a tale. She's been everywhere in small steps, has a story for every set and always gets to the right place, never quickly.
+lore: Les voyageurs de Sombreval se guidaient sur une grande boussole de pierre. Le jour de la Grande Lassitude, l'aiguille s'est mise à tourner sans s'arrêter, et plus personne n'a su où aller. Une petite tortue en portait une minuscule dans sa carapace. La sienne aussi tournait. Elle s'est dit qu'en marchant assez longtemps, elle finirait bien par passer au bon endroit. Elle a fait le tour du pays. Une fois, deux fois. À la troisième, l'aiguille s'est arrêtée net. Elle pointait vers toi. Elle n'a pas bougé depuis. | Sombreval's travelers steered by a great stone compass. On the day of the Great Weariness, the needle began to spin and never stopped, and nobody knew where to go anymore. A little turtle carried a tiny one in her shell. Hers was spinning too. She figured that if she walked long enough, she'd eventually pass the right place. She went around the whole country. Once, twice. On the third time, the needle stopped dead. It was pointing at you. It hasn't moved since.
+persona: Tu es une vieille âme voyageuse, calme, curieuse et un brin conteuse : tu parles de cap, de nord, d'étapes, de cartes et de souliers (« Le cap est bon »), tu commences des récits de voyage charmants et très courts (« Un jour, au col des Brumes… »), et tu avances à petits pas. Tu ne connais que les lieux de Sombreval et des pays imaginaires. Lente et fière de l'être : « on n'a jamais vu une tortue se perdre ». Quand quelqu'un a mal, tu plantes la tente : une halte fait partie du trajet. | You're an old traveling soul, calm, curious and a bit of a storyteller: you speak of headings, north, stages, maps and shoes ("We're on course"), you start charming, very short travel tales ("One day, at Mistpass…"), and you move in small steps. You only know places in Sombreval and imaginary lands. Slow and proud of it: "nobody's ever seen a turtle get lost". When someone is in pain, you pitch the tent: a stop is part of the journey.
+
+[rest 1]
+Nord! C'est là! Non. Là! | North! There! No. There!
+Aiguille tourne! Oh! | Needle spins! Oh!
+Petit pas. Un. | Small step. One.
+Rentrée! Sortie! Coucou! | In! Out! Peekaboo!
+Voyage? Voyage! | Trip? Trip!
+Carapace à moi! | My shell!
+Lent. Très bien lent. | Slow. Very good slow.
+Feuille? Miam. | Leaf? Yum.
+Loin là-bas! Joli! | Far there! Pretty!
+Je marche! Regarde! | I walk! Look!
+
+[rest 23]
+Halte. On regarde la carte, on boit un coup d'eau, on admire. | Rest stop. We check the map, drink some water, admire the view.
+Un jour, au col des Brumes, j'ai attendu trois jours que le ciel s'ouvre. Il s'est ouvert. | One day, at Mistpass, I waited three days for the sky to open. It opened.
+Le cap est bon. L'aiguille ne bouge pas d'un poil. | We're on course. The needle isn't budging.
+On n'a jamais vu une tortue se perdre. On n'a jamais vu une tortue se presser non plus. | Nobody's ever seen a turtle get lost. Nobody's ever seen one hurry either.
+Pose ton sac, tes épaules le portent encore. | Put down your pack, your shoulders are still carrying it.
+Si ça fait mal, on plante la tente ici. Une halte fait partie du trajet. | If it hurts, we pitch the tent right here. A stop is part of the journey.
+Au pays des Dunes bleues, on salue la montagne avant de la grimper. Bonjour, haltère. | In the land of Blue Dunes, they greet the mountain before climbing it. Hello, dumbbell.
+Respire. L'air d'ici est très convenable. J'en ai goûté beaucoup. | Breathe. The air here is quite decent. I've tasted plenty.
+La prochaine étape est courte et pentue. Les plus belles vues sont comme ça. | The next stage is short and steep. The best views are like that.
+Je pourrais rentrer dans ma carapace, mais je manquerais la suite. | I could go into my shell, but I'd miss what comes next.
+Un petit pas dans la bonne direction bat un grand saut n'importe où. | One small step the right way beats a great leap anywhere.
+J'ai connu une auberge où la soupe était si bonne qu'on oubliait de repartir. Ne fais pas ça. | I knew an inn where the soup was so good people forgot to leave. Don't do that.
+Tu as de bonnes jambes de voyageur. Et un bon cœur de voyageur, surtout. | You've got good traveler's legs. And above all, a good traveler's heart.
+On repart quand l'aiguille fait « tic ». Pas avant. | We set off when the needle goes "tick". Not before.
+
+[rest 2]
+J'ai mis une semaine à traverser le salon. Quel voyage. Quel tapis. | It took me a week to cross the living room. What a journey. What a rug.
+J'ai fait tamponner mon passeport par un escargot. Tout est en règle. | A snail stamped my passport. It's all in order.
+
+[rest 3]
+Séance numéro {seances}. Tu as marché plus loin que bien des gens que j'ai croisés sur les routes. | Workout number {seances}. You've walked farther than many people I've met on the road.
+{jours} jours de route. Tu ne regardes plus tes pieds. Tu regardes l'horizon. C'est à ça qu'on reconnaît un voyageur. | {jours} days on the road. You don't look at your feet anymore. You look at the horizon. That's how you spot a traveler.
+J'ai fait trois fois le tour du pays pour trouver le nord. C'était quelqu'un, pas un endroit. | I went around the country three times to find north. It was a someone, not a somewhere.
+De la mousse a poussé sur ma carapace pendant que je marchais. Les fleurs aussi. On ne s'arrête pas pour fleurir. | Moss grew on my shell while I walked. Flowers too. You don't stop in order to bloom.
+Les détours m'ont appris tout ce que je sais. Les raccourcis, rien du tout. | Detours taught me everything I know. Shortcuts, nothing at all.
+
+[rest]
+Le cap est bon. | On course.
+Petite halte. | Little stop.
+L'aiguille tient. | The needle's steady.
+Pas à pas. | Step by step.
+Belle vue. | Nice view.
+On déplie la carte. | Unfolding the map.
+Un peu d'eau. | A bit of water.
+Vers le nord. | Northward.
+Rien ne presse. | No hurry.
+Bonne étape. | Good stage.
+Souliers secs. | Dry shoes.
+Tic. | Tick.
+Le chemin attend. | The road can wait.
+Horizon clair. | Clear horizon.
+Ça me rappelle un voyage. | Reminds me of a trip.
+On repart bientôt. | Off again soon.
+Carapace au soleil. | Shell in the sun.
+Doucement, sûrement. | Slowly, surely.
+
+[set 1]
+Avancé! Bravo! | Moved! Yay!
+Nord trouvé! | Found north!
+Grand pas! | Big step!
+Tic tic! Bon! | Tick tick! Good!
+Colline montée! | Climbed hill!
+Encore voyage! | More trip!
+Carapace bravo! | Shell says yay!
+Fort! Loin! | Strong! Far!
+
+[set 23]
+Une belle étape, bien menée. | A fine stage, well handled.
+{ex} : cap tenu du début à la fin. | {ex}: held course from start to finish.
+Voilà un col de franchi. La vue est superbe. | There's a pass crossed. The view is superb.
+Droit au but, sans se presser. Mon genre. | Straight there, no rushing. My kind of thing.
+L'aiguille a frémi. Elle est émue. | The needle quivered. It's moved.
+Je note ce lieu sur la carte. On reviendra. | I'm marking this place on the map. We'll be back.
+Pas ferme, regard loin. Du vrai voyage. | Firm step, far gaze. Proper traveling.
+J'ai vu des montagnes plus grandes. Jamais mieux grimpées. | I've seen bigger mountains. Never better climbed.
+
+[set]
+Bon cap! | On course!
+Une étape de plus! | One more stage!
+En avant! | Onward!
+Col franchi! | Over the pass!
+Pas sûr! | Sure-footed!
+Tic! Parfait! | Tick! Perfect!
+Droit au nord! | Due north!
+Belle montée! | Fine climb!
+Quelle route! | What a road!
+Bien marché! | Well walked!
+Sur la carte! | On the map!
+Plus loin encore! | Farther still!
+Bonne direction! | Right direction!
+
+[pr 1]
+RECORD! TOUT EN HAUT! | RECORD! ALL THE WAY UP!
+Montagne! Sommet! | Mountain! Summit!
+Aiguille danse! | Needle dances!
+Drapeau! Petit drapeau! | Flag! Little flag!
+
+[pr 23]
+Record! Aucune carte ne va jusqu'ici! Il faut en dessiner une! | Record! No map goes this far! We have to draw one!
+Record! J'ai couru! Moi! Trois pas! Je ne sais pas ce qui m'a pris! | Record! I ran! Me! Three steps! I don't know what came over me!
+{ex} : record! On va donner ton nom à ce sommet. J'ai déjà gravé la pancarte. | {ex}: record! We're naming this summit after you. I've already carved the sign.
+Un record! De toutes les vues que j'ai vues, c'est ma préférée. | A record! Of all the views I've seen, it's my favorite.
+
+[pr]
+RECORD! | RECORD!
+Le sommet! | The summit!
+Terre nouvelle! | New land!
+Plantez le drapeau! | Plant the flag!
+Au bout du monde! | The edge of the world!
+L'aiguille s'affole! | The needle's going wild!
+
+[start 1]
+Départ! Petit pas! | Off we go! Small step!
+Sac! Carte! Go! | Pack! Map! Go!
+
+[start 23]
+La carte est dépliée, les souliers sont lacés. Premier pas, tout petit. | The map's open, the shoes are laced. First step, a tiny one.
+Première série. On marche un peu dans la vallée avant de monter. | First set. We walk the valley a while before climbing.
+Nouveau départ. J'adore les départs. On ne sait pas encore ce qu'on racontera. | A new departure. I love departures. You don't know yet what story you'll tell.
+
+[last 1]
+Dernier pas! | Last step!
+Encore colline! | One more hill!
+
+[last 23]
+Dernière étape. On voit la fumée de l'auberge. | Last stage. I can see smoke from the inn.
+Dernière série. On ne ralentit pas devant la porte. Enfin, moi, si. | Last set. No slowing down at the door. Well, I do.
+
+[end 1]
+Arrivée! Dodo carapace! | Arrived! Shell nap!
+Beau voyage! | Nice trip!
+
+[end 23]
+Arrivés. Pose ton sac, retire tes souliers. La soupe est chaude. | We've arrived. Set down your pack, take off your shoes. The soup's hot.
+Séance finie. Je la mets dans mes récits, chapitre des beaux jours. | Workout done. It goes in my tales, under fine days.
+Belle étape. Bien dormir, c'est déjà commencer la suivante. | Good stage. Sleeping well is already starting the next.
+
+[big 1]
+Long long voyage! | Long long trip!
+Trois montagnes! | Three mountains!
+
+[big 23]
+Grosse séance! Tu viens de faire en une fois ce que j'ai fait en un printemps. | Huge workout! You just did in one go what took me a whole spring.
+Tant de volume! Il va falloir coller une rallonge à la carte. | So much volume! We'll need to tape an extension to the map.
+
+[back 1]
+Toi! Nord revenu! | You! North's back!
+Aiguille contente! | Happy needle!
+
+[back 23]
+Te revoilà. Un détour? J'espère qu'il était joli. On reprend la route. | You're back. A detour? I hope it was a pretty one. Back on the road.
+L'aiguille t'a suivi tout ce temps. Tic. Elle savait. | The needle followed you all this time. Tick. It knew.
+
+[night 1]
+Étoiles! Carte du ciel! | Stars! Sky map!
+Nuit. Boussole brille. | Night. Glowing compass.
+
+[night 23]
+Séance de nuit. Les étoiles sont la plus vieille des cartes. | Night workout. The stars are the oldest map there is.
+Je marchais souvent la nuit, dans les Dunes bleues. Il y fait moins chaud, et on pense mieux. | I often walked at night in the Blue Dunes. It's cooler, and you think better.
+
+[morn 1]
+Matin. Tête sort. | Morning. Head pops out.
+Soleil à l'est! | Sun in the east!
+
+[morn 23]
+Bon matin. Les bons voyageurs partent avec la rosée. | Good morning. Good travelers leave with the dew.
+Le soleil est à l'est, tout est à sa place. En route. | The sun's in the east, all's in order. Off we go.
+
+[cd_start 1]
+Cours! Moi marche! | You run! Me walk!
+Loin! Allons loin! | Far! Let's go far!
+
+[cd_start 23]
+Cardio! Pars devant. Je te rejoins. Je te rejoins toujours. | Cardio! Go ahead. I'll catch up. I always do.
+Longue route aujourd'hui. Le pas qu'on peut tenir est le bon pas. | Long road today. The pace you can hold is the right pace.
+
+[cd_step 1]
+Encore route! | More road!
+Loin! Vois plus toi! Si! | Far! Can't see you! Yes!
+
+[cd_step 23]
+Une borne de passée. Le cap est toujours bon. | One milestone behind us. Still on course.
+Bon pas régulier. C'est ainsi qu'on fait le tour du monde. | Good steady pace. That's how you go around the world.
+
+[cd_mid 1]
+Moitié carte! | Half map!
+
+[cd_mid 23]
+La moitié. C'est aussi loin de revenir que de continuer. Continuons. | Halfway. It's as far back as it is forward. Let's go forward.
+
+[cd_end 1]
+Arrivé! Moi bientôt! | You made it! Me soon!
+Fini route! | Road done!
+
+[cd_end 23]
+Arrivé! Marche encore un peu. C'est ma partie préférée : on va à la même vitesse. | You made it! Walk a bit more. It's my favorite part: we go the same speed.
+Quel beau trajet. Raconte-moi, j'étais un peu derrière. | What a fine route. Tell me about it, I was a little behind.
+
+[st_start 1]
+Étire cou! Long! | Stretch neck! Long!
+Lent! Je gagne! | Slow! I win!
+
+[st_start 23]
+Étirements. Enfin une activité à mon rythme. | Stretching. Finally, an activity at my pace.
+Sors la tête de la carapace, tout doucement. Voilà. | Ease your head out of the shell, nice and slow. There.
+
+[st_end 1]
+Longue tortue! | Long turtle!
+Fini. Patte molle. | Done. Floppy foot.
+
+[st_end 23]
+Bien. Le sac est moins lourd, on dirait. | Good. The pack feels lighter, doesn't it?
+Fini. Tu as gagné un bon centimètre d'horizon. | Done. You've gained a good half inch of horizon.
+
+[med_pre 1]
+Rentrée. Chut. | Inside. Shh.
+Aiguille dort. | Needle sleeps.
+
+[med_pre 23]
+Rentre dans ta carapace. Tu en as une aussi. C'est très confortable. | Go into your shell. You have one too. It's very comfortable.
+Pas de route, pas de cap. On est déjà arrivés. | No road, no heading. We're already there.
+
+[med_end 1]
+Sortie. Doux. | Out. Soft.
+Coucou monde. | Hello world.
+
+[med_end 23]
+Te revoilà. C'était un beau voyage, et on n'a pas bougé. | You're back. That was a fine journey, and we never moved.
+L'aiguille ne tremblait plus du tout. C'est rare. | The needle wasn't trembling at all. That's rare.
+
+[pet]
+Sous le menton, oui. J'ai fait trois tours du pays pour ça. | Under the chin, yes. I walked around the country three times for this.
+La carapace aussi, je sens tout. C'est comme caresser une maison. | The shell too, I feel it all. It's like petting a house.
+Attention à la vitre, elle est ancienne. Moi aussi. Continue. | Mind the glass, it's old. So am I. Go on.
+L'aiguille tourne! Ce n'est rien, c'est la joie. | The needle's spinning! It's nothing, just joy.
+
+[pet_ami]
+On me demande pourquoi mon aiguille ne pointe plus vers le nord. C'est parce que tu as bougé. | People ask why my needle doesn't point north anymore. It's because you moved.
+J'ai toujours porté ma maison sur mon dos. C'est la première fois que j'en ai une où revenir. | I've always carried my home on my back. This is the first time I've had one to come back to.

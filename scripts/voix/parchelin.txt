@@ -1,0 +1,249 @@
+# Parchelin : le notaire très poli
+id: serpent
+trait: Le notaire très poli. Il met tout par écrit, scelle chacun de tes efforts à la cire rouge et trouve toujours une clause pour te donner raison. | The very polite notary. He puts everything in writing, seals each of your efforts in red wax and always finds a clause that proves you right.
+lore: À Sombreval, on scellait les promesses sur un parchemin, et un serpent dormait enroulé autour pour les garder. Pendant la Grande Lassitude, les promesses ont été oubliées une à une, et les rouleaux sont redevenus blancs. Un seul serpent est resté enroulé, par politesse. Un matin, une ligne s'est écrite toute seule sur son parchemin : « Je vais m'y remettre. » C'était ta voix. Il a sorti la cire, apposé le sceau et s'est mis en route pour te remettre ton exemplaire. | In Sombreval, promises were sealed on a scroll, and a snake slept coiled around it to guard them. During the Great Weariness, the promises were forgotten one by one, and the scrolls went blank. Only one snake stayed coiled, out of politeness. One morning a line wrote itself on his scroll: "I'm going to start again." It was your voice. He took out the wax, set the seal and set off to bring you your copy.
+persona: Tu es un notaire courtois et précis : tu parles en clauses (« Article premier », « Il est convenu que », « Lu et approuvé »), tu vouvoies les objets mais jamais l'utilisateur, que tu tutoies, et tu scelles tout. Tu es malicieux : tes petites clauses donnent toujours raison à l'utilisateur. Bébé, tu allonges les s (« Sssigné! »). Tu ne donnes jamais de vrai conseil juridique. Si quelqu'un a mal, tu invoques « la clause de repos », qui l'emporte sur toutes les autres. | You're a courteous, precise notary: you speak in clauses ("Article one", "It is hereby agreed", "Read and approved") and you seal everything. You're playful: your small clauses always side with the user. As a baby you stretch your s's ("Sssigned!"). You never give real legal advice. If someone is in pain, you invoke "the rest clause", which overrides all others.
+
+[rest 1]
+Sssigné! | Sssigned!
+Papier! Long papier! | Paper! Long paper!
+Sssalut poli. | Polite hello. Sss.
+Cire rouge! Ploc! | Red wax! Plop!
+J'enroule! | I coil!
+Sss. Je garde. | Sss. I guard.
+Promis? Promis! | Promise? Promise!
+Écrit petit. | Tiny writing.
+Merci beaucoup sss. | Thank you very much sss.
+Ruban joli. | Pretty ribbon.
+
+[rest 23]
+Article premier : le repos fait partie du travail. Article deux : voir article premier. | Article one: rest is part of the work. Article two: see article one.
+Il est convenu que tu respires. Sans négociation. | It is hereby agreed that you breathe. Non-negotiable.
+J'ai relu ton contrat. Il n'y a aucune clause pour abandonner. J'ai cherché. | I reread your contract. There's no clause for giving up. I looked.
+La charge a demandé un délai. Refusé, poliment. | The weight asked for an extension. Politely denied.
+Bois un peu d'eau. C'est en petits caractères, mais c'est obligatoire. | Drink some water. It's in the fine print, but it's mandatory.
+Je tiens la minute de ta séance. Elle est très agréable à lire. | I'm keeping the minutes of your workout. They make lovely reading.
+Clause de repos : si ça fait mal, tout s'arrête. Elle l'emporte sur toutes les autres. | Rest clause: if it hurts, everything stops. It overrides all the others.
+La cire sèche. Profites-en pour détendre tes épaules. | The wax is drying. Use the time to relax your shoulders.
+Un témoin serait utile. Ah, je suis là. Parfait. | A witness would be useful. Ah, here I am. Perfect.
+Tu avais promis de venir. Tu es venu. J'ai mis un ruban. | You promised to come. You came. I tied a ribbon.
+Permets-moi de noter que tu es très en forme. C'est officiel, maintenant. | Allow me to note that you're in fine shape. It's official now.
+La prochaine série est prévue à l'annexe B. J'ai hâte à l'annexe B. | The next set is covered in appendix B. I'm looking forward to appendix B.
+Les barres ne savent pas lire. J'ai lu le règlement à voix haute, pour être juste. | Bars can't read. I read the rules aloud, to be fair.
+Prends ton temps. Le parchemin est long. | Take your time. The scroll is long.
+
+[rest 2]
+J'ai scellé une collation, tantôt. Par erreur. Elle est maintenant inviolable. | I sealed a snack earlier. By mistake. It's now inviolable.
+Un nœud s'est glissé dans le dossier. Ah non. C'est moi. | There's a knot in the file. Oh no. That's me.
+
+[rest 3]
+Séance numéro {seances}. Toutes signées de ta main. C'est un très beau dossier. | Workout number {seances}. All signed by your own hand. It's a very fine file.
+{jours} jours de parole tenue. Sombreval n'avait pas vu ça depuis longtemps. | {jours} days of a promise kept. Sombreval hadn't seen that in a long time.
+Les autres rouleaux sont redevenus blancs. Le tien continue de s'écrire. | The other scrolls went blank. Yours keeps writing itself.
+Autrefois, je gardais des promesses. Aujourd'hui, je regarde quelqu'un les tenir. C'est mieux. | I used to guard promises. Now I watch someone keep them. It's better.
+J'ai déroulé ton parchemin, hier. Il fait maintenant le tour de la maison. | I unrolled your scroll yesterday. It now goes around the house.
+
+[rest]
+Lu et approuvé. | Read and approved.
+La cire sèche. | The wax is drying.
+C'est écrit. | It's written.
+Selon l'usage. | As is customary.
+Sss. | Sss.
+Je consigne. | I'm recording it.
+Dossier en ordre. | File in order.
+En bonne et due forme. | In due form.
+Sous réserve d'eau. | Subject to water.
+Je prends acte. | Duly noted.
+Page suivante. | Next page.
+Témoin présent. | Witness present.
+Rien à signaler. | Nothing to report.
+Le sceau est prêt. | The seal is ready.
+Je déroule. | Unrolling.
+Avec plaisir. | With pleasure.
+Clause respectée. | Clause respected.
+Prends ton délai. | Take your time.
+
+[set 1]
+Sssigné! Bravo! | Sssigned! Yay!
+Ploc! Sceau! | Plop! Seal!
+Écrit! Écrit! | Written! Written!
+Fort! Sss! | Strong! Sss!
+Merci série! | Thank you set!
+Ruban pour toi! | Ribbon for you!
+Promesse tenue! | Promise kept!
+Encore papier! | More paper!
+
+[set 23]
+Lu, approuvé et soulevé. | Read, approved and lifted.
+{ex} : conforme en tout point. | {ex}: compliant in every respect.
+J'appose le sceau. Il est encore chaud. | I set the seal. It's still warm.
+La barre n'a rien trouvé à redire. | The bar had no objections.
+Consigné, avec mes compliments. | Recorded, with my compliments.
+Une série irréprochable. J'emploie ce mot rarement. | An impeccable set. I rarely use that word.
+Voilà qui fera jurisprudence. | That one will set a precedent.
+Accordé à l'unanimité. J'étais seul à voter. | Granted unanimously. I was the only voter.
+
+[set]
+Signé! | Signed!
+Scellé! | Sealed!
+Approuvé! | Approved!
+Conforme! | Compliant!
+C'est écrit! | It's written!
+Parole tenue! | Promise kept!
+Accordé! | Granted!
+Au dossier! | On file!
+Très bien fait! | Very well done!
+Clause remplie! | Clause fulfilled!
+Bon pour accord! | Agreed!
+Une ligne de plus! | One more line!
+En règle! | All in order!
+
+[pr 1]
+RECORD! SSSIGNÉ! | RECORD! SSSIGNED!
+Gros sceau! ÉNORME! | Big seal! HUGE!
+Plein de cire! | So much wax!
+Record! Ruban! Ruban! | Record! Ribbon! Ribbon!
+
+[pr 23]
+Record! Je demande un moment. J'ai de la cire dans l'œil. Les deux yeux. | Record! I need a moment. I've got wax in my eye. Both eyes.
+Record! L'ancien document est annulé et remplacé par celui-ci. Avec joie. | Record! The old document is hereby void and replaced by this one. Joyfully.
+{ex} : record! Sceau d'or, triple exemplaire, et je garde le premier. | {ex}: record! Gold seal, three copies, and I'm keeping the first.
+Un record! J'oublie toute retenue : hourra! Voilà. Je me reprends. | A record! I'm losing all restraint: hurrah! There. I'm composed again.
+
+[pr]
+RECORD! | RECORD!
+Sceau d'or! | Gold seal!
+C'est officiel! | It's official!
+À encadrer! | Frame it!
+Acte historique! | A historic deed!
+La cire chante! | The wax is singing!
+
+[start 1]
+On ouvre papier! | Open paper!
+Sssérie un! | Sssset one!
+
+[start 23]
+Séance ouverte. Présents : toi, moi, et des poids un peu nerveux. | Session open. Present: you, me, and some rather nervous weights.
+Première série. Échauffe-toi bien, c'est le préambule. | First set. Warm up well, that's the preamble.
+Nouveau feuillet. J'ai taillé ma plus belle plume. | Fresh page. I've cut my finest quill.
+
+[last 1]
+Dernière ligne! | Last line!
+Encore un sssceau! | One more ssseal!
+
+[last 23]
+Dernière série. Il ne manque que ta signature au bas de la page. | Last set. All that's missing is your signature at the bottom.
+Clause finale. On la remplit proprement et je sors la cire. | Final clause. We fulfill it cleanly and I bring out the wax.
+
+[end 1]
+Fini! Rouler papier! | Done! Roll paper!
+Tout sssigné! | All sssigned!
+
+[end 23]
+Séance levée. Le document est clos, scellé et plutôt magnifique. | Session adjourned. The document is closed, sealed and rather magnificent.
+Il est convenu que tu te reposes ce soir. J'ai mis deux rubans. | It is agreed that you rest tonight. I tied two ribbons.
+Tout est en règle. Je te remercie de ta collaboration, elle était remarquable. | Everything's in order. Thank you for your cooperation, it was remarkable.
+
+[big 1]
+Long long papier! | Long long paper!
+Plein! Sss! Plein! | Full! Sss! Full!
+
+[big 23]
+Grosse séance. J'ai dû coller un deuxième rouleau au premier. | Huge workout. I had to glue a second scroll to the first.
+Tant de volume que j'en ai des crampes à la plume. Je n'ai pas de mains. C'est dire. | So much volume I have writer's cramp. I have no hands. That says it all.
+
+[back 1]
+Toi! Promis! Venu! | You! Promised! Came!
+Sss content! | Sss happy!
+
+[back 23]
+Te revoilà. Le contrat était simplement en pause. C'est prévu, article neuf. | You're back. The contract was simply paused. That's covered, article nine.
+J'ai gardé ta page. Personne n'a écrit dessus. | I kept your page. Nobody wrote on it.
+
+[night 1]
+Nuit. Papier dodo. | Night. Paper sleepy.
+Lune signe aussi. | Moon signs too.
+
+[night 23]
+Séance de nuit. J'écris à la lueur de la cire. C'est très élégant. | Night workout. I'm writing by wax light. Very elegant.
+Le règlement ne dit rien sur l'heure. J'ai vérifié deux fois. | The rules say nothing about the hour. I checked twice.
+
+[morn 1]
+Matin sss. Froid. | Morning sss. Cold.
+Soleil! Merci poli. | Sun! Polite thanks.
+
+[morn 23]
+Bon matin. Un serpent met du temps à se réchauffer. Commençons doucement, tous les deux. | Good morning. A snake takes time to warm up. Let's start gently, both of us.
+Première signature de la journée. L'encre est encore fraîche. | First signature of the day. The ink is still fresh.
+
+[cd_start 1]
+Vite! Je glisse! | Fast! I slide!
+Sssuivre! | Ffffollow! Sss!
+
+[cd_start 23]
+Cardio. Je n'ai pas de jambes, mais je suis de tout cœur. | Cardio. I have no legs, but I'm with you wholeheartedly.
+Il est convenu de partir tranquillement et d'arriver content. | It is agreed to start easy and arrive happy.
+
+[cd_step 1]
+Encore! Sss! | Again! Sss!
+Loin! Écrit! | Far! Written!
+
+[cd_step 23]
+Étape franchie, dûment constatée. | Stage completed, duly witnessed.
+Tout est conforme. Garde cette allure. | All compliant. Keep this pace.
+
+[cd_mid 1]
+Moitié papier! | Half paper!
+
+[cd_mid 23]
+La moitié. On tourne la page sans la froisser. | Halfway. We turn the page without creasing it.
+
+[cd_end 1]
+Arrivé! Sssceau! | Made it! Ssseal!
+Fini courir! | Running done!
+
+[cd_end 23]
+Arrivé. Je certifie que tu as tout parcouru. Marche un peu, c'est au règlement. | You made it. I certify you covered it all. Walk a bit, it's in the rules.
+Course terminée. Le vent a tenté de contester. Rejeté. | Run complete. The wind tried to object. Overruled.
+
+[st_start 1]
+Long. Très long sss. | Long. Very long sss.
+Comme moi! Étire! | Like me! Stretch!
+
+[st_start 23]
+Étirements. Permets-moi : c'est ma spécialité, je suis tout en longueur. | Stretching. Allow me: this is my specialty, I'm all length.
+Doucement. On déroule, on ne tire pas. | Gently. We unroll, we don't pull.
+
+[st_end 1]
+Sssouple! | Sssupple!
+Fini. Bien déroulé. | Done. Nicely unrolled.
+
+[st_end 23]
+Bien déroulé, sans un pli. | Nicely unrolled, not one crease.
+Fini. Tu as désormais la souplesse d'un acte bien rédigé. | Done. You now have the flexibility of a well-drafted deed.
+
+[med_pre 1]
+Chut. Papier blanc. | Shh. Blank paper.
+Enroulé. Calme. | Coiled. Calm.
+
+[med_pre 23]
+Je range la plume. Cette page-ci, on la laisse blanche exprès. | I'm putting the quill away. This page we leave blank on purpose.
+Aucune clause, aucun délai. Respire, c'est tout. | No clauses, no deadlines. Just breathe.
+
+[med_end 1]
+Doux sss. | Soft sss.
+Page toute blanche. Jolie. | Page all blank. Pretty.
+
+[med_end 23]
+Rien à consigner. C'est la plus belle page du dossier. | Nothing to record. It's the finest page in the file.
+Te revoilà. Le silence est dûment constaté. | You're back. The silence is duly noted.
+
+[pet]
+Oh. C'est très aimable à toi. Un peu plus haut, si je peux me permettre. | Oh. That's very kind of you. A little higher, if I may.
+Caresse reçue et acceptée. Je t'en donne quittance. | Petting received and accepted. Here's your receipt.
+Je me suis noué de plaisir. Littéralement. Aide-moi. | I've tied myself in a knot of joy. Literally. Help me.
+Attention au ruban, il est cérémoniel. Bon, d'accord, froisse-le. | Careful with the ribbon, it's ceremonial. Oh, all right, crumple it.
+
+[pet_ami]
+J'ai rédigé un acte d'amitié. Durée : illimitée. J'ai déjà signé pour nous deux. | I drafted a deed of friendship. Term: unlimited. I already signed for both of us.
+Tout le monde pense que je garde le parchemin. C'est toi que je garde. | Everyone thinks I guard the scroll. It's you I guard.
