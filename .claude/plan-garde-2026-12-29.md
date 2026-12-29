@@ -10,8 +10,10 @@
 - Les 40 talents de classe à refaire pour la Garde ; lui montrer la liste avant de coder.
 - Bannière du héros (page « Costumes et pouvoirs des héros ») : adorée telle quelle, la reprendre dans l'appli.
 - Familles bénies : ranger les familiers en familles (par exemple nuit, eau, feu, nature) ; chaque semaine, deux familles ont un bonus. Idée venue du jeu modèle ; familles et bonus à lui proposer avant de coder.
+- Chaîne de départ du Village (son idée) : la première séance donne un coffre avec de quoi bâtir la première bâtisse ; chaque bâtisse bâtie donne ce qu'il faut pour la suivante et montre à quoi elle sert. À la fin, les sept sont au niveau 1. Les deux dernières demandent une deuxième séance. Point de départ dans le code : `S.welcomeGift` (`src/js/musculation/seance-generee.js`), qui donne déjà 150 Or, 25 éclats, 10 bois et 10 herbes après la première séance. Penser aux joueurs déjà installés (rien de repris, rien en double) et à la fusion entre appareils.
 
 **Proposé, en attente de sa réponse**
+- Ordre de la chaîne : Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis après la deuxième séance Atelier des Gemmes et Monument de Guilde.
 - Choix parmi six maps (jardin, ruines, forge, sommet, ciel, grotte), montrées avec un vrai combat sur la page « Combats sur six maps » ; images 756 × 1344 à reprendre en grand dans Gemini (discussions « Cartes de Duel »).
 - La Garde jouable avant d'avoir bâti le Refuge.
 - Rôle des armes, des armures et des talents dans la Garde.
