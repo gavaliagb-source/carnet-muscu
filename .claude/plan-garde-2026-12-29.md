@@ -1,0 +1,17 @@
+# Garde du Refuge : plan du 29 déc. 2026 (rien de codé)
+
+**Dit oui par le propriétaire (à voix haute)**
+- Départ : les cinq familiers communs (Renuit, Follet, Suiron, Racinier, Infusette) débloqués pour tous dans la Garde. Les autres s'ouvrent en les faisant éclore.
+- Un niveau par familier (fin du niveau partagé). Séances et coffres donnent une réserve d'expérience ; le joueur choisit qui monter. Jamais contre de l'argent réel.
+- Bannière animée quand le héros lance son pouvoir.
+- Armes, armures, héros, pouvoirs et arbres de talents à revoir pour la Garde.
+- Deux terrains de duel de la même taille, map refaite avec Gemini.
+
+**Proposé, en attente de sa réponse**
+- Affichage de la puissance (cinq styles montrés) ; choix parmi six maps (le Sommet gelé a quatre rangées : à refaire).
+- La Garde jouable avant d'avoir bâti le Refuge.
+- Rôle des armes, des armures et des talents dans la Garde.
+
+**Costumes : méthode essayée et bonne** (Guerrier à l'épée, Rôdeur à l'arc, Moine). Envoyer à Gemini `hero/<classe>-m.webp` en PNG 1024 × 1536, demander deux tenues, fond transparent, « change seulement la tenue, tout le reste au pixel près ». Les images reviennent superposables sans aucun décalage, arme et mains comprises. Une image par costume et par héros.
+
+**Village au niveau 1** (calcul) : 700 Or, 30 bois, 38 éclats, 37 herbes pour les sept bâtiments.
