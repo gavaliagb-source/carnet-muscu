@@ -60,3 +60,5 @@
 - Oui : dix héros, un personnage chacun, origines variées ; à lui montrer. Il trouve les héros actuels trop loin du style des familiers : quatre styles à lui montrer, il en choisit un, puis on refait les dix.
 - À vérifier : cohérence de tout le jeu ; chaque bâtiment ET chaque amélioration doivent servir ; combats de guilde en équipe dans le style du jeu modèle.
 - Demandé : lui montrer la chaîne de départ du Village (démo).
+- Fait (page d'essai seulement, rien dans l'appli) : les douze ennemis redessinés de trois quarts, lancés vers la droite. Marche refaite dans `monstre()` : les jambes s'ouvrent et se referment par tranches horizontales sous la hanche (`HA`), le corps rebondit ; le Léviathan rampe. Images : `essais/monstres/*.png` (anciennes, de face : `avant/`). À faire juger par le propriétaire.
+- Quatre styles de héros montrés (familier, costaud, mini, conte) ; conseillé : le costaud avec la peinture douce et le contour brun des familiers. Choix du propriétaire attendu.
