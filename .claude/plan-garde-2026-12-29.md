@@ -14,6 +14,8 @@
 - Disposition des maps comme le jeu modèle (vérifiée sur la capture du propriétaire, 29 déc.) : les deux chemins se font face au milieu ; portail et porte du rival en haut, les miens en bas ; mon portail en bas à gauche, ma porte en bas à droite. Les six maps ont été refaites ainsi (bande du milieu de 56 pixels sur 1344). Méthode : recoller les deux moitiés dans le bon ordre, laisser le reste en gris, demander à Gemini de peindre « seulement les zones grises » : les plateaux n'ont pas bougé.
 - Une map de base (les Ruines), puis les autres copiées dessus : mêmes cases, mêmes chemins, mêmes portails, un seul jeu de coordonnées.
 - Cinq familles de familiers, comme le jeu modèle, et la map de la semaine suit la famille bénie : une map par famille.
+- Les cinq familles et leur map (oui du propriétaire) : Nature = Jardin, Feu = Forge, Glace = Sommet gelé, Ciel = Îles du ciel, Ombre = Grotte ; Ruines = map normale. Ranger les 40 familiers dedans et lui montrer la liste.
+- Tous les ennemis et les boss de la Garde à redessiner : ronds et mignons comme les familiers et le petit monstre mauve (`m-n`), le seul qui va bien. Les anciens viennent du Puits (sombres, réalistes) et y restent.
 
 **Proposé, en attente de sa réponse**
 - Ordre de la chaîne : Refuge, Forge, Maison, Alchimiste, Sanctuaire, puis après la deuxième séance Atelier des Gemmes et Monument de Guilde.
