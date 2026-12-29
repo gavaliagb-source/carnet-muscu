@@ -93,7 +93,28 @@
     araignee: {n: ['Fil tendu', 'Taut thread'], kind: 'break', fx: {dodge: .015}},
     salamandre: {n: ['Mèche vive', 'Bright wick'], kind: 'damage', fx: {dmg: .02}},
     corbeau: {n: ['Tache d’encre', 'Ink blot'], kind: 'break', fx: {brk: .04}},
-    souris: {n: ['Seconde gardée', 'Saved second'], kind: 'heal', fx: {parry: .06}}
+    souris: {n: ['Seconde gardée', 'Saved second'], kind: 'heal', fx: {parry: .06}},
+    /* 29 déc. 2026 : les vingt suivants */
+    dragon: {n: ['Fiole instable', 'Unstable flask'], kind: 'damage', fx: {dmg: .02}},
+    serpent: {n: ['Clause de repos', 'Rest clause'], kind: 'heal', fx: {parry: .06}},
+    hippocampe: {n: ['Berceuse des marées', 'Tide lullaby'], kind: 'heal', fx: {heal: .02}},
+    chevre: {n: ['Fausse note', 'Wrong note'], kind: 'break', fx: {dmg: .015, brk: .015}},
+    phoque: {n: ['Glissade givrée', 'Frosty slide'], kind: 'break', fx: {dodge: .015}},
+    grenouille: {n: ['Lueur de veille', 'Night light'], kind: 'heal', fx: {hp: .02}},
+    lapin: {n: ['Roulement', 'Drum roll'], kind: 'break', fx: {brk: .04}},
+    ourson: {n: ['Pain chaud', 'Warm bread'], kind: 'heal', fx: {hp: .015, heal: .01}},
+    cygne: {n: ['Aile de papier', 'Paper wing'], kind: 'damage', fx: {dodge: .01, crit: .005}},
+    abeille: {n: ['Miel de garde', 'Aged honey'], kind: 'heal', fx: {heal: .015, shield0: .01}},
+    carpe: {n: ['Remous', 'Ripple'], kind: 'damage', fx: {parry: .03, dmg: .01}},
+    roux: {n: ['Rafale', 'Gust'], kind: 'damage', fx: {crit: .01, dodge: .005}},
+    paon: {n: ['Reflet aveuglant', 'Blinding gleam'], kind: 'damage', fx: {crit: .015}},
+    raton: {n: ['Tour de clé', 'Turn of the key'], kind: 'break', fx: {brk: .03, crit: .005}},
+    cameleon: {n: ['Coup de pinceau', 'Brush stroke'], kind: 'damage', fx: {dmg: .01, dodge: .01}},
+    taupe: {n: ['Coup de pioche', 'Pickaxe blow'], kind: 'break', fx: {shield0: .02}},
+    ecureuil: {n: ['Bonne ondée', 'Gentle shower'], kind: 'heal', fx: {heal: .02}},
+    loutre: {n: ['Sable ralenti', 'Slow sand'], kind: 'heal', fx: {shield0: .01, hp: .01}},
+    blaireau: {n: ['Coup d’enclume', 'Anvil blow'], kind: 'break', fx: {brk: .04}},
+    boussole: {n: ['Bon cap', 'True north'], kind: 'heal', fx: {parry: .04, hp: .01}}
   };
   const famStageOf = f => !f ? 0 : f.golden ? 3 : f.ev;
   function famSkill(id, f) {
