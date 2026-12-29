@@ -634,3 +634,4 @@
 | 2026-12-28 | 12.373.0 | Claude | garde-ui.js : RUNE_ART, runeSrc, runeIm, pastille de Rune dans drawUnit, upDown / heldAt (appui long sur .gd-up, plus sur le plateau), conseil « i » ; garde.css (.gd-rimg, .gd-up) ; tests/garde-browser.js. |
 | 2026-12-28 | 12.374.0 | Claude | garde.css (bloc « le Nid » à la fin : .gd-bar, .gd-deck, .gd-up, .gd-row, .gd-inv, écrans courts) ; garde-ui.js : eggSrc, --egg sur .gd-inv. |
 | 2026-12-28 | 12.375.0 | Claude | src/js/compagnon/mouvement.js (FamMove : RIG, film, bake, draw, blink, live) ; garde-ui.js drawUnit, tree, loop, close ; garde.css .gd-one ; tests/mouvement-browser.js. |
+| 2026-12-28 | 12.375.1 | Claude | mouvement.js : DIR, dir, pose(D), réglages RIG revus ; garde-ui.js drawUnit (an.fl, an.fs) ; tests/mouvement-browser.js. |
