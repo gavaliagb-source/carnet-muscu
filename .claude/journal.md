@@ -649,3 +649,4 @@
 | 2026-12-30 | 12.382.0 | Claude | RUNES, merge, swap, rule, speedMul (garde-engine.js), RUNE et RUNE_ART (garde-ui.js). Force mesurée, voir audit compagnon. |
 | 2026-12-30 | 12.383.0 | Claude | garde-ui.js (tab, stab, combatTab, famTab, heroTab, tree, shown, scene, heroPic), src/css/compagnon/garde-menu.css, assets/garde/scenes, heros, lilita.woff2 ; tests/garde-browser.js. |
 | 2026-12-30 | 12.384.0 | Claude | garde-ui.js (vsShow, pauseShow, rivalShow, EMO, rvEmo, chestShow, camp), garde-menu.css, garde-combat.css, assets/garde/emotes ; tests/garde-browser.js. |
+| 2026-12-30 | 12.385.0 | Claude | src/js/compagnon/garde-map.js (nouveau), garde-ui.js (fit, drawFoe, dmg, cutShow, chestShow, giveShow, repl), garde-combat.css, assets/garde/maps, marche, ui, heros/tete ; tests/garde-browser.js. |
