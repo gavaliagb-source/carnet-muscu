@@ -147,3 +147,13 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Aucun bouton de pub tant que `window.RLPub` n'existe pas (test dans `refuge-browser.js`).
 - **Pas vérifié** : l'effet du nouveau rythme sur l'Or des joueurs (un œuf commun = environ 20 séances ou 60 duels gagnés, sans compter coffres et quêtes).
 - Fermer une fenêtre de la Garde : toujours `data-g="pop-x"`, sur le X et sur le fond. Un nom inconnu ne fait rien et ne donne aucune erreur (X de la fiche d'un œuf, 30 déc. 2026) ; `garde.test.js` vérifie que chaque bouton a son action.
+
+## Nouvelle allure (29e passe, 30 déc. 2026)
+- **Sur les cases** : `plSrc(k)` = `assets/garde/plateau/<image>.webp` (240 px, un seul dessin par espèce, le même à tous les rangs). Il manque l'image = un rond de couleur. **Nouvelle espèce : ajouter aussi ce dessin** (tous de trois quarts, grosse tête, contour épais). Plus de film ni de clin d'œil sur le plateau ; `FamMove` ne sert plus qu'à la fiche.
+- **Socle** : `GardeMap.socle(rang, couleur, r, d)`, le blason du rang aplati avec une épaisseur, gardé en mémoire.
+- **Chemin plein** : `DU.n` monstres par vague, chacun `q` fois moins costaud, `fill` grossit les premières vagues ; `DU.out` : un monstre ordinaire n'est pas visé avant ce point du chemin, en duel seulement (boss et Reflet, si). Un essai qui pose un monstre à la main le met donc plus loin que 0,32. Mesuré : chemin vide 2 à 3 % du temps (avant 63 à 85 %), 5 à 6 monstres en vue dès la vague 1, duel d'environ 6 min (bon joueur) ou 5 min (débutant) ; joueur simulé : 100 % de victoires aux niveaux 0 et 5, 61 % au 9, 39 % au 11.
+- Des monstres plus nombreux mais aussi lents se marchent dessus à la sortie du portail : c'est `fs` (vitesse) qui les espace.
+- **Fiche `.gf`** : les deux panneaux `.gf-p` sont posés l'un sur l'autre (celui qu'on ne voit pas est `inert`), donc le bas ne bouge pas. `.gm-pop.re` : la fiche ne refait pas son entrée quand on change d'onglet, de Rune ou de familier.
+- Les paliers de Runes 10 et 15 ne sont plus annoncés sur la fiche tant qu'ils n'existent pas.
+- **Héros** : `assets/garde/heros/<classe>.webp` 700 × 760, même hauteur de corps pour les dix ; `heros/tete/` pour les portraits.
+- **Pas vérifié** : la difficulté ressentie par de vrais joueurs, et la fluidité sur le téléphone du propriétaire.

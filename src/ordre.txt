@@ -10,6 +10,7 @@ css/compagnon/garde.css
 css/compagnon/garde-menu.css
 css/compagnon/garde-combat.css
 css/compagnon/garde-boutique.css
+css/compagnon/garde-fiche.css
 css/musculation/menus-disques.css
 css/social/amis.css
 css/musculation/seance.css

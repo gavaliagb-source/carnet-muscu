@@ -14,39 +14,39 @@ const GardeUI = (function () {
     lion: ['Gros coup sur le plus costaud. Plus ton plateau a de rangs, plus elle frappe fort', 'Heavy hit on the toughest one. The more ranks on your board, the harder it hits'],
     tortue: ['Donne des Éclats de rune, et t’en rend quand tu le fusionnes', 'Gives Rune Shards, and pays some back when you merge it'],
     panthere: ['Empoisonne. Poison doublé quand ils sont 1, 4, 7 ou 10 sur le plateau', 'Poisons. Double poison when there are 1, 4, 7 or 10 of them on the board'],
-    pegase: ['N’attaque presque pas : ses voisins frappent plus fort. Évite les coins', 'Barely attacks: its neighbours hit harder. Keep it out of corners'],
+    pegase: ['N’attaque presque pas : ses voisins frappent 15 % plus fort. Évite les coins', 'Barely attacks: its neighbours hit 15% harder. Keep it out of corners'],
     rhino: ['Étourdit. Glisse-le sur un familier de son rang ou sur une case vide : il change de place, puis dort un instant', 'Stuns. Drag it onto a familiar of its rank or an empty tile: it swaps places, then naps for a moment'],
-    sanglier: ['Glisse-le sur un familier de son rang ou plus petit : il le mange et frappe plus fort pour toujours', 'Drag it onto a familiar of its rank or lower: it eats it and hits harder for good'],
-    ours: ['Frappe de plus en plus fort tant que tu ne le déplaces pas', 'Hits harder and harder as long as you don’t move it'],
-    fantome: ['Achève d’un coup les monstres qui n’ont presque plus de vie', 'Finishes off monsters that are almost out of health'],
-    parasite: ['Plus fort à chaque fusion que tu fais dans la partie', 'Stronger with every merge you make in the game'],
-    lutin: ['Glisse-le sur un familier de son rang : il devient sa copie, un peu moins forte', 'Drag it onto a familiar of its rank: it becomes its copy, a little weaker'],
+    sanglier: ['Glisse-le sur un familier de son rang ou plus petit : il le mange et gagne 12 % de dégâts par rang mangé', 'Drag it onto a familiar of its rank or lower: it eats it and gains 12% damage per rank eaten'],
+    ours: ['Gagne 10 % de dégâts toutes les 4 secondes tant que tu ne le déplaces pas, jusqu’à tripler', 'Gains 10% damage every 4 seconds as long as you don’t move it, up to triple'],
+    fantome: ['Achève d’un coup un monstre sous 18 % de vie. Pour un Élite ou un boss : 9 %', 'Finishes off a monster below 18% health. For an Elite or a boss: 9%'],
+    parasite: ['Gagne 5 % de dégâts à chaque fusion que tu fais dans la partie, jusqu’à tripler', 'Gains 5% damage with every merge you make in the game, up to triple'],
+    lutin: ['Glisse-le sur un familier de son rang : il devient sa copie, avec 60 % de sa force', 'Drag it onto a familiar of its rank: it becomes its copy, with 60% of its strength'],
     globelin: ['Dès 6 monstres sur le chemin, il les frappe tous à la fois', 'With 6 monsters on the path, it hits them all at once'],
     herisson: ['Verse une flaque de thé brûlant sur le chemin : tout ce qui passe dedans se brûle', 'Pours a puddle of scalding tea on the path: anything walking through gets burned'],
     chauve: ['En nombre impair : lente, mais frappe toute une zone. En nombre pair : rapide, sur le premier', 'Odd number of them: slow, but hits a whole area. Even number: fast, on the first one'],
-    araignee: ['Parfois, son fil renvoie le monstre au début du chemin', 'Sometimes its thread sends the monster back to the start of the path'],
-    salamandre: ['Frappe de plus en plus fort tant qu’elle garde la même cible. Parfaite contre les boss', 'Hits harder and harder while it keeps the same target. Perfect against bosses'],
-    corbeau: ['Tache un monstre d’encre : tout le monde lui fait plus de dégâts', 'Stains a monster with ink: everyone deals more damage to it'],
-    souris: ['De temps en temps, arrête tous les monstres un instant', 'Every so often, stops every monster for a moment'],
+    araignee: ['Une fois sur 10, son fil renvoie le monstre au début du chemin', 'One time in 10, its thread sends the monster back to the start of the path'],
+    salamandre: ['Gagne 12 % par coup sur la même cible. Parfaite contre les boss', 'Gains 12% per hit on the same target. Perfect against bosses'],
+    corbeau: ['Tache un monstre d’encre : tout le monde lui fait 25 % de dégâts en plus', 'Stains a monster with ink: everyone deals 25% more damage to it'],
+    souris: ['Toutes les 8 secondes, arrête tous les monstres un instant', 'Every 8 seconds, stops every monster for a moment'],
     grenouille: ['Éclaire le dernier monstre : plus il est loin du Refuge, plus elle frappe fort', 'Lights up the last monster: the farther it is from the Refuge, the harder it hits'],
     lapin: ['Un coup sur 4 résonne : il frappe bien plus fort, et toute une zone', 'One hit in 4 booms: it strikes much harder, and a whole area'],
     loutre: ['Accélère pendant toute la vague, puis repart de zéro à la suivante', 'Speeds up all through the wave, then starts over with the next one'],
     chevre: ['Son souffle fait reculer le monstre, un peu moins à chaque fois. Un boss ne recule pas', 'Its breath pushes the monster back, a little less each time. A boss won’t budge'],
     raton: ['Un monstre qu’il achève te donne moitié plus d’Éclats', 'A monster it finishes off gives you half again as many Shards'],
-    ecureuil: ['Arrose ses voisins : ils attaquent plus vite. Évite les coins', 'Waters its neighbours: they attack faster. Keep it out of corners'],
-    ourson: ['Donne une brioche à son voisin le plus haut en rang : ses prochains coups comptent double', 'Gives a bun to its highest-ranked neighbour: its next hits count double'],
+    ecureuil: ['Arrose ses voisins : ils attaquent 18 % plus vite. Évite les coins', 'Waters its neighbours: they attack 18% faster. Keep it out of corners'],
+    ourson: ['Donne une brioche à son voisin le plus haut en rang : ses 4 prochains coups comptent double', 'Gives a bun to its highest-ranked neighbour: its next 4 hits count double'],
     phoque: ['Ralentit son monstre et ceux d’à côté', 'Slows its monster and the ones beside it'],
     roux: ['Frappe le premier et le dernier monstre en même temps', 'Hits the first and the last monster at the same time'],
     serpent: ['Écrit sur le monstre à chaque coup : à 6 lignes, le parchemin explose', 'Writes on the monster with each hit: at 6 lines, the scroll explodes'],
     abeille: ['Verse du miel sur le chemin : tout ce qui passe dedans avance bien moins vite', 'Pours honey on the path: anything walking through moves much slower'],
-    blaireau: ['Parfois, un coup d’enclume : trois fois plus fort', 'Now and then, an anvil blow: three times as strong'],
-    hippocampe: ['Joue une note de temps en temps : ses voisins attaquent aussitôt, et plus fort', 'Plays a note every so often: its neighbours attack at once, and harder'],
+    blaireau: ['Un coup sur 5 est un coup d’enclume, trois fois plus fort', 'One hit in 5 is an anvil blow, three times as strong'],
+    hippocampe: ['Toutes les 6 secondes, joue une note : ses voisins attaquent aussitôt, et plus fort', 'Every 6 seconds, plays a note: its neighbours attack at once, and harder'],
     cygne: ['Touche autant de monstres que son rang : 1 au rang 1, 7 au rang 7', 'Hits as many monsters as its rank: 1 at rank 1, 7 at rank 7'],
     taupe: ['Creuse un piège sur le chemin : il saute sous le premier monstre qui passe', 'Digs a trap on the path: it blows up under the first monster to walk over it'],
     dragon: ['Lance une potion au hasard : le feu touche une zone, le givre ralentit, l’acide ronge', 'Throws a random potion: fire hits an area, frost slows, acid eats away'],
-    carpe: ['De temps en temps, une vague frappe tous les monstres et les fait reculer', 'Every so often, a wave hits every monster and pushes them back'],
-    boussole: ['Bien plus forte pour chaque espèce différente collée à elle. Entoure-la de quatre familiers différents', 'Much stronger for each different species next to it. Surround it with four different familiars'],
-    paon: ['Prend la force de son voisin le plus fort', 'Takes on the strength of its strongest neighbour'],
+    carpe: ['Toutes les 8 secondes, une vague frappe tous les monstres et les fait reculer', 'Every 8 seconds, a wave hits every monster and pushes them back'],
+    boussole: ['Frappe 30 % plus fort par espèce différente collée à elle. Entoure-la de quatre familiers différents', 'Hits 30% harder for each different species next to it. Surround it with four different familiars'],
+    paon: ['Prend 85 % de la force de son voisin le plus fort', 'Takes 85% of the strength of its strongest neighbour'],
     cameleon: ['Change de couleur : rouge, elle frappe fort; bleue, elle ralentit; jaune, elle attaque vite', 'Changes color: red hits hard, blue slows, yellow attacks fast']};
   const RAR = {l: {n: ['Légendaire', 'Legendary'], c: '#ffb84d'}, e: {n: ['Épique', 'Epic'], c: '#c08bff'}, r: {n: ['Rare', 'Rare'], c: '#5db2ff'}, c: {n: ['Commun', 'Common'], c: '#a9b5c7'}};
   /* Ce que « Renforcer » apporte à chaque espèce pendant la partie (garde-engine.js : lvp). Sans ligne ici : +50 % de dégâts par niveau. */
@@ -287,9 +287,9 @@ const GardeUI = (function () {
   function chestOpen() { const c = el && el.querySelector('.gx-cofre'); if (!c || c.dataset.s) return; c.dataset.s = 1; c.classList.add('go'); sfx('doom'); buzz([15, 60, 15, 60, 30]); setTimeout(() => { if (!c.isConnected) return; c.classList.add('ouv'); sfx('win'); buzz([30, 40, 60]); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 950); }
   /* Nourrir : barre du niveau et bouton, dans la fiche d'un familier */
   function feedBox(k) {
-    const i = gfInfo(k), f = gfOf(k), have = gfN(f), miss = i.need - i.cur, n = Math.min(have, miss), pc = v => LV_PC * (v - 1);
-    return `<div class="gd-feed" style="--f:${GF_FAM[f].c}"><div class="gd-fl"><b>${t('Niveau', 'Level')} ${i.lv}</b><small>${pc(i.lv) ? t(`+${pc(i.lv)} % de dégâts`, `+${pc(i.lv)}% damage`) : t('Nourris-le pour le rendre plus fort', 'Feed it to make it stronger')}</small></div>
-      ${i.need ? `<div class="gd-fbar"><i style="width:${Math.round(100 * i.cur / i.need)}%"></i><span>${i.cur} / ${i.need}</span></div><button class="gd-go gd-eat${n ? '' : ' no'}" data-g="feed" data-k="${k}">${gfImg(f, 26)} ${n ? (n === miss ? t(`Nourrir : niveau ${i.lv + 1}`, `Feed: level ${i.lv + 1}`) : t(`Donner ${n}`, `Give ${n}`)) : t('Il t’en manque', 'You have none left')}<small>${have}</small></button>${n < miss && gfFrom(f) ? `<button class="gd-sec gd-swp" data-g="food" data-f="${f}">${t('Échanger une autre nourriture', 'Trade another food')}</button>` : ''}` : `<p class="gd-note">${t('Niveau maximal', 'Max level')}</p>`}</div>`;
+    const i = gfInfo(k), f = gfOf(k), have = gfN(f), miss = i.need - i.cur, n = Math.min(have, miss);
+    const eat = !i.need ? '' : `<button class="gd-go gd-eat${n ? '' : ' no'}" data-g="feed" data-k="${k}">${gfImg(f, 26)} ${n ? (n === miss ? t('Nourrir', 'Feed') + ' : ' + n : t(`Donner ${n}`, `Give ${n}`)) : t('Il t’en manque', 'You have none left')}<small>${have}</small></button>`;
+    return `<div class="gd-feed" style="--f:${GF_FAM[f].c}"><div class="gd-fl"><b>${t('Niv.', 'Lv.')} ${i.lv}</b>${i.need ? `<div class="gd-fbar"><i style="width:${Math.round(100 * i.cur / i.need)}%"></i><span>${i.cur} / ${i.need}</span></div><b class="nx">${t('Niv.', 'Lv.')} ${i.lv + 1}</b>` : `<small>${t('Niveau maximal', 'Max level')}</small>`}</div>${eat}${i.need && n < miss && gfFrom(f) ? `<button class="gd-sec gd-swp" data-g="food" data-f="${f}">${t('Échanger une autre nourriture', 'Trade another food')}</button>` : ''}</div>`;
   }
   /* ---------- Menu (30 déc. 2026, demande du propriétaire : « que ça ressemble vraiment à un jeu ») ----------
      Trois onglets en bas : Familiers, Combat, Héros. Combat = la cour du Refuge, le héros et les cinq familiers debout dedans. La fiche d'un familier est une scène de sa famille
@@ -371,25 +371,24 @@ const GardeUI = (function () {
     const ru = live ? st.ru : runes(), cur = ru[k], R = Garde.RUNES[k], F = Garde.FAM[k], rar = RAR[Garde.RAR[k]], kd = KINDS[k], u = live ? st.grid[live.i] : null, num = x => t(String(x).replace('.', ','), String(x)), fam = gfOf(k), lk = locked(k), on = (pickSet || []).includes(k);
     const node = r => live ? `<div class="gd-rn${cur === r ? ' on' : ' off'}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></div>`
       : `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${cur === r}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
-    const soon = () => `<div class="gd-rn no"><span class="gd-ri">${icon('lock', 20)}</span><b>${t('À venir', 'Coming later')}</b></div>`;
-    const lv = n => `<span class="gd-lv" aria-label="${E(t('Niveau', 'Level') + ' ' + n)}">${n}</span>`;
     const tx = u ? ruleTx(u, live.i) : '', L = shown(), i = L.indexOf(k), go = d => L[(i + d + L.length) % L.length], arrow = (d, ic0, l) => `<button class="gm-ar ${d < 0 ? 'l' : 'r'}" data-g="tree" data-k="${go(d)}" aria-label="${E(l + ' : ' + nm(go(d)))}">${icon(ic0, 26)}</button>`;
     pop = k;
-    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gm-pop" data-g="pop-x"><div class="gd-sheet gm-sheet" style="--c:${col(k)};--r:${rar.c};--f:${GF_FAM[fam].c}">
-      <div class="gm-stage" style="background-image:url(${scene(fam)})"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
+    /* dégâts : ceux du moment, puis ce que le prochain niveau ajoute */
+    const dg = F.d * (u ? (st.pw[k] || 1) : famMul(k)) * PW0, up = !live && !lk && gfInfo(k).need ? Math.round(F.d * PW0 * LV_PC / 100 * (1 + gearPct() / 100)) : 0;
+    const nb = x => E(x).replace(/(\d+(?:[.,]\d+)?(?:\s?%| secondes?| seconds?)?)/g, '<b>$1</b>');
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gm-pop${old ? ' re' : ''}" data-g="pop-x"><div class="gd-sheet gm-sheet gf" style="--c:${col(k)};--r:${rar.c};--f:${GF_FAM[fam].c}"><i class="gf-dec" style="background-image:url(${scene(fam)})"></i>
+      <div class="gm-stage"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
         <h3>${E(nm(k))}</h3><p class="gd-chips"><span class="r">${t(...rar.n)}</span><span class="f">${t(...GF_FAM[fam].n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
-        <span class="gx-ray"></span><div class="gd-one${lk ? ' lk' : ''}"><canvas width="384" height="384" data-s="${u ? stageOf(u.rk) : 2}"></canvas><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div>
-        ${live ? '' : arrow(-1, 'chevl', t('Précédent', 'Previous')) + arrow(1, 'chevr', t('Suivant', 'Next'))}
-        ${!live && scr === 'home' && !lk ? `<button class="gd-add${on ? ' out' : ''}" data-g="pick" data-k="${k}">${on ? icon('check', 18) + ' ' : ''}${on ? t('Dans le groupe', 'In your party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}</div>
-      <div class="gm-tabs" role="tablist"><button class="${stab === 'pow' ? 'on' : ''}" data-g="stab" data-t="pow" data-k="${k}" role="tab" aria-selected="${stab === 'pow'}">${t('Pouvoir', 'Power')}</button><button class="${stab === 'rune' ? 'on' : ''}" data-g="stab" data-t="rune" data-k="${k}" role="tab" aria-selected="${stab === 'rune'}">${t('Runes', 'Runes')}</button></div>
-      <div class="gm-in">${stab === 'pow' ? `
-        <p class="gd-role">${(x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k]))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
-        <div class="gd-stats"><span>${uiIm('degats', 38)}<small>${t('Dégâts', 'Damage')}</small><b>${fmt(F.d * (u ? (st.pw[k] || 1) : famMul(k)) * PW0)}</b></span><span>${uiIm('cadence', 38)}<small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span>${uiIm('vise', 38)}<small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
-        <div class="gd-stats one"><span><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small><b>${E(upg(k))}</b></span></div>
-        ${live ? '' : lk ? `<div class="gd-feed lock">${icon('lock', 18)} ${t('Pas encore éclos. Son œuf t’attend au Couvoir du Refuge, dans le Village.', 'Not hatched yet. Its egg is waiting at the Refuge Hatchery, in the Village.')}</div>` : feedBox(k)}` : `
-        <p class="gd-th">${live ? t('Gravées avant la partie', 'Engraved before the game') : t('Une par palier, à changer quand tu veux', 'One per tier, change it anytime')}</p>
-        <div class="gd-tree"><div class="gd-tier">${node(R[0])}${lv(5)}${node(R[1])}</div><div class="gd-tier lock">${soon()}${lv(10)}${soon()}</div><div class="gd-tier lock one">${lv(15)}${soon()}</div></div>
-        <p class="gd-note">${t('Premier palier ouvert à tous pendant l’essai. Les paliers 10 et 15 arrivent plus tard.', 'First tier open to everyone during the trial. Tiers 10 and 15 come later.')}</p>`}</div></div></div>`);
+        <div class="gd-one${lk ? ' lk' : ''}"><canvas width="384" height="384" data-s="2"></canvas><img src="${famSrc(k, 2)}" alt=""></div>
+        ${live ? '' : arrow(-1, 'chevl', t('Précédent', 'Previous')) + arrow(1, 'chevr', t('Suivant', 'Next'))}</div>
+      <div class="gf-bas"><div class="gm-tabs" role="tablist"><button class="${stab === 'pow' ? 'on' : ''}" data-g="stab" data-t="pow" data-k="${k}" role="tab" aria-selected="${stab === 'pow'}">${t('Pouvoir', 'Power')}</button><button class="${stab === 'rune' ? 'on' : ''}" data-g="stab" data-t="rune" data-k="${k}" role="tab" aria-selected="${stab === 'rune'}">${t('Runes', 'Runes')}</button></div>
+      <div class="gm-in"><div class="gf-p"${stab === 'pow' ? '' : ' inert aria-hidden="true"'}>
+        <p class="gd-role">${nb((x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k])))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
+        <div class="gd-stats"><span>${uiIm('degats', 44)}<small>${t('Dégâts', 'Damage')}</small><b>${fmt(dg)}${up ? ` <em>+${fmt(up)}</em>` : ''}</b></span><span>${uiIm('cadence', 44)}<small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span>${uiIm('vise', 44)}<small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
+        <p class="gd-up1"><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small> <b>${E(upg(k))}</b></p></div>
+      <div class="gf-p"${stab === 'rune' ? '' : ' inert aria-hidden="true"'}><p class="gd-th">${live ? t('Gravée avant la partie', 'Engraved before the game') : t('Une seule à la fois, à changer quand tu veux', 'One at a time, change it anytime')}</p><div class="gd-tier">${node(R[0])}${node(R[1])}</div></div></div>
+      ${live ? '' : `<div class="gf-act">${lk ? `<div class="gd-feed lock">${icon('lock', 18)} ${t('Pas encore éclos. Son œuf passe dans la Boutique du jour, et l’œuf mystère du Couvoir peut le donner.', 'Not hatched yet. Its egg shows up in the Daily shop, and the Hatchery’s mystery egg may hold it.')}</div>` : feedBox(k)}
+        ${scr === 'home' && !lk ? `<button class="gd-add${on ? ' out' : ''}" data-g="pick" data-k="${k}">${on ? icon('check', 18) + ' ' : ''}${on ? t('Dans le groupe', 'In your party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}</div>`}</div></div></div>`);
     try { const bx = el.querySelector('.gd-pop .gd-one'), c = bx.querySelector('canvas'), s = +c.dataset.s, sh = new Image(); sh.src = famSrc(k, s, 'c'); FamMove.live(c, def(k).p, s, bx.querySelector('img'), sh, () => bx.classList.add('mv')); } catch (e) {}   /* il bouge ; le toucher le fait attaquer */
   }
   /* redessine l'accueil sans perdre la position de la liste ni la fiche ouverte */
@@ -437,10 +436,10 @@ const GardeUI = (function () {
         : `<button class="gw-flag" data-g="pause" aria-label="${E(t('Pause', 'Pause'))}">${icon('pause', 18)}</button><b class="gd-wave"></b><span class="gd-hearts"></span><button class="gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button>`}</div>
       ${duel ? `<div class="gw-mid"><span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span></div>` : ''}
       <div class="gw-act"><span class="gd-sh">${uiIm('eclat', 30)}<b></b></span><button class="gd-inv" data-g="spawn">${uiIm('invoquer', 56, 'gw-em')}<span>${t('Invoquer', 'Summon')}</span><b></b></button>${duel ? `<button class="gx-eb" data-g="emo-p" aria-label="${E(t('Émotes', 'Emotes'))}"><i></i><i></i><i></i></button>` : ''}</div>
-      <div class="gd-bar gw-bar"><div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${face(st.hero)}</span><em></em></button></div>`;
+      <div class="gd-bar gw-bar"><div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${plSrc(k)}" alt=""><i></i><b></b></button>`).join('')}</div><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${face(st.hero)}</span><em></em></button></div>`;
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
-    st.deck.concat(duel ? duel.b.deck : []).forEach(k => [1, 2, 3].forEach(s => { img(famSrc(k, s)); img(famSrc(k, s, 'c')); img(famSrc(k, s, 's')); }));
+    st.deck.concat(duel ? duel.b.deck : []).forEach(k => img(plSrc(k)));
     Garde.BOSSES.forEach(k => { img(GardeMap.boss(k)); img(GardeMap.foe({type: 'b', pow: k})); }); ['n', 'f', 'e', 'x', 'p'].forEach(k => img(GardeMap.foe({type: k}))); img('assets/garde/boss/reflet-2.webp'); shotsB = []; cut0 = null; bt = {a: 0, b: 0}; refAt = 0;
     /* la barre du bas change de hauteur quand ses images arrivent : le canevas suit */
     if (ro) ro.disconnect(); if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => { if (cv && Math.abs(cv.getBoundingClientRect().height - H) > 1) fit(); }); ro.observe(cv); }
@@ -497,7 +496,7 @@ const GardeUI = (function () {
       duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
-      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; { const n = performance.now(), v = an.dx > 0.3 ? 1 : an.dx < -0.3 ? -1 : 0; if (v && v !== an.fl && !(n - an.ft < 600)) { an.fl = v; an.ft = n; } } } } shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
+      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; { const n = performance.now(), v = an.dx > 0.3 ? 1 : an.dx < -0.3 ? -1 : 0; if (v && v !== an.fl && !(n - an.ft < 600) && !Garde.FAM[u.k].crowd) { an.fl = v; an.ft = n; } } } } shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
       else if (e.t === 'kill') { const p = pathAt(e.p), big = e.type === 'b' || e.type === 'e'; burst(p.x, p.y, 'rgba(40,30,50,.9)', big ? 26 : 9, big ? 190 : 110, big ? 6 : 4); burst(p.x, p.y, '#ffe9a8', big ? 14 : 4, 150, 2.5);
         if (e.e) { for (let j = 0; j < (big ? 8 : 2); j++) parts.push({shard: 1, x: p.x, y: p.y, sx: p.x + (Math.random() - 0.5) * 50, sy: p.y - 20 - Math.random() * 30, l: 0.7 + Math.random() * 0.25, m: 0.95}); float('+' + e.e, p.x, p.y - 16, '#8fe3ff', 12); }
         sfx(big ? 'slam' : 'coin'); if (e.type === 'b') { const full = !e.half; shake = full ? 16 : 8; if (full) { slowmo = duel ? 0.3 : 0.7; white = duel ? 0.35 : 0.6; buzz([30, 40, 60]); sfx('win'); const i = anyUnit(); if (i >= 0) say(i, 'win'); } ringFx(p.x, p.y, g.cell * (full ? 2.4 : 1.3), '#ffe9a8', 6); } }
@@ -557,25 +556,22 @@ const GardeUI = (function () {
   }
 
   /* ---------- Dessin ---------- */
-  const film = (k, s) => { try { return FamMove.film(def(k).p, s, img(famSrc(k, s)), window.devicePixelRatio > 1.5 ? 112 : 80); } catch (e) { return null; } };
+  /* Sur les cases : un dessin fait exprès (assets/garde/plateau, 30 déc. 2026, façon A choisie par le propriétaire), pas l'image de la fiche rapetissée. Le même à tous les rangs ; il grossit un peu et son socle change */
+  const plSrc = k => `assets/garde/plateau/${def(k).p}.webp`;
   function drawUnit(u, i, now, lifted) {
     const g = geo, a = lifted || slotXY(i); let an = anim.get(u);
     if (!an) { an = {born: now, punch: 0, blink: now + 1500 + Math.random() * 4000, ph: Math.random() * 6}; anim.set(u, an); burst(a.x, a.y, col(u.k), 12, 150, 3); ringFx(a.x, a.y, g.cell * 0.7, col(u.k)); }
-    const age = (now - an.born) / 1000, stg = stageOf(u.rk), asleep = u.sleep > 0 || u.nap > 0;
-    if (!asleep && now > an.blink) an.blink = now + 2200 + Math.random() * 4200;
-    const blinking = !asleep && an.blink - now > 0 && an.blink - now < 130;
-    const im = img(famSrc(u.k, stg, asleep ? 's' : blinking ? 'c' : '')) || img(famSrc(u.k, stg));
+    const age = (now - an.born) / 1000, asleep = u.sleep > 0 || u.nap > 0;
+    const im = img(plSrc(u.k));
     const born = age < 0.32 ? 0.35 + 0.65 * (1 - Math.pow(1 - age / 0.32, 3)) * (1 + 0.25 * Math.sin(age / 0.32 * Math.PI)) : 1;
     an.punch = Math.max(0, an.punch - 0.09);
-    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.93 + 0.045 * stg) * born * (lifted ? 1.12 : 1), base = a.y + g.cell * 0.37;
+    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.96 + 0.03 * u.rk) * born * (lifted ? 1.12 : 1), base = a.y + g.cell * 0.2;
     /* le socle : sa forme et son métal disent le rang (GardeMap.badge) ; il saute quand le rang change */
-    if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.badge(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { const gl = GardeMap.glow(col(u.k)), gw = g.cell * 1.5; cx.globalAlpha = (asleep ? 0.55 : 1) * Math.min(1, 0.4 + an.punch * 0.6); cx.drawImage(gl, a.x - gw / 2, a.y - gw / 2, gw, gw); cx.globalAlpha = asleep ? 0.55 : 1; } cx.drawImage(bd, a.x - w / 2, a.y - w / 2 + g.cell * 0.02, w, w); cx.restore(); }
+    if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.socle(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { const gl = GardeMap.glow(col(u.k)), gw = g.cell * 1.5; cx.globalAlpha = (asleep ? 0.55 : 1) * Math.min(1, 0.4 + an.punch * 0.6); cx.drawImage(gl, a.x - gw / 2, a.y - gw / 2, gw, gw); cx.globalAlpha = asleep ? 0.55 : 1; } cx.drawImage(bd, a.x - w / 2, a.y - w * 0.3 + g.cell * 0.2, w, w * bd.q); cx.restore(); }
     if (im) { const sy = br * (1 - an.punch * 0.1), sx = (2 - br) * (1 + an.punch * 0.12), dy = lifted ? -8 : 0; cx.save(); cx.translate(a.x + (an.dx || 0) * an.punch * 7, base + z * 0.08 + dy + (an.dy || 0) * an.punch * 7); /* il se retourne vers sa cible (une image de face ne se retourne pas), puis s'élance d'un bloc : le verre et le métal ne se tordent pas */
-      const D = FamMove.dir(def(u.k).p, stg), to = D && an.fl ? an.fl * D : 1; an.fs = an.fs == null ? to : an.fs + (to - an.fs) * 0.28; if (Math.abs(to - an.fs) < 0.03) an.fs = to;
+      const to = an.fl || 1; an.fs = an.fs == null ? to : an.fs + (to - an.fs) * 0.28; if (Math.abs(to - an.fs) < 0.03) an.fs = to;
       cx.rotate((an.dx || 0) * an.punch * 0.15); cx.scale(sx * (Math.abs(an.fs) < 0.12 ? 0.12 : an.fs), sy); if (asleep) cx.globalAlpha = 0.8;
-      /* familier en mouvement (src/js/compagnon/mouvement.js) ; image fixe tant que son film se prépare, ou s'il dort */
-      const fm = asleep ? null : film(u.k, stg), ci = fm && blinking && img(famSrc(u.k, stg, 'c'));
-      if (ci) cx.drawImage(FamMove.blink(fm, ci, now, an.ph), -z / 2, -z, z, z); else if (fm) FamMove.draw(cx, fm, now, an.at || -9e9, an.ph, -z / 2, -z, z, z); else cx.drawImage(im, -z / 2, -z, z, z); cx.restore(); }
+      cx.drawImage(im, -z / 2, -z, z, z); cx.restore(); }
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
     const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.44;
     if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
@@ -613,6 +609,8 @@ const GardeUI = (function () {
     const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, im = GardeMap.text(pui(f._v), z0, ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff', '#17112e', 'Lilita,system-ui,sans-serif', '', mapL.a.d), q = z / z0; cx.drawImage(im, x - im.w * q / 2, y - im.h * q / 2, im.w * q, im.h * q); }
   function drawShot(s) {
     const g = geo, f = st.foes.find(x => x.id === s.id), p = f ? pathAt(f.p) : s.tp; if (!p) return true; s.tp = p;
+    /* la traînée : sept points, de la couleur du familier (rien de flou, donc rien de lent) */
+    s.dur = Math.max(s.dur, 0.3); if (!mini) { const k0 = Math.min(1, s.l / s.dur), arc = s.k === 'lion' ? 26 : 8; cx.fillStyle = SHOT[s.k]; for (let j = 7; j > 0; j--) { const q = Math.max(0, k0 - j * 0.035); cx.globalAlpha = (1 - j / 8) * 0.75; cx.beginPath(); cx.arc(s.x + (p.x - s.x) * q, s.y + (p.y - s.y) * q - Math.sin(q * Math.PI) * arc, (1 - j / 9) * 5.5, 0, 7); cx.fill(); } cx.globalAlpha = 1; }
     const k = Math.min(1, s.l / s.dur), x = s.x + (p.x - s.x) * k, y = s.y + (p.y - s.y) * k - Math.sin(k * Math.PI) * (s.k === 'lion' ? 26 : 8);
     cx.save(); cx.globalCompositeOperation = 'lighter';
     if (s.k === 'panda') { cx.translate(x, y); cx.rotate(s.l * 20); cx.fillStyle = '#ffe07a'; cx.beginPath(); for (let j = 0; j < 8; j++) { const r = j % 2 ? 2.2 : 7.5, a = j * Math.PI / 4; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } cx.fill(); }
@@ -752,7 +750,7 @@ const GardeUI = (function () {
     hud = h;
   }
   function loop(now) {
-    if (!st || !cv) return; raf = requestAnimationFrame(loop); FamMove.bake(vsT ? 14 : 3);
+    if (!st || !cv) return; raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); if (!vsT && now - t00 > 4000) lagWatch(now - last); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
     const fini = () => duel ? duel.over : st.over;

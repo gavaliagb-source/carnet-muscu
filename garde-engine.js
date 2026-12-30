@@ -398,7 +398,7 @@ const Garde = (() => {
       if (FAM[u.k].gain) { u.gt = (u.gt || 0) + dt; if (u.gt >= 5) { u.gt = 0; const n = Math.round(FAM[u.k].gain * u.rk * (1 + 0.25 * lvp(st, u.k)) * (st.ru.tortue === 'tresor' ? 1.7 : 1) * (st.eco || 1));   /* eco : le butin du rival en duel s'applique aussi à ses Reliquaires */ st.shards += n; st.ev.push({t: 'gain', i, n}); } }
       u.cd -= dt * speedMul(st, i) * (st.fury > 0 ? 2 : 1) * (u.sick > 0 ? SICK_K : 1);
       /* le retard pris sur un pas de calcul est rendu au coup suivant : la cadence reste exacte (base ÷ rang) que le jeu calcule 30 ou 60 fois par seconde */
-      if (u.cd <= 0) { const live = st.foes.filter(f => f.hp > 0).sort((a, b) => b.p - a.p); if (live.length) u.cd = Math.max(u.cd, -dt) + attack(st, i, u, live); }
+      if (u.cd <= 0) { const live = st.foes.filter(f => f.hp > 0 && !(st.hold && f.p < DU.out && FLOW[f.type])).sort((a, b) => b.p - a.p); if (live.length) u.cd = Math.max(u.cd, -dt) + attack(st, i, u, live); }
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     return st;
@@ -412,10 +412,14 @@ const Garde = (() => {
      Le premier Refuge qui tombe perd ; s'ils tombent au même instant, gagne celui qui a le moins de vie de monstres sur son chemin, puis celui qui en a tué le plus.
      Le rival est joué par botAct ; son niveau (0 à 10) règle son butin (eco), sa vitesse et sa jugeote (iq). Chiffres réglés par simulation : voir .claude/audits/compagnon.md avant d'y toucher. */
   const SEND = {n: 1, f: 1, e: 2};
-  /* n : monstres du flot par vague (peu nombreux mais costauds et vifs, fs fois plus rapides qu'en jeu seul : on les voit avancer et s'user au lieu de mourir au portail) ;
+  /* 30 déc. 2026 (propriétaire : le chemin était vide) : 36 monstres par vague au lieu de 18, chacun q fois moins costaud et moins payant (même total), et fill grossit la vie des premières vagues, qui mouraient toutes au portail.
+     Mesuré : chemin vide 2 à 3 % du temps (avant : 63 à 85 %), 5 à 6 monstres en vue dès la vague 1. */
+  /* n : monstres du flot par vague (costauds et vifs, fs fois plus rapides qu'en jeu seul : on les voit avancer et s'user au lieu de mourir au portail) ;
      rew : Éclats par monstre battu en duel (le plateau doit être plein vers la vague 3), rg : hausse par vague ; h0, h1, t1, h2, t2, h3 : vie d'un monstre du flot (voir hpFlow) ; ek : un Élite du flot vaut ek monstres ;
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
-  const DU = {pre: 3, ref: 7, next: 3.5, n: 18, fs: 1.2, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 14, f: 11, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
+  const FLOW = {n: 1, f: 1, e: 1, x: 1};
+  const DU = {pre: 3, out: 0.32, ref: 7, next: 3.5, n: 36, q: 0.4, fill: [1.2, 1.7, 1.8, 1.5, 1.2, 1], fs: 1.45, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 7, f: 5.5, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.55, 0], [0.62, 0.1], [0.70, 0.2], [0.78, 0.3], [0.88, 0.4], [0.55, 0.5], [0.67, 0.6], [0.80, 0.7], [0.95, 0.8], [1.08, 0.9], [1.32, 1]]};
@@ -460,7 +464,7 @@ const Garde = (() => {
         both(st => { st.wave = d.wave; st.wT = st.t; st.ref = 0; st.bossLeak = 0; st.ev.push({t: 'wave', w: d.wave, boss: ''}); }); }
     } else if (d.ph === 'run') {
       d.tau += dt; A.hpNow = B.hpNow = Math.round(hpPal(d.wave, d.wt - d.pt, d.tau0 || 0, d.level) * pK(d, d.wave));
-      if (d.spN < DU.n && (d.spT -= dt) <= 0) { const k = flowKind(d.wave, d.spN++, DU.n), o = {spd: KIND[k].spd * DU.fs, hp: k === 'e' ? A.hpNow * DU.ek : 0}; addFoe(A, k, 0, o); addFoe(B, k, 0, o); d.spT += (d.wt - 3) / DU.n; }
+      if (d.spN < DU.n && (d.spT -= dt) <= 0) { const k = flowKind(d.wave, d.spN++, DU.n), fi = DU.fill[Math.min(d.wave, DU.fill.length) - 1], o = {spd: KIND[k].spd * DU.fs, hp: Math.max(1, Math.round(A.hpNow * fi * (k === 'e' ? DU.ek : KIND[k].hp * DU.q)))}; addFoe(A, k, 0, o); addFoe(B, k, 0, o); d.spT += (d.wt - 3) / DU.n; }
       if (d.pt <= 0) { d.ph = 'ref'; d.pt = d.wt = DU.ref;
         both(st => { st.foes.forEach(f => { if (f.hp > 0) st.ev.push({t: 'gone', p: f.p, type: f.type}); }); st.foes = []; st.left = []; st.ref = 0; addFoe(st, 'p', 0, {hp: bossHp(d.wave, 1) * pK(d, d.wave), look: d.kinds[0]}); st.ev.push({t: 'reflet', kinds: d.kinds.slice()}); }); }
     } else if (d.ph === 'ref') {

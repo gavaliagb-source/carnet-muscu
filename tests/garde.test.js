@@ -188,11 +188,11 @@ test('duel : une minuterie par vague (60, 55, 45, 35, 25 s), les mêmes monstres
 });
 
 test('duel : la vie des monstres monte avec le temps de flot (douce pendant les deux premières vagues, puis raide) ; personne ne tombe avant la vague 3', () => {
-  const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 18);
+  const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 36);
   assert.ok(h(0, 0) <= 50 && h(60, 0) < 130 && h(115, 0) < 200, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
   [0, 30, 60, 115].forEach(t => assert.equal(h(t, 10), h(t, 0), 'les deux premières vagues sont les mêmes à tous les niveaux')); assert.ok(h(250, 10) > h(250, 4) * 1.5 && h(250, 4) === h(250, 0), 'face aux meilleurs rivaux, des monstres plus costauds');
   /* les monstres du flot naissent avec la vie du moment, des deux côtés, et marchent plus vite qu'en jeu seul */
-  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, G.hpPal(1, d.wt - d.pt, 0, 9)); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
+  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, Math.round(G.hpPal(1, d.wt - d.pt, 0, 9) * G.DU.q * G.DU.fill[0])); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
   /* relevé sur trois vidéos (28 déc. 2026) : la vie monte par paliers de 10 s, saute au début de chaque vague, et la moyenne d'une vague reste celle de la courbe */
   const P = G.hpPal; assert.equal(P(1, 0, 0, 0), P(1, 9.9, 0, 0)); assert.ok(P(1, 10, 0, 0) > P(1, 9.9, 0, 0)); assert.equal(P(1, 20, 0, 0) - P(1, 10, 0, 0), P(1, 10, 0, 0) - P(1, 0, 0, 0), 'paliers égaux');
   assert.ok(P(2, 0, 60, 0) > P(1, 59, 0, 0), 'saut à la vague 2'); assert.ok(P(4, 0, 170, 0) - P(3, 54, 115, 0) > 1.5 * (P(3, 54, 115, 0) - P(3, 44, 115, 0)), 'le saut entre deux vagues dépasse un palier');
@@ -200,7 +200,7 @@ test('duel : la vie des monstres monte avec le temps de flot (douce pendant les 
   /* un Élite vers la 17e et la 37e seconde : deux par vague longue, un seul dès que la vague dure 35 s */
   const el = w => { let n = 0; for (let j = 0; j < G.DU.n; j++) if (G.flowKind(w, j, G.DU.n) === 'e') n++; return n; }; assert.deepEqual([1, 2, 4, 6, 7, 9].map(el), [2, 2, 2, 2, 1, 1]);
   /* Élites et boss paient un montant fixe multiplié par la vague ; les autres montent doucement */
-  { const x = G.duel({seed: 3, level: 0}); x.botT = 1e9; ds(x, 4); const pay = (type, w) => { x.a.wave = w; const b = x.a.shards; x.a.foes = [F(90, type, 0.3, 1)]; x.a.grid[7] = U('panda', 7, 0); for (let i = 0; i < 90 && x.a.foes.some(f => f.id === 90 && f.hp > 0); i++) G.step(x.a, 1 / 30); return x.a.shards - b; };
+  { const x = G.duel({seed: 3, level: 0}); x.botT = 1e9; ds(x, 4); const pay = (type, w) => { x.a.wave = w; const b = x.a.shards; x.a.foes = [F(90, type, 0.4, 1)]; x.a.grid[7] = U('panda', 7, 0); for (let i = 0; i < 90 && x.a.foes.some(f => f.id === 90 && f.hp > 0); i++) G.step(x.a, 1 / 30); return x.a.shards - b; };
     assert.equal(pay('e', 1), G.DU.rew.e); assert.equal(pay('e', 4), 4 * G.DU.rew.e); assert.equal(pay('n', 4), Math.round(G.DU.rew.n * 1.3)); }
   /* 12 premiers duels d'un débutant contre le rival le plus faible : il ne tombe jamais avant la vague 3 (et gagne presque toujours) */
   let early = 0, won = 0; for (let s = 1; s <= 12; s++) { const x = G.duel({seed: s * 53 + 11, level: 0}); x.a.iq = 0; let a = 0; for (let j = 0; j < 30 * 60 * 30 && !x.over; j++) { G.duelStep(x, 1 / 30); x.a.ev.length = 0; x.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 1; G.botAct(x.a); } } if (x.win === 'a') won++; else if (x.wave <= 2) early++; }
@@ -226,7 +226,7 @@ test('duel : à zéro les monstres restants disparaissent et le Reflet arrive ; 
   past(g, 'boss'); assert.ok(g.a.ev.some(e => e.t === 'rage')); assert.equal(g.ph, 'next');
   /* plus loin : deux boss dès la vague 5, trois dès la 9, les mêmes des deux côtés (les deux camps joués par le robot, sans pouvoir tomber) */
   const x = G.duel({seed: 77, level: 8}); let a = 0; const seen = {};
-  for (let i = 0; i < 30 * 60 * 20 && x.wave < 10; i++) { x.a.lives = x.b.lives = 3; const ph = x.ph; G.duelStep(x, 1 / 30); x.a.ev.length = 0; x.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.8; G.botAct(x.a); }
+  for (let i = 0; i < 30 * 60 * 20 && x.wave < 10; i++) { x.a.lives = x.b.lives = 99; const ph = x.ph; G.duelStep(x, 1 / 30); x.a.ev.length = 0; x.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.8; G.botAct(x.a); }
     if (ph === 'ref' && x.ph === 'boss') { seen[x.wave] = boss(x.a).map(f => f.pow); assert.deepEqual(seen[x.wave], boss(x.b).map(f => f.pow)); assert.equal(new Set(seen[x.wave]).size, seen[x.wave].length); } }
   assert.deepEqual([1, 4, 5, 8, 9].map(w => seen[w].length), [1, 1, 2, 2, 3]);
 });
@@ -393,4 +393,11 @@ test('chaque bouton de la Garde a une action', () => {
   const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'garde-ui.js'), 'utf8');
   const btn = new Set([...s.matchAll(/data-g="([a-z0-9-]+)"/g)].map(m => m[1])), act = new Set([...s.matchAll(/a === '([a-z0-9-]+)'/g)].map(m => m[1]));
   assert.ok(btn.size > 15); assert.deepEqual([...btn].filter(x => !act.has(x)), []);
+});
+
+/* 30 déc. 2026 (propriétaire : le chemin est vide) : pendant une vague, presque toujours un monstre en vue */
+test('duel : le chemin n’est presque jamais vide, et un monstre se montre avant d’être visé', () => {
+  let n = 0, vide = 0; for (let s = 1; s <= 4; s++) { const d = G.duel({seed: s * 31, level: 5, me: {deck: G.DECK, hero: 'g'}, bot: G.rivalOf(G.STY[s], 5, s)}); let t = 0; for (let j = 0; j < 30 * 200 && !d.over; j++) { G.duelStep(d, 1 / 30); d.a.ev.length = 0; d.bev.length = 0; if ((t -= 1 / 30) <= 0) { t = 0.8; G.botAct(d.a); } if (d.ph === 'run' && d.wt - d.pt > 3) { n++; if (!d.a.foes.some(f => f.hp > 0)) vide++; } } }
+  assert.ok(vide / n < 0.08, Math.round(100 * vide / n) + ' % du temps vide');
+  const st = G.start({seed: 1}); st.hold = true; st.grid[7] = {k: 'ours', rk: 1, cd: 0, n: 0}; st.pause = 99; G._addFoe(st, 'n', 0.02, {hp: 1e6, spd: 0.001}); for (let j = 0; j < 60; j++) G.step(st, 1 / 30); assert.equal(st.foes[0].hp, 1e6, 'encore dans le portail'); st.foes[0].p = 0.5; for (let j = 0; j < 60; j++) G.step(st, 1 / 30); assert.ok(st.foes[0].hp < 1e6);
 });
