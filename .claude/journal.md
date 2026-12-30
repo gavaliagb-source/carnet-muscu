@@ -644,3 +644,4 @@
 | 2026-12-29 | 12.378.0 | Claude | Chantier du Village (src/js/village/chantier.js, appelé par animate dans village.js) : caméra vlcam, canvas vlcht, clip-path sur le nouveau calque ; remplace l'ancien échafaudage CSS (vlham, vlbar, vlflash). Test dans chaine-depart-browser. |
 | 2026-12-29 | 12.378.1 | Claude | Chantier : temps réel (dt jusqu'à 0,3 s) et décor vivant en pause (.vlcht dans DVC.pause). 12.378.0 n'a jamais été mise en ligne (test decor-carte trop long sur GitHub). |
 | 2026-12-29 | 12.379.0 | Claude | Garde, cinq rivaux de style : STYLES, rivalOf, styleAct, boardVal (garde-engine.js), RIVAL, rivalSty, rivalCard (garde-ui.js). Équilibre mesuré, voir audit compagnon. |
+| 2026-12-30 | 12.380.0 | Claude | src/js/compagnon/nourriture.js (S.gfam, GF_FAM, GF_OF, gfFeed, gfSwap, gfWorkout, gfChest) ; garde-ui.js (larder, feedBox, foodPop, lvTag, locked/hid) ; CB_BALANCES ; images fam/food. |
