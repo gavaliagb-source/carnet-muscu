@@ -121,3 +121,4 @@
 - Prêt mais invisible : renouveler contre une pub (`bqRefresh`, cinq fois par jour), dès que l'appli aura `window.RLPub`. Même chose à faire pour doubler la récompense de fin. Avec Premium : les mêmes bonus sans pub.
 - L'œuf de la fête de Noël revient rarement dans la boutique à partir du 1er avril 2027 (`BQ_SNOW`) ; ceux qui l'ont eu à Noël ont leur date dans `S.comp.own.globelin.at`. Reste à faire : leur apparence spéciale.
 - Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15.
+- Tour complet de l'appli (nuit du 30 déc. 2026) : 121 tests d'écran verts, 264 écrans ouverts en version web, iPhone et Android sans erreur, robot sur 16 carnets : un seul défaut (guilde, NaN), réparé.
