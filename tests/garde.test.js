@@ -320,3 +320,19 @@ test('force venue de Runelift : le niveau d’un familier multiplie ses dégâts
   const d1 = G.duel({seed: 6, level: 3}); assert.equal(d.a.hpNow, d1.a.hpNow); const at = (x, w) => { x.wave = w; x.ph = 'run'; x.pt = x.wt = G.waveT(w); x.tau0 = 0; x.spN = G.DU.n; G.duelStep(x, 1 / 30); return x.a.hpNow; };
   assert.equal(at(d, 3), at(d1, 3)); assert.ok(Math.abs(at(d, 8) / at(d1, 8) - 2) < 0.02); const m = at(d, 5) / at(d1, 5); assert.ok(m > 1.2 && m < 1.5, 'entre les deux : ' + m);
 });
+
+test('cinq rivaux : chacun son groupe, sa classe et sa façon de jouer ; leurs erreurs sont plus rares quand ils sont forts', () => {
+  assert.equal(G.STY.length, 5); assert.equal(new Set(G.STY.map(k => G.STYLES[k].hero)).size, 5, 'cinq classes différentes'); const secret = ['lutin', 'globelin', 'fantome', 'parasite'];
+  G.STY.forEach(k => { const S = G.STYLES[k]; assert.ok(G.okDeck(S.deck) && G.HEROES.includes(S.hero) && S.hero && S.deck.includes(S.k), k); assert.ok(!S.deck.some(x => secret.includes(x)), k + ' : aucun familier secret'); S.deck.forEach(x => assert.ok(G.RUNES[x].includes(S.ru[x]), k + ' ' + x)); });
+  assert.deepEqual([G.rivalOf('bloc', 0, 9).runes, Object.keys(G.rivalOf('bloc', 10, 9).runes).length], [{}, 5]); assert.deepEqual(G.rivalOf('ogre', 5, 9), G.rivalOf('ogre', 5, 9)); assert.equal(G.rivalOf('inconnu', 5, 9).sty, G.STY[0]);
+  /* le Damier écarte ses Follets, le Bloc rapproche ses Renuits */
+  const act = (sty, put) => { const st = G.start({seed: 3, deck: G.STYLES[sty].deck}); st.sty = sty; st.iq = 1; st.shards = 0; put(st.grid); for (let i = 0; i < 6; i++) G.botAct(st); return st; };
+  const far = act('damier', g => { g[6] = U('renard', 2); g[7] = U('renard', 2); g[14] = U('rhino', 2); }), solo = far.grid.map((u, i) => u && u.k === 'renard' ? G.rule(far, i) : null).filter(x => x !== null); assert.deepEqual(solo, [1, 1], 'plus aucun Follet collé');
+  const near = act('bloc', g => { g[0] = U('panda', 2); g[1] = U('panda', 3); g[14] = U('panda', 2); g[5] = U('rhino', 2); }); assert.ok(near.grid.some((u, i) => u && u.k === 'panda' && i !== 14 && G.rule(near, i) > 1), 'un Renuit de plus dans le bloc');
+  /* l'Ogre mange quand son plateau est plein */
+  const og = act('ogre', g => { for (let i = 0; i < 15; i++) g[i] = U(i === 7 ? 'sanglier' : ['lion', 'renard', 'corbeau', 'ours'][i % 4], i === 7 ? 3 : 1 + (i % 2)); }); og.shards = 0; assert.ok(og.grid.some(u => u && u.fed > 0), 'il a mangé');
+  /* un débutant perd plus de tours qu'un expert, et l'expert en perd encore quelques-uns */
+  const lost = iq => { let n = 0; for (let s = 1; s <= 400; s++) { const st = G.start({seed: s, deck: G.STYLES.damier.deck}); st.sty = 'damier'; st.iq = iq; st.R(); G.botAct(st); if (!st.spawns) n++; } return n; }; const a = lost(0), b = lost(1); assert.ok(a > 2 * b && b > 0 && a < 120, 'tours perdus : ' + a + ' et ' + b);
+  /* tous jouables : le plus faible se bat, un duel finit */
+  G.STY.forEach(k => { const d = G.duelRun({seed: 21, level: 1, bot: G.rivalOf(k, 1, 21), meEvery: 1}); assert.ok(d.over && d.b.sty === k && d.b.dm && d.t < 60 * 15, k); });
+});

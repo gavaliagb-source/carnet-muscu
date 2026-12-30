@@ -149,18 +149,16 @@ const GardeUI = (function () {
   const deck = () => decks()[di()];
   let pickSet = null, slowmo = 0, white = 0, holdT = 0;
   const best = () => +ls().best || 0;
-  /* Rivaux d'entraînement : des robots, un nom par niveau (0 à 10). On gagne : le suivant est plus fort. On perd : il redescend d'un cran. */
-  const RIVAL = [['Mannequin de paille', 'Straw dummy'], ['Apprenti gardien', 'Apprentice warden'], ['Garde du pré', 'Meadow guard'], ['Veilleur de nuit', 'Night watcher'], ['Sentinelle', 'Sentinel'], ['Gardien aguerri', 'Seasoned warden'],
-    ['Capitaine de la Garde', 'Guard captain'], ['Maître des Runes', 'Rune master'], ['Champion du Refuge', 'Refuge champion'], ['Légende de la Garde', 'Guard legend'], ['Gardien sans pareil', 'Peerless warden']];
+  /* Rivaux d'entraînement : cinq robots, chacun son groupe, sa classe de héros et sa façon de jouer (Garde.STYLES ; onze niveaux de force, 0 à 10).
+     On gagne : le rival suivant, un niveau plus haut. On perd : le même revient, un niveau plus bas (la revanche). n : nom ; d : comment il joue. */
+  const RIVAL = {damier: {n: ['Le Damier', 'The Checkerboard'], d: ['Il garde ses Follets loin les uns des autres : seuls, ils attaquent bien plus vite.', 'Keeps its Wisps away from each other: alone, they attack much faster.']},
+    bloc: {n: ['Le Bloc', 'The Block'], d: ['Il colle ses Renuits ensemble : chaque voisin leur donne une cible de plus.', 'Packs its Duskfoxes side by side: each neighbour gives them one more target.']},
+    compteur: {n: ['Le Compteur', 'The Counter'], d: ['Il compte ses Suirons : à 1, 4, 7 ou 10, leur poison double.', 'Counts its Sootlings: at 1, 4, 7 or 10, their poison doubles.']},
+    ogre: {n: ['L’Ogre', 'The Ogre'], d: ['Son Mange-Rouille dévore ses petits familiers et frappe de plus en plus fort.', 'Its Rusteater devours small familiars and hits harder and harder.']},
+    econome: {n: ['L’Économe', 'The Saver'], d: ['Il fusionne ses Reliquaires pour récolter des Éclats, puis bâtit un gros plateau.', 'Merges its Reliquaries to collect Shards, then builds a big board.']}};
   const duelRec = () => { const d = ls().duel || {}, n = x => Math.max(0, x | 0); return {lv: Math.min(10, d.lv == null ? 1 : n(d.lv)), w: n(d.w), l: n(d.l)}; };
-  const rivalNm = lv => t(...RIVAL[lv]) + ', ' + t('niveau', 'level') + ' ' + (lv + 1);
-  /* Le groupe du rival : 5 familiers au hasard parmi ceux que le joueur peut voir (jamais un secret pas encore trouvé), dont au moins deux qui frappent fort ; plus il est haut, plus il porte de Runes */
-  function rivalSet(seed, lv) {
-    let q = seed % 2147483647 || 1; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }, take = L => L.splice(Math.floor(rnd() * L.length), 1)[0];
-    const pool = keys(), hit = pool.filter(k => KINDS[k][0] === 'dmg'), dk = [take(hit), take(hit)], rest = pool.filter(k => !dk.includes(k)); while (dk.length < 5) dk.push(take(rest));
-    const ru = {}; dk.forEach(k => { if (rnd() < lv / 10) ru[k] = Garde.RUNES[k][rnd() < 0.5 ? 0 : 1]; });
-    const hs = Garde.HEROES.filter(Boolean); return {deck: dk, runes: ru, hero: hs[Math.floor(rnd() * hs.length)]};
-  }
+  const rivalSty = w => Garde.STY[w % Garde.STY.length];   /* une victoire amène le rival suivant ; aucun champ de plus à garder */
+  const rivalNm = (sty, lv) => t(...RIVAL[sty].n) + ', ' + t('niveau', 'level') + ' ' + (lv + 1);
   let rival = null;
   /* Premiers pas : un conseil à la fois, tant que le geste n'a pas été fait une fois (gardé sur le téléphone dans tut). Personne ne doit avoir besoin qu'on lui explique le jeu. */
   const TIPS = {s: ['Touche Invoquer : un familier arrive sur une case au hasard.', 'Tap Summon: a familiar lands on a random tile.'],
@@ -197,6 +195,11 @@ const GardeUI = (function () {
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   /* ---------- Accueil : le groupe et les arbres de Runes ---------- */
+  /* Le prochain rival : on voit sa classe, sa façon de jouer et son groupe avant de l'affronter */
+  function rivalCard(dr) {
+    const sty = rivalSty(dr.w), S = Garde.STYLES[sty], R = RIVAL[sty]; let bust = ''; try { bust = pclImg(S.hero, 54); } catch (e) {}
+    return `<div class="gd-hs rv"><span class="gd-hp">${bust || heroIc(S.hero, 26)}</span><span class="gd-ht"><small>${t('Ton prochain rival', 'Your next rival')}, ${t('niveau', 'level')} ${dr.lv + 1}</small><b>${E(t(...R.n))}</b><i>${E(t(...R.d))}</i><i class="gd-rk">${heroIc(S.hero, 14)} ${E(pclName(S.hero))}, ${t(...HERO[S.hero].n)}</i><span class="gd-rf">${S.deck.map(k => `<img src="${famSrc(k, 2)}" alt="${E(nm(k))}" title="${E(nm(k))}" loading="lazy">`).join('')}</span></span></div>`;
+  }
   function home() {
     scr = 'home'; stop(); music('calm'); const b = best(), ru = runes(); if (!pickSet) pickSet = deck().slice(); const n = pickSet.length, hk = heroK(), H = HERO[hk], cur = di(), dr = duelRec();
     let bust = ''; try { if (hk) bust = pclImg(hk, 54); } catch (e) {}
@@ -211,9 +214,10 @@ const GardeUI = (function () {
         <div class="gd-cnt${n === 5 ? ' ok' : ''}"><div class="gd-tabs" role="tablist">${[0, 1, 2].map(i => `<button class="${i === cur ? 'on' : ''}" data-g="deck" data-i="${i}" role="tab" aria-selected="${i === cur}">${t('Groupe', 'Party')} ${i + 1}</button>`).join('')}</div><span>${n} ${t('sur', 'of')} 5</span></div>
         <div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
         ${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 14)} ${dr.w} ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</span>` : ''}
+        ${rivalCard(dr)}
         ${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(locked) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}
       </div>
-      <div class="gd-foot">${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 18)} ${t('Affronter un rival', 'Face a rival')}</b><small>${E(rivalNm(dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
+      <div class="gd-foot">${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 18)} ${t('Affronter un rival', 'Face a rival')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
         : `<button class="gd-go no" data-g="play">${n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button>`}</div></div>`;
   }
   /* Fiche d'un familier : une image, sa règle, ses chiffres, puis l'arbre des Runes (un palier par ligne, deux Runes au choix, comme un arbre de talents).
@@ -245,10 +249,10 @@ const GardeUI = (function () {
   function play(vs) {
     if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose();
     const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
-    if (vs) { const lv = duelRec().lv; rival = {...rivalSet(seed, lv), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
+    if (vs) { const R0 = duelRec(), lv = R0.lv; rival = {...Garde.rivalOf(rivalSty(R0.w), lv, seed), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
-    el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button>${duel ? `<span class="gd-rv"><span class="gd-ra">${heroIc(rival.hero, 18)}</span><span class="gd-rt"><b>${E(t(...RIVAL[rival.lv]))}</b><small>${t('Rival', 'Rival')}, ${t('niveau', 'level')} ${rival.lv + 1}</small></span></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
+    el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button>${duel ? `<span class="gd-rv"><span class="gd-ra">${heroIc(rival.hero, 18)}</span><span class="gd-rt"><b>${E(t(...RIVAL[rival.sty].n))}</b><small>${t('Rival', 'Rival')}, ${t('niveau', 'level')} ${rival.lv + 1}</small></span></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
       <canvas class="gd-cv"></canvas>
       <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn" style="--egg:url(${eggSrc()})"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
       <div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div></div>`;
@@ -639,9 +643,9 @@ const GardeUI = (function () {
       const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
       el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : ''}"><div class="gd-sheet"><span class="gd-medal">${icon(win ? 'trophy' : nul ? 'swords' : 'shield', 30)}</span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3>
         <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
-        <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.lv]))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
+        <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
         ${dmgTable(A)}
-        <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(lv2))}</b></p>
+        <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(rivalSty(o.duel.w), lv2))}</b></p>
         <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`);
       return; }
     const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }

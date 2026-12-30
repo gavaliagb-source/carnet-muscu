@@ -107,6 +107,8 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-modes button { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; margin: 0; padding: 6px 8px; line-height: 1.15; }
 .gd-modes b { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; } .gd-modes .gd-solo b { font-size: 14.5px; }
 .gd-modes small { font-size: 11.5px; font-weight: 600; opacity: .78; text-wrap: balance; }
+.gd-hs.rv { margin-top: 10px; border-color: rgba(255, 140, 140, .4); } .gd-hs.rv .gd-hp { border-color: #ffb4a8; } .gd-hs.rv .gd-ht b { color: #ffb4a8; }
+.gd-ht i.gd-rk { display: flex; align-items: center; gap: 5px; color: #a9b5c7; } .gd-rf { display: flex; gap: 6px; margin-top: 4px; } .gd-rf img { width: 34px; height: 34px; object-fit: contain; }
 .gd-top.vs { gap: 8px; }
 .gd-rv { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .gd-ra { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #2a1c24; color: #ffb4a8; box-shadow: 0 0 0 1.5px rgba(255, 140, 140, .55); overflow: hidden; } .gd-ra img { width: 100%; height: 100%; object-fit: cover; }

@@ -102,7 +102,7 @@ const Garde = (() => {
     const A = st.grid[a], B = st.grid[b], rk = B.rk + 1, ga = FAM[A.k].graft, gb = FAM[B.k].graft;
     const k = A.k !== B.k ? (ga ? B.k : A.k) : ga ? A.k : pickK(st);   /* greffe : l'autre garde son espèce ; deux Mousselin : un Mousselin plus haut ; sinon, hasard du groupe */
     let back = 0; [A, B].forEach(u => { if (FAM[u.k].refund) back += FAM[u.k].refund * u.rk; });
-    if (back) { st.shards += back; st.ev.push({t: 'gain', i: b, n: back}); }
+    if (back) { back = Math.round(back * (st.eco || 1)); st.shards += back;   /* comme tout gain d'un rival de duel */ st.ev.push({t: 'gain', i: b, n: back}); }
     st.grid[a] = null; st.grid[b] = {k, rk, cd: 0.4, n: 0};
     return true;
   }
@@ -148,7 +148,7 @@ const Garde = (() => {
     else if (h === 'gr') { if (!live.length) return false; live.forEach(f => hurt(st, f, f.hp * (big(f) ? 0.1 : 0.3), -2)); }
     else if (h === 'mr') { if (!live.length) return false; const f = live[0]; hurt(st, f, big(f) ? f.max * 0.15 : f.hp + 1, -2); }
     else if (h === 'rs') { const ok = units.filter(i => st.grid[i].rk < RK_MAX); if (!ok.length) return false; const i = ok[Math.floor(st.R() * ok.length)]; st.grid[i].rk++; st.ev.push({t: 'up', i}); }
-    else if (h === 'ms') { const n = cost(st) * 2; st.shards += n; st.ev.push({t: 'gain', i: units.length ? units[0] : 7, n}); }
+    else if (h === 'ms') { const n = Math.round(cost(st) * 2 * (st.eco || 1)); st.shards += n; st.ev.push({t: 'gain', i: units.length ? units[0] : 7, n}); }
     st.hc = 0; st.ev.push({t: 'hero', h}); return true;
   }
   /* Un toucher réveille un familier endormi par un boss */
@@ -350,7 +350,7 @@ const Garde = (() => {
   /* n : monstres du flot par vague (peu nombreux mais costauds et vifs, fs fois plus rapides qu'en jeu seul : on les voit avancer et s'user au lieu de mourir au portail) ;
      rew : Éclats par monstre battu en duel (le plateau doit être plein vers la vague 3), rg : hausse par vague ; h0, h1, t1, h2, t2, h3 : vie d'un monstre du flot (voir hpFlow) ; ek : un Élite du flot vaut ek monstres ;
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
-  const DU = {pre: 3, ref: 7, next: 3.5, n: 18, fs: 1.2, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.58], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 14, f: 11, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 3, ref: 7, next: 3.5, n: 18, fs: 1.2, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 14, f: 11, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.55, 0], [0.62, 0.1], [0.70, 0.2], [0.78, 0.3], [0.88, 0.4], [0.55, 0.5], [0.67, 0.6], [0.80, 0.7], [0.95, 0.8], [1.08, 0.9], [1.32, 1]]};
@@ -373,6 +373,7 @@ const Garde = (() => {
     /* le rival a toujours ma force : des familiers au niveau moyen des miens, un héros au niveau du mien (plus tard, contre de vrais joueurs : un classement) */
     const b = start({...(o.bot || {}), pw: bpw, hw: a.hw, seed: seed + 7919});
     a.hold = b.hold = true; a.iq = 1; b.eco = DU.lv[level][0]; b.iq = DU.lv[level][1];
+    if (o.bot && STYLES[o.bot.sty]) { b.sty = o.bot.sty; b.eco *= styEco(b.sty, level); }
     /* ordre des boss : tiré une fois par duel, le même pour les deux camps ; le plus simple (les sbires) ouvre toujours */
     const R = rng(seed + 104729), mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), x = L[i]; L[i] = L[j]; L[j] = x; } return L; };
     const L = ['meute'].concat(mix(['dodo', 'pousse', 'scission', 'fievre']).slice(0, 3), mix(BOSSES.slice()));   /* vagues 1 à 4 : les sbires puis trois boss doux ; ensuite les huit, mêlés */
@@ -419,12 +420,76 @@ const Garde = (() => {
   /* Deux joueurs simulés l'un contre l'autre (réglage et tests) : le « joueur » agit toutes les meEvery secondes */
   function duelRun(o = {}) { const d = duel(o), me = o.meEvery || 0.5; let a = 0; for (let j = 0; j < 60 * 30 * 45 && !d.over; j++) { duelStep(d, 1 / 30); d.a.ev.length = 0; d.bev.length = 0; if (o.meEvery !== Infinity && (a -= 1 / 30) <= 0) { a = me; botAct(d.a); } } return d; }
 
+  /* Les cinq rivaux (30 déc. 2026, demande du propriétaire ; étude : .claude/rush-royale-analyse.md, point 15). Chacun a son groupe, sa classe de héros et sa façon de jouer.
+     k : l'espèce qu'il chouchoute ; w : ce qu'elle pèse de plus quand il choisit où placer et quoi fusionner ; ru : ses Runes préférées ; eat : son Mange-Rouille mange dès que le plateau est plein ;
+     eco : correction de butin [niveaux 0 à 4, 5 à 8, 10], pour que les cinq se valent à niveau égal (mesurée : audit compagnon). */
+  const STYLES = {
+    damier: {deck: ['renard', 'rhino', 'pegase', 'corbeau', 'salamandre'], hero: 'r', k: 'renard', w: 2, ru: {renard: 'flambee', rhino: 'rouille', pegase: 'halo', corbeau: 'tache', salamandre: 'meche'}, eco: [0.83, 0.72, 0.56]},
+    bloc: {deck: ['panda', 'rhino', 'axolotl', 'pegase', 'souris'], hero: 'gs', k: 'panda', w: 2.4, ru: {panda: 'constellation', rhino: 'enclume', axolotl: 'mousse', pegase: 'cendre', souris: 'minuit'}, eco: [1.17, 0.73, 0.6]},
+    compteur: {deck: ['panthere', 'chauve', 'araignee', 'herisson', 'axolotl'], hero: 'm', k: 'panthere', w: 4, ru: {panthere: 'venin', chauve: 'rosace', araignee: 'toile', herisson: 'bouilloire', axolotl: 'racines'}, eco: [1.23, 1.08, 1.14]},
+    ogre: {deck: ['sanglier', 'lion', 'renard', 'corbeau', 'ours'], hero: 'g', k: 'sanglier', w: 2, eat: 1, ru: {sanglier: 'gloutonnerie', lion: 'abysse', renard: 'brasier', corbeau: 'encrier', ours: 'seve'}, eco: [0.6, 0.9, 0.9]},
+    econome: {deck: ['tortue', 'lion', 'herisson', 'araignee', 'ours'], hero: 'ms', k: 'tortue', w: 1.3, ru: {tortue: 'veilleuse', lion: 'ressac', herisson: 'tisane', araignee: 'pelote', ours: 'souche'}, eco: [0.7, 0.62, 0.62]}
+  };
+  const STY = Object.keys(STYLES);
+  const styEco = (k, lv) => { const e = STYLES[k].eco; return lv < 5 ? e[0] : lv <= 8 ? e[1] : e[1] + (e[2] - e[1]) * (lv - 8) / 2; };
+  /* Le groupe d'un rival : son style, ses Runes (une chance sur dix de plus par niveau pour chacune), tirées avec la graine du duel */
+  function rivalOf(sty, level, seed) { const S = STYLES[sty] || STYLES[STY[0]], R = rng((seed || 1) + 31), ru = {}; S.deck.forEach(k => { if (R() < level / 10) ru[k] = S.ru[k]; }); return {sty: STYLES[sty] ? sty : STY[0], deck: S.deck.slice(), runes: ru, hero: S.hero}; }
+
+  /* Ce que vaut un plateau (dégâts par seconde estimés, règles des familiers comprises) : le rival compare ses gestes avec */
+  function boardVal(st, g, more) {
+    const S = STYLES[st.sty], cnt = {}; let R = 0, v = 0; g.forEach(u => { if (u) { cnt[u.k] = (cnt[u.k] || 0) + 1; R += u.rk; } });
+    g.forEach((u, i) => {
+      if (!u) return; const C = FAM[u.k], N = around(i), same = N.filter(j => g[j] && g[j].k === u.k).length, lm = 1 + 0.5 * lvp(st, u.k); let d = C.d / C.i * u.rk * lm * (u.weak ? WEAK : 1), m = 1;
+      N.forEach(j => { if (g[j] && g[j].k === 'pegase') m += FAM.pegase.aura + 0.05 * (g[j].rk - 1) + 0.04 * lvp(st, 'pegase'); }); d *= m;
+      if (u.k === 'panda') d *= 1 + 0.75 * same;
+      if (C.splash) d *= 1.5; if (C.solo && !same) d /= C.solo; if (C.board) d *= 1 + C.board * R; if (C.eat) d *= 1 + C.eat * (u.fed || 0);
+      if (C.root) d *= 1 + C.root * Math.min(20, (u.age || 0) / 4); if (C.grow) d *= 1 + C.grow * Math.min(40, st.merges + (more || 0)); if (C.focus) d *= 1.8; if (C.crowd) d *= 2.5;
+      if (C.parity) d *= cnt[u.k] % 2 ? 1.7 : 1.33;
+      if (C.poison) d += C.poison * u.rk * lm * (cnt[u.k] % 3 === 1 ? C.odd : 1) * 0.6;
+      if (C.ink) d += 10; if (C.slow) d += 7; if (C.stun) d += 4; if (C.gain) d += 4 * u.rk; if (C.pool) d += 9 * u.rk; if (C.back) d += 9; if (C.clock) d += 10;
+      v += S && u.k === S.k ? d * S.w : d;
+    });
+    return v;
+  }
+  /* Valeur du plateau après une fusion (moyenne des cinq espèces quand elle est tirée au hasard) */
+  function mergeVal(st, a, b) {
+    const A = st.grid[a], B = st.grid[b], g = st.grid.slice(), put = (k, rk, weak) => { g[a] = null; g[b] = {k, rk, weak}; return boardVal(st, g, 1); };
+    if (isCopy(st, a, b)) { const lu = FAM[A.k].copy ? a : b, o = lu === a ? B : A; g[lu] = {k: o.k, rk: o.rk, weak: 1}; return boardVal(st, g); }
+    if (A.k !== B.k) return put(FAM[A.k].graft ? B.k : A.k, B.rk + 1); if (FAM[A.k].graft) return put(A.k, B.rk + 1);
+    return st.deck.reduce((n, k) => n + put(k, B.rk + 1), 0) / 5;
+  }
+  /* La meilleure fusion (rang max au plus) ; un joueur distrait prend la première qu'il voit */
+  function pickMerge(st, max, lazy) { let q = null, bv = -1; for (let a = 0; a < SLOTS; a++) if (st.grid[a] && st.grid[a].rk <= max) for (let b = 0; b < SLOTS; b++) if (canMerge(st, a, b)) { if (lazy) return [a, b]; const v = mergeVal(st, a, b); if (v > bv) { bv = v; q = [a, b]; } } return q; }
+  /* Le meilleur échange du Rouillard, s'il rapporte au moins 3 % */
+  function pickSwap(st) {
+    let q = null, bv = boardVal(st, st.grid) * 1.03;
+    for (let a = 0; a < SLOTS; a++) if (st.grid[a] && FAM[st.grid[a].k].swap) for (let b = 0; b < SLOTS; b++) if (canSwap(st, a, b)) { const g = st.grid.slice(), A = {...g[a], age: 0}, B = g[b] ? {...g[b], age: 0} : null; g[a] = B; g[b] = A; const v = boardVal(st, g); if (v > bv) { bv = v; q = [a, b]; } }
+    return q;
+  }
+  /* Un rival qui a du style. Rend true s'il a joué, false s'il hésite (il perd son tour), null si c'est au jeu de base de décider.
+     Ses erreurs sont humaines et plus rares quand il est fort : il hésite, oublie un échange, fusionne la première paire venue, lance son héros trop tôt. */
+  function styleAct(st, iq, danger) {
+    const S = STYLES[st.sty], miss = 1 - iq;
+    if (st.R() < 0.03 + 0.12 * miss) return false;
+    if (danger) return null;
+    if (st.R() < 0.25 + 0.75 * iq) { const q = pickSwap(st); if (q) return swap(st, q[0], q[1]); }
+    const fr = free(st).length;
+    if (iq < 0.5) { const q = st.R() < 0.6 ? pickMerge(st, fr < 3 ? RK_MAX : 2) : null; return q ? merge(st, q[0], q[1]) : null; }   /* le débutant fusionne aussi vite que d'habitude, mais il pense souvent à sa vedette */
+    if (fr > 1) return null;
+    if (S.eat && !fr) { let q = null, bv = 0; for (let a = 0; a < SLOTS; a++) for (let b = 0; b < SLOTS; b++) if (canEat(st, a, b) && st.grid[b].rk <= 2 && st.grid[b].k !== 'sanglier') { const v = (st.grid[a].fed || 0) + st.grid[a].rk * 3 - st.grid[b].rk; if (v > bv) { bv = v; q = [a, b]; } } if (q) return eat(st, q[0], q[1]); }
+    const c = cost(st); if (st.shards < c * 0.5) return null;
+    const up = st.deck.some(k => lvCost(st, k) != null && count(st, k)), q = pickMerge(st, up ? 1 : RK_MAX, st.R() < 0.5 * miss);
+    return q ? merge(st, q[0], q[1]) : null;
+  }
+
   /* Joueur simulé (rival du duel, réglage, tests). st.iq (0 à 1, 1 si absent) = sa jugeote :
      sous 0,5 il joue en débutant (fusionne dès qu'il peut) ; dès 0,3 il retient la rangée que le vent pousse ; dès 0,5 il remplit son plateau avant de fusionner ;
      dès 0,8 il choisit le renfort qui rapporte le plus, garde de quoi invoquer une fois avant le Reflet et, plateau plein, fait manger un familier par son Mange-Rouille. */
   function botAct(st) {
     const iq = st.iq == null ? 1 : st.iq, tough = st.foes.some(f => big(f));
-    if (heroReady(st) && (st.foes.length > 2 || tough) && heroCast(st)) return true;
+    const wait = st.sty && iq >= 0.6 && 'grm'.includes(st.hero) && !tough && st.bossIn != null && st.bossIn < 10 && !st.foes.some(f => f.p > 0.75);   /* un fort rival garde son coup de héros pour le Reflet et le boss */
+    if (heroReady(st) && !wait && (st.foes.length > 2 || tough) && heroCast(st)) return true;
+    if (st.sty) { const r = styleAct(st, iq, !!(st.push || st.met || st.grid.some(u => u && (u.sleep > 0 || u.mark > 0 || u.doom > 0 || u.sick > 0)))); if (r !== null) return r; }
     for (let i = 0; i < SLOTS; i++) if (st.grid[i] && st.grid[i].sleep > 0) return wake(st, i);
     if (st.push && iq >= 0.3) return hold(st, st.push.r * COLS);
     if (st.met && st.grid[st.met.i]) { const m = st.met.i; for (let b = 0; b < SLOTS; b++) if (canMerge(st, m, b)) return merge(st, m, b); const f = free(st); if (f.length && canSwap(st, m, f[0])) return swap(st, m, f[0]); for (let b = 0; b < SLOTS; b++) if (st.grid[b] && st.grid[b].rk < st.grid[m].rk && canSwap(st, m, b)) return swap(st, m, b); }
@@ -453,6 +518,6 @@ const Garde = (() => {
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
   return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HEROES, HERO_T, heroReady, heroCast,
-    duel, duelStep, duelRun, DU, waveT, bossCount, bossHp, refShare, hpFlow, hpPal, flowKind, power, PW_MAX, HW_MAX, rule, MET_T, MARK_T, DOOM_T, PUSH_T, SICK_T, CRIT, CRIT_X, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun, _addFoe: addFoe, _bossPower: bossPower};
+    duel, duelStep, duelRun, DU, STYLES, STY, rivalOf, boardVal, pickMerge, pickSwap, waveT, bossCount, bossHp, refShare, hpFlow, hpPal, flowKind, power, PW_MAX, HW_MAX, rule, MET_T, MARK_T, DOOM_T, PUSH_T, SICK_T, CRIT, CRIT_X, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun, _addFoe: addFoe, _bossPower: bossPower};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

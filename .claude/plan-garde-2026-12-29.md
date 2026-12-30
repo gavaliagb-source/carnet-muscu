@@ -79,8 +79,9 @@
 - Les huit boss de la Garde servent aux guildes ; pas besoin de redessiner ceux du raid. Retirer le raid actuel : il n'est pas sûr, lui demander avant.
 - **Étude des bons joueurs faite** : `.claude/rush-royale-analyse.md`, point 15.
 
-**Proposé pour le robot (rien de codé, en attente de son oui)**
+**Rivaux robots : oui du propriétaire, codés le 30 déc.** (« ils doivent utiliser aussi des classes différentes »). Pas fait : remplir exprès le plateau avant un boss qui vise au hasard.
 1. Cinq ou six rivaux, chacun avec un groupe et une façon de jouer reconnaissable : le Damier (Follet), le Bloc (Renuit), le Compteur (Suiron 1, 4, 7), l'Ogre (Mange-Rouille, Larve), l'Économe (Reliquaire).
 2. Il place, choisit ses fusions, protège son attaquant principal, remplit son plateau avant un boss qui vise au hasard, fusionne tout de suite l'unité visée.
 3. Erreurs voulues, plus rares chez les forts : échange oublié, copie de trop, fusion trop tôt en haut rang, héros en retard, lenteur.
 4. La force monte et descend selon les résultats du joueur. Réglage : 40 duels par rival et par profil (audit `compagnon`).
+- **Oui : import de Hevy** : l'historique donne le niveau du héros, les médailles et l'Or ; nourriture, œufs et coffres viennent seulement des séances faites dans Runelift.
