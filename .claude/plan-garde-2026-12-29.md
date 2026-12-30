@@ -122,3 +122,9 @@
 - L'œuf de la fête de Noël revient rarement dans la boutique à partir du 1er avril 2027 (`BQ_SNOW`) ; ceux qui l'ont eu à Noël ont leur date dans `S.comp.own.globelin.at`. Reste à faire : leur apparence spéciale.
 - Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15.
 - Tour complet de l'appli (nuit du 30 déc. 2026) : 121 tests d'écran verts, 264 écrans ouverts en version web, iPhone et Android sans erreur, robot sur 16 carnets : un seul défaut (guilde, NaN), réparé.
+
+## Nouvelle allure (30 déc. 2026, choix du propriétaire, par la voix ; rien de codé encore)
+- Oui : maps redessinées au complet (cases pâles, chemin d'une autre couleur, décor discret), à lui montrer avant ; héros dans le style des familiers (grosse tête), **tous à la même grandeur**.
+- Familiers sur les cases : ceux d'avant sont « laids » (images de fiche rapetissées). Façon A (dessin exprès pour le plateau, trois quarts, grosse tête, contour épais, air doux) montrée dans une vraie partie : attend son avis.
+- Fiche d'un familier : mélange de la 1 (onglets, cases, flèches) et de la 2 (familier en grand). Montrée, attend son avis.
+- Menu Combat avec ligue et missions : refusé (« pas beau, l'autre avant était plus beau »). Quatre versions montrées, attend son choix.
