@@ -652,3 +652,4 @@
 | 2026-12-30 | 12.385.0 | Claude | src/js/compagnon/garde-map.js (nouveau), garde-ui.js (fit, drawFoe, dmg, cutShow, chestShow, giveShow, repl), garde-combat.css, assets/garde/maps, marche, ui, heros/tete ; tests/garde-browser.js. |
 | 2026-12-30 | 12.385.1 | Claude | garde-ui.js (drawUnit). Le reste : fiche et audit compagnon. |
 | 2026-12-30 | 12.386.0 | Claude | 26e passe. Toile de décor à part, glow/text/sheet dans garde-map.js, lagWatch, life(m) et .mv-*, tabGo, --sat partout dans garde*.css, Égide dans garde-engine.js, assets/garde/boss. Audit compagnon à jour. |
+| 2026-12-30 | 12.387.0 | Claude | 27e passe. FAM/RAR/RUNES/STYLES (garde-engine.js), ROLE/RUNE/ruleTx (garde-ui.js), RIG (mouvement.js). Audit compagnon à jour. |
