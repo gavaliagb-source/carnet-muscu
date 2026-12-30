@@ -202,8 +202,15 @@ const GardeUI = (function () {
   function foodPop(f0) {
     popClose(); pop = 'food'; const row = f => { const from = gfFrom(f); return `<div class="gd-fr${f === f0 ? ' on' : ''}" style="--f:${GF_FAM[f].c}">${gfImg(f, 40)}<span><b>${E(gfName(f))}&nbsp;:&nbsp;${gfN(f)}</b><small>${E(t('Famille', 'Family'))} ${E(t(...GF_FAM[f].n))}</small></span><button data-g="swapf" data-f="${f}" ${from ? '' : 'disabled'} aria-label="${E(t('Échanger 3 contre 1', 'Trade 3 for 1') + ' : ' + gfName(f))}">${from ? `<i>−3</i>${gfImg(from, 18)}<b>+1</b>` : t('Il en faut 3 d’une autre', 'You need 3 of another')}</button></div>`; };
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${t('Garde-manger', 'Larder')}</h3>
-      <p class="gd-role">${t(`Chaque famille a sa nourriture. Une séance finie en donne ${GF_WO}, et chaque coffre gagné en donne aussi.`, `Each family has its own food. A finished workout gives ${GF_WO}, and every chest you earn gives some too.`)}</p><div class="gd-frs">${GF_K.map(row).join('')}</div>
+      <p class="gd-role">${t(`Chaque famille a sa nourriture. Tu en gagnes à chaque partie : ${GF_PLAY.win} par rival battu, et un coffre d’arène toutes les ${GF_PLAY.chestN} victoires.`, `Each family has its own food. You earn some every game: ${GF_PLAY.win} per rival beaten, and an arena chest every ${GF_PLAY.chestN} wins.`)}</p><div class="gd-frs">${GF_K.map(row).join('')}</div>
       <p class="gd-note">${t('L’échange prend 3 portions de ta plus grosse réserve.', 'A trade takes 3 portions from your biggest pile.')}</p></div></div>`);
+  }
+  /* Coffre d'arène : cinq pastilles, une par victoire (les cinq rivaux battus = un coffre) */
+  const chestBar = w => `<div class="gd-ch" aria-label="${E(t(`Coffre d’arène : ${w % GF_PLAY.chestN} victoires sur ${GF_PLAY.chestN}`, `Arena chest: ${w % GF_PLAY.chestN} wins of ${GF_PLAY.chestN}`))}">${icon('gift', 18)}<b>${t('Coffre d’arène', 'Arena chest')}</b><span>${Array.from({length: GF_PLAY.chestN}, (_, i) => `<i class="${i < w % GF_PLAY.chestN ? 'on' : ''}"></i>`).join('')}</span></div>`;
+  /* Ce que la partie a donné, sur la feuille de fin */
+  function gainBox(r, w) {
+    if (!r) return ''; const one = ([f, n]) => `<span>${gfImg(f, 28)}<b>+${n}</b></span>`;
+    return `<div class="gd-gain">${r.chest ? `<p>${icon('gift', 20)} ${t('Coffre d’arène ouvert!', 'Arena chest opened!')}</p>` : ''}<div>${r.food.map(one).join('')}${r.gold ? `<span>${goldIc(24)}<b>+${r.gold}</b></span>` : ''}</div></div>${w && !r.chest ? chestBar(w) : ''}`;
   }
   /* Nourrir : barre du niveau et bouton, dans la fiche d'un familier */
   function feedBox(k) {
@@ -231,7 +238,7 @@ const GardeUI = (function () {
         <div class="gd-cnt${n === 5 ? ' ok' : ''}"><div class="gd-tabs" role="tablist">${[0, 1, 2].map(i => `<button class="${i === cur ? 'on' : ''}" data-g="deck" data-i="${i}" role="tab" aria-selected="${i === cur}">${t('Groupe', 'Party')} ${i + 1}</button>`).join('')}</div><span>${n} ${t('sur', 'of')} 5</span></div>
         <div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
         ${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 14)} ${dr.w} ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</span>` : ''}
-        ${larder()}${rivalCard(dr)}
+        ${larder()}${chestBar(dr.w)}${rivalCard(dr)}
         ${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}
       </div>
       <div class="gd-foot">${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 18)} ${t('Affronter un rival', 'Face a rival')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
@@ -659,17 +666,21 @@ const GardeUI = (function () {
     if (!st || !el) return;
     if (duel) { const o = ls(), R = duelRec(), win = duel.win === 'a', nul = duel.win === 'draw', lv2 = Math.max(0, Math.min(10, R.lv + (win ? 1 : nul ? 0 : -1))), w = Math.max(1, st.wave), A = duel.a, B = duel.b;
       o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
+      const gain = gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}); if (gain) save();
       const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
       el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : ''}"><div class="gd-sheet"><span class="gd-medal">${icon(win ? 'trophy' : nul ? 'swords' : 'shield', 30)}</span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3>
         <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
         <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
+        ${gainBox(gain, win ? o.duel.w : 0)}
         ${dmgTable(A)}
         <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(rivalSty(o.duel.w), lv2))}</b></p>
         <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`);
       return; }
     const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
+    const gain = gfPlay({res: 'solo', wave: w, deck: st.deck}); if (gain) save();
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end"><div class="gd-sheet"><h3>${t('Le Refuge est tombé', 'The Refuge has fallen')}</h3><p class="gd-big">${t('Tu as tenu', 'You held for')} <b>${w}</b> ${w > 1 ? t('vagues', 'waves') : t('vague', 'wave')}</p>
       <p class="gd-role">${rec ? t('Nouveau record!', 'New best!') : t('Record : vague', 'Best: wave') + ' ' + (+o.best || 0)} · ${st.kills} ${t('monstres battus', 'monsters beaten')}</p>
+      ${gainBox(gain)}
       ${dmgTable(st)}
       <div class="gd-acts"><button class="gd-go" data-g="play">${t('Rejouer', 'Play again')}</button><button class="gd-sec" data-g="home">${t('Changer mes Runes', 'Change my Runes')}</button></div></div></div>`);
   }
