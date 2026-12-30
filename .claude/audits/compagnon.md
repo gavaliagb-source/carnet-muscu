@@ -114,3 +114,8 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Les chiffres montrés ne sont pas ceux du moteur : un test qui lit un nombre à l'écran doit passer par `pui`. L'équilibrage se fait toujours sur les nombres du moteur.
 - Pas de `cx.filter` (iPhone) : le blanchiment d'un coup se fait en redessinant en `lighter`.
 - **Pas vérifié** : la fluidité sur un vrai téléphone (deux camps de marionnettes, ombres des chiffres et des socles). Si ça saccade, enlever d'abord `shadowBlur`.
+
+## Secrets et équilibrage (30 déc. 2026)
+- Avant de toucher aux forces de la Garde : regarder si le plus fort est un familier difficile à avoir (`COMP[k].egg`). Si oui, le corriger en premier (décision du propriétaire).
+- Les secrets ne s'écrivent ni dans les Nouveautés, ni dans une note de publication, ni dans un indice de l'appli. Une chasse à la méduse déjà commencée (`S.ghost`) marche encore : ne pas retirer `ghostPaint` ni `ghostTap`.
+- Sur le plateau de la Garde, la Rune n'est plus dessinée à côté du familier (demande du propriétaire) : elle se lit sur sa fiche.

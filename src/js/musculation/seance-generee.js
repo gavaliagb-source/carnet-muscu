@@ -57,7 +57,7 @@ function genStart() {
 function startEmpty() {
   if (S.active && !ask('Une séance est déjà en cours. La remplacer?')) { openWorkout(); return; }
   S.active = {routineId: null, routineName: 'Entraînement libre', start: new Date().toISOString(), exercises: []};
-  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); ghostNight();
+  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200);
   setTimeout(() => openPicker({title: 'Ajouter un exercice', cb: addExercise}), 150);
 }
 /* 12.289.0 : une séance terminée n'est jamais perdue ni comptée deux fois. Si une récompense ou un calcul plante après l'enregistrement,

@@ -100,3 +100,9 @@
 - Reste : **le mode en équipe** (deux plateaux, un seul chemin partagé, vies communes, 25 vagues, un boss toutes les cinq vagues, à la vague qui suit chaque boss un bonus et un malus tirés au hasard pour tout le monde, nom du partenaire, émotes) ; bonus de cases ; le nombre de charges sur un familier qui en a ; les six maps et les monstres qui marchent.
 - **Pub récompensée (demandé, capture à l'appui : « à la fin d'une partie », « ça double ta récompense », « nous on se fait de l'argent »)** : le bouton ira dans `chestShow` et la feuille de fin, à côté de Continuer. Proposé : double la nourriture et l'Or de cette partie, au choix du joueur, limite par jour, jamais d'XP ni de niveau de héros, jamais d'œuf rare. Il faut un module natif (Android, iPhone), son compte AdMob, l'avis de consentement, la politique de confidentialité et les déclarations des magasins à jour ; rien sur le web. Attend son oui et son compte.
 - 25e passe faite : maps, monstres qui marchent, émotes, gros chiffres, forme par rang. **Règle du propriétaire : en duel, ni pause ni vitesse.** Restent : le mode en équipe, les talents (à approuver), la boutique du jour (à approuver), les pubs récompensées (à approuver).
+
+## 30 déc. 2026, 3 h : décidé à la voix
+- **Pubs (oui)** : à la fin d'une partie, regarder une pub double la récompense ; à la boutique du jour, une pub la renouvelle (5 par jour au plus). **L'abonnement Premium donne ces bonus sans regarder de pub**, comme le jeu modèle. « C'est pas un pay to win » : jamais de force vendue. Attend le compte AdMob du propriétaire.
+- **Boutique du jour (oui)** : remplace le Couvoir où l'on choisit n'importe quel œuf.
+- Garder l'audit et le plan à jour à chaque passe, « pour pas qu'on soit perdu dans nos démarches ».
+- Ordre proposé : boutique du jour, mode en équipe, talents (à approuver), passe à deux pistes, pubs quand le compte existe.

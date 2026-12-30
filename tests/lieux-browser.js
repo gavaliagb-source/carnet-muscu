@@ -42,6 +42,11 @@ const {APP_VERSION} = require('../runelift-config');
   assert.equal(await p.evaluate(() => S.gold), or0, 'aucun gain'); await p.evaluate(() => { closeAll(); go('trophies', {k: 'tro'}); }); assert.match(await p.textContent('.souvw'), /3 \/ 3/);
   assert.deepEqual(await p.evaluate(() => { const C = o => JSON.parse(JSON.stringify(o)), base = C(S), ici = C(S), la = C(S); base.secrets = {}; ici.secrets = {'l-bois': 'x'}; la.secrets = {'l-mine': 'y'}; const r = reconcileAccount(base, ici, la); return Object.keys((r.data || r.value || r).secrets).sort(); }), ['l-bois', 'l-mine']);
   await p.evaluate(() => { closeAll(); setRoot('village'); render(); Village.open('carriere'); });
+  /* 7 b. Œufs cachés : la Méduse dans l'eau des Prés, la Larve dans la grue ; trois touches, une seule fois, à toute heure */
+  for (const [id, sp] of [['pres', 'fantome'], ['carriere', 'parasite']]) { await p.evaluate(([id, sp]) => { closeAll(); delete S.comp.own[sp]; setRoot('village'); render(); Village.open(id); }, [id, sp]); const tap = () => p.evaluate(() => document.querySelector('#app [data-act="in-lo"]').click());
+    await tap(); await tap(); assert.equal(await p.evaluate(() => modals.length), 0, id); await tap(); await p.waitForSelector('[data-act="in-lp"]'); assert.equal(await p.evaluate(async sp => (await fetch(compEgg(sp))).ok, sp), true); await p.click('[data-act="in-lp"]');
+    assert.deepEqual(await p.evaluate(sp => [!!S.comp.own[sp], S.comp.act], sp), [true, sp]); await p.evaluate(id => { closeAll(); document.querySelectorAll('.evo, .compevo').forEach(x => x.remove()); setRoot('village'); render(); Village.open(id); }, id); assert.equal(await p.locator('[data-act="in-lo"]').count(), 0, id + ' : une seule fois'); }
+  assert.equal(await p.evaluate(() => typeof ghostNight), 'undefined', 'plus d’heure de la nuit'); await p.evaluate(() => { closeAll(); setRoot('village'); render(); Village.open('carriere'); });
   /* 8. L'arche ramène au Village */
   await p.evaluate(() => { closeAll(); Interiors.station('carriere', 'door'); }); assert.equal(await p.evaluate(() => cur().v), 'village');
   assert.deepEqual(perdues, []); assert.deepEqual(errors, []); await b.close(); console.log('Lieux : 3 repères, 24 images, visite libre, familier sur place, butin versé une fois, avis et retour, mine, 3 souvenirs : OK');

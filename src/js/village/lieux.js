@@ -23,13 +23,13 @@ function lieuArt(id) {
   if (LIEUX[id].img) { const M = LIEUX[id]; return {s: [M.img, M.img, M.img, M.img], ar: [16, 9], start: .42, zone: M.zone, pos: M.pos, glow: M.glow, fx: fxLieu(M.fx, 40)}; }
   const L = LIEUX[id], [se, h] = lieuTh(), s = `assets/village/lieux/${id}-${se}-${h}.webp`;
   const temps = se === 'winter' ? [{t: 'snow', x: 50, y: 0, w: 104, r: 9}] : se === 'autumn' ? [{t: 'leaf', x: 50, y: 0, w: 104, r: 1.1}] : h === 'night' ? [{t: 'mote', x: 50, y: 70, w: 80, r: 1.4, c: '#e6ff9a'}] : [];
-  return {s: [s, s, s, s], ar: [16, 9], start: .42, zone: L.zone, pos: L.pos, glow: L.glow, fx: fxLieu([...L.fx, ...temps], se === 'winter' ? 0 : 24)};
+  return {s: [s, s, s, s], ar: [16, 9], start: .42, zone: L.zone, pos: L.pos, glow: L.glow, fx: fxLieu([...L.fx, ...temps, ...(oeufLa(id) ? [OEUFS[id].fx] : [])], se === 'winter' ? 0 : 24)};
 }
 /* Le familier parti ici : dans la scène (toucher = sa fiche) et en portrait sur le repère de la carte */
 const lieuFam = id => { try { const E = encTripSt(); return E.run && E.to === LIEUX[id].to && COMP[E.sp] ? {k: compOfSp(E.sp), back: E.back} : null; } catch (e) { return null; } };
 function lieuScene(id) {
   const f = lieuFam(id), [x, y] = LIEUX[id].fam || [50, 85];
-  return lieuSec(id) + (f ? `<button class="lifam${f.back ? ' back' : ''}" style="left:${x}%;top:${y}%" data-act="in-st" data-b="${id}" data-k="trip" aria-label="${esc(f.k.name)}"><img src="${f.k.img}" alt="" decoding="async" draggable="false"></button>` : '');
+  return lieuSec(id) + lieuOeuf(id) + (f ? `<button class="lifam${f.back ? ' back' : ''}" style="left:${x}%;top:${y}%" data-act="in-st" data-b="${id}" data-k="trip" aria-label="${esc(f.k.name)}"><img src="${f.k.img}" alt="" decoding="async" draggable="false"></button>` : '');
 }
 const lieuTodo = id => { const f = lieuFam(id); return f && f.back ? 1 : 0; };
 const lieuPins = () => Object.keys(LIEUX).filter(id => LIEUX[id].map).map(id => { const f = lieuFam(id), [x, y] = LIEUX[id].map;
@@ -56,6 +56,8 @@ function lieuAct(a, b) {
   if (a === 'in-lg') { encTripGo(LIEUX[b.dataset.b].to, 1); closeAll(); render(); }
   if (a === 'in-lt') { encTripTake(1); closeAll(); render(); }
   if (a === 'in-ls') secTap(b.dataset.b);
+  if (a === 'in-lo') oeufTap(b.dataset.b);
+  if (a === 'in-lp') oeufPrendre(b.dataset.b);
   if (a === 'in-lm' && SOUVENIRS[b.dataset.k]) souvOpen(b.dataset.k);
   if (a === 'in-lv' && LIEUX[b.dataset.k]) { closeAll(); setRoot('village'); render(); Village.open(b.dataset.k); }
 }
@@ -91,4 +93,28 @@ function souvOpen(id, neuf) {
 function souvenirsCard() {
   if (!GAME()) return ''; const ks = Object.keys(SOUVENIRS), n = ks.filter(souvHas).length;
   return `<div class="card sysw souvw"><div class="row between"><span class="sysh">${T('Souvenirs', 'Keepsakes')}</span><b class="small">${n} / ${ks.length}</b></div><p class="small muted" style="margin:6px 0 12px">${T('Les lieux autour du Village en cachent un chacun.', 'The places around the Village each hide one.')}</p><div class="souvg">${ks.map(id => souvHas(id) ? `<button data-act="in-lm" data-k="${id}"><img src="assets/village/lieux/souvenir-${id}.webp" alt="" loading="lazy"><b>${esc(T(...SOUVENIRS[id].n))}</b></button>` : `<div class="lk"><span>${ic('lock', 20)}</span><b>${esc(T(...SOUVENIRS[id].ou))}</b></div>`).join('')}</div></div>`;
+}
+
+/* ---------- Œufs cachés (30 déc. 2026, propriétaire : « les cacher dans la map », comme le Lutin au grenier, au lieu d'une heure de la nuit ou d'un raid perdu) ----------
+   La Méduse de braise dans l'eau des Prés de Brume, la Larve de rouille dans la vieille grue de la Carrière. Trois touches de suite au même endroit. Le seul indice : une lueur presque invisible.
+   Secret : jamais annoncé ni expliqué dans l'appli. Rien n'est gardé à part le familier (S.comp.own) et son titre. */
+const OEUFS = {
+  pres: {sp: 'fantome', z: [86, 55, 13, 24], fx: {t: 'mote', x: 92, y: 68, w: 5, r: .5, c: '#ff7a4a'}, e: ['Œuf tiède', 'Warm egg'], n: ['Un œuf au fond de l’eau', 'An egg at the bottom of the water'], t: ['L’eau devrait être froide, mais elle fume doucement. Une petite braise bouge sous la coquille, comme une lanterne qu’on aurait perdue.', 'The water should be cold, but it steams softly. A small ember moves under the shell, like a lantern someone lost.'],
+    k: 'ghost', tt: ['Titre secret : Guide des âmes.', 'Secret title: Soul guide.']},
+  carriere: {sp: 'parasite', z: [39, 12, 17, 27], fx: {t: 'mote', x: 46, y: 27, w: 5, r: .5, c: '#b7e34a'}, e: ['Œuf rouillé', 'Rusty egg'], n: ['Un œuf coincé dans la grue', 'An egg stuck in the crane'], t: ['La grue ne bouge plus depuis longtemps. Quelque chose s’est fait un nid dans l’engrenage, et l’œuf a pris la couleur du métal.', 'The crane has not moved in a long time. Something nested in its gears, and the egg took on the color of the metal.']}
+};
+const oeufLa = id => { try { return !!OEUFS[id] && GAME() && !compSt().own[OEUFS[id].sp]; } catch (e) { return false; } };
+function lieuOeuf(id) { if (!oeufLa(id)) return ''; const z = OEUFS[id].z, st = `left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%`; return `<i class="intrap lisec lioeuf" style="${st}"></i><button class="inzone" style="${st}" data-act="in-lo" data-b="${id}" aria-label="${T('Un recoin sombre', 'A dark corner')}"></button>`; }
+let oeN = 0, oeT = 0, oeId = '';
+function oeufTap(id) {
+  if (!oeufLa(id)) return; const now = Date.now(); oeN = oeId === id && now - oeT < 4000 ? oeN + 1 : 1; oeT = now; oeId = id;
+  const g = document.querySelector('#app .lioeuf'); if (g) { g.classList.remove('t1', 't2'); void g.offsetWidth; g.classList.add(oeN === 1 ? 't1' : 't2'); }
+  try { haptic(oeN >= 3 ? [30, 40, 60] : 15); sfx(oeN === 1 ? 'trap' : oeN === 2 ? 'shadow' : 'bless'); } catch (e) {}
+  if (oeN < 3) return; oeN = 0; const O = OEUFS[id];
+  modal(`<div style="text-align:center"><img src="${compEgg(O.sp)}" alt="" style="width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 0 18px ${O.fx.c}88)"><h2 style="margin:8px 0 4px">${esc(T(...O.n))}</h2><p class="muted">${esc(T(...O.t))}</p><button class="btn primary block" data-act="in-lp" data-b="${id}">${ic('egg', 16)} ${T('Le prendre', 'Take it')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Le laisser', 'Leave it')}</button></div>`);
+}
+function oeufPrendre(id) {
+  if (!oeufLa(id)) return; const O = OEUFS[id], c = compSt(), from = compOf(); c.own[O.sp] = {h: 0, at: new Date().toISOString()}; c.act = O.sp; if (O.sp === 'fantome' && S.ghost) S.ghost.done = 1; save(); closeAll(); render();
+  try { compEvolve({...from, st: -1, img: compEgg(O.sp), sp: '', mood: 'egg', name: T(...O.e), ready: true}, compOfSp(O.sp)); } catch (e) {}
+  if (O.k) secretGet(O.k, T(...O.tt));
 }

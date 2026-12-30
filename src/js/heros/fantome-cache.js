@@ -8,8 +8,7 @@ const GH_TEST_VIEWS = [
   ['exercises', 'Exercices', 'Exercises']
 ];
 let labGhostRun = null;
-function ghostStart() { if (labGhostRun || S.ghost || !GAME()) return; const h = hashStr('gh' + Date.now()); S.ghost = {n: 0, v: GH_VIEWS[h % GH_VIEWS.length]}; save(); if (GHOST_ART) setTimeout(() => toast(T('Une petite lueur rouge vient de passer près de toi…', 'A small red glow just drifted past you…')), 3500); }
-function ghostNight() { try { const h = new Date().getHours(); if (h >= 2 && h < 5) ghostStart(); } catch (e) {} }
+/* 30 déc. 2026 : plus de départ entre 2 h et 5 h ni au hasard (propriétaire). La méduse est cachée dans les Prés de Brume (OEUFS, lieux.js) ; une chasse déjà commencée (S.ghost) se termine comme avant. */
 function ghostPaint(c) {
   document.querySelectorAll('.ghostf').forEach(x => x.remove());
   ghostTestStatus();
@@ -54,7 +53,6 @@ function ghostTap() {
   document.querySelectorAll('.ghostf').forEach(x => { x.classList.add('out'); x.disabled = true; setTimeout(() => x.remove(), 600); });
   toast(`« ${T(...line)} »`);
 }
-setTimeout(() => { try { if (!S.ghost && GAME() && S.history.length >= 20 && hashStr('ghd' + dkey(new Date()) + (S.useId || '')) % 60 === 0) ghostStart(); } catch (e) {} }, 5000); /* un hasard rare pour les habitués */
 function barnSteal() { /* easter egg (9.204) : une séance oubliée ouverte plus de 5 h, Barnabé passe et se sert dans ton sac */
   try { const A = S.active; if (!GAME() || !A || A.barn || Date.now() - +new Date(A.start) < 5 * 3600e3) return; A.barn = 1;
     const g = Math.min(20, goldN()), h = Math.floor((Date.now() - +new Date(A.start)) / 3600e3); S.gold = goldN() - g; save();

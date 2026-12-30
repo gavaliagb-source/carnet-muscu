@@ -296,7 +296,7 @@ function startWorkout(rid) {
   S.active = {routineId: r.id, routineName: r.name, start: new Date().toISOString(),
     exercises: r.exercises.map(e => { const sets = mkSetsFromRoutine(e, lastFor(e.name)); return {name: e.name, orig: e.name, n0: sets.length, n0w: sets.filter(s => s.t !== 'W').length, ss: e.ss, rest: e.rest, note: '', target: {...e}, sets}; })};
   try { coachWoAdj(S.active); } catch (e) {} /* 12.136.0 : remplacements temporaires et séance allégée du coach (coach.js) */
-  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); ghostNight(); try { if (frOn()) frQueue(false); } catch (e) {} setTimeout(() => liveSync(true), 300); setTimeout(frGo, 2500);
+  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); try { if (frOn()) frQueue(false); } catch (e) {} setTimeout(() => liveSync(true), 300); setTimeout(frGo, 2500);
 }
 /* Mes amis sont prévenus que je commence une séance (un petit message dans leur boîte, lu par leur téléphone même appli fermée) */
 async function frGo() {

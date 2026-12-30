@@ -295,7 +295,7 @@ const Interiors = (() => {
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
-    if (/^in-l[wgtvsm]$/.test(a)) lieuAct(a, b);
+    if (/^in-l[wgtvsmop]$/.test(a)) lieuAct(a, b);
     if (a === 'in-vif' && typeof dvBascule === 'function') dvBascule(); /* couper ou remettre le décor vivant */
     if (a === 'in-trap') trapTap(b);
     if (a === 'in-egg') eggTake();
