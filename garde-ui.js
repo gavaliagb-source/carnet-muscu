@@ -324,6 +324,24 @@ const GardeUI = (function () {
     return `<div class="gm-deck"><div class="gd-cnt${n === 5 ? ' ok' : ''}"><b>${t('Mon groupe', 'My party')}</b>${deckTabs(di())}<span>${n} ${t('sur', 'of')} 5</span></div><div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>${larder()}</div>
       <div class="gd-list">${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}</div>`;
   }
+  /* Onglet Boutique (30 déc. 2026) : l'offre du jour de boutique.js, la même qu'au Couvoir du Refuge */
+  function shopTab() {
+    const F = bqSt(), g = goldN(), open = bqOpen(), or = n => `${goldIc(17)} ${fmtOr(n)}`;
+    const egg = (k, i) => { const R = RAR[bqRar(k)], sold = bqSold(i), p = bqPrice(k), ok = open && !sold && g >= p; return `<button class="gb-e${sold ? ' sold' : ''}" data-g="egg" data-i="${i}" style="--r:${R.c};--bg:url(${scene(gfOf(k))})" ${sold || !open ? 'disabled' : ''} aria-label="${E(nm(k) + ', ' + t(...R.n) + ', ' + (sold ? t('pris', 'taken') : p + ' ' + t('Or', 'Gold')))}"><i>${t(...R.n)}</i><img src="${eggOf(k)}" alt=""><b>${E(nm(k))}</b><span class="gb-p${ok || sold ? '' : ' no'}">${sold ? icon('check', 16) + ' ' + t('Pris', 'Taken') : or(p)}</span></button>`; };
+    return `<div class="gb-head"><h2>${t('Boutique du jour', 'Daily shop')}</h2><small>${icon('timer', 15)} ${t('Nouveaux œufs dans', 'New eggs in')} ${bqLeft()}</small></div>
+      <div class="gb-in"><div class="gb-l">${F.e.map(egg).join('') || `<p class="gd-note">${t('Tu as déjà tous les familiers.', 'You already have every familiar.')}</p>`}</div>
+      ${open ? '' : `<p class="gd-note">${t('Ton premier œuf t’attend au Refuge, dans le Village. Les suivants se prennent ici.', 'Your first egg is waiting at the Refuge, in the Village. You can get the next ones here.')}</p>`}
+      ${bqAdOk() ? `<button class="gd-sec gb-ad" data-g="bqad">${icon('repeat', 18)} ${t('Voir une vidéo : nouvelle offre', 'Watch a video: new offer')} <small>${BQ_ADS - F.r}</small></button>` : ''}
+      <div class="gb-2"><button class="gb-c gift${F.g ? ' sold' : ''}" data-g="bqgift" ${F.g ? 'disabled' : ''}><img src="assets/garde/ui/coffre-s.webp" alt=""><b>${t('Cadeau du jour', 'Daily gift')}</b><span class="gb-p">${F.g ? icon('check', 16) + ' ' + t('Pris', 'Taken') : t('Ouvrir', 'Open')}</span></button>
+      <button class="gb-c${F.fb ? ' sold' : ''}" data-g="bqfood" ${F.fb ? 'disabled' : ''}>${gfImg(F.f[0], 56)}<b>+${F.f[1]} ${E(gfName(F.f[0]))}</b><span class="gb-p${F.fb || g >= F.f[2] ? '' : ' no'}">${F.fb ? icon('check', 16) + ' ' + t('Pris', 'Taken') : or(F.f[2])}</span></button></div>
+      <p class="gd-note">${t('Un œuf mystère, moins cher et au hasard, se trouve aussi au Couvoir du Refuge.', 'A mystery egg, cheaper and random, can also be found at the Refuge Hatchery.')}</p></div>`;
+  }
+  const fmtOr = n => n.toLocaleString(LOC());
+  /* Acheter un œuf : on confirme, puis il éclot ici même (deux touchers le craquent) */
+  function eggAsk(i) { const F = bqSt(), k = F.e[i], R = RAR[bqRar(k)], p = bqPrice(k), ok = goldN() >= p; popClose();
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop gb-pop" style="--r:${R.c}"><div class="gd-sheet gx-sheet"><button class="gd-ib gd-px" data-g="popx" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${E(nm(k))}</h3><p class="gb-r">${t(...R.n)}, ${E(t(...GF_FAM[gfOf(k)].n))}</p><div class="gb-big" style="background-image:url(${scene(gfOf(k))})"><img src="${famSrc(k, 2)}" alt=""></div><p>${E(t(...ROLE[k]))}.</p>${ok ? `<button class="gd-go" data-g="eggbuy" data-i="${i}">${t('Prendre cet œuf', 'Get this egg')} · ${goldIc(18)} ${fmtOr(p)}</button>` : `<button class="gd-go no" disabled>${t('Il te manque', 'You need')} ${fmtOr(p - goldN())} ${t('Or', 'more Gold')}</button>`}</div></div>`); }
+  function eggHatch(k) { popClose(); home(); const R = RAR[bqRar(k)]; el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-cofre gb-hatch" data-g="hatch" style="--r:${R.c}"><span class="gx-ray"></span><div class="gb-egg"><img class="o" src="${eggOf(k)}" alt=""><img class="f" src="${famSrc(k, 1)}" alt=""></div><h3>${t('Touche l’œuf', 'Tap the egg')}</h3><p></p></div>`); const q = el.querySelector('.gb-hatch'); q._k = k; q._n = 0; }
+  function eggTap(q) { const k = q._k; if (q._n > 2) { popClose(); tab = 'fam'; home(); return tree(k); } q._n++; q.classList.remove('t1', 't2'); void q.offsetWidth; if (q._n < 3) { q.classList.add('t' + q._n); sfx('card'); buzz(15); return; } q.classList.add('open'); sfx('levelup'); buzz([20, 40, 60]); q.querySelector('h3').textContent = nm(k); q.querySelector('p').textContent = t(...RAR[bqRar(k)].n) + ' · ' + t('touche pour voir sa fiche', 'tap to see its card'); }
   /* Onglet Héros */
   function heroTab() {
     const hk = heroK(), H = HERO[hk], hp = Math.round((force([]).hw - 1) * 100), g = gearPct(), row = (i, a, b) => `<li>${icon(i, 20)}<span>${a}</span><b>${b}</b></li>`;
@@ -340,10 +358,10 @@ const GardeUI = (function () {
   }
   function home() {
     scr = 'home'; stop(); music('calm'); if (!pickSet) pickSet = deck().slice(); const dr = duelRec(), g = (() => { try { return goldN(); } catch (e) { return 0; } })();
-    const nav = (k, src, l, dot) => `<button class="${tab === k ? 'on' : ''} n-${k}" data-g="tab" data-t="${k}" role="tab" aria-selected="${tab === k}"><span><img src="${src}" alt=""></span><b>${l}</b>${dot ? `<em aria-label="${E(t('À nourrir', 'Ready to feed'))}">${dot}</em>` : ''}</button>`, ready = pickSet.filter(k => { const i = gfInfo(k); return i.need && gfN(gfOf(k)) >= i.need - i.cur; }).length;
+    const nav = (k, src, l, dot) => `<button class="${tab === k ? 'on' : ''} n-${k}" data-g="tab" data-t="${k}" role="tab" aria-selected="${tab === k}"><span><img src="${src}" alt=""></span><b>${l}</b>${dot ? `<em aria-label="${E(k === 'shop' ? t('Un cadeau t’attend', 'A gift is waiting') : t('À nourrir', 'Ready to feed'))}">${k === 'shop' ? icon('gift', 11) : dot}</em>` : ''}</button>`, ready = pickSet.filter(k => { const i = gfInfo(k); return i.need && gfN(gfOf(k)) >= i.need - i.cur; }).length;
     el.innerHTML = `<div class="gd-home gm ${tab}"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><span class="gm-ti"><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><small class="gd-tag">${t('Mode test', 'Test mode')}</small></span><span class="gm-gold">${goldIc(18)} ${fmt(g)}</span></div>
-      <div class="gm-body">${tab === 'fam' ? famTab() : tab === 'hero' ? heroTab() : combatTab(dr, best())}</div>
-      <div class="gm-nav" role="tablist">${nav('fam', famSrc(pickSet[0] || 'panda', 2), t('Familiers', 'Familiars'), ready)}${nav('combat', 'emb/swords.webp', t('Combat', 'Battle'))}${nav('hero', heroPic(heroK() || 'g'), t('Héros', 'Hero'))}</div></div>`;
+      <div class="gm-body">${tab === 'shop' ? shopTab() : tab === 'fam' ? famTab() : tab === 'hero' ? heroTab() : combatTab(dr, best())}</div>
+      <div class="gm-nav" role="tablist">${nav('shop', 'assets/garde/ui/boutique.webp', t('Boutique', 'Shop'), gfOn() && !bqSt().g ? 1 : 0)}${nav('fam', famSrc(pickSet[0] || 'panda', 2), t('Familiers', 'Familiars'), ready)}${nav('combat', 'emb/swords.webp', t('Combat', 'Battle'))}${nav('hero', heroPic(heroK() || 'g'), t('Héros', 'Hero'))}</div></div>`;
   }
   /* Fiche d'un familier : lui, sur la scène de sa famille ; dessous, « Pouvoir » (sa règle, ses chiffres, le nourrir) ou « Runes » (un palier par ligne, deux Runes au choix).
      live = {i} pendant une partie (appui long sur une carte du bas ; i = son plus haut rang sur le plateau, ou -1) : on lit, on ne change rien, et la partie attend. */
@@ -821,8 +839,13 @@ const GardeUI = (function () {
       if (pickSet.length === 5) { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); } sfx('lock'); popClose(); keepList(home); if (inPop) tree(k); return; }
     if (a === 'repl') { const i = pickSet.indexOf(b.dataset.o), k = b.dataset.k; if (i >= 0 && !pickSet.includes(k)) { pickSet[i] = k; const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); sfx('lock'); } popClose(); keepList(home); return tree(k); }
     if (a === 'tree') { if (b.classList.contains('gm-ar')) sfx('card'); return tree(b.dataset.k); }
-    if (a === 'tab') { const O = ['fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; sfx('card'); return tabGo(d); }
+    if (a === 'tab') { const O = ['shop', 'fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; sfx('card'); return tabGo(d); }
     if (a === 'stab') { stab = b.dataset.t; sfx('card'); return tree(b.dataset.k, liveAt); }
+    if (a === 'egg') { sfx('card'); return eggAsk(+b.dataset.i); }
+    if (a === 'eggbuy') { const k = bqHatch(+b.dataset.i); if (!k) return sfx('tick'); sfx('coin'); return eggHatch(k); }
+    if (a === 'hatch') return eggTap(b);
+    if (a === 'bqgift' || a === 'bqfood') { const r = a === 'bqgift' ? bqGift() : bqFood(); if (!r) return sfx('tick'); sfx('coin'); buzz(15); const y = el.querySelector('.gb-in').scrollTop; home(); el.querySelector('.gb-in').scrollTop = y; const c = el.querySelector(`[data-g="${a}"]`); if (c) c.insertAdjacentHTML('beforeend', `<em class="gb-plus">${gfImg(r[0], 22)} +${r[1]}</em>`); return; }
+    if (a === 'bqad') { bqRefresh().then(ok => { if (ok && el && tab === 'shop') { sfx('reroll'); home(); } }); return; }
     if (a === 'food') { sfx('card'); return foodPop(b.dataset.f); }
     if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }
     if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } return; }

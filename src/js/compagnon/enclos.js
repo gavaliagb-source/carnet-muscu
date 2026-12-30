@@ -34,12 +34,15 @@ function encPen(hop) {
 }
 /* Couvoir : H = prix et achats, donnés par village.js */
 function encHatch(H) {
-  const c = compSt(), miss = compList().filter(k => !c.own[k]), dup = S.famDup && COMP[S.famDup] ? S.famDup : '', okM = H.afford(H.myst) && !dup;
+  const c = compSt(), dup = S.famDup && COMP[S.famDup] ? S.famDup : '', okM = H.afford(H.myst) && !dup;
   const nest = dup ? `<img class="enegg" src="${compEgg(dup)}" alt=""><div class="enname low"><h3>${T('Doublon', 'Duplicate')} : ${esc(T(COMP[dup].s[0], COMP[dup].s[1]))}</h3></div>` : `<img class="enegg" src="fam/oeuf.webp" alt=""><div class="enname low"><h3>${T('Œuf mystère', 'Mystery egg')}</h3></div>`;
   const act = dup ? `<p class="enp">${T('Tu l’as déjà. Échange-le contre de l’Or, ou contre de l’XP pour tous tes familiers.', 'You already have it. Trade it for Gold, or for XP for all your familiars.')}</p><div class="enrow"><button class="btn" data-act="vl-dupsell">+${H.dupGold} ${goldIc(14)}</button><button class="btn primary" data-act="vl-dupfeed">+${H.dupXp} XP</button></div>${gfOn() ? `<button class="btn block" style="margin-top:8px" data-act="vl-dupfood">${gfImg(gfOf(dup), 22)} ${esc(gfTxt([gfOf(dup), GF_DUP]))}</button>` : ''}`
     : `<p class="enp">${T(`Un familier au hasard parmi les ${compList().length}. Il peut être un doublon.`, `A random familiar among the ${compList().length}. It can be a duplicate.`)}</p><button class="btn block encta${okM ? ' primary' : ''}" data-act="vl-eggm" ${okM ? '' : 'disabled'}>${T('Ouvrir', 'Open')} · ${H.cost(H.myst)}</button>`;
-  const egg = k => { const p = H.price(k), ok = H.afford(p) && !dup; return `<button class="entl eg${ok ? '' : ' off'}" style="--cc:${COMP[k].c}" data-act="vl-egg" data-k="${k}" ${ok ? '' : 'disabled'}><img src="${compEgg(k)}" alt="" loading="lazy"><b>${esc(T(COMP[k].s[0], COMP[k].s[1]))}</b><span class="enpr">${H.cost(p)}</span></button>`; };
-  return `<div class="ensc nest"><i class="enbg" aria-hidden="true"></i>${nest}</div>${act}<h4 class="enh">${T('Choisir son œuf', 'Pick an egg')}<small>${miss.length ? T('Tu sais qui va éclore. Il arrive à ton niveau.', 'You know who will hatch. It arrives at your level.') : T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</small></h4>${miss.length ? `<div class="engrid eggs">${miss.map(egg).join('')}</div>` : ''}`;
+  /* Boutique du jour (boutique.js) : quatre œufs par jour, un cadeau et un lot de nourriture */
+  const F = bqSt(), RN = {c: ['Commun', 'Common', '#a9b5c7'], r: ['Rare', 'Rare', '#5db2ff'], e: ['Épique', 'Epic', '#c08bff'], l: ['Légendaire', 'Legendary', '#ffb84d']};
+  const egg = (k, i) => { const p = bqPrice(k), sold = bqSold(i), ok = !sold && !dup && goldN() >= p, R = RN[bqRar(k)]; return `<button class="entl eg${ok ? '' : ' off'}${sold ? ' sold' : ''}" style="--cc:${R[2]}" data-act="vl-egg" data-k="${k}" ${ok ? '' : 'disabled'}><img src="${compEgg(k)}" alt="" loading="lazy"><b>${esc(T(COMP[k].s[0], COMP[k].s[1]))}</b><small class="enrar">${T(R[0], R[1])}</small><span class="enpr">${sold ? T('Pris', 'Taken') : `${p.toLocaleString(LOC())} ${goldIc(14)}`}</span></button>`; };
+  const lot = gfOn() ? `<div class="enrow bq"><button class="btn${F.g ? '' : ' primary'}" data-act="vl-bqgift" ${F.g ? 'disabled' : ''}>${ic('gift', 17)} ${F.g ? T('Cadeau pris', 'Gift taken') : T('Cadeau du jour', 'Daily gift')}</button><button class="btn" data-act="vl-bqfood" ${F.fb || goldN() < F.f[2] ? 'disabled' : ''}>${gfImg(F.f[0], 22)} ${F.fb ? T('Pris', 'Taken') : `+${F.f[1]} · ${F.f[2]} ${goldIc(14)}`}</button></div>` : '';
+  return `<div class="ensc nest"><i class="enbg" aria-hidden="true"></i>${nest}</div>${act}<h4 class="enh">${T('Boutique du jour', 'Daily shop')}<small>${F.e.length ? T(`Tu sais qui va éclore. Nouveaux œufs dans ${bqLeft()}.`, `You know who will hatch. New eggs in ${bqLeft()}.`) : T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</small></h4>${F.e.length ? `<div class="engrid eggs bq">${F.e.map(egg).join('')}</div>` : ''}${lot}`;
 }
 /* Autel : toute la bande s'éveille ensemble */
 function encAltar(H) {
@@ -52,7 +55,7 @@ function encAltar(H) {
     <h4 class="enh">${T('Ce que chaque éveil apporte', 'What each awakening brings')}<small>${T('Tous tes familiers grandissent ensemble', 'All your familiars grow together')}</small></h4><ol class="enway">${rows.map(([l, d], i) => `<li class="${i < st ? 'ok' : i === st ? 'on' : ''}"><b>${l}</b><span><strong>${[N[0], N[1], N[2], T('Force maximale', 'Full strength')][i]}</strong><small>${T(`Parade : +${encPv(i)} PV`, `Parry: +${encPv(i)} HP`)}${i ? ` · ${d}` : ''}</small></span></li>`).join('')}</ol>`;
 }
 const resIcV = (m, n) => { try { return Village.resIc(m, n); } catch (e) { return ''; } };
-/* Panneau entier (village.js, station du Refuge). H = {price, myst, dupGold, dupXp, cost, afford, have, resName} */
+/* Panneau entier (village.js, station du Refuge). H = {myst, dupGold, dupXp, cost, afford, have, resName} */
 let encHop = 0;
 function encView(tab, H) {
   const c = compSt();

@@ -619,13 +619,12 @@ const Village = (() => {
   /* 12.256.0 : dans le Puits le familier fait la Parade ; son éveil et l'Esprit du héros font qu'elle rend des PV (famPuits d'index.html) */
   const famSkTxt = (sk, k) => { try { return famPuits(k); } catch (e) { return ''; } };
   const STN = [['bébé', 'baby'], ['jeune', 'young'], ['adulte', 'adult'], ['doré', 'golden']];
-  /* 12.54.0 : le Couvoir du Refuge vend les œufs. Œuf choisi : prix selon l'espèce ; œuf mystère : moins cher, peut donner un doublon (vendre ou nourrir) */
+  /* 12.54.0 : le Couvoir du Refuge vend les œufs. Depuis le 30 déc. 2026, les œufs connus viennent de la boutique du jour (boutique.js) ; œuf mystère : moins cher, peut donner un doublon (vendre ou nourrir) */
   const EGG_MYST = {gold: 250, herb: 20}, DUP_GOLD = 150, DUP_XP = 300;
-  const eggCost = k => { const i = Object.keys(COMP).indexOf(k); return i < 4 ? {gold: 400, herb: 30} : i < 8 ? {gold: 700, herb: 50} : {gold: 1000, herb: 80}; };
   function feedFam(k, xp) { try { V2.famAdd(S, xp); } catch (e) {} } /* XP partagée */
   /* Les trois scènes (Enclos, Couvoir, Autel) sont dans src/js/compagnon/enclos.js */
   function refuge() {
-    const H = {price: eggCost, myst: EGG_MYST, dupGold: DUP_GOLD, dupXp: DUP_XP, cost: costTxt, afford, have, resName: m => cap(resName(m))};
+    const H = {myst: EGG_MYST, dupGold: DUP_GOLD, dupXp: DUP_XP, cost: costTxt, afford, have, resName: m => cap(resName(m))};
     return {familiars: encView('familiars', H), hatch: encView('hatch', H), ritual: encView('ritual', H), trip: encView('trip', H)};
   }
   function refugeTab(k) {
@@ -802,7 +801,9 @@ const Village = (() => {
         const E = V2.evolveCheck(S, k); if (!E || !E.ready || !E.cost || !afford(E.cost)) break;
         const before = compOfSp(k).img; pay(E.cost); V2.famEvolve(S, k); RC = {}; DV++; save(); rePanel('refuge'); closeAll(); evoCeremony(k, before); break;
       }
-      case 'vl-egg': { const c = compSt(); if (!COMP[k] || c.own[k] || S.famDup) break; const p = eggCost(k); if (!afford(p) || !ask(T(`Prendre cet œuf (${COMP[k].s[0]}) pour ${fmt(p.gold)} Or et ${p.herb} herbes?`, `Take this egg (${COMP[k].s[1]}) for ${fmt(p.gold)} Gold and ${p.herb} herbs?`))) break; pay(p); c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(k); break; }
+      case 'vl-egg': { const c = compSt(), i = bqSt().e.indexOf(k); if (i < 0 || bqSold(i) || S.famDup) break; const p = bqPrice(k); if (goldN() < p || !ask(T(`Prendre cet œuf (${COMP[k].s[0]}) pour ${fmt(p)} Or?`, `Take this egg (${COMP[k].s[1]}) for ${fmt(p)} Gold?`))) break; if (!bqEgg(i)) break; c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(k); break; }
+      case 'vl-bqgift': { const r = bqGift(); if (r) { rePanel('refuge'); toast(gfTxt(r)); } break; }
+      case 'vl-bqfood': { const r = bqFood(); if (r) { rePanel('refuge'); toast(gfTxt(r)); } break; }
       case 'vl-eggm': { const c = compSt(), L = compList(); if (!L.length || S.famDup || !afford(EGG_MYST)) break; pay(EGG_MYST); const s = L[Math.floor(Math.random() * L.length)];
         if (c.own[s]) { S.famDup = s; save(); rePanel('refuge'); notice(T(`Doublon : ${COMP[s].s[0]}. Échange-le au Couvoir.`, `Duplicate: ${COMP[s].s[1]}. Trade it at the Hatchery.`)); break; }
         c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(s); break; }

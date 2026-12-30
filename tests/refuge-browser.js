@@ -34,10 +34,15 @@ async function main() {
       await page.waitForTimeout(400); await page.click('#vlst [data-act="vl-fam"][data-k="panda"]'); assert.deepEqual(await page.evaluate(() => [compSt().act, RuneliftV2.famOf(S).xp, amiH('panda'), amiH('lutin')]), ['panda', 348, 0, 21]);
       /* simple toucher : caresse toute seule */
       await page.waitForTimeout(700); await page.locator('#vlst [data-pet]').click(); await page.waitForFunction(() => S.comp.own.panda.h === 2);
-      /* couvoir : un œuf choisi demande confirmation et éclot au niveau commun */
-      await page.click('#vlst [data-act="enc-tab"][data-k="hatch"]'); assert.ok(await wide()); assert.equal(await page.locator('#vlst .eggs .entl').count(), 35);
+      /* couvoir : la boutique du jour montre quatre œufs, la même offre toute la journée ; acheter demande confirmation et l'œuf éclot au niveau commun */
+      await page.evaluate(() => { S.fshop = {...bqDraw(dkey(new Date()), 0), e: ['rhino', 'lion', 'dragon', 'souris']}; S.gold = 5000; });
+      await page.click('#vlst [data-act="enc-tab"][data-k="hatch"]'); assert.ok(await wide()); assert.equal(await page.locator('#vlst .eggs .entl').count(), 4);
+      assert.deepEqual(await page.evaluate(() => { const D = d => JSON.stringify(bqDraw(d, 0)), a = bqDraw('2027-01-15', 0); return [D('2027-01-15') === D('2027-01-15'), D('2027-01-15') !== D('2027-01-16'), new Set(a.e).size, a.e.some(k => compSt().own[k] || COMP[k].egg)]; }), [true, true, 4, false], 'même jour, même offre ; jamais un familier déjà eu ni un secret');
+      assert.ok(await page.evaluate(() => { const n = {c: 0, r: 0, e: 0, l: 0}; for (let i = 0; i < 300; i++) bqDraw('x' + i, 0).e.forEach(k => n[bqRar(k)]++); return n.c > n.r && n.r > n.e && n.e > n.l && n.l > 0; }), 'les communs sortent plus souvent que les légendaires');
+      assert.equal(await page.evaluate(() => document.querySelectorAll('[data-g="bqad"]').length + (bqAdOk() ? 1 : 0)), 0, 'aucun bouton de pub sans module de pub');
       await page.click('#vlst [data-act="vl-egg"][data-k="rhino"]'); assert.equal(await page.evaluate(() => S.gold), 5000); await page.click('[data-askc="1"]'); await page.waitForSelector('#cpevo');
-      assert.deepEqual(await page.evaluate(() => [S.gold, compSt().act, RuneliftV2.famOf(S).lv]), [4600, 'rhino', 10]);
+      assert.deepEqual(await page.evaluate(() => [S.gold, compSt().act, RuneliftV2.famOf(S).lv, S.fshop.b, bqEgg(0)]), [4200, 'rhino', 10, [0], ''], 'un œuf ne se vend qu’une fois');
+      assert.deepEqual(await page.evaluate(() => { S.fshop.d = '2020-01-01'; return [bqSt().d === dkey(new Date()), bqSt().b.length]; }), [true, 0], 'nouvelle offre le lendemain');
       /* autel : toute la bande s'éveille */
       await page.evaluate(() => { closeAll(); Interiors.station('refuge', 'ritual'); }); assert.ok(await wide()); await page.click('#vlst [data-act="vl-evo"]'); await page.waitForSelector('#famevo');
       assert.deepEqual(await page.evaluate(() => ['lutin', 'panda', 'rhino'].map(k => [compOfSp(k).st, RuneliftV2.famOf(S, k).xp])), [[1, 348], [1, 348], [1, 348]]);

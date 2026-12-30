@@ -129,7 +129,7 @@ const FamMove = (() => {
       {h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m: 0.8}],
     pigmente: [{h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m: 0.8, l: [[0.66, 0.8, 0.84, 0.62, 0.024, 1.4, 1]]},
       {h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m: 0.8, l: [[0.72, 0.62, 0.9, 0.42, 0.026, 1.4, 1]]},
-      {h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m: 0.5, l: [[0.65, 0.85, 0.9, 0.5, 0.028, 1.4, 1]]}]
+      {h: [0.5, 0.85, 0.5, 0.4, 0.55, 0.7], m: 0.3, l: [[0.65, 0.85, 0.9, 0.5, 0.028, 1.4, 1]]}]
   };
   /* Côté où regarde chaque image (bébé, jeune, adulte) : -1 gauche, 1 droite, 0 de face. Un coup part toujours de ce côté-là ; dans la Garde, le familier se retourne vers sa cible (jamais s'il est de face). */
   const DIR = {renuit: [-1, -1, -1], follet: [0, 0, 0], mousselin: [0, 0, 0], epavine: [0, -1, -1], reliquaire: [0, 0, 0], suiron: [0, -1, -1], phalene: [-1, 0, 0], rouillard: [-1, -1, 0], mangerouille: [-1, -1, -1], racinier: [-1, -1, -1], meduse: [0, 0, 0], larve: [-1, -1, 1], lutin: [0, 1, 0], globelin: [-1, -1, -1], infusette: [-1, -1, -1], vitrelle: [0, 0, 0], filandre: [-1, -1, 1], cirelle: [-1, -1, -1], plumencre: [1, 1, 1], tictac: [-1, -1, -1],

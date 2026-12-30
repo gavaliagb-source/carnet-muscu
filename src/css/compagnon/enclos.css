@@ -91,3 +91,7 @@ html.lux #cpinfo .enplate .cpfname,#cpinfo .enplate .cpfname{font:700 26px/1.15 
 .enloot{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin:16px 14px 0;font:700 19px Georgia,serif}.enloot span{display:inline-flex;align-items:center;gap:6px}.enloot.dim{opacity:.75;font-size:16px}
 .endest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 14px 12px}.endest button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 5px;border-radius:14px;border:1px solid #c9a86a66;background:linear-gradient(#4a3018,#2a1b0f);color:#f1e6d0;box-shadow:inset 0 1px 0 #ffe2a622,0 3px 8px #0006}.endest button:active{transform:scale(.96)}.endest button:disabled{opacity:.5}.endest i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#1d130b;border:2px solid #8a6535}.endest b{font-size:13px;line-height:1.2;text-align:center}.endest .enpr span{display:inline-flex;align-items:center;gap:4px}
 @media (prefers-reduced-motion:reduce){.entrav{animation:none!important}}
+
+/* Boutique du jour : quatre œufs sur une ligne, la rareté en couleur */
+.engrid.bq{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.engrid.bq .entl{border-color:color-mix(in srgb,var(--cc) 60%,transparent)}.engrid.bq .entl b{font-size:11.5px}.enrar{color:var(--cc);font-size:10.5px;font-weight:700}.entl.sold{opacity:.45}.enrow.bq{margin-top:12px;padding:0 14px}
+.engrid.bq .enpr{flex-direction:row;gap:4px}

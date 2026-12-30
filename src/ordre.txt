@@ -9,6 +9,7 @@ css/compagnon/enclos.css
 css/compagnon/garde.css
 css/compagnon/garde-menu.css
 css/compagnon/garde-combat.css
+css/compagnon/garde-boutique.css
 css/musculation/menus-disques.css
 css/social/amis.css
 css/musculation/seance.css
@@ -138,6 +139,7 @@ js/compagnon/familier-noel.js
 js/compagnon/enclos.js
 js/compagnon/expedition.js
 js/compagnon/nourriture.js
+js/compagnon/boutique.js
 js/jeu-hebdo/boss-du-mois.js
 js/jeu-hebdo/piste-du-mois.js
 js/jeu-hebdo/passe-saison.js

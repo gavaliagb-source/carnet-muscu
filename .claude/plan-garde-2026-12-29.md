@@ -115,3 +115,9 @@
 ## 27e passe (nuit du 30 déc. 2026) : les vingt autres familiers
 - Fait : 40 familiers dans la Garde (10 par rareté), chacun sa règle, deux Runes, son mouvement ; quatre rivaux de plus (Jardinier, Sapeur, Alchimiste, Marée) qui les jouent.
 - À surveiller : le Plumencre (rare) reste le plus fort à groupe égal (il augmente les dégâts de tout le monde) ; candidat au premier rééquilibrage, à décider avec de vraies parties.
+
+## 28e passe (nuit du 30 déc. 2026) : boutique du jour
+- Fait : `src/js/compagnon/boutique.js`, onglet Boutique de la Garde et Couvoir du Refuge ; quatre œufs par jour, prix par rareté (300, 500, 800, 1 200 Or), cadeau, lot de nourriture. L'œuf mystère reste au Couvoir.
+- Prêt mais invisible : renouveler contre une pub (`bqRefresh`, cinq fois par jour), dès que l'appli aura `window.RLPub`. Même chose à faire pour doubler la récompense de fin. Avec Premium : les mêmes bonus sans pub.
+- L'œuf de la fête de Noël revient rarement dans la boutique à partir du 1er avril 2027 (`BQ_SNOW`) ; ceux qui l'ont eu à Noël ont leur date dans `S.comp.own.globelin.at`. Reste à faire : leur apparence spéciale.
+- Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15.

@@ -22,7 +22,7 @@ async function main() {
       const R = {h: [0.5, 0.6, 0.5, 0.3, 0.2, 0.3]}; if (!(FamMove._pose(R, 0, 0, 1).hx > 0 && FamMove._pose(R, 0, 0, -1).hx < 0 && FamMove._pose(R, 0, 0, 1).hr > 0 && FamMove._pose(R, 0, 0, 0).hr === 0)) bad.push('sens du coup');
       return {miss: miss.concat(cote), bad}; });
     assert.deepEqual(r.miss, []); assert.deepEqual(r.bad, []); assert.deepEqual(errors, []);
-    console.log('Familiers en mouvement : 60 images, aucune coupée ni dédoublée');
+    console.log('Familiers en mouvement : 120 images, aucune coupée ni dédoublée');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

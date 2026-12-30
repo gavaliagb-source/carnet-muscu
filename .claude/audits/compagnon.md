@@ -138,3 +138,11 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - **Force mesurée** (`force.js` : même groupe, une place change, contre Plumencre, 60 duels, victoires) : 8 à 38 %, comme les vingt premiers (0 à 43 %). Le Plumencre bat presque tout le monde ; les robots placent mal les familiers de voisinage (Cardinelle, Arrosin, Miroitin) : un humain en tire plus.
 - **Rivaux** : neuf styles. `eco` des quatre nouveaux trouvé par `eco.js` (moitiés successives, 24 duels) : 57 à 70 % / 47 à 70 % / 23 à 33 % pour le joueur simulé aux niveaux 5, 9 et 11.
 - Ajouter une espèce : `FAM`, `RAR`, `RUNES` ; `ROLE`, `KINDS`, `SHOT`, `RUNE`, `RUNE_ART` (et `UPG`, `ruleTx` au besoin) dans `garde-ui.js` ; `RIG` et `DIR` dans `mouvement.js` ; `GF_OF` ; `boardVal` ; comptes de `garde-browser.js`.
+
+## Boutique du jour (28e passe, 30 déc. 2026)
+- `bqSt()` refait l'offre si le jour a changé et ne l'enregistre pas : la même graine (le jour et le nombre de renouvellements) redonne la même offre tant qu'aucun familier n'éclot. Au premier achat, tout est gardé dans `S.fshop`.
+- `S.fshop` est dans `CB_AUTO` (firebase.js) : deux appareils le même jour ne créent pas de conflit, le plus récent gagne. Au pire, le cadeau se prend deux fois (5 portions). L'Or et les familiers, eux, se réunissent comme avant.
+- Deux chemins d'achat : `bqHatch` (Garde, sans changer le familier qui accompagne) et `bqEgg` puis `compPick` (Couvoir, qui en fait le familier du moment, comme avant). Sans premier familier (`compSt().act` vide), rien ne s'achète : le premier œuf se choisit au Refuge.
+- Un doublon qui attend (`S.famDup`) bloque les achats, comme avant.
+- Aucun bouton de pub tant que `window.RLPub` n'existe pas (test dans `refuge-browser.js`).
+- **Pas vérifié** : l'effet du nouveau rythme sur l'Or des joueurs (un œuf commun = environ 20 séances ou 60 duels gagnés, sans compter coffres et quêtes).
