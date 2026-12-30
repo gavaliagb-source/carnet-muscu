@@ -129,3 +129,12 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - **Égide** : sauve une seule vie. Un boss en coûte deux, donc il en reste une à payer (test dans `garde.test.js`).
 - **Onglets** : `tabGo(d)` copie l'ancien écran (`.gm-sort`) et l'enlève après 260 ms ; un test qui mesure doit attendre qu'il soit parti (`fits` le fait).
 - **Pas vérifié** : la fluidité sur le téléphone du propriétaire.
+
+## Les vingt autres familiers (27e passe, 30 déc. 2026)
+- **Règles** dans `garde-engine.js` : un mot par pouvoir dans `FAM` (`early`, `drum`, `hour`, `puff`, `loot`, `water`, `bun`, `frost`, `ends`, `seal`, `honey`, `crush`, `harp`, `flock`, `trap`, `brew`, `tide`, `points`, `mirror`, `hue`). Au coup : `attack`. Toutes les x secondes : bloc `C.bun … C.hue` de `step` (compteur `u.bt`). Vitesse des voisins : `speedMul`. Butin : `lootMul`. Une règle par test dans `garde.test.js` (« vingt familiers de plus »).
+- **Flaques** (`st.pools`) : `k` = espèce (absent = Infusette), `trap` = piège qui saute au premier passage, `slow`, `gel`.
+- **`shove`** : chaque poussée d'un même monstre est plus faible que la précédente (`f.pu`), sinon trois Souffletine bloquent le chemin pour toujours.
+- **Miroitin** copie `force` d'un voisin (sa règle comprise), jamais celle d'un autre Miroitin (boucle sans fin).
+- **Force mesurée** (`force.js` : même groupe, une place change, contre Plumencre, 60 duels, victoires) : 8 à 38 %, comme les vingt premiers (0 à 43 %). Le Plumencre bat presque tout le monde ; les robots placent mal les familiers de voisinage (Cardinelle, Arrosin, Miroitin) : un humain en tire plus.
+- **Rivaux** : neuf styles. `eco` des quatre nouveaux trouvé par `eco.js` (moitiés successives, 24 duels) : 57 à 70 % / 47 à 70 % / 23 à 33 % pour le joueur simulé aux niveaux 5, 9 et 11.
+- Ajouter une espèce : `FAM`, `RAR`, `RUNES` ; `ROLE`, `KINDS`, `SHOT`, `RUNE`, `RUNE_ART` (et `UPG`, `ruleTx` au besoin) dans `garde-ui.js` ; `RIG` et `DIR` dans `mouvement.js` ; `GF_OF` ; `boardVal` ; comptes de `garde-browser.js`.

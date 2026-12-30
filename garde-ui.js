@@ -27,20 +27,42 @@ const GardeUI = (function () {
     araignee: ['Parfois, son fil renvoie le monstre au début du chemin', 'Sometimes its thread sends the monster back to the start of the path'],
     salamandre: ['Frappe de plus en plus fort tant qu’elle garde la même cible. Parfaite contre les boss', 'Hits harder and harder while it keeps the same target. Perfect against bosses'],
     corbeau: ['Tache un monstre d’encre : tout le monde lui fait plus de dégâts', 'Stains a monster with ink: everyone deals more damage to it'],
-    souris: ['De temps en temps, arrête tous les monstres un instant', 'Every so often, stops every monster for a moment']};
+    souris: ['De temps en temps, arrête tous les monstres un instant', 'Every so often, stops every monster for a moment'],
+    grenouille: ['Éclaire le dernier monstre : plus il est loin du Refuge, plus elle frappe fort', 'Lights up the last monster: the farther it is from the Refuge, the harder it hits'],
+    lapin: ['Un coup sur 4 résonne : il frappe bien plus fort, et toute une zone', 'One hit in 4 booms: it strikes much harder, and a whole area'],
+    loutre: ['Accélère pendant toute la vague, puis repart de zéro à la suivante', 'Speeds up all through the wave, then starts over with the next one'],
+    chevre: ['Son souffle fait reculer le monstre, un peu moins à chaque fois. Un boss ne recule pas', 'Its breath pushes the monster back, a little less each time. A boss won’t budge'],
+    raton: ['Un monstre qu’il achève te donne moitié plus d’Éclats', 'A monster it finishes off gives you half again as many Shards'],
+    ecureuil: ['Arrose ses voisins : ils attaquent plus vite. Évite les coins', 'Waters its neighbours: they attack faster. Keep it out of corners'],
+    ourson: ['Donne une brioche à son voisin le plus haut en rang : ses prochains coups comptent double', 'Gives a bun to its highest-ranked neighbour: its next hits count double'],
+    phoque: ['Ralentit son monstre et ceux d’à côté', 'Slows its monster and the ones beside it'],
+    roux: ['Frappe le premier et le dernier monstre en même temps', 'Hits the first and the last monster at the same time'],
+    serpent: ['Écrit sur le monstre à chaque coup : à 6 lignes, le parchemin explose', 'Writes on the monster with each hit: at 6 lines, the scroll explodes'],
+    abeille: ['Verse du miel sur le chemin : tout ce qui passe dedans avance bien moins vite', 'Pours honey on the path: anything walking through moves much slower'],
+    blaireau: ['Parfois, un coup d’enclume : trois fois plus fort', 'Now and then, an anvil blow: three times as strong'],
+    hippocampe: ['Joue une note de temps en temps : ses voisins attaquent aussitôt, et plus fort', 'Plays a note every so often: its neighbours attack at once, and harder'],
+    cygne: ['Touche autant de monstres que son rang : 1 au rang 1, 7 au rang 7', 'Hits as many monsters as its rank: 1 at rank 1, 7 at rank 7'],
+    taupe: ['Creuse un piège sur le chemin : il saute sous le premier monstre qui passe', 'Digs a trap on the path: it blows up under the first monster to walk over it'],
+    dragon: ['Lance une potion au hasard : le feu touche une zone, le givre ralentit, l’acide ronge', 'Throws a random potion: fire hits an area, frost slows, acid eats away'],
+    carpe: ['De temps en temps, une vague frappe tous les monstres et les fait reculer', 'Every so often, a wave hits every monster and pushes them back'],
+    boussole: ['Bien plus forte pour chaque espèce différente collée à elle. Entoure-la de quatre familiers différents', 'Much stronger for each different species next to it. Surround it with four different familiars'],
+    paon: ['Prend la force de son voisin le plus fort', 'Takes on the strength of its strongest neighbour'],
+    cameleon: ['Change de couleur : rouge, elle frappe fort; bleue, elle ralentit; jaune, elle attaque vite', 'Changes color: red hits hard, blue slows, yellow attacks fast']};
   const RAR = {l: {n: ['Légendaire', 'Legendary'], c: '#ffb84d'}, e: {n: ['Épique', 'Epic'], c: '#c08bff'}, r: {n: ['Rare', 'Rare'], c: '#5db2ff'}, c: {n: ['Commun', 'Common'], c: '#a9b5c7'}};
   /* Ce que « Renforcer » apporte à chaque espèce pendant la partie (garde-engine.js : lvp). Sans ligne ici : +50 % de dégâts par niveau. */
   const UPG = {pegase: ['Voisins : +4 % de dégâts par niveau', 'Neighbours: +4% damage per level'], tortue: ['+25 % d’Éclats par niveau', '+25% Shards per level'],
     souris: ['Arrêt plus long à chaque niveau', 'Longer stop with each level'], araignee: ['Renvoie plus souvent à chaque niveau', 'Sends back more often with each level'],
     corbeau: ['Tache : +5 % de dégâts par niveau', 'Stain: +5% damage per level'], rhino: ['Étourdit plus souvent à chaque niveau', 'Stuns more often with each level'],
     axolotl: ['Ralentit plus fort à chaque niveau', 'Slows harder with each level'], fantome: ['Achève plus tôt à chaque niveau', 'Finishes earlier with each level'],
-    herisson: ['Flaque : +50 % de brûlure par niveau', 'Puddle: +50% burn per level'], panthere: ['+50 % de dégâts et de poison par niveau', '+50% damage and poison per level']};
+    herisson: ['Flaque : +50 % de brûlure par niveau', 'Puddle: +50% burn per level'], panthere: ['+50 % de dégâts et de poison par niveau', '+50% damage and poison per level'],
+    ecureuil: ['Voisins : +3 % de vitesse par niveau', 'Neighbours: +3% speed per level'], ourson: ['Brioche : 2 coups de plus par niveau', 'Bun: 2 more hits per level'], phoque: ['Ralentit plus fort à chaque niveau', 'Slows harder with each level'], chevre: ['Repousse plus loin à chaque niveau', 'Pushes farther with each level'], abeille: ['Miel : plus lent et plus brûlant à chaque niveau', 'Honey: slower and hotter with each level'], hippocampe: ['Note plus forte à chaque niveau', 'Stronger note with each level'], taupe: ['Piège : +50 % de dégâts par niveau', 'Trap: +50% damage per level'], carpe: ['Vague : +50 % de dégâts par niveau', 'Wave: +50% damage per level'], raton: ['+10 % d’Éclats par niveau', '+10% Shards per level']};
   const upg = k => t(...(UPG[k] || ['+50 % de dégâts par niveau', '+50% damage per level'])).replace(/ %/g, '\u00a0%');
   /* Fiche d'un familier : son rôle et sa cible, comme sur une carte de collection */
   const ROLES = {dmg: ['Dégâts', 'Damage'], sup: ['Soutien', 'Support'], ctl: ['Contrôle', 'Control'], fus: ['Fusion', 'Merge']};
-  const AIMS = {first: ['Le premier monstre', 'The first monster'], big: ['Le plus costaud', 'The toughest one'], zone: ['Une zone', 'An area'], all: ['Tous les monstres', 'Every monster'], clean: ['Un monstre sans tache', 'An unstained monster']};
+  const AIMS = {first: ['Le premier monstre', 'The first monster'], big: ['Le plus costaud', 'The toughest one'], zone: ['Une zone', 'An area'], all: ['Tous les monstres', 'Every monster'], clean: ['Un monstre sans tache', 'An unstained monster'], last: ['Le dernier monstre', 'The last monster'], ends: ['Le premier et le dernier', 'The first and the last']};
   const KINDS = {panda: ['dmg', 'first'], renard: ['dmg', 'zone'], axolotl: ['fus', 'first'], lion: ['dmg', 'big'], tortue: ['sup', 'first'], panthere: ['ctl', 'first'], pegase: ['sup', 'first'], rhino: ['ctl', 'first'], sanglier: ['dmg', 'first'], ours: ['dmg', 'first'],
-    fantome: ['dmg', 'first'], parasite: ['dmg', 'first'], lutin: ['fus', 'first'], globelin: ['dmg', 'all'], herisson: ['dmg', 'zone'], chauve: ['dmg', 'first'], araignee: ['ctl', 'first'], salamandre: ['dmg', 'first'], corbeau: ['sup', 'clean'], souris: ['ctl', 'all']};
+    fantome: ['dmg', 'first'], parasite: ['dmg', 'first'], lutin: ['fus', 'first'], globelin: ['dmg', 'all'], herisson: ['dmg', 'zone'], chauve: ['dmg', 'first'], araignee: ['ctl', 'first'], salamandre: ['dmg', 'first'], corbeau: ['sup', 'clean'], souris: ['ctl', 'all'],
+    grenouille: ['dmg', 'last'], lapin: ['dmg', 'first'], loutre: ['dmg', 'first'], chevre: ['ctl', 'first'], raton: ['sup', 'first'], ecureuil: ['sup', 'first'], ourson: ['sup', 'first'], phoque: ['ctl', 'zone'], roux: ['dmg', 'ends'], serpent: ['dmg', 'first'], abeille: ['ctl', 'zone'], blaireau: ['dmg', 'first'], hippocampe: ['sup', 'first'], cygne: ['dmg', 'first'], taupe: ['dmg', 'first'], dragon: ['dmg', 'first'], carpe: ['dmg', 'first'], boussole: ['dmg', 'first'], paon: ['dmg', 'first'], cameleon: ['dmg', 'first']};
   /* Pouvoir du héros : un par classe de Runelift (Garde.heroCast) */
   const HERO = {'': {n: ['Cri de ralliement', 'Rallying cry'], d: ['Tes familiers attaquent deux fois plus vite pendant 4 secondes.', 'Your familiars attack twice as fast for 4 seconds.']},
     g: {n: ['Coup de taille', 'Cleaving blow'], d: ['Un grand coup sur le premier monstre et ceux qui le suivent de près.', 'A mighty blow on the first monster and those right behind it.']},
@@ -55,7 +77,8 @@ const GardeUI = (function () {
     ms: {n: ['Savoir ancien', 'Ancient lore'], d: ['Donne des Éclats : deux fois le prix d’une invocation.', 'Gives Shards: twice the price of a summon.']}};
   const heroK = () => { try { const c = clsCur(); return Garde.HEROES.includes(c) ? c : ''; } catch (e) { return ''; } };
   const heroIc = (k, z) => { try { if (k) return pclIc(k, z); } catch (e) {} return icon('zap', z); };
-  const SHOT = {panda: '#ffe07a', renard: '#69d7ff', axolotl: '#9be06a', lion: '#c07be8', tortue: '#ffd27a', panthere: '#b6f05a', pegase: '#f4efe6', rhino: '#ff9a5a', sanglier: '#5fe0b0', ours: '#a8f0b8', fantome: '#ff6a5a', parasite: '#c4ee5a', lutin: '#f0d48a', globelin: '#bfe6ff', herisson: '#bcd3f5', chauve: '#f6b877', araignee: '#f7b6c8', salamandre: '#ffd45e', corbeau: '#8f72e8', souris: '#e2cf96'};
+  const SHOT = {panda: '#ffe07a', renard: '#69d7ff', axolotl: '#9be06a', lion: '#c07be8', tortue: '#ffd27a', panthere: '#b6f05a', pegase: '#f4efe6', rhino: '#ff9a5a', sanglier: '#5fe0b0', ours: '#a8f0b8', fantome: '#ff6a5a', parasite: '#c4ee5a', lutin: '#f0d48a', globelin: '#bfe6ff', herisson: '#bcd3f5', chauve: '#f6b877', araignee: '#f7b6c8', salamandre: '#ffd45e', corbeau: '#8f72e8', souris: '#e2cf96',
+    dragon: '#ff9a4a', serpent: '#c4e07a', hippocampe: '#a9b6ff', chevre: '#9fe0bd', phoque: '#bfe6ff', grenouille: '#ffe27a', lapin: '#ff9c84', ourson: '#ffc978', cygne: '#dff2ff', abeille: '#ffc93e', carpe: '#7fd4ff', roux: '#ff8a5c', paon: '#5ee0d6', raton: '#ffd98a', cameleon: '#ff8fb0', taupe: '#ffcf6a', ecureuil: '#b4e67a', loutre: '#f4d48a', blaireau: '#ff9a5e', boussole: '#b6e39a'};
   const RUNE = {
     elan: {i: 'zap', n: ['Élan', 'Momentum'], d: ['Le familier qu’il déplace attaque deux fois plus vite pendant 8 secondes.', 'The familiar it moves attacks twice as fast for 8 seconds.']},
     relique: {i: 'repeat', n: ['Relique', 'Relic'], d: ['Fusionné, il te rend deux fois plus d’Éclats.', 'When merged, it pays back twice as many Shards.']},
@@ -97,7 +120,46 @@ const GardeUI = (function () {
     encrier: {i: 'feather', n: ['Encrier renversé', 'Spilled inkwell'], d: ['L’encre éclabousse aussi les monstres voisins.', 'The ink also splashes nearby monsters.']},
     ressort: {i: 'timer', n: ['Ressort', 'Spring'], d: ['Il arrête le temps plus souvent.', 'It stops time more often.']},
     minuit: {i: 'moon', n: ['Minuit', 'Midnight'], d: ['Les monstres restent arrêtés plus longtemps.', 'Monsters stay stopped for longer.']},
-    };
+    phare: {i: 'sun', n: ['Phare', 'Lighthouse'], d: ['Sa lumière porte bien plus loin : presque trois fois plus forte tout près du portail.', 'Its light carries much farther: nearly three times as strong right by the portal.']},
+    luciole: {i: 'sparkles', n: ['Lucioles', 'Fireflies'], d: ['Elle frappe aussi l’avant-dernier monstre.', 'It also hits the second-to-last monster.']},
+    roulement: {i: 'repeat', n: ['Roulement', 'Drum roll'], d: ['Un coup sur 3 résonne, au lieu d’un sur 4.', 'One hit in 3 booms, instead of one in 4.']},
+    grossecaisse: {i: 'target', n: ['Grosse caisse', 'Bass drum'], d: ['Le coup qui résonne est plus fort et porte plus loin.', 'The booming hit is stronger and reaches farther.']},
+    grain: {i: 'timer', n: ['Grain d’avance', 'Head start'], d: ['Elle commence chaque vague déjà lancée.', 'It starts every wave already up to speed.']},
+    sablier: {i: 'timer', n: ['Grand sablier', 'Great hourglass'], d: ['Elle peut accélérer moitié plus longtemps.', 'It can keep speeding up for half again as long.']},
+    bourrasque: {i: 'wind', n: ['Bourrasque', 'Gust'], d: ['Son souffle repousse presque deux fois plus loin.', 'Its breath pushes nearly twice as far.']},
+    accordeon: {i: 'wind', n: ['Grand accordéon', 'Great accordion'], d: ['Son souffle fait reculer aussi les monstres d’à côté.', 'Its breath also pushes back nearby monsters.']},
+    passe: {i: 'gem', n: ['Passe-partout', 'Skeleton key'], d: ['Un monstre achevé donne presque le double d’Éclats.', 'A finished monster gives nearly double the Shards.']},
+    trousseau: {i: 'users', n: ['Trousseau', 'Key ring'], d: ['Ce que ses voisins achèvent rapporte aussi 25 % d’Éclats de plus.', 'What its neighbours finish off also pays 25% more Shards.']},
+    pluie: {i: 'droplet', n: ['Pluie fine', 'Light rain'], d: ['Il arrose aussi en diagonale.', 'It also waters the diagonals.']},
+    jardinier: {i: 'leaf', n: ['Main verte', 'Green thumb'], d: ['Ses voisins gagnent encore plus de vitesse.', 'Its neighbours gain even more speed.']},
+    fournee: {i: 'users', n: ['Double fournée', 'Double order'], d: ['Une brioche pour deux voisins à la fois.', 'A bun for two neighbours at once.']},
+    brioche: {i: 'plus', n: ['Brioche dorée', 'Golden bun'], d: ['La brioche dure 3 coups de plus.', 'The bun lasts 3 more hits.']},
+    blizzard: {i: 'wind', n: ['Blizzard', 'Blizzard'], d: ['Son froid s’étend deux fois plus loin.', 'Its cold spreads twice as far.']},
+    verglas: {i: 'lock', n: ['Verglas', 'Black ice'], d: ['Parfois, le monstre reste gelé sur place un instant.', 'Sometimes the monster freezes in place for a moment.']},
+    cerfvolant: {i: 'target', n: ['Cerf-volant', 'Kite'], d: ['Il touche aussi le monstre du milieu.', 'It also hits the monster in the middle.']},
+    courant: {i: 'wind', n: ['Courant d’air', 'Draught'], d: ['Plus il y a de monstres entre les deux, plus il frappe fort.', 'The more monsters between the two, the harder it hits.']},
+    sceau: {i: 'feather', n: ['Sceau brisé', 'Broken seal'], d: ['Le parchemin explose dès 5 lignes.', 'The scroll explodes at 5 lines.']},
+    paraphe: {i: 'feather', n: ['Paraphe', 'Flourish'], d: ['L’explosion écrit 2 lignes sur les monstres d’à côté.', 'The explosion writes 2 lines on nearby monsters.']},
+    ruche: {i: 'timer', n: ['Ruche pleine', 'Full hive'], d: ['Son miel reste bien plus longtemps sur le chemin.', 'Its honey stays on the path much longer.']},
+    gelee: {i: 'droplet', n: ['Gelée royale', 'Royal jelly'], d: ['Un monstre englué subit 20 % de dégâts en plus de tout le monde.', 'A sticky monster takes 20% more damage from everyone.']},
+    massue: {i: 'hammer', n: ['Enclume lourde', 'Heavy anvil'], d: ['Le coup d’enclume frappe quatre fois plus fort au lieu de trois.', 'The anvil blow hits four times as hard instead of three.']},
+    rebond: {i: 'zap', n: ['Rebond', 'Rebound'], d: ['Après un coup d’enclume, il refrappe bien plus vite.', 'After an anvil blow, it strikes again much sooner.']},
+    arpege: {i: 'timer', n: ['Arpège', 'Arpeggio'], d: ['Elle joue ses notes plus souvent.', 'It plays its notes more often.']},
+    choeur: {i: 'users', n: ['Chœur', 'Choir'], d: ['Les familiers en diagonale suivent aussi la note.', 'Familiars on the diagonals follow the note too.']},
+    nuee: {i: 'plus', n: ['Nuée de papier', 'Paper flock'], d: ['Elle touche toujours un monstre de plus.', 'It always hits one more monster.']},
+    pliage: {i: 'feather', n: ['Pli parfait', 'Perfect fold'], d: ['Ses oiseaux de papier frappent presque aussi fort qu’elle.', 'Its paper birds hit almost as hard as it does.']},
+    mineur: {i: 'lock', n: ['Coup de grisou', 'Firedamp'], d: ['Son piège sonne aussi les monstres un instant.', 'Its trap also stuns the monsters for a moment.']},
+    galerie: {i: 'copy', n: ['Galerie', 'Tunnel'], d: ['Elle creuse deux pièges à la fois, un peu moins forts.', 'It digs two traps at once, a little weaker.']},
+    doubledose: {i: 'flask', n: ['Mélange complet', 'Full blend'], d: ['Une fois sur quatre, la potion fait les trois effets.', 'One time in four, the potion has all three effects.']},
+    distille: {i: 'flask', n: ['Distillation', 'Distillation'], d: ['Ses trois potions sont 40 % plus fortes.', 'All three potions are 40% stronger.']},
+    raz: {i: 'timer', n: ['Marée montante', 'Rising tide'], d: ['Sa vague revient plus souvent.', 'Its wave comes back more often.']},
+    ecume: {i: 'droplet', n: ['Écume', 'Foam'], d: ['Sa vague ralentit aussi tout le monde.', 'Its wave also slows everyone.']},
+    rose: {i: 'star', n: ['Rose des vents', 'Compass rose'], d: ['Chaque espèce voisine compte presque moitié plus.', 'Each neighbouring species counts for nearly half as much again.']},
+    cardinal: {i: 'target', n: ['Quatre vents', 'Four winds'], d: ['Avec quatre voisins différents, elle touche un deuxième monstre.', 'With four different neighbours, it hits a second monster.']},
+    facettes: {i: 'gem', n: ['Facettes', 'Facets'], d: ['Son reflet est encore plus fort que le modèle.', 'Its reflection is even stronger than the original.']},
+    doubleface: {i: 'copy', n: ['Double face', 'Two-faced'], d: ['Il ajoute une part de la force de son deuxième voisin.', 'It adds part of its second neighbour’s strength.']},
+    vernis: {i: 'sparkles', n: ['Vernis', 'Varnish'], d: ['Chaque couleur est plus forte.', 'Every color is stronger.']},
+    melange: {i: 'repeat', n: ['Mélange', 'Blend'], d: ['À chaque changement, la couleur d’avant reste 2 secondes de plus.', 'With each change, the previous color lingers 2 more seconds.']}};
   /* n : nom ; d : ce qu'il fait et le geste qui le contre (bandeau d'un boss seul) ; g : le geste en trois mots (bandeau à plusieurs boss) */
   const BOSS = {dodo: {n: ['La Reine du givre', 'The Frost Queen'], d: ['Elle endort 2 familiers : touche-les pour les réveiller', 'She puts 2 familiars to sleep: tap them to wake them'], g: ['Touche les endormis', 'Tap the sleepers']},
     meute: {n: ['Le Colosse', 'The Colossus'], d: ['Il appelle des sbires', 'It calls minions'], g: ['Il appelle des sbires', 'It calls minions']},
@@ -128,7 +190,8 @@ const GardeUI = (function () {
   const RUNE_ART = {constellation: 'constellation', lien: 'duo', solitude: 'petite', flambee: 'braise', greffe: 'bouquet', bouture: 'epines', abysse: 'puits', ressac: 'maree', tresor: 'tresor', relique: 'artisan',
     venin: 'serpent', peste: 'os', halo: 'supernova', cendre: 'eclipse', enclume: 'forgeron', elan: 'bottes', gloutonnerie: 'hydre', festin: 'fruit', seve: 'elixir', souche: 'egide',
     faucheuse: 'sournois', eclat: 'prisme', mue: 'ouroboros', essaim: 'trio', malice: 'miroir', poussiere: 'midas', tempete: 'orage', gel: 'glace', bouilloire: 'catalyseur', tisane: 'ivrogne',
-    rosace: 'trinite', eclats: 'pointe', toile: 'famille', pelote: 'chat', meche: 'fusee', cire: 'sanguine', tache: 'eclaboussure', encrier: 'savant', ressort: 'patience', minuit: 'nuit'};
+    rosace: 'trinite', eclats: 'pointe', toile: 'famille', pelote: 'chat', meche: 'fusee', cire: 'sanguine', tache: 'eclaboussure', encrier: 'savant', ressort: 'patience', minuit: 'nuit',
+    phare: 'bougie', luciole: 'signal', roulement: 'troubadour', grossecaisse: 'echo', grain: 'coureur', sablier: 'raccourci', bourrasque: 'souffle', accordeon: 'jongleur', passe: 'cambrioleur', trousseau: 'bourse', pluie: 'nuage', jardinier: 'mais', fournee: 'marchand', brioche: 'fruitor', blizzard: 'glacon', verglas: 'agate', cerfvolant: 'cime', courant: 'spirale', sceau: 'ordre', paraphe: 'portrait', ruche: 'tribu', gelee: 'reine', massue: 'poing', rebond: 'cascadeur', arpege: 'acrobate', choeur: 'banniere', nuee: 'abstrait', pliage: 'lance', mineur: 'carriere', galerie: 'randonneur', doubledose: 'jumeaux', distille: 'alliage', raz: 'erosion', ecume: 'devineresse', rose: 'astrologue', cardinal: 'quatre', facettes: 'double_vue', doubleface: 'masque', vernis: 'tableau', melange: 'fous'};
   const runeSrc = r => RUNE_ART[r] ? 'assets/rf/runes/' + RUNE_ART[r] + '.webp' : '';
   const runeIm = (r, z) => runeSrc(r) ? `<img class="gd-rimg" src="${runeSrc(r)}" width="${z}" height="${z}" alt="" loading="lazy" draggable="false">` : icon(RUNE[r].i, z);
   /* Force venue de Runelift : niveau de chaque familier (8 % de dégâts par niveau, 15 niveaux), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
@@ -147,13 +210,17 @@ const GardeUI = (function () {
   const deck = () => decks()[di()];
   let pickSet = null, slowmo = 0, white = 0, holdT = 0;
   const best = () => +ls().best || 0;
-  /* Rivaux d'entraînement : cinq robots, chacun son groupe, sa classe de héros et sa façon de jouer (Garde.STYLES ; onze niveaux de force, 0 à 10).
+  /* Rivaux d'entraînement : neuf robots, chacun son groupe, sa classe de héros et sa façon de jouer (Garde.STYLES ; onze niveaux de force, 0 à 10).
      On gagne : le rival suivant, un niveau plus haut. On perd : le même revient, un niveau plus bas (la revanche). n : nom ; d : comment il joue. */
   const RIVAL = {damier: {n: ['Le Damier', 'The Checkerboard'], d: ['Il garde ses Follets loin les uns des autres : seuls, ils attaquent bien plus vite.', 'Keeps its Wisps away from each other: alone, they attack much faster.']},
     bloc: {n: ['Le Bloc', 'The Block'], d: ['Il colle ses Renuits ensemble : chaque voisin leur donne une cible de plus.', 'Packs its Duskfoxes side by side: each neighbour gives them one more target.']},
     compteur: {n: ['Le Compteur', 'The Counter'], d: ['Il compte ses Suirons : à 1, 4, 7 ou 10, leur poison double.', 'Counts its Sootlings: at 1, 4, 7 or 10, their poison doubles.']},
     ogre: {n: ['L’Ogre', 'The Ogre'], d: ['Son Mange-Rouille dévore ses petits familiers et frappe de plus en plus fort.', 'Its Rusteater devours small familiars and hits harder and harder.']},
-    econome: {n: ['L’Économe', 'The Saver'], d: ['Il fusionne ses Reliquaires pour récolter des Éclats, puis bâtit un gros plateau.', 'Merges its Reliquaries to collect Shards, then builds a big board.']}};
+    econome: {n: ['L’Économe', 'The Saver'], d: ['Il fusionne ses Reliquaires pour récolter des Éclats, puis bâtit un gros plateau.', 'Merges its Reliquaries to collect Shards, then builds a big board.']},
+    jardinier: {n: ['Le Jardinier', 'The Gardener'], d: ['Il entoure sa Cardinelle de familiers tous différents : elle frappe de plus en plus fort.', 'Surrounds its Wayturtle with different familiars: it hits harder and harder.']},
+    sapeur: {n: ['Le Sapeur', 'The Sapper'], d: ['Miel, froid et pièges : ses monstres avancent à peine et sautent en chemin.', 'Honey, cold and traps: its monsters barely move and blow up on the way.']},
+    alchimiste: {n: ['L’Alchimiste', 'The Alchemist'], d: ['Ses Alambiquets lancent une potion au hasard à chaque coup.', 'Its Brewlings throw a random potion with every hit.']},
+    maree: {n: ['La Marée', 'The Tide'], d: ['Ses vagues et ses oiseaux de papier touchent tout le chemin à la fois.', 'Its waves and paper birds hit the whole path at once.']}};
   const duelRec = () => { const d = ls().duel || {}, n = x => Math.max(0, x | 0); return {lv: Math.min(10, d.lv == null ? 1 : n(d.lv)), w: n(d.w), l: n(d.l)}; };
   const rivalSty = w => Garde.STY[w % Garde.STY.length];   /* une victoire amène le rival suivant ; aucun champ de plus à garder */
   const rivalNm = (sty, lv) => t(...RIVAL[sty].n) + ', ' + t('niveau', 'level') + ' ' + (lv + 1);
@@ -183,7 +250,7 @@ const GardeUI = (function () {
   function tipSync() { if (!el) return; const inv = el.querySelector('.gd-inv'); if (inv) inv.classList.toggle('tip', tipK === 's'); el.querySelectorAll('.gd-up').forEach(b => b.classList.toggle('tip', tipK === 'u' && !b.classList.contains('no'))); }
   const sfx = (k, a) => { const n = performance.now(); if (n - (sndAt[k] || 0) < 90) return; sndAt[k] = n; try { RogueSfx.play(k, a); } catch (e) {} };
   const icon = (n, z) => { try { return ic(n, z); } catch (e) { return ''; } };
-  /* Les 20 espèces sont dans COMP (les six dernières depuis le 28 déc. 2026) */
+  /* Les 40 espèces sont dans COMP */
   const def = k => COMP[k];
   const nm = k => t(def(k).s[0], def(k).s[1]), col = k => def(k).c;
   const famSrc = (k, stage, suf) => `fam/${def(k).p}-${stage}${suf || ''}.webp`;
@@ -438,7 +505,13 @@ const GardeUI = (function () {
       else if (e.t === 'eat') { const a = slotXY(e.a), b = slotXY(e.b); burst(b.x, b.y, '#5fe0b0', 16, 160, 3.5); ringFx(a.x, a.y, g.cell * 0.8, '#5fe0b0', 4); const u = st.grid[e.a], an = u && anim.get(u); if (an) an.punch = 1; }
       else if (e.t === 'back') { const a = pathAt(e.p), b = pathAt(0); ringFx(a.x, a.y, g.cell * 0.6, '#f7b6c8', 4); burst(b.x, b.y, '#f7b6c8', 12, 130, 3); float(t('Renvoyé', 'Sent back'), a.x, a.y - g.cell * 0.5, '#f7b6c8', 13); sfx('card'); }
       else if (e.t === 'stop') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 2.6, '#e2cf96', 6); ringFx(a.x, a.y, g.cell * 1.2, '#fff', 3); sfx('glass'); buzz(18); }
-      else if (e.t === 'pool') { const a = pathAt(e.p); burst(a.x, a.y, '#bcd3f5', 10, 90, 3); }
+      else if (e.t === 'pool') { const a = pathAt(e.p); burst(a.x, a.y, SHOT[e.k || 'herisson'], 10, 90, 3); }
+      else if (e.t === 'zone') { const a = pathAt(e.p); ringFx(a.x, a.y, g.cell * 0.95, SHOT[e.k], 5); burst(a.x, a.y, SHOT[e.k], 12, 170, 3.4); if (e.k === 'taupe') { shake = Math.max(shake, 3); sfx('impact'); } }
+      else if (e.t === 'crush') { const f = st.foes.find(x => x.id === e.id), a = f ? pathAt(f.p) : slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#ffb37a', 6); burst(a.x, a.y, '#ffb37a', 14, 190, 4); shake = Math.max(shake, 3); }
+      else if (e.t === 'bun') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#ffc978', 4); burst(a.x, a.y, '#ffc978', 9, 110, 3); }
+      else if (e.t === 'harp') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 1.5, '#a9b6ff', 4); burst(a.x, a.y, '#d8deff', 8, 130, 2.6); }
+      else if (e.t === 'tide') { tideT = 1; sfx('xmult', 2); }
+      else if (e.t === 'hue') { const a = slotXY(e.i); burst(a.x, a.y, HUE[e.h].c, 14, 130, 3.4); ringFx(a.x, a.y, g.cell * 0.7, HUE[e.h].c, 4); }
       else if (e.t === 'hero') { cutShow(e.h); if (0) banner = {s: '', l: 1.6, m: 1.6}; white = 0.25; shake = Math.max(shake, 6); sfx('xmult', 3); }
       else if (e.t === 'guard') { const a = pathAt(1); ringFx(a.x, a.y, g.cell, '#ffe9a8', 5); float(t('Paré', 'Blocked'), a.x - g.cell * 0.4, a.y - g.cell * 0.3, '#ffe9a8', 15); sfx('lock'); }
       else if (e.t === 'grow') { const a = slotXY(e.i); burst(a.x, a.y, '#9be06a', 14, 150, 3); float(t('Bouture', 'Cutting'), a.x, a.y - g.ch * 0.5, '#9be06a', 12); sfx('pop'); }
@@ -494,21 +567,27 @@ const GardeUI = (function () {
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
     if (u.doom > 0) { const k = u.doom / Garde.DOOM_T; cx.strokeStyle = '#ff9d3c'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(255,157,60,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
     if (u.sick > 0) { cx.strokeStyle = `rgba(155,224,106,${0.6 + 0.35 * Math.sin(now / 140)})`; cx.lineWidth = 2.5; cx.setLineDash([5, 4]); rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); cx.setLineDash([]); cx.fillStyle = 'rgba(120,200,80,.13)'; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.fill(); if (!mini && Math.random() < 0.16) parts.push({x: a.x + (Math.random() - 0.5) * g.cell * 0.5, y: a.y, vx: 0, vy: -30, l: 0.6, m: 0.6, z: 2.6, c: '#9be06a', g: -15}); }
+    if (u.hu && !lifted) { cx.strokeStyle = HUE[u.hu].c; cx.lineWidth = mini ? 2 : 3; cx.beginPath(); cx.arc(a.x, a.y + g.ch * 0.02, g.cell * 0.43, 0, 7); cx.stroke(); }
+    if (u.bn > 0 && !mini && !lifted) { const b = 3 * Math.sin(now / 220); cx.fillStyle = '#7a4a1c'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.32, a.y - g.ch * 0.3 + b, 8, 6.4, 0, 0, 7); cx.fill(); cx.fillStyle = '#f2b35a'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.32, a.y - g.ch * 0.3 + b, 6.4, 4.9, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffe2a8'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.34, a.y - g.ch * 0.33 + b, 2.6, 1.6, 0, 0, 7); cx.fill(); }
     if (u.weak && !lifted && !mini) { cx.font = '400 ' + Math.max(9, Math.round(g.cell * 0.16)) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; const tx = '−' + Math.round((1 - Garde.WEAK) * 100) + ' %', tw = cx.measureText(tx).width + 8, bx = a.x - g.cell * 0.5 + tw / 2 + 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = '#9aa7b8'; cx.fillText(tx, bx, by + 3.5); }
     if (u.sleep > 0) { cx.strokeStyle = `rgba(207,233,255,${0.55 + 0.4 * Math.sin(now / 160)})`; cx.lineWidth = 2.5; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); }
     if (asleep) { cx.fillStyle = '#cfe9ff'; cx.font = '700 ' + Math.round(g.cell * 0.26) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const k = (now / 900) % 1; cx.globalAlpha = 1 - k; cx.fillText('z', a.x + g.cell * 0.22 + k * 6, a.y - g.cell * 0.3 - k * 14); cx.globalAlpha = 1; }
   }
   /* Ce que la règle du familier lui donne en ce moment, en clair (pastille du plateau et fiche) */
-  function ruleTx(u, i) { const rl = Garde.rule(st, i), F = Garde.FAM[u.k]; return !rl ? '' : u.k === 'panda' ? '×' + (rl + 1) : F.solo ? '+' + Math.round((1 / F.solo - 1) * 100) + ' %' : F.odd ? '×' + F.odd : F.board ? '+' + Math.round(F.board * rl * 100) + ' %' : F.eat ? '+' + Math.round(F.eat * rl * 100) + ' %' : F.root ? '+' + Math.round(F.root * rl * 100) + ' %' : F.grow ? '+' + Math.round((st.ru[u.k] === 'mue' ? 0.08 : F.grow) * rl * 100) + ' %' : F.crowd ? t('Tous', 'All') : F.parity ? (rl === 1 ? t('Zone', 'Area') : t('Vite', 'Fast')) : F.focus ? '+' + Math.round(F.focus * rl * 100) + ' %' : ''; }
+  function ruleTx(u, i) { const rl = Garde.rule(st, i), F = Garde.FAM[u.k]; return !rl ? '' : u.k === 'panda' ? '×' + (rl + 1) : F.solo ? '+' + Math.round((1 / F.solo - 1) * 100) + ' %' : F.odd ? '×' + F.odd : F.board ? '+' + Math.round(F.board * rl * 100) + ' %' : F.eat ? '+' + Math.round(F.eat * rl * 100) + ' %' : F.root ? '+' + Math.round(F.root * rl * 100) + ' %' : F.grow ? '+' + Math.round((st.ru[u.k] === 'mue' ? 0.08 : F.grow) * rl * 100) + ' %' : F.crowd ? t('Tous', 'All') : F.parity ? (rl === 1 ? t('Zone', 'Area') : t('Vite', 'Fast')) : F.focus ? '+' + Math.round(F.focus * rl * 100) + ' %' : F.drum ? (rl === (st.ru.lapin === 'roulement' ? 2 : 3) ? t('Boum', 'Boom') : '') : F.hour ? '+' + Math.round(F.hour * rl * 100) + ' %' : F.points ? '+' + Math.round((st.ru.boussole === 'rose' ? 0.42 : F.points) * rl * 100) + ' %' : F.flock ? (rl > 1 ? '×' + rl : '') : F.hue ? t(...HUE[rl].n) : ''; }
+  /* Couleurs de Pigmente (Garde : hue) */
+  const HUE = {1: {n: ['Fort', 'Strong'], c: '#ff6a5a'}, 2: {n: ['Froid', 'Cold'], c: '#6ab8ff'}, 3: {n: ['Vite', 'Fast'], c: '#ffd23e'}};
   function star(x, y, r) { cx.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? r * 0.46 : r; cx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } cx.closePath(); cx.fill(); }
   function diamond(x, y, r) { cx.beginPath(); cx.moveTo(x, y - r); cx.lineTo(x + r * 0.8, y); cx.lineTo(x, y + r); cx.lineTo(x - r * 0.8, y); cx.closePath(); cx.fill(); }
   function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
   /* Un monstre marche sur le chemin (GardeMap.monster) ; sa vie est écrite en dessous et baisse sous les coups. Le Reflet montre plutôt ce qu'il a encaissé. */
+  let tideT = 0;   /* vague de Nacrelle en cours (1 à 0) */
   function drawFoe(f, now) {
     if (f.hp <= 0) return; const g = geo, k = g.k, p = pathAt(f.p), im = img(GardeMap.foe(f)), h = GardeMap.size(f) * k, sol = p.y + 20 * k, w = h * 0.42;
     if (f.inkT > 0) { cx.fillStyle = 'rgba(70,40,150,.6)'; cx.beginPath(); cx.ellipse(p.x, sol, w * 1.15, w * 0.4, 0, 0, 7); cx.fill(); }
     if (f.slowT > 0) { cx.strokeStyle = 'rgba(140,225,120,.85)'; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(p.x, sol, w, w * 0.34, 0, 0, 7); cx.stroke(); }
     GardeMap.monster(cx, GardeMap.sheet(f.type === 'p' && f._h > 0.15 ? img('assets/garde/boss/reflet-2.webp') || im : im, f, k * (mapL.a.d || 2), f.type === 'p' && f._h > 0.15), f, p.x, p.y, k, calme);
+    if (f.sl > 0) for (let j = 0; j < f.sl; j++) { cx.fillStyle = '#17112e'; cx.fillRect(p.x - 11 + j * 4, p.y - h - 5, 3.4, 6.4); cx.fillStyle = '#d9f08a'; cx.fillRect(p.x - 10.4 + j * 4, p.y - h - 4.4, 2.2, 5.2); }
     if (f.psnT > 0 && Math.random() < 0.35) parts.push({x: p.x + (Math.random() - 0.5) * h * 0.4, y: p.y - h * 0.3, vx: 0, vy: -34, l: 0.5, m: 0.5, z: 2.6, c: '#b6f05a', g: -20});
     if (f.rootT > 0) { cx.strokeStyle = 'rgba(255,224,122,.9)'; cx.lineWidth = 2; for (let j = 0; j < 3; j++) { const a = now / 160 + j * 2.1; cx.beginPath(); cx.arc(p.x + Math.cos(a) * h * 0.25, p.y - h * 0.85 + Math.sin(a) * 3, 2.2, 0, 7); cx.stroke(); } }
   }
@@ -586,7 +665,10 @@ const GardeUI = (function () {
     const from = drag && drag.on ? drag.i : sel;
     if (from >= 0 && st.grid[from]) for (let i = 0; i < 15; i++) { const mg = Garde.canMerge(st, from, i); if (!mg && !Garde.canEat(st, from, i) && !(Garde.canSwap(st, from, i) && (drag && drag.on || Garde.FAM[st.grid[from].k].swap))) continue; const a = slotXY(i), k = 0.5 + 0.5 * Math.sin(now / 130); cx.strokeStyle = mg ? `rgba(255,233,168,${0.5 + 0.5 * k})` : `rgba(140,210,255,${0.3 + 0.3 * k})`; cx.lineWidth = 3; rr(cx, a.x - g.cell / 2 + 3, a.y - g.ch / 2 + 3, g.cell - 6, g.ch - 6, 9); cx.stroke(); }
     if (sel >= 0 && st.grid[sel] && !(drag && drag.on)) { const a = slotXY(sel); cx.strokeStyle = '#fff'; cx.lineWidth = 2; rr(cx, a.x - g.cell / 2 + 3, a.y - g.ch / 2 + 3, g.cell - 6, g.ch - 6, 9); cx.stroke(); }
-    (st.pools || []).forEach(q => { const a = pathAt(q.p), k = Math.min(1, q.t); cx.fillStyle = `rgba(150,190,240,${0.4 * k})`; cx.beginPath(); cx.ellipse(a.x, a.y + g.pw * 0.12, g.pw * 0.52, g.pw * 0.3, 0, 0, 7); cx.fill(); cx.strokeStyle = `rgba(230,240,255,${0.55 * k})`; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(a.x, a.y + g.pw * 0.12, g.pw * (0.3 + 0.2 * ((now / 700) % 1)), g.pw * (0.17 + 0.12 * ((now / 700) % 1)), 0, 0, 7); cx.stroke(); });
+    if (tideT > 0) { tideT -= 1 / 60; const n = 44, h = (1 - tideT) * 1.25; for (let j = 0; j < n; j++) { const p = h - j * 0.005; if (p < 0 || p > 1) continue; const a = pathAt(1 - p), k = (1 - j / n) * Math.min(1, tideT * 4); cx.fillStyle = `rgba(${j < 5 ? '235,250,255' : '110,205,255'},${(j < 5 ? 0.3 : 0.16) * k})`; cx.beginPath(); cx.ellipse(a.x, a.y, g.pw * 0.5, g.pw * 0.36, 0, 0, 7); cx.fill(); } }
+    (st.pools || []).forEach(q => { const a = pathAt(q.p), k = Math.min(1, q.t), y = a.y + g.pw * 0.12;
+      if (q.trap) { const b = 0.5 + 0.5 * Math.sin(now / 160); cx.fillStyle = `rgba(38,24,20,${0.75 * k})`; cx.beginPath(); cx.ellipse(a.x, y, g.pw * 0.3, g.pw * 0.17, 0, 0, 7); cx.fill(); cx.strokeStyle = 'rgba(214,160,92,.9)'; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = `rgba(255,190,80,${0.35 + 0.55 * b})`; cx.beginPath(); cx.arc(a.x, y, g.pw * 0.07, 0, 7); cx.fill(); return; }
+      const mi = q.k === 'abeille'; cx.fillStyle = mi ? `rgba(255,186,40,${0.55 * k})` : `rgba(150,190,240,${0.4 * k})`; cx.beginPath(); cx.ellipse(a.x, y, g.pw * 0.52, g.pw * 0.3, 0, 0, 7); cx.fill(); cx.strokeStyle = mi ? `rgba(255,236,160,${0.7 * k})` : `rgba(230,240,255,${0.55 * k})`; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(a.x, y, g.pw * (0.3 + 0.2 * ((now / 700) % 1)), g.pw * (0.17 + 0.12 * ((now / 700) % 1)), 0, 0, 7); cx.stroke(); });
     st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
     if (st.push) drawPush(now);
     for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u && !(drag && drag.on && drag.i === i)) drawUnit(u, i, now); }

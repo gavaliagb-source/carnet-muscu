@@ -12,7 +12,7 @@ const GF_FAM = {
   c: {n: ['Ciel', 'Sky'], c: '#ffd76a', f: ['Nuages sucrés', 'Sugar clouds'], i: 'nuages'},
   o: {n: ['Ombre', 'Shadow'], c: '#b893ff', f: ['Champignons de lune', 'Moon mushrooms'], i: 'champignons'}};
 const GF_K = Object.keys(GF_FAM);
-/* La famille de chaque familier (les 40, même ceux qui ne sont pas encore dans la Garde) */
+/* La famille de chaque familier (les 40) */
 const GF_OF = {ours: 'n', axolotl: 'n', araignee: 'n', parasite: 'n', grenouille: 'n', ecureuil: 'n', cameleon: 'n', abeille: 'n',
   herisson: 'f', rhino: 'f', sanglier: 'f', salamandre: 'f', fantome: 'f', blaireau: 'f', ourson: 'f', dragon: 'f', lapin: 'f',
   renard: 'g', lion: 'g', souris: 'g', globelin: 'g', loutre: 'g', carpe: 'g', hippocampe: 'g', phoque: 'g',

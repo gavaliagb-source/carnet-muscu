@@ -172,3 +172,4 @@
 .gd-pop { box-sizing: border-box; padding-top: calc(var(--sat) + 8px); } .gd-pop.gm-pop { padding-top: 0; } .gm-stage h3 { padding-top: calc(13px + var(--sat)); } .gm-pop .gd-px { top: calc(10px + var(--sat)); } .gm-stage { box-sizing: content-box; padding-bottom: var(--sat); } .gm-stage .gd-one { height: calc(66% - var(--sat)); bottom: 12%; }
 /* onglets qui glissent */
 .gd-home { overflow: hidden; } .gm-body { will-change: transform; } .gm-sort { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; } .gm-nav { z-index: 3; } .gm .gd-top { z-index: 4; } .gm-nav button { transition: background .2s; } .gm-nav button.on { animation: gm-on .22s ease-out; } @keyframes gm-on { from { transform: translateY(9px); } } @media (prefers-reduced-motion: reduce) { .gm-nav button.on { animation: none; } }
+.gm .gd-fl b, .gm-pop .gd-fl b { white-space: nowrap; }

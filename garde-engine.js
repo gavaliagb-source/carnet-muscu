@@ -37,12 +37,35 @@ const Garde = (() => {
     araignee: {d: 9, i: 1.0, back: 0.1},          /* Filandre : 1 coup sur 10 renvoie le monstre au début du chemin (jamais un boss) */
     salamandre: {d: 9, i: 0.7, focus: 0.12},      /* Cirelle : +12 % par coup sur la même cible (jusqu'à +240 %) */
     corbeau: {d: 7, i: 0.9, ink: 0.25},           /* Plumencre : tache un monstre, qui subit 25 % de dégâts en plus de tout le monde */
-    souris: {d: 7, i: 1.1, clock: 8}              /* Tictac : toutes les 8 s, arrête tous les monstres un instant */
+    souris: {d: 7, i: 1.1, clock: 8},             /* Tictac : toutes les 8 s, arrête tous les monstres un instant */
+    /* 30 déc. 2026 : les vingt autres (dix par rareté en tout) */
+    grenouille: {d: 12.5, i: 0.95, early: 1},       /* Lanterelle : vise le dernier monstre, jusqu'à deux fois plus fort près du portail */
+    lapin: {d: 11, i: 0.85, drum: 4},             /* Tambourin : un coup sur 4 résonne (fort et en zone) */
+    loutre: {d: 12, i: 0.95, hour: 0.05},         /* Sablette : +5 % de vitesse toutes les 2 s, repart à zéro à chaque vague */
+    chevre: {d: 11, i: 0.95, puff: 0.02},         /* Souffletine : repousse un peu sa cible, de moins en moins (jamais un boss) */
+    raton: {d: 14.5, i: 0.95, loot: 0.5},           /* Crochelet : un monstre qu'il achève donne moitié plus d'Éclats */
+    ecureuil: {d: 8, i: 1.1, water: 0.18},         /* Arrosin : ses voisins attaquent plus vite */
+    ourson: {d: 8, i: 1.2, bun: 6},               /* Fournelot : toutes les 6 s, une brioche au voisin le plus haut en rang : ses prochains coups doublent */
+    phoque: {d: 8, i: 1.0, frost: 0.15},           /* Givrelin : ralentit sa cible et celles d'à côté */
+    roux: {d: 11.5, i: 0.95, ends: 1},               /* Ventelin : frappe le premier et le dernier à la fois */
+    serpent: {d: 8, i: 0.75, seal: 6},            /* Parchelin : 6 coups sur le même monstre et le parchemin explose */
+    abeille: {d: 7.5, i: 1.0, honey: 6},            /* Bourdelle : toutes les 6 s, une flaque de miel qui ralentit */
+    blaireau: {d: 24, i: 1.6, crush: 0.2},        /* Enclumot : parfois un coup d'enclume, trois fois plus fort */
+    hippocampe: {d: 7, i: 1.2, harp: 6},          /* Harpelune : toutes les 6 s, ses voisins attaquent tout de suite, plus fort */
+    cygne: {d: 14, i: 1.1, flock: 0.65},            /* Pliselle : touche autant de monstres que son rang */
+    taupe: {d: 9, i: 1.1, trap: 6},               /* Taupelune : creuse un piège sur le chemin, qui saute au premier passage */
+    dragon: {d: 13, i: 0.9, brew: 1},             /* Alambiquet : lance une potion au hasard (feu, givre, acide) */
+    carpe: {d: 10, i: 1.0, tide: 8},              /* Nacrelle : toutes les 8 s, une vague balaie tout le chemin */
+    boussole: {d: 11, i: 0.8, points: 0.3},       /* Cardinelle : +30 % par espèce différente collée à elle */
+    paon: {d: 9, i: 0.8, mirror: 0.85},           /* Miroitin : prend la force de son voisin le plus fort */
+    cameleon: {d: 11.5, i: 0.9, hue: 5}             /* Pigmente : change de couleur toutes les 5 s (rouge : fort, bleu : ralentit, jaune : vite) */
   };
   const KEYS = Object.keys(FAM), DECK = KEYS.slice(0, 5);
   /* Raretés (28 déc. 2026, comme le jeu modèle) : c commune, r rare, e épique, l légendaire. Les familiers secrets sont légendaires (décision du propriétaire). */
   const RAR = {panda: 'c', renard: 'c', panthere: 'c', ours: 'c', herisson: 'c', tortue: 'r', pegase: 'r', corbeau: 'r', chauve: 'r', araignee: 'r',
-    rhino: 'e', lion: 'e', sanglier: 'e', souris: 'e', salamandre: 'e', axolotl: 'l', fantome: 'l', parasite: 'l', lutin: 'l', globelin: 'l'};
+    rhino: 'e', lion: 'e', sanglier: 'e', souris: 'e', salamandre: 'e', axolotl: 'l', fantome: 'l', parasite: 'l', lutin: 'l', globelin: 'l',
+    grenouille: 'c', lapin: 'c', loutre: 'c', chevre: 'c', raton: 'c', ecureuil: 'r', ourson: 'r', phoque: 'r', roux: 'r', serpent: 'r', abeille: 'e', blaireau: 'e', hippocampe: 'e', cygne: 'e', taupe: 'e', dragon: 'l', carpe: 'l', boussole: 'l', paon: 'l', cameleon: 'l'};
+  const HUES = 3;
   /* Héros (28 déc. 2026) : la classe du joueur dans Runelift donne un pouvoir à déclencher. Il se charge tout seul, plus vite avec plus de familiers posés (le « moral »). */
   const HEROES = ['', 'g', 'r', 'm', 's', 'gm', 'gs', 'gr', 'mr', 'rs', 'ms'], HERO_T = 32, PW_MAX = 4, HW_MAX = 2;
   const WEAK = 0.6, NAP = 2;   /* une copie du Lutin frappe à 60 % ; Rouillard dort 2 s après un échange */
@@ -50,7 +73,9 @@ const Garde = (() => {
      RÈGLE du propriétaire (30 déc. 2026) : une Rune améliore ou change LE POUVOIR de son familier (celui de ROLE), jamais un bonus sans rapport (critique, brûlure, repousser…). */
   const RUNES = {panda: ['constellation', 'lien'], renard: ['flambee', 'solitude'], axolotl: ['greffe', 'bouture'], lion: ['abysse', 'ressac'], tortue: ['tresor', 'relique'], panthere: ['venin', 'peste'], pegase: ['halo', 'cendre'], rhino: ['enclume', 'elan'],
     sanglier: ['gloutonnerie', 'festin'], ours: ['seve', 'souche'], fantome: ['faucheuse', 'eclat'], parasite: ['mue', 'essaim'], lutin: ['malice', 'poussiere'], globelin: ['tempete', 'gel'],
-    herisson: ['bouilloire', 'tisane'], chauve: ['rosace', 'eclats'], araignee: ['toile', 'pelote'], salamandre: ['meche', 'cire'], corbeau: ['tache', 'encrier'], souris: ['ressort', 'minuit']};
+    herisson: ['bouilloire', 'tisane'], chauve: ['rosace', 'eclats'], araignee: ['toile', 'pelote'], salamandre: ['meche', 'cire'], corbeau: ['tache', 'encrier'], souris: ['ressort', 'minuit'],
+    grenouille: ['phare', 'luciole'], lapin: ['roulement', 'grossecaisse'], loutre: ['grain', 'sablier'], chevre: ['bourrasque', 'accordeon'], raton: ['passe', 'trousseau'], ecureuil: ['pluie', 'jardinier'], ourson: ['fournee', 'brioche'], phoque: ['blizzard', 'verglas'], roux: ['cerfvolant', 'courant'], serpent: ['sceau', 'paraphe'],
+    abeille: ['ruche', 'gelee'], blaireau: ['massue', 'rebond'], hippocampe: ['arpege', 'choeur'], cygne: ['nuee', 'pliage'], taupe: ['mineur', 'galerie'], dragon: ['doubledose', 'distille'], carpe: ['raz', 'ecume'], boussole: ['rose', 'cardinal'], paon: ['facettes', 'doubleface'], cameleon: ['vernis', 'melange']};
   /* Boss. Les quatre premiers : endort 2 familiers (un toucher réveille) · appelle des sbires · vise une case (la vider à temps) · marque 3 familiers puis change leur espèce (les fusionner avant).
      28 déc. 2026, quatre de plus : verdict marque la moitié des familiers, qui perdent un rang (un rang 1 disparaît) sauf s'ils sont fusionnés avant, et rien ne le ralentit ·
      pousse fait glisser une rangée d'une case (un toucher sur la rangée la retient) · fievre rend un familier malade (il attaque bien moins vite) et le mal passe aux voisins (fusionner le malade le guérit) ·
@@ -176,6 +201,11 @@ const Garde = (() => {
     if (C.crowd) return st.foes.filter(f => f.hp > 0).length >= (st.ru.globelin === 'tempete' ? 4 : C.crowd) ? 1 : 0;
     if (C.parity) return count(st, u.k) % 2 ? 1 : 2;   /* 1 = impair (zone), 2 = pair (rapide) */
     if (C.focus) return Math.min(20, u.fc || 0);
+    if (C.drum) return u.n % (st.ru.lapin === 'roulement' ? 3 : C.drum);
+    if (C.hour) return Math.min(st.ru.loutre === 'sablier' ? 30 : 20, Math.floor((st.t - (st.wT || 0)) / 2) + (st.ru.loutre === 'grain' ? 6 : 0));
+    if (C.points) { const o = {}; around(i).forEach(j => { const v = st.grid[j]; if (v && v.k !== u.k) o[v.k] = 1; }); return Object.keys(o).length; }
+    if (C.flock) return u.rk + (st.ru.cygne === 'nuee' ? 1 : 0);
+    if (C.hue) return u.hu || 1;   /* 1 rouge, 2 bleu, 3 jaune */
     return 0;
   }
   function upgrade(st, k) {
@@ -203,7 +233,7 @@ const Garde = (() => {
       for (let j = 0; j < n; j++) st.left.push(w > 1 && j % 3 === 2 ? 'f' : 'n');
       if (w > 2 && w % 5 >= 3) st.left.push('e');
     }
-    st.spawnT = 0; st.ev.push({t: 'wave', w, boss: w % 5 === 0 ? BOSSES[(w / 5 - 1) % BOSSES.length] : ''});
+    st.spawnT = 0; st.wT = st.t; st.ev.push({t: 'wave', w, boss: w % 5 === 0 ? BOSSES[(w / 5 - 1) % BOSSES.length] : ''});
   }
   /* o (duel et moitiés) : hp = vie imposée, spd = vitesse imposée, pow = pouvoir du boss, half = moitié d'un boss dédoublé (sans pouvoir, 1 vie), look = boss dont le Reflet prend l'allure */
   function addFoe(st, type, p, o) {
@@ -217,19 +247,24 @@ const Garde = (() => {
   function hurt(st, f, dmg, src, k) {
     if (f.hp <= 0) return;
     if (f.inkT > 0) dmg *= 1 + (FAM.corbeau.ink + 0.05 * lvp(st, 'corbeau')) * (st.ru.corbeau === 'tache' ? 1.6 : 1);
+    if (f.honT > 0) dmg *= 1.2;   /* Bourdelle « Gelée royale » */
     const who = k || (src >= 0 && st.grid[src] ? st.grid[src].k : src === -2 ? 'hero' : '');
     if (who) st.dm[who] = (st.dm[who] || 0) + (f.type === 'p' ? dmg : Math.min(dmg, f.hp));
     if (f.type === 'p') { st.ref += dmg; return dmg; }   /* le Reflet ne meurt pas */
     f.hp -= dmg;
-    if (f.hp <= 0) { st.kills++; const e = Math.round((st.hold ? DU.rew[f.type] * (1 + (f.type === 'e' || f.type === 'b' ? DU.rgb : DU.rg) * (st.wave - 1)) : KIND[f.type].e * (1 + st.wave * 0.04)) * (f.half ? 0.25 : 1) * (st.eco || 1));   /* eco : butin du rival en duel, selon son niveau */ st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src, half: f.half || 0});
+    if (f.hp <= 0) { st.kills++; const e = Math.round((st.hold ? DU.rew[f.type] * (1 + (f.type === 'e' || f.type === 'b' ? DU.rgb : DU.rg) * (st.wave - 1)) : KIND[f.type].e * (1 + st.wave * 0.04)) * (f.half ? 0.25 : 1) * (st.eco || 1) * lootMul(st, src));   /* eco : butin du rival en duel, selon son niveau */ st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src, half: f.half || 0});
       if (f.psnT > 0 && st.ru.panthere === 'peste' && count(st, 'panthere') % 3 === 1) st.foes.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.6) { g.psn = Math.max(g.psn, f.psn); g.psnK = f.psnK; g.psnT = 4; } });
       if (f.pow === 'scission') { for (let j = 0; j < 2; j++) addFoe(st, 'b', Math.max(0, f.p - 0.02 * j), {half: 1, look: 'scission', hp: f.max * 0.3, spd: 0.75}); st.ev.push({t: 'split', p: f.p}); } }
     return dmg;
   }
+  /* Crochelet : ce qu'il achève rapporte plus ; avec « Trousseau », ce que ses voisins achèvent aussi */
+  function lootMul(st, src) { const u = src >= 0 ? st.grid[src] : null; if (!u) return 1; if (FAM[u.k].loot) return 1 + (st.ru.raton === 'passe' ? 0.9 : FAM[u.k].loot) + 0.1 * lvp(st, u.k); return st.ru.raton === 'trousseau' && near(st, src, 'raton') ? 1.25 : 1; }
   /* Phalène « Ailes de cendre » : ses voisins attaquent aussi plus vite. Rouillard « Élan » : celui qu'il vient de déplacer attaque deux fois plus vite. */
   function speedMul(st, i) {
     let m = st.grid[i] && st.grid[i].dash > 0 ? 2 : 1;
     if (st.ru.pegase === 'cendre') around(i).forEach(j => { const u = st.grid[j]; if (u && u.k === 'pegase' && !(u.sleep > 0)) m += 0.06 + 0.02 * (u.rk - 1); });
+    if (st.deck.includes('ecureuil') || st.grid.some(u => u && u.k === 'ecureuil')) around(i).concat(st.ru.ecureuil === 'pluie' ? diags(i) : []).forEach(j => { const u = st.grid[j]; if (u && u.k === 'ecureuil' && !(u.sleep > 0)) m += (st.ru.ecureuil === 'jardinier' ? 0.27 : FAM.ecureuil.water) + 0.04 * (u.rk - 1) + 0.03 * lvp(st, 'ecureuil'); });
+    const u = st.grid[i]; if (u) { const C = FAM[u.k]; if (C.hour) m += C.hour * rule(st, i); if (C.hue && hueOn(st, u, 3)) m += st.ru.cameleon === 'vernis' ? 1.3 : 1; }
     return m;
   }
   /* Phalène : les voisins frappent plus fort (avec « halo », les diagonales aussi) */
@@ -241,17 +276,46 @@ const Garde = (() => {
     }
     return m;
   }
+  /* Pigmente : la couleur h agit-elle en ce moment ? Avec « Mélange », la couleur d'avant reste 2 s de plus */
+  const hueOn = (st, u, h) => (u.hu || 1) === h || (st.ru.cameleon === 'melange' && u.hp && u.hp === h && u.ht < 2);
+  /* Dégâts par seconde d'un familier au rang 1, sa règle comprise : ce que Miroitin copie */
+  function force(st, j) { const u = st.grid[j], C = FAM[u.k], r = rule(st, j); return C.d / C.i * (st.pw[u.k] || 1) * (1 + 0.5 * lvp(st, u.k)) * (u.weak ? WEAK : 1) * (1 + (C.board || C.eat || C.root || C.grow || C.focus || C.points || 0) * r); }
+  function mirror(st, i) { const L = around(i).filter(j => st.grid[j] && st.grid[j].k !== 'paon').map(j => force(st, j)).sort((a, b) => b - a); return L.length ? L[0] * (st.ru.paon === 'facettes' ? 1.1 : FAM.paon.mirror) + (st.ru.paon === 'doubleface' && L[1] ? L[1] * 0.3 : 0) : 0; }
+  const shove = (f, d) => { if (big(f) || f.firm) return; f.pu = (f.pu || 0) + 1; f.p = Math.max(0, f.p - d * (f.type === 'e' ? 0.5 : 1) / (1 + 0.3 * f.pu)); };
   function attack(st, i, u, live) {
     const C = FAM[u.k], ru = st.ru[u.k], mul = (1 + 0.5 * (lvOf(st, u.k) - 1)) * (u.weak ? WEAK : 1);   /* le rang ne change que la vitesse d'attaque (voir la fin de attack) */
-    const f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : C.ink ? (live.find(g => !(g.inkT > 0)) || live[0]) : live[0];
+    const f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : C.ink ? (live.find(g => !(g.inkT > 0)) || live[0]) : C.early ? live[live.length - 1] : live[0];
     if (C.focus) { if (u.ft === f.id) u.fc = (u.fc || 0) + (st.ru.salamandre === 'meche' ? 2 : 1); else { u.fc = st.ru.salamandre === 'cire' ? Math.floor((u.fc || 0) / 2) : 0; u.ft = f.id; } }
     const rl = rule(st, i);
     let d = C.d * (st.pw[u.k] || 1) * mul * dmgAura(st, i) * (C.board ? 1 + C.board * rl : 1) * (C.eat ? 1 + C.eat * rl : 1) * (C.root ? 1 + C.root * rl : 1) * (C.grow ? 1 + (ru === 'mue' ? 0.08 : C.grow) * rl : 1) * (C.focus ? 1 + C.focus * rl : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.8) : 1), cr = false; u.n++;
     if (ru === 'lien') d *= 1 + 0.15 * rl;
+    if (u.bn > 0) { u.bn--; d *= 2; }                     /* brioche de Fournelot */
+    if (u.note) { d *= u.note; u.note = 0; }              /* note de Harpelune */
+    if (C.early) d *= 1 + (ru === 'phare' ? 1.8 : C.early) * (1 - f.p);
+    if (C.points) d *= 1 + (ru === 'rose' ? 0.42 : C.points) * rl;
+    if (C.mirror) d = Math.max(d, mirror(st, i) * C.i * dmgAura(st, i) * (1 + 0.1 * lvp(st, u.k)));
+    if (C.hue && hueOn(st, u, 1)) d *= ru === 'vernis' ? 2.3 : 2;
+    if (C.ends && ru === 'courant') d *= 1 + 0.05 * Math.min(12, Math.max(0, live.length - 2));
+    const crush = C.crush && st.R() < C.crush + 0.02 * lvp(st, u.k); if (crush) { d *= ru === 'massue' ? 4.2 : 3; st.ev.push({t: 'crush', id: f.id, i}); }
+    const drum = C.drum && rl === (ru === 'roulement' ? 3 : C.drum) - 1; if (drum) d *= ru === 'grossecaisse' ? 3 : 2.4;   /* rl compte les coups d'avant : le dernier du compte résonne */
     if (!cr && st.R() < CRIT) { d *= CRIT_X; cr = true; }
     st.ev.push({t: 'hit', i, id: f.id, d: Math.round(d), cr, k: u.k});
     hurt(st, f, d, i);
     if (C.splash) { const big = ru === 'flambee' && rl; live.forEach(g => { if (g !== f && Math.abs(g.p - f.p) < SPLASH * (big ? 1.7 : 1)) hurt(st, g, d * (big ? 0.8 : C.splash), i); }); }
+    const hitAlso = (g, k) => { if (g && g !== f && g.hp > 0) { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d * k), cr: false, k: u.k, x: 1}); hurt(st, g, d * k, i); } };
+    const zone = (r, fn) => live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * r) fn(g); });
+    const chill = (g, v, T) => { if (g.hp > 0) { g.slow = Math.max(g.slow, Math.min(0.6, v)); g.slowT = Math.max(g.slowT, T); } };
+    if (C.early && ru === 'luciole') hitAlso(live[live.length - 2], 0.6);
+    if (drum) { zone(ru === 'grossecaisse' ? 2.2 : 1.3, g => hurt(st, g, d * 0.7, i)); st.ev.push({t: 'zone', p: f.p, k: u.k}); }
+    if (C.puff && f.hp > 0) { const v = (ru === 'bourrasque' ? 1.8 : 1) * (C.puff + 0.004 * lvp(st, u.k)); shove(f, v); if (ru === 'accordeon') zone(1.4, g => shove(g, v)); }
+    if (C.frost) { const v = C.frost + 0.04 * (u.rk - 1) + 0.03 * lvp(st, u.k); chill(f, v, 2); zone(ru === 'blizzard' ? 2.6 : 1.3, g => chill(g, v, 2)); if (ru === 'verglas' && f.hp > 0 && !big(f) && !f.firm && st.R() < 0.15) f.rootT = Math.max(f.rootT, 0.7); }
+    if (C.ends && live.length > 1) { hitAlso(live[live.length - 1], 1); if (ru === 'cerfvolant' && live.length > 2) hitAlso(live[live.length >> 1], 0.7); }
+    if (C.seal && f.hp > 0) { f.sl = (f.sl || 0) + 1; if (f.sl >= (ru === 'sceau' ? 5 : C.seal)) { f.sl = 0; hurt(st, f, d * 5, i); zone(1.6, g => { hurt(st, g, d * 3, i); if (ru === 'paraphe' && g.hp > 0) g.sl = (g.sl || 0) + 2; }); st.ev.push({t: 'zone', p: f.p, k: u.k}); } }
+    if (C.flock) live.slice(1, rl).forEach(g => hitAlso(g, ru === 'pliage' ? 0.9 : C.flock));
+    if (C.points && ru === 'cardinal' && rl >= 4) hitAlso(live[1], 0.6);
+    if (C.brew) { const q = Math.floor(st.R() * 3), all = ru === 'doubledose' && st.R() < 0.25, z = ru === 'distille' ? 1.4 : 1;
+      if (all || q === 0) { zone(1.5, g => hurt(st, g, d * 0.7 * z, i)); st.ev.push({t: 'zone', p: f.p, k: 'dragon'}); } if (all || q === 1) chill(f, 0.3 * z, 2.2); if ((all || q === 2) && f.hp > 0) { f.psn = Math.max(f.psn, d * 0.45 * z); f.psnT = 3; f.psnK = 'dragon'; } }
+    if (C.hue && hueOn(st, u, 2)) chill(f, (ru === 'vernis' ? 0.45 : 0.35) + 0.02 * lvp(st, u.k), 2.2);
     if (C.slow) { f.slow = Math.max(f.slow, Math.min(0.6, C.slow + 0.05 * (u.rk - 1) + 0.03 * lvp(st, u.k))); f.slowT = 2.2; }
     if (C.parity && rl === 1) live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * (ru === 'rosace' ? 2.4 : 1.5)) hurt(st, g, d * 0.7, i); });
     if (C.ink && f.hp > 0) { f.inkT = 5; if (ru === 'encrier') live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH) g.inkT = 5; }); }
@@ -262,7 +326,7 @@ const Garde = (() => {
     if (C.poison && f.hp > 0) { const base = C.poison * mul * u.rk * (rl ? (ru === 'venin' ? 3.5 : C.odd) : 1); f.psn = Math.max(f.psn, base); f.psnT = 4; f.psnK = u.k; }
     if (C.stun && f.hp > 0) { const sure = u.sure > 0; if (sure) u.sure--; if (sure || st.R() < C.stun + 0.03 * (u.rk - 1) + 0.02 * lvp(st, u.k)) f.rootT = (f.type === 'b' ? 0.2 : 0.6) * (sure ? 2 : 1); }
     if (ru === 'ressac' && rl >= 25) live.filter(g => g !== f && g.hp > 0).slice(0, 1).forEach(g => { { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d * 0.4), cr: false, k: u.k, x: 1}); hurt(st, g, d * 0.4, i); } });
-    return C.i * (C.solo && rl ? C.solo : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.6) : 1) * (C.parity && rl === 2 && ru === 'eclats' ? 0.8 : 1) / u.rk;
+    return C.i * (C.solo && rl ? C.solo : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.6) : 1) * (C.parity && rl === 2 && ru === 'eclats' ? 0.8 : 1) / u.rk * (crush && ru === 'rebond' ? 0.4 : 1);
   }
   function bossPower(st, f) {
     bossCast(st, f); if (st.hold) f.powT *= DU.pw;   /* en duel il y a un boss à chaque vague : leurs pouvoirs reviennent moins souvent */
@@ -287,9 +351,11 @@ const Garde = (() => {
     if (st.fury > 0) st.fury -= dt;
     if (!st.hold && !st.left.length && !st.foes.length) { st.pause -= dt; if (st.pause <= 0) { newWave(st); st.pause = 2.5; } }   /* en duel (hold), c'est duelStep qui lance les vagues */
     if (st.left.length) { st.spawnT -= dt; if (st.spawnT <= 0) { addFoe(st, st.left.shift()); st.spawnT = 0.85; } }
-    if (st.pools.length) { st.pools.forEach(q => { q.t -= dt; st.foes.forEach(f => { if (f.hp > 0 && Math.abs(f.p - q.p) < SPLASH * 1.3) { hurt(st, f, q.d * dt, -1, 'herisson'); if (q.slow && f.hp > 0) { f.slow = Math.max(f.slow, 0.25); f.slowT = 0.5; } } }); }); st.pools = st.pools.filter(q => q.t > 0); }
+    if (st.pools.length) { st.pools.forEach(q => { q.t -= dt;
+      if (q.trap) { const f = st.foes.find(g => g.hp > 0 && g.type !== 'p' && g.p >= q.p - 0.004 && g.p < q.p + 0.05); if (f) { q.t = 0; st.ev.push({t: 'zone', p: q.p, k: 'taupe'}); st.foes.slice().forEach(g => { if (g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.7) { hurt(st, g, q.d, -1, 'taupe'); if (q.stun && g.hp > 0 && !g.firm) g.rootT = Math.max(g.rootT, big(g) ? 0.3 : 1); } }); } return; }
+      st.foes.forEach(f => { if (f.hp > 0 && Math.abs(f.p - q.p) < SPLASH * 1.3) { hurt(st, f, q.d * dt, -1, q.k || 'herisson'); if (q.slow && f.hp > 0) { f.slow = Math.max(f.slow, q.k ? q.slow : 0.25); f.slowT = 0.5; if (q.gel) f.honT = 0.5; } } }); }); st.pools = st.pools.filter(q => q.t > 0); }
     st.foes.forEach(f => {
-      if (f.inkT > 0) f.inkT -= dt;
+      if (f.inkT > 0) f.inkT -= dt; if (f.honT > 0) f.honT -= dt;
       if (f.psnT > 0) { f.psnT -= dt; hurt(st, f, f.psn * dt, -1, f.psnK); if (f.hp <= 0) return; }
       if (f.type === 'p') { f.p = Math.min(0.92, f.p + f.spd * dt); return; }   /* le Reflet avance sans rien craindre ; duelStep le retire */
       if (f.pow && (f.powT -= dt) <= 0) bossPower(st, f);
@@ -321,6 +387,13 @@ const Garde = (() => {
       if (u.dash > 0) u.dash -= dt;
       if (FAM[u.k].root) u.age = (u.age || 0) + dt * (st.ru.ours === 'seve' ? 2 : 1);
       if (FAM[u.k].pool) { u.pt = (u.pt || 0) + dt; const lead = st.foes.filter(f => f.hp > 0).sort((a, b) => b.p - a.p)[0]; if (u.pt >= FAM[u.k].pool && lead) { u.pt = 0; const m = (1 + 0.5 * (lvOf(st, u.k) - 1)) * u.rk; st.pools.push({p: Math.min(0.97, lead.p + 0.03), t: st.ru.herisson === 'bouilloire' ? 6 : 4, d: 14 * m, slow: st.ru.herisson === 'tisane' ? 1 : 0}); st.ev.push({t: 'pool', i, p: Math.min(0.97, lead.p + 0.03)}); } }
+      { const C = FAM[u.k], ru = st.ru[u.k], lm = 1 + 0.5 * lvp(st, u.k), pw = st.pw[u.k] || 1, up = st.foes.some(f => f.hp > 0);
+        if (C.bun) { u.bt = (u.bt || 0) + dt; if (u.bt >= C.bun && up) { const L = around(i).filter(j => st.grid[j] && st.grid[j].k !== 'ourson').sort((a, b) => st.grid[b].rk - st.grid[a].rk || force(st, b) - force(st, a)).slice(0, ru === 'fournee' ? 2 : 1); if (L.length) { u.bt = 0; L.forEach(j => { st.grid[j].bn = (ru === 'brioche' ? 7 : 4) + 2 * (u.rk - 1) + 2 * lvp(st, u.k); st.ev.push({t: 'bun', i: j}); }); } } }
+        if (C.harp) { u.bt = (u.bt || 0) + dt; if (u.bt >= (ru === 'arpege' ? 4.5 : C.harp) && up) { u.bt = 0; around(i).concat(ru === 'choeur' ? diags(i) : []).forEach(j => { const w = st.grid[j]; if (w && w.k !== 'hippocampe' && !(w.sleep > 0) && !(w.nap > 0)) { w.cd = 0; w.note = 1.6 + 0.6 * (u.rk - 1) + 0.3 * lvp(st, u.k); } }); st.ev.push({t: 'harp', i}); } }
+        if (C.honey) { u.bt = (u.bt || 0) + dt; const lead = st.foes.reduce((a, f) => f.hp > 0 && (!a || f.p > a.p) ? f : a, null); if (u.bt >= C.honey && lead) { u.bt = 0; const p = Math.min(0.95, lead.p + 0.03); st.pools.push({k: 'abeille', p, t: ru === 'ruche' ? 6.5 : 4, d: 4 * lm * u.rk * pw, slow: Math.min(0.6, 0.23 + 0.04 * (u.rk - 1) + 0.03 * lvp(st, u.k)), gel: ru === 'gelee' ? 1 : 0}); st.ev.push({t: 'pool', i, p, k: 'abeille'}); } }
+        if (C.trap) { u.bt = (u.bt || 0) + dt; const lead = st.foes.reduce((a, f) => f.hp > 0 && (!a || f.p > a.p) ? f : a, null); if (u.bt >= C.trap && lead) { u.bt = 0; for (let n = 0; n < (ru === 'galerie' ? 2 : 1); n++) { const p = Math.min(0.96, lead.p + 0.05 + 0.07 * n); st.pools.push({k: 'taupe', trap: 1, p, t: 14, d: 56 * (ru === 'galerie' ? 0.75 : 1) * lm * u.rk * pw, stun: ru === 'mineur' ? 1 : 0}); st.ev.push({t: 'pool', i, p, k: 'taupe'}); } } }
+        if (C.tide) { u.bt = (u.bt || 0) + dt; if (u.bt >= (ru === 'raz' ? 6 : C.tide) && up) { u.bt = 0; st.foes.slice().forEach(f => { if (f.hp > 0) { hurt(st, f, C.d * 2.8 * lm * u.rk * pw * dmgAura(st, i), i); if (f.hp > 0) { shove(f, 0.03); if (ru === 'ecume') { f.slow = Math.max(f.slow, 0.3); f.slowT = Math.max(f.slowT, 3); } } } }); st.ev.push({t: 'tide', i}); } }
+        if (C.hue) { u.ht = (u.ht || 0) + dt; if (!u.hu) u.hu = 1 + Math.floor(st.R() * HUES); if (u.ht >= C.hue) { u.ht = 0; u.hp = u.hu; u.hu = u.hu % HUES + 1; st.ev.push({t: 'hue', i, h: u.hu}); } } }
       if (FAM[u.k].clock) { u.ct = (u.ct || 0) + dt; if (u.ct >= FAM[u.k].clock * (st.ru.souris === 'ressort' ? 0.75 : 1) && st.foes.some(f => f.hp > 0) && st.t - st.stopAt >= 4) { u.ct = 0; st.stopAt = st.t; const T = (0.9 + 0.15 * (u.rk - 1) + 0.12 * lvp(st, u.k)) * (st.ru.souris === 'minuit' ? 1.5 : 1); st.foes.forEach(f => { if (f.hp > 0) f.rootT = Math.max(f.rootT, f.type === 'b' ? T * 0.3 : T); }); st.ev.push({t: 'stop', i}); } }
       if (FAM[u.k].gain) { u.gt = (u.gt || 0) + dt; if (u.gt >= 5) { u.gt = 0; const n = Math.round(FAM[u.k].gain * u.rk * (1 + 0.25 * lvp(st, u.k)) * (st.ru.tortue === 'tresor' ? 1.7 : 1) * (st.eco || 1));   /* eco : le butin du rival en duel s'applique aussi à ses Reliquaires */ st.shards += n; st.ev.push({t: 'gain', i, n}); } }
       u.cd -= dt * speedMul(st, i) * (st.fury > 0 ? 2 : 1) * (u.sick > 0 ? SICK_K : 1);
@@ -384,7 +457,7 @@ const Garde = (() => {
     const A = d.a, B = d.b, both = fn => { fn(A, 'a'); fn(B, 'b'); }, bossUp = st => st.foes.some(f => f.type === 'b' && f.hp > 0);
     if (d.ph === 'pre' || d.ph === 'next') {
       if (d.pt <= 0) { d.wave++; d.ph = 'run'; d.pt = d.wt = waveT(d.wave); d.spN = 0; d.spT = 1; d.tau0 = d.tau; d.kinds = d.nextK; d.nextK = pickBoss(d, d.wave + 1); d.first = ''; d.ref = {a: 0, b: 0};
-        both(st => { st.wave = d.wave; st.ref = 0; st.bossLeak = 0; st.ev.push({t: 'wave', w: d.wave, boss: ''}); }); }
+        both(st => { st.wave = d.wave; st.wT = st.t; st.ref = 0; st.bossLeak = 0; st.ev.push({t: 'wave', w: d.wave, boss: ''}); }); }
     } else if (d.ph === 'run') {
       d.tau += dt; A.hpNow = B.hpNow = Math.round(hpPal(d.wave, d.wt - d.pt, d.tau0 || 0, d.level) * pK(d, d.wave));
       if (d.spN < DU.n && (d.spT -= dt) <= 0) { const k = flowKind(d.wave, d.spN++, DU.n), o = {spd: KIND[k].spd * DU.fs, hp: k === 'e' ? A.hpNow * DU.ek : 0}; addFoe(A, k, 0, o); addFoe(B, k, 0, o); d.spT += (d.wt - 3) / DU.n; }
@@ -412,7 +485,7 @@ const Garde = (() => {
   /* Deux joueurs simulés l'un contre l'autre (réglage et tests) : le « joueur » agit toutes les meEvery secondes */
   function duelRun(o = {}) { const d = duel(o), me = o.meEvery || 0.5; let a = 0; for (let j = 0; j < 60 * 30 * 45 && !d.over; j++) { duelStep(d, 1 / 30); d.a.ev.length = 0; d.bev.length = 0; if (o.meEvery !== Infinity && (a -= 1 / 30) <= 0) { a = me; botAct(d.a); } } return d; }
 
-  /* Les cinq rivaux (30 déc. 2026, demande du propriétaire ; étude : .claude/rush-royale-analyse.md, point 15). Chacun a son groupe, sa classe de héros et sa façon de jouer.
+  /* Les rivaux (cinq, puis neuf ; 30 déc. 2026, demande du propriétaire ; étude : .claude/rush-royale-analyse.md, point 15). Chacun a son groupe, sa classe de héros et sa façon de jouer.
      k : l'espèce qu'il chouchoute ; w : ce qu'elle pèse de plus quand il choisit où placer et quoi fusionner ; ru : ses Runes préférées ; eat : son Mange-Rouille mange dès que le plateau est plein ;
      eco : correction de butin [niveaux 0 à 4, 5 à 8, 10], pour que les cinq se valent à niveau égal (mesurée : audit compagnon). */
   const STYLES = {
@@ -420,7 +493,12 @@ const Garde = (() => {
     bloc: {deck: ['panda', 'rhino', 'axolotl', 'pegase', 'souris'], hero: 'gs', k: 'panda', w: 2.4, ru: {panda: 'constellation', rhino: 'enclume', axolotl: 'greffe', pegase: 'cendre', souris: 'minuit'}, eco: [1.17, 0.78, 0.66]},
     compteur: {deck: ['panthere', 'chauve', 'araignee', 'herisson', 'axolotl'], hero: 'm', k: 'panthere', w: 4, ru: {panthere: 'venin', chauve: 'rosace', araignee: 'toile', herisson: 'bouilloire', axolotl: 'bouture'}, eco: [1.23, 1.08, 1.14]},
     ogre: {deck: ['sanglier', 'lion', 'renard', 'corbeau', 'ours'], hero: 'g', k: 'sanglier', w: 2, eat: 1, ru: {sanglier: 'gloutonnerie', lion: 'abysse', renard: 'solitude', corbeau: 'encrier', ours: 'seve'}, eco: [0.6, 0.9, 0.9]},
-    econome: {deck: ['tortue', 'lion', 'herisson', 'araignee', 'ours'], hero: 'ms', k: 'tortue', w: 1.3, ru: {tortue: 'relique', lion: 'ressac', herisson: 'tisane', araignee: 'pelote', ours: 'souche'}, eco: [0.7, 0.62, 0.62]}
+    econome: {deck: ['tortue', 'lion', 'herisson', 'araignee', 'ours'], hero: 'ms', k: 'tortue', w: 1.3, ru: {tortue: 'relique', lion: 'ressac', herisson: 'tisane', araignee: 'pelote', ours: 'souche'}, eco: [0.7, 0.62, 0.62]},
+    /* 30 déc. 2026 : quatre de plus, avec les vingt nouveaux familiers */
+    jardinier: {deck: ['boussole', 'ecureuil', 'hippocampe', 'grenouille', 'paon'], hero: 'rs', k: 'boussole', w: 1.4, ru: {boussole: 'rose', ecureuil: 'pluie', hippocampe: 'arpege', grenouille: 'phare', paon: 'doubleface'}, eco: [0.98, 0.68, 0.61]},
+    sapeur: {deck: ['taupe', 'abeille', 'chevre', 'phoque', 'serpent'], hero: 'mr', k: 'taupe', w: 1.3, ru: {taupe: 'galerie', abeille: 'gelee', chevre: 'accordeon', phoque: 'blizzard', serpent: 'sceau'}, eco: [0.84, 0.64, 0.52]},
+    alchimiste: {deck: ['dragon', 'cameleon', 'ourson', 'lapin', 'blaireau'], hero: 's', k: 'dragon', w: 1.3, ru: {dragon: 'doubledose', cameleon: 'melange', ourson: 'brioche', lapin: 'grossecaisse', blaireau: 'massue'}, eco: [0.79, 0.58, 0.52]},
+    maree: {deck: ['carpe', 'cygne', 'roux', 'raton', 'loutre'], hero: 'gm', k: 'cygne', w: 1.4, ru: {carpe: 'ecume', cygne: 'nuee', roux: 'cerfvolant', raton: 'passe', loutre: 'grain'}, eco: [0.88, 0.68, 0.55]}
   };
   const STY = Object.keys(STYLES);
   const styEco = (k, lv) => { const e = STYLES[k].eco; return lv < 5 ? e[0] : lv <= 8 ? e[1] : e[1] + (e[2] - e[1]) * (lv - 8) / 2; };
@@ -437,6 +515,9 @@ const Garde = (() => {
       if (C.splash) d *= 1.5; if (C.solo && same <= (st.ru[u.k] === 'solitude' ? 1 : 0)) d /= C.solo; if (C.board) d *= 1 + C.board * R; if (C.eat) d *= 1 + C.eat * (u.fed || 0);
       if (C.root) d *= 1 + C.root * Math.min(20, (u.age || 0) / 4); if (C.grow) d *= 1 + C.grow * Math.min(40, st.merges + (more || 0)); if (C.focus) d *= 1.8; if (C.crowd) d *= 2.5;
       if (C.parity) d *= cnt[u.k] % 2 ? 1.7 : 1.33;
+      if (C.water || C.bun || C.harp) d += N.reduce((n, j) => n + (g[j] ? FAM[g[j].k].d / FAM[g[j].k].i * g[j].rk : 0), 0) * (C.water ? 0.18 + 0.04 * (u.rk - 1) : 0.12 + 0.03 * u.rk);
+      if (C.points) { const o = {}; N.forEach(j => { if (g[j] && g[j].k !== u.k) o[g[j].k] = 1; }); d *= 1 + C.points * Object.keys(o).length; } if (C.mirror) d = Math.max(d, 0.85 * u.rk * N.reduce((n, j) => g[j] && g[j].k !== 'paon' ? Math.max(n, FAM[g[j].k].d / FAM[g[j].k].i) : n, 0));
+      if (C.early || C.drum || C.hour || C.crush || C.brew || C.seal || C.hue) d *= 1.5; if (C.ends) d *= 1.8; if (C.flock) d *= 1 + 0.5 * Math.min(4, u.rk - 1); if (C.loot || C.puff) d += 5; if (C.frost || C.honey) d += 9; if (C.trap) d += 11 * u.rk; if (C.tide) d += 8 * u.rk;
       if (C.poison) d += C.poison * u.rk * lm * (cnt[u.k] % 3 === 1 ? C.odd : 1) * 0.6;
       if (C.ink) d += 10; if (C.slow) d += 7; if (C.stun) d += 4; if (C.gain) d += 4 * u.rk; if (C.pool) d += 9 * u.rk; if (C.back) d += 9; if (C.clock) d += 10;
       v += S && u.k === S.k ? d * S.w : d;
@@ -509,7 +590,7 @@ const Garde = (() => {
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HEROES, HERO_T, heroReady, heroCast,
+  return {COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HUES, hueOn, mirror, HEROES, HERO_T, heroReady, heroCast,
     duel, duelStep, duelRun, DU, STYLES, STY, rivalOf, boardVal, pickMerge, pickSwap, waveT, bossCount, bossHp, refShare, hpFlow, hpPal, flowKind, power, PW_MAX, HW_MAX, rule, MET_T, MARK_T, DOOM_T, PUSH_T, SICK_T, CRIT, CRIT_X, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okDeck, botAct, botRun, _addFoe: addFoe, _bossPower: bossPower};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;

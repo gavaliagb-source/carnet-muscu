@@ -111,3 +111,7 @@
 - Fait : X sous la barre de l'heure, fluidité, Égide affaiblie, images des boss partout, Reflet avec son dessin (`assets/garde/boss/reflet*.webp`), maps vivantes, onglets qui glissent dans le bon sens.
 - Décidé, à faire ensuite, dans l'ordre : les 20 autres familiers (10 par rareté), boutique du jour (3 ou 4 œufs, même offre toute la journée, l'œuf mystère reste), pubs qui doublent la récompense de fin ou renouvellent la boutique (5 par jour) et **sans pub à regarder avec Premium** ; jamais d'XP ni de niveau contre de l'argent réel.
 - Pubs : il faut le compte AdMob du propriétaire, un module natif Android et iPhone, le consentement et la politique de confidentialité. Tant que le module n'existe pas, aucun bouton n'est montré.
+
+## 27e passe (nuit du 30 déc. 2026) : les vingt autres familiers
+- Fait : 40 familiers dans la Garde (10 par rareté), chacun sa règle, deux Runes, son mouvement ; quatre rivaux de plus (Jardinier, Sapeur, Alchimiste, Marée) qui les jouent.
+- À surveiller : le Plumencre (rare) reste le plus fort à groupe égal (il augmente les dégâts de tout le monde) ; candidat au premier rééquilibrage, à décider avec de vraies parties.

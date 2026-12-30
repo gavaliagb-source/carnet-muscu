@@ -39,7 +39,7 @@ test('pouvoirs des boss, et le geste qui les contre : réveiller, vider la case 
   const m3 = go(15, 8, st => { if (st.met && st.grid[st.met.i]) { st.grid[9] = st.grid[st.met.i]; st.grid[st.met.i] = null; } }); assert.equal(m3.grid.filter(Boolean).length, 6, 'case vidée : personne n’est perdu');
 });
 test('Runes : chacune change vraiment la partie ; une Rune inconnue est ignorée', () => {
-  assert.deepEqual(G.okRunes({panda: 'lien', lion: 'brasier', tortue: 7}), {panda: 'lien', renard: '', axolotl: '', lion: '', tortue: '', panthere: '', pegase: '', rhino: '', sanglier: '', ours: '', fantome: '', parasite: '', lutin: '', globelin: '', herisson: '', chauve: '', araignee: '', salamandre: '', corbeau: '', souris: ''});
+  assert.deepEqual(G.okRunes({panda: 'lien', lion: 'brasier', tortue: 7}), {...Object.fromEntries(G.KEYS.map(k => [k, ''])), panda: 'lien'});
   const crit = r => { const st = G.start({seed: 11, runes: r}); st.grid[7] = {k: 'panda', rk: 2, cd: 0, n: 0}; let n = 0; for (let i = 0; i < 30 * 25; i++) { G.step(st, 1 / 30); n += st.ev.filter(e => e.t === 'hit' && e.cr).length; st.ev.length = 0; } return n; };
   const gain = r => { const st = G.start({seed: 1, runes: r}); st.grid[0] = {k: 'tortue', rk: 1, cd: 99, n: 0}; st.pause = 99; for (let i = 0; i < 30 * 11; i++) G.step(st, 1 / 30); return st.shards - 100; };
   assert.equal(gain({}), 12); assert.equal(gain({tortue: 'tresor'}), 20);
@@ -86,12 +86,12 @@ test('règles des familiers : voisins, solitude, greffe, plateau, remboursement,
   /* le rang ne change que la vitesse : mêmes dégâts par coup, trois fois plus de coups au rang 3 */
   const sp = rk => { const st = mk({6: U('fantome', rk)}); st.pause = 0; st.wave = 6; const ev = []; for (let i = 0; i < 30 * 12; i++) { G.step(st, 1 / 30); ev.push(...st.ev.filter(e => e.t === 'hit')); st.ev.length = 0; st.lives = 3; st.over = false; } return [ev.length, ev[0].d]; };
   const [n1, d1] = sp(1), [n3, d3] = sp(3); assert.equal(d1, d3); assert.ok(n3 > n1 * 2.5 && n3 < n1 * 3.5, n1 + ' puis ' + n3);
-  /* raretés : 5 de chaque, les secrets sont légendaires */
-  const cnt = {}; G.KEYS.forEach(k => { cnt[G.RAR[k]] = (cnt[G.RAR[k]] || 0) + 1; }); assert.deepEqual(cnt, {c: 5, r: 5, e: 5, l: 5}); for (const k of ['fantome', 'parasite', 'lutin', 'globelin']) assert.equal(G.RAR[k], 'l');
+  /* raretés : 10 de chaque, les secrets sont légendaires */
+  const cnt = {}; G.KEYS.forEach(k => { cnt[G.RAR[k]] = (cnt[G.RAR[k]] || 0) + 1; }); assert.deepEqual(cnt, {c: 10, r: 10, e: 10, l: 10}); for (const k of ['fantome', 'parasite', 'lutin', 'globelin']) assert.equal(G.RAR[k], 'l');
 });
 test('six familiers de plus : manger, s’enraciner, achever, grossir par fusion, copier, frapper la foule', () => {
   const U = (k, rk = 1) => ({k, rk, cd: 0, n: 0}), mk = (g, o = {}) => { const st = G.start({seed: 3, ...o}); Object.entries(g).forEach(([i, u]) => { st.grid[i] = u; }); return st; };
-  assert.equal(G.KEYS.length, 20);
+  assert.equal(G.KEYS.length, 40);
   /* Mange-Rouille */
   const e = mk({0: U('sanglier', 2), 1: U('lion', 2), 2: U('lion', 3), 3: U('panda', 1)}); assert.ok(G.canEat(e, 0, 1)); assert.ok(!G.canEat(e, 0, 2)); assert.ok(!G.canEat(e, 1, 3));
   assert.ok(G.eat(e, 0, 1)); assert.ok(G.eat(e, 0, 3)); assert.deepEqual([e.grid[1], e.grid[3], G.rule(e, 0)], [null, null, 3]);
@@ -320,8 +320,8 @@ test('force venue de Runelift : le niveau d’un familier multiplie ses dégâts
   assert.equal(at(d, 3), at(d1, 3)); assert.ok(Math.abs(at(d, 8) / at(d1, 8) - 2) < 0.02); const m = at(d, 5) / at(d1, 5); assert.ok(m > 1.2 && m < 1.5, 'entre les deux : ' + m);
 });
 
-test('cinq rivaux : chacun son groupe, sa classe et sa façon de jouer ; leurs erreurs sont plus rares quand ils sont forts', () => {
-  assert.equal(G.STY.length, 5); assert.equal(new Set(G.STY.map(k => G.STYLES[k].hero)).size, 5, 'cinq classes différentes'); const secret = ['lutin', 'globelin', 'fantome', 'parasite'];
+test('neuf rivaux : chacun son groupe, sa classe et sa façon de jouer ; leurs erreurs sont plus rares quand ils sont forts', () => {
+  assert.equal(G.STY.length, 9); assert.equal(new Set(G.STY.map(k => G.STYLES[k].hero)).size, 9, 'neuf classes différentes'); const secret = ['lutin', 'globelin', 'fantome', 'parasite'];
   G.STY.forEach(k => { const S = G.STYLES[k]; assert.ok(G.okDeck(S.deck) && G.HEROES.includes(S.hero) && S.hero && S.deck.includes(S.k), k); assert.ok(!S.deck.some(x => secret.includes(x)), k + ' : aucun familier secret'); S.deck.forEach(x => assert.ok(G.RUNES[x].includes(S.ru[x]), k + ' ' + x)); });
   assert.deepEqual([G.rivalOf('bloc', 0, 9).runes, Object.keys(G.rivalOf('bloc', 10, 9).runes).length], [{}, 5]); assert.deepEqual(G.rivalOf('ogre', 5, 9), G.rivalOf('ogre', 5, 9)); assert.equal(G.rivalOf('inconnu', 5, 9).sty, G.STY[0]);
   /* le Damier écarte ses Follets, le Bloc rapproche ses Renuits */
@@ -359,4 +359,31 @@ test('Runes : chacune agrandit le pouvoir de son familier (règle du propriétai
 test('Égide : un boss coûte encore une vie, un monstre normal aucune', () => {
   const run = type => { const st = G.start({seed: 5}); st.lives = 3; st.guard = 1; st.foes = [{id: 1, type, hp: 1e12, max: 1e12, p: 0.9999, spd: 0.2, x: 0, st: {}}]; st.left = []; for (let i = 0; i < 40 && st.guard; i++) G.step(st, 0.1); return [st.guard, st.lives]; };
   assert.deepEqual(run('n'), [0, 3]); assert.deepEqual(run('b'), [0, 2]);
+});
+
+/* Les vingt familiers du 30 déc. 2026 : chacun fait ce que sa fiche dit */
+test('vingt familiers de plus : chaque règle agit', () => {
+  const U = (k, rk = 1, cd = 0) => ({k, rk, cd, n: 0}), F = (id, p, hp = 1e6, type = 'n') => ({id, type, hp, max: hp, p, spd: 0, slow: 0, slowT: 0, rootT: 0, psn: 0, psnT: 0});
+  const mk = (g, foes, runes = {}) => { const st = G.start({seed: 3, runes, deck: ['panda', 'renard', 'ours', 'lion', 'tortue']}); Object.entries(g).forEach(([i, u]) => { st.grid[i] = u; }); st.foes = foes; st.pause = 99; st.wave = 1; st.nid = 900; return st; };
+  const go = (st, sec) => { const ev = []; for (let j = 0; j < sec * 30; j++) { G.step(st, 1 / 30); ev.push(...st.ev.map(e => ({...e}))); st.ev.length = 0; } return ev; }, hits = ev => ev.filter(e => e.t === 'hit');
+  { const ev = go(mk({7: U('grenouille')}, [F(1, 0.8), F(2, 0.1)]), 0.1); assert.deepEqual(hits(ev).map(e => e.id), [2], 'Lanterelle vise le dernier'); }
+  { const ev = go(mk({7: U('lapin')}, [F(1, 0.5), F(2, 0.51)]), 7); assert.equal(ev.filter(e => e.t === 'zone').length, 2, 'Tambourin : un coup sur quatre'); }
+  { const n = t0 => { const st = mk({7: U('loutre')}, [F(1, 0.5)]); st.t = t0; return hits(go(st, 10)).length; }; assert.ok(n(60) > n(0) * 1.4, 'Sablette accélère'); }
+  { const st = mk({7: U('chevre')}, [F(1, 0.5)]); go(st, 5); assert.ok(st.foes[0].p < 0.47 && st.foes[0].p > 0.3); const b = mk({7: U('chevre')}, [F(1, 0.5, 1e6, 'b')]); go(b, 3); assert.equal(b.foes[0].p, 0.5, 'un boss ne recule pas'); }
+  { const e = k => { const st = mk({7: U(k)}, [F(1, 0.5, 1)]); return go(st, 0.2).find(x => x.t === 'kill').e; }; assert.ok(e('raton') > e('ours') * 1.3, 'Crochelet rapporte plus'); }
+  { const n = k => hits(go(mk({7: U('ours'), 8: U(k, 1, 99)}, [F(1, 0.5)]), 40)).filter(e => e.i === 7).length; assert.ok(n('ecureuil') > n('lion') * 1.12, 'Arrosin accélère ses voisins'); }
+  { const st = mk({7: U('ours', 2, 99), 8: U('ourson', 1, 99), 6: U('panda', 1, 99)}, [F(1, 0.5)]); st.grid[8].cd = 99; go(st, 6.2); assert.equal(st.grid[7].bn, 4, 'la brioche va au plus haut rang'); }
+  { const st = mk({7: U('phoque')}, [F(1, 0.5), F(2, 0.52), F(3, 0.1)]); go(st, 0.1); assert.deepEqual(st.foes.map(f => f.slow > 0), [true, true, false]); }
+  { const ev = go(mk({7: U('roux')}, [F(1, 0.8), F(2, 0.5), F(3, 0.1)]), 0.1); assert.deepEqual(hits(ev).map(e => e.id).sort(), [1, 3]); }
+  { const ev = go(mk({7: U('serpent')}, [F(1, 0.5)]), 5); assert.equal(ev.filter(e => e.t === 'zone').length, 1, 'Parchelin : six lignes'); }
+  { const st = mk({7: U('abeille')}, [F(1, 0.5)]); st.foes[0].spd = 0.005; go(st, 9); assert.ok(st.pools.length === 1 && st.foes[0].slow > 0.2, 'le miel ralentit'); }
+  { const ev = go(mk({7: U('blaireau')}, [F(1, 0.5, 1e9)]), 60); const c = ev.filter(e => e.t === 'crush').length, h = hits(ev).length; assert.ok(c > h * 0.08 && c < h * 0.36, c + ' sur ' + h); }
+  { const st = mk({7: U('hippocampe', 1, 99), 8: U('ours', 1, 99)}, [F(1, 0.5)]); assert.equal(hits(go(st, 6.2)).filter(e => e.i === 8).length, 1, 'la note fait attaquer le voisin'); }
+  { const ev = go(mk({7: U('cygne', 3)}, [F(1, 0.8), F(2, 0.6), F(3, 0.4), F(4, 0.2)]), 0.05); assert.equal(hits(ev).length, 3, 'Pliselle : autant que son rang'); }
+  { const st = mk({7: U('taupe', 1, 99)}, [F(1, 0.5)]); st.foes[0].spd = 0.04; const ev = go(st, 9); assert.ok(ev.some(e => e.t === 'zone' && e.k === 'taupe')); assert.ok(st.foes[0].hp < 1e6 - 40); }
+  { const st = mk({7: U('dragon')}, [F(1, 0.5, 1e9), F(2, 0.52, 1e9)]); let fr = 0, ac = 0, fe = 0; for (let j = 0; j < 20; j++) { fe += go(st, 1).filter(e => e.t === 'zone').length; fr += st.foes[1].slow > 0; ac += st.foes[1].psnT > 0; } assert.ok(fe && fr && ac, 'les trois potions sortent'); }
+  { const st = mk({7: U('carpe', 1, 99)}, [F(1, 0.5), F(2, 0.1)]); go(st, 8.2); assert.ok(st.foes.every(f => f.hp < 1e6), 'la vague touche tout le chemin'); assert.ok(st.foes[0].p < 0.5); }
+  { const st = mk({7: U('boussole'), 6: U('panda'), 8: U('ours'), 2: U('lion'), 12: U('lion')}, []); assert.equal(G.rule(st, 7), 3, 'trois espèces différentes'); }
+  { const st = mk({7: U('paon'), 8: U('lion')}, [F(1, 0.5)]); assert.ok(G.mirror(st, 7) > 13); assert.equal(G.mirror(mk({7: U('paon')}, []), 7), 0); }
+  { const st = mk({7: U('cameleon')}, [F(1, 0.5, 1e9)]), seen = new Set(); for (let j = 0; j < 16; j++) { go(st, 1); seen.add(st.grid[7].hu); } assert.equal(seen.size, 3, 'les trois couleurs passent'); }
 });
