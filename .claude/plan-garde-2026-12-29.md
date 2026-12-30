@@ -128,3 +128,8 @@
 - Familiers sur les cases : ceux d'avant sont « laids » (images de fiche rapetissées). Façon A (dessin exprès pour le plateau, trois quarts, grosse tête, contour épais, air doux) montrée puis approuvée (« c'est parfait ») : fait pour les 40.
 - Fiche d'un familier : mélange de la 1 (onglets, cases, flèches) et de la 2 (familier en grand). Approuvée, faite.
 - Menu Combat avec ligue et missions : refusé (« pas beau, l'autre avant était plus beau »). Quatre versions montrées ; **choix du 30 déc. 2026 : garder le menu déjà dans l'appli** (capture envoyée : « j'aimais bien celui-là »). Ne pas le refaire.
+
+## Arbre de Runes (30 déc. 2026, le propriétaire a envoyé huit captures de l'arbre de talents du jeu modèle ; attend son oui)
+- Constat du propriétaire : la fiche n'a que deux Runes et « rien d'écrit après ».
+- Proposé, maquette montrée sur le Globelin : niveaux 1, 5 et 10 = deux Runes au choix ; niveau 15 = une Rune finale unique. Toucher une Rune, même fermée, montre son effet avec ses chiffres. Soit cinq Runes de plus par familier, 200 en tout ; cinq familiers montrés avant les autres.
+- Passe de saison absent de la Garde (remarqué le même jour) : bouton à droite du héros dans le menu Combat, deux pistes ; attend aussi son oui.
