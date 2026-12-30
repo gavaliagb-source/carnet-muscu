@@ -656,3 +656,4 @@
 | 2026-12-30 | 12.388.0 | Claude | 28e passe. boutique.js (S.fshop, bqSt, bqHatch, bqRefresh en attente du module de pub), enclos.js encHatch, garde-ui.js shopTab. Prix d'avant (herbes) retirés. Audit compagnon à jour. |
 | 2026-12-30 | 12.388.1 | Claude | guild.js gldBody (fmt et tri tolèrent une fiche sans wk), trouvé par le robot, graine 243. tests/course-browser.js : visites guidées neutralisées (échouait une fois sur trois en local). |
 | 2026-12-30 | 12.388.2 | Claude | garde-ui.js eggAsk, action popx inexistante remplacée par pop-x. Test statique : chaque data-g a son action. |
+| 2026-12-30 | 12.389.0 | Claude | Garde, 29e passe : assets/garde/plateau + GardeMap.socle, maps et héros redessinés, DU.n/q/fill/out/fs, fiche .gf (garde-fiche.css). Voir .claude/audits/compagnon.md. |
