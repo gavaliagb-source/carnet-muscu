@@ -146,3 +146,4 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Un doublon qui attend (`S.famDup`) bloque les achats, comme avant.
 - Aucun bouton de pub tant que `window.RLPub` n'existe pas (test dans `refuge-browser.js`).
 - **Pas vérifié** : l'effet du nouveau rythme sur l'Or des joueurs (un œuf commun = environ 20 séances ou 60 duels gagnés, sans compter coffres et quêtes).
+- Fermer une fenêtre de la Garde : toujours `data-g="pop-x"`, sur le X et sur le fond. Un nom inconnu ne fait rien et ne donne aucune erreur (X de la fiche d'un œuf, 30 déc. 2026) ; `garde.test.js` vérifie que chaque bouton a son action.

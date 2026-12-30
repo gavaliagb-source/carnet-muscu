@@ -387,3 +387,10 @@ test('vingt familiers de plus : chaque règle agit', () => {
   { const st = mk({7: U('paon'), 8: U('lion')}, [F(1, 0.5)]); assert.ok(G.mirror(st, 7) > 13); assert.equal(G.mirror(mk({7: U('paon')}, []), 7), 0); }
   { const st = mk({7: U('cameleon')}, [F(1, 0.5, 1e9)]), seen = new Set(); for (let j = 0; j < 16; j++) { go(st, 1); seen.add(st.grid[7].hu); } assert.equal(seen.size, 3, 'les trois couleurs passent'); }
 });
+
+/* 30 déc. 2026 : le X de la fiche d'un œuf ne faisait rien, son nom d'action n'existait pas */
+test('chaque bouton de la Garde a une action', () => {
+  const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'garde-ui.js'), 'utf8');
+  const btn = new Set([...s.matchAll(/data-g="([a-z0-9-]+)"/g)].map(m => m[1])), act = new Set([...s.matchAll(/a === '([a-z0-9-]+)'/g)].map(m => m[1]));
+  assert.ok(btn.size > 15); assert.deepEqual([...btn].filter(x => !act.has(x)), []);
+});
