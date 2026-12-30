@@ -186,14 +186,17 @@ const GardeUI = (function () {
   /* Le bouton d'invocation est un nid : on y voit l'œuf du familier actif du joueur dans Runelift (l'œuf mystère s'il n'en a pas encore). Choix du propriétaire, 28 déc. 2026. */
   const eggSrc = () => { try { return compEgg(compSt().act); } catch (e) { return 'fam/oeuf.webp'; } };
   const runes = () => Garde.okRunes(ls().ru);
+  /* Arbre d'un familier : deux Runes au choix aux niveaux 1, 5 et 10, une finale au 15. Rangé dans ls().tr[espèce] = 'ab' (choix du 5, choix du 10 ; - = pas choisi) */
+  const TLV = GardeArbres.LV, trOf = k => { const v = String((ls().tr || {})[k] || ''); return [0, 1].map(i => v[i] === 'a' || v[i] === 'b' ? v[i] : '-'); };
+  const treeOf = k => { const c = trOf(k), L = famLvl(k); return (L >= TLV[1] ? c[0] : '-') + (L >= TLV[2] ? c[1] : '-') + (L >= TLV[3] ? '1' : '-'); };
+  const trees = D => { const o = {}; D.forEach(k => { o[k] = treeOf(k); }); return o; };
+  const runeWait = k => { const c = treeOf(k), L = famLvl(k); return !runes()[k] || (L >= TLV[1] && c[0] === '-') || (L >= TLV[2] && c[1] === '-'); };
   /* Chaque Rune a son image : celles déjà peintes pour le Puits des Runes (assets/rf/runes), choisies par thème. Une Rune sans image garde son icône. */
-  const RUNE_ART = {constellation: 'constellation', lien: 'duo', solitude: 'petite', flambee: 'braise', greffe: 'bouquet', bouture: 'epines', abysse: 'puits', ressac: 'maree', tresor: 'tresor', relique: 'artisan',
-    venin: 'serpent', peste: 'os', halo: 'supernova', cendre: 'eclipse', enclume: 'forgeron', elan: 'bottes', gloutonnerie: 'hydre', festin: 'fruit', seve: 'elixir', souche: 'egide',
-    faucheuse: 'sournois', eclat: 'prisme', mue: 'ouroboros', essaim: 'trio', malice: 'miroir', poussiere: 'midas', tempete: 'orage', gel: 'glace', bouilloire: 'catalyseur', tisane: 'ivrogne',
-    rosace: 'trinite', eclats: 'pointe', toile: 'famille', pelote: 'chat', meche: 'fusee', cire: 'sanguine', tache: 'eclaboussure', encrier: 'savant', ressort: 'patience', minuit: 'nuit',
-    phare: 'bougie', luciole: 'signal', roulement: 'troubadour', grossecaisse: 'echo', grain: 'coureur', sablier: 'raccourci', bourrasque: 'souffle', accordeon: 'jongleur', passe: 'cambrioleur', trousseau: 'bourse', pluie: 'nuage', jardinier: 'mais', fournee: 'marchand', brioche: 'fruitor', blizzard: 'glacon', verglas: 'agate', cerfvolant: 'cime', courant: 'spirale', sceau: 'ordre', paraphe: 'portrait', ruche: 'tribu', gelee: 'reine', massue: 'poing', rebond: 'cascadeur', arpege: 'acrobate', choeur: 'banniere', nuee: 'abstrait', pliage: 'lance', mineur: 'carriere', galerie: 'randonneur', doubledose: 'jumeaux', distille: 'alliage', raz: 'erosion', ecume: 'devineresse', rose: 'astrologue', cardinal: 'quatre', facettes: 'double_vue', doubleface: 'masque', vernis: 'tableau', melange: 'fous'};
-  const runeSrc = r => RUNE_ART[r] ? 'assets/rf/runes/' + RUNE_ART[r] + '.webp' : '';
-  const runeIm = (r, z) => runeSrc(r) ? `<img class="gd-rimg" src="${runeSrc(r)}" width="${z}" height="${z}" alt="" loading="lazy" draggable="false">` : icon(RUNE[r].i, z);
+  /* Images des Runes : assets/garde/runes/<espèce><étage><choix>.webp (Gemini, 30 déc. 2026), les mêmes noms que dans garde-arbres.js ; 1a et 1b = les deux Runes de départ */
+  const RUNE_AT = {}; Garde.KEYS.forEach(k => Garde.RUNES[k].forEach((r, i) => { RUNE_AT[r] = k + '1' + 'ab'[i]; }));
+  const runeSrc = r => `assets/garde/runes/${RUNE_AT[r] || r}.webp`;
+  const runeIm = (r, z) => `<img class="gd-rimg" src="${runeSrc(r)}" width="${z}" height="${z}" alt="" loading="lazy" draggable="false">`;
+  const runeTx = r => { const A = RUNE[r] ? null : GardeArbres.get(r); return A ? {n: [A[0], A[1]], d: [A[2], A[3]]} : RUNE[r]; };
   /* Force venue de Runelift : niveau de chaque familier (8 % de dégâts par niveau, 15 niveaux), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
      niveau du héros (pouvoir rechargé 1 % plus vite par niveau, le double au plus). Tout est lu dans l'appli au moment de jouer : rien n'est gardé ici. */
   const famLvl = k => { try { return gfLv(k); } catch (e) { return 1; } }, LV_PC = 8;   /* niveau propre à chaque familier, monté avec la nourriture (src/js/compagnon/nourriture.js) */
@@ -275,9 +278,10 @@ const GardeUI = (function () {
   /* Coffre d'arène : cinq pastilles, une par victoire (les cinq rivaux battus = un coffre) */
   const chestBar = w => { const N = GF_PLAY.chestN, n = w % N; return `<div class="gd-ch" aria-label="${E(t(`Coffre d’arène : ${n} victoires sur ${N}`, `Arena chest: ${n} wins of ${N}`))}"><b>${t('Coffre d’arène', 'Arena chest')}</b><span style="--n:${n / N}">${Array.from({length: N}, (_, i) => `<i class="${i < n ? 'on' : ''}">${i < n ? icon('check', 13) : ''}</i>`).join('')}</span><img class="${n === N - 1 ? 'near' : ''}" src="assets/garde/ui/coffre-s.webp" alt=""></div>`; };
   /* Ce que la partie a donné, sur la feuille de fin */
-  function gainBox(r, w) {
-    if (!r) return ''; const one = ([f, n]) => `<span>${gfImg(f, 28)}<b>+${n}</b></span>`;
-    return `<div class="gd-gain"><div>${r.food.map(one).join('')}${r.gold ? `<span>${goldIc(24)}<b>+${r.gold}</b></span>` : ''}</div></div>${w && !r.chest ? chestBar(w) : ''}`;
+  /* pts : points du passe de saison gagnés par cette partie */
+  function gainBox(r, pts, w) {
+    const px = pts ? `<p class="gx-pts">${t('Passe de saison', 'Season pass')} : +${pts}</p>` : ''; if (!r) return px; const one = ([f, n]) => `<span>${gfImg(f, 28)}<b>+${n}</b></span>`;
+    return `<div class="gd-gain"><div>${r.food.map(one).join('')}${r.gold ? `<span>${goldIc(24)}<b>+${r.gold}</b></span>` : ''}</div></div>${px}${w && !r.chest ? chestBar(w) : ''}`;
   }
   /* Le coffre d'arène s'ouvre par-dessus la feuille de fin : tout ce que la partie a donné, sur des tuiles. */
   function chestShow(r) {
@@ -305,11 +309,24 @@ const GardeUI = (function () {
     const sty = rivalSty(dr.w), S = Garde.STYLES[sty], R = RIVAL[sty];
     return `<div class="gd-hs rv"><span class="gd-hp">${face(S.hero)}</span><span class="gd-ht"><small>${t('Ton prochain rival', 'Your next rival')}, ${t('niveau', 'level')} ${dr.lv + 1}</small><b>${E(t(...R.n))}</b><i>${E(t(...R.d))}</i><span class="gd-rf">${S.deck.map(k => `<img src="${famSrc(k, 2)}" alt="${E(nm(k))}" title="${E(nm(k))}" loading="lazy">`).join('')}</span></span></div>`;
   }
+  /* Passe de saison (passe-garde.js) : le bouton à droite du héros, puis l'écran des deux pistes */
+  function passBtn() { const n = gpasWait(), l = gpasLv(); return `<button class="gm-pass" data-g="pass" aria-label="${E(t('Passe de saison, niveau', 'Season pass, level') + ' ' + l + (n ? ', ' + n + ' ' + t('à prendre', 'to claim') : ''))}"><img src="assets/garde/ui/passe.webp" alt=""><b>${t('Passe', 'Pass')}</b><span>${l}</span>${n ? `<em>${n}</em>` : ''}</button>`; }
+  function passShow(top) {
+    popClose(); pop = 'pass'; const G = gpasSt(), l = gpasLv(), T0 = (() => { try { return trk(); } catch (e) { return null; } })(), tl = +G.l || 0, end = l >= GPAS_N, into = end ? GPAS_STEP : G.x - l * GPAS_STEP, tst = T0 ? psStep(T0) : 1, tin = !T0 ? 0 : T0.done ? tst : T0.pts - psLv(T0) * tst, d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+    const head = (ti, sub, lv, a, b, c) => `<div class="gp-h ${c}"><b>${ti}</b><span class="gp-lv">${lv}</span><span class="gp-bar"><i style="width:${Math.round(100 * Math.min(1, a / b))}%"></i><u>${lv >= GPAS_N ? t('Fini', 'Done') : b > 1 ? Math.round(a) + ' / ' + Math.round(b) : t('Dès ta 1re séance', 'From workout one')}</u></span><small>${sub}</small></div>`;
+    const rew = R => (R.all ? `<span class="gp-r">${GF_K.map(f => gfImg(f, 22)).join('')}<b>+${R.all}</b></span>` : R.f ? `<span class="gp-r">${gfImg(R.fam, 30)}<b>+${R.f}</b></span>` : '') + (R.g ? `<span class="gp-r">${goldIc(26)}<b>+${R.g}</b></span>` : '');
+    const row = n => { const got = G.p.includes(n), can = gpasOpen(n), tg = n <= tl, eg = GPAS_E[n], ec = gpasEggOpen(n), eok = eg && G.t.includes(n), B = PS_R[n];
+      return `<div class="gp-row"><button class="gp-c jeu${got ? ' got' : can ? ' can' : ' shut'}" data-g="passg" data-n="${n}" ${can ? '' : 'disabled'} aria-label="${E(t('Niveau', 'Level') + ' ' + n + (got ? ', ' + t('pris', 'claimed') : can ? ', ' + t('à prendre', 'to claim') : ''))}">${rew({...GPAS_R[n], fam: gpasFam(G.m, n)})}${got ? `<s>${icon('check', 15)}</s>` : can ? `<em>${t('Prendre', 'Claim')}</em>` : ''}</button><i class="gp-n${n <= l ? ' j' : ''}${n <= tl ? ' t' : ''}">${n}</i>${eg ? `<button class="gp-c gym${eok ? ' got' : ec ? ' can' : ' shut'}" data-g="passe" data-n="${n}" ${ec ? '' : 'disabled'} style="--r:${RAR[eg].c}"><span class="gp-r"><img src="fam/oeuf.webp" alt=""><b class="gp-o">${t('Œuf', 'Egg')} ${t(...RAR[eg].n).toLowerCase()}</b></span><small class="gp-tx">+ ${E(psTxt(B))}</small>${eok ? `<s>${icon('check', 15)}</s>` : ec ? `<em>${t('Prendre', 'Claim')}</em>` : ''}</button>` : `<div class="gp-c gym${tg ? ' got' : ' shut'}"><span class="gp-tx">${n === GPAS_N ? E(t('Boss du mois', 'Boss of the month')) : E(psTxt(B))}</span>${tg ? `<s>${icon('check', 15)}</s>` : ''}</div>`}</div>`; };
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gp-pop" data-g="pop-x"><div class="gd-sheet gp"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${t('Passe', 'Pass')} · ${E(d.toLocaleDateString(LOC(), {month: 'long'}))}</h3><p class="gp-left">${left} ${left > 1 ? t('jours restants', 'days left') : t('jour restant', 'day left')}</p>
+      <div class="gp-top">${head(t('En jouant', 'By playing'), t(`Victoire ${GPAS_PTS.win}, défaite ${GPAS_PTS.loss}`, `Win ${GPAS_PTS.win}, loss ${GPAS_PTS.loss}`), l, into, GPAS_STEP, 'jeu')}${head(t('En t’entraînant', 'By training'), t('Séances, cardio, quêtes', 'Workouts, cardio, quests'), tl, tin, tst, 'gym')}</div>
+      <div class="gp-l">${Array.from({length: GPAS_N}, (_, i) => row(i + 1)).join('')}<p class="gp-note">${t('Les récompenses de l’entraînement arrivent automatiquement ; seuls les œufs se prennent ici.', 'Training rewards arrive on their own; only the eggs are claimed here.')}</p></div></div></div>`);
+    const L = el.querySelector('.gp-l'), c = L.querySelector('.can') || L.children[Math.min(GPAS_N - 1, l)]; L.scrollTop = top != null ? top : Math.max(0, c.closest('.gp-row').offsetTop - L.offsetTop - 70);
+  }
   /* Onglet Combat */
   function combatTab(dr, b) {
     const n = pickSet.length, hk = heroK(), P = [[14.5, 74], [32, 86], [50, 90], [68, 86], [85.5, 74]];
     const fam = (k, i) => `<button class="gm-f" data-g="tree" data-k="${k}" style="left:${P[i][0]}%;top:${P[i][1]}%;--d:${(-i * 0.7).toFixed(1)}s" aria-label="${E(nm(k) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}"><img src="${famSrc(k, 2)}" alt=""><span>${famLvl(k)}</span></button>`;
-    return `<div class="gm-court"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt="${hk ? E(pclName(hk)) : ''}">${pickSet.map(fam).join('')}${deckTabs(di())}</div>
+    return `<div class="gm-court"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt="${hk ? E(pclName(hk)) : ''}">${pickSet.map(fam).join('')}${deckTabs(di())}${gfOn() ? passBtn() : ''}</div>
       <div class="gm-low">${rivalCard(dr)}<div class="gm-line">${chestBar(dr.w)}${dr.w + dr.l ? `<span class="gd-rec"><img src="emb/cup.webp" alt="">${dr.w}<u> ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</u></span>` : ''}</div>
       ${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b><img src="emb/swords.webp" alt="">${t('Combattre', 'Battle')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b><img src="emb/tower.webp" alt="">${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
       : `<button class="gd-go no" data-g="tab" data-t="fam">${t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar'))}</button>`}</div>`;
@@ -365,28 +382,33 @@ const GardeUI = (function () {
   }
   /* Fiche d'un familier : lui, sur la scène de sa famille ; dessous, « Pouvoir » (sa règle, ses chiffres, le nourrir) ou « Runes » (un palier par ligne, deux Runes au choix).
      live = {i} pendant une partie (appui long sur une carte du bas ; i = son plus haut rang sur le plateau, ou -1) : on lit, on ne change rien, et la partie attend. */
-  let liveAt = null;
+  let liveAt = null, runeV = '';
   function tree(k, live) {
     liveAt = live || null; const old = el.querySelector('.gd-pop'); if (old) old.remove();
     const ru = live ? st.ru : runes(), cur = ru[k], R = Garde.RUNES[k], F = Garde.FAM[k], rar = RAR[Garde.RAR[k]], kd = KINDS[k], u = live ? st.grid[live.i] : null, num = x => t(String(x).replace('.', ','), String(x)), fam = gfOf(k), lk = locked(k), on = (pickSet || []).includes(k);
-    const node = r => live ? `<div class="gd-rn${cur === r ? ' on' : ' off'}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></div>`
-      : `<button class="gd-rn${cur === r ? ' on' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${cur === r}"><span class="gd-ri">${runeIm(r, 24)}</span><b>${t(...RUNE[r].n)}</b><i>${t(...RUNE[r].d)}</i></button>`;
+    const nb = x => E(x).replace(/(\d+(?:[.,]\d+)?(?:\s?%| secondes?| seconds?)?)/g, '<b>$1</b>');
+    /* l'arbre : chaque étage [niveau, Rune a, Rune b] ; chosen = Runes en place ; seen = celle dont on lit l'effet */
+    const lvK = lk ? 0 : famLvl(k), tr = live ? null : treeOf(k), ids = [[R[0], R[1]], [k + '5a', k + '5b'], [k + '10a', k + '10b']], fin = k + '15';
+    const has = r => live ? (cur === r || Garde.on(st, r)) : cur === r || r === k + '5' + tr[0] || r === k + '10' + tr[1] || (r === fin && tr[2] === '1');
+    const shut = n => !live && lvK < TLV[n], all = ids.flat().concat(fin), seen = runeV && all.includes(runeV) ? runeV : cur || R[0], at = seen === fin ? 3 : ids.findIndex(x => x.includes(seen)), S1 = runeTx(seen);
+    const node = (r, n) => `<button class="gt-n${has(r) ? ' on' : ''}${shut(n) || (live && !has(r)) ? ' shut' : ''}${seen === r ? ' see' : ''}" data-g="rune" data-k="${k}" data-r="${r}" aria-pressed="${has(r)}"><span>${runeIm(r, 48)}${shut(n) ? icon('lock', 12) : ''}</span><em>${t(...runeTx(r).n)}</em></button>`;
+    const row = (x, n) => `<div class="gt-r${has(x[0]) ? ' ga' : has(x[1]) ? ' dr' : ''}${shut(n) ? ' shut' : ''}">${node(x[0], n)}<u>${TLV[n]}</u>${node(x[1], n)}</div>`;
+    const treeH = `<p class="gt-d"><b>${E(t(...S1.n))}</b> ${shut(at) ? `<i>${t('au niveau', 'at level')} ${TLV[at]}</i>` : ''}<span>${nb(t(...S1.d))}</span></p><div class="gt">${ids.map(row).join('')}<div class="gt-f${shut(3) ? ' shut' : ''}">${node(fin, 3)}<u>${TLV[3]}</u></div></div>`;
     const tx = u ? ruleTx(u, live.i) : '', L = shown(), i = L.indexOf(k), go = d => L[(i + d + L.length) % L.length], arrow = (d, ic0, l) => `<button class="gm-ar ${d < 0 ? 'l' : 'r'}" data-g="tree" data-k="${go(d)}" aria-label="${E(l + ' : ' + nm(go(d)))}">${icon(ic0, 26)}</button>`;
     pop = k;
     /* dégâts : ceux du moment, puis ce que le prochain niveau ajoute */
     const dg = F.d * (u ? (st.pw[k] || 1) : famMul(k)) * PW0, up = !live && !lk && gfInfo(k).need ? Math.round(F.d * PW0 * LV_PC / 100 * (1 + gearPct() / 100)) : 0;
-    const nb = x => E(x).replace(/(\d+(?:[.,]\d+)?(?:\s?%| secondes?| seconds?)?)/g, '<b>$1</b>');
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gm-pop${old ? ' re' : ''}" data-g="pop-x"><div class="gd-sheet gm-sheet gf" style="--c:${col(k)};--r:${rar.c};--f:${GF_FAM[fam].c}"><i class="gf-dec" style="background-image:url(${scene(fam)})"></i>
       <div class="gm-stage"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
         <h3>${E(nm(k))}</h3><p class="gd-chips"><span class="r">${t(...rar.n)}</span><span class="f">${t(...GF_FAM[fam].n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
         <div class="gd-one${lk ? ' lk' : ''}"><canvas width="384" height="384" data-s="2"></canvas><img src="${famSrc(k, 2)}" alt=""></div>
         ${live ? '' : arrow(-1, 'chevl', t('Précédent', 'Previous')) + arrow(1, 'chevr', t('Suivant', 'Next'))}</div>
-      <div class="gf-bas"><div class="gm-tabs" role="tablist"><button class="${stab === 'pow' ? 'on' : ''}" data-g="stab" data-t="pow" data-k="${k}" role="tab" aria-selected="${stab === 'pow'}">${t('Pouvoir', 'Power')}</button><button class="${stab === 'rune' ? 'on' : ''}" data-g="stab" data-t="rune" data-k="${k}" role="tab" aria-selected="${stab === 'rune'}">${t('Runes', 'Runes')}</button></div>
+      <div class="gf-bas"><div class="gm-tabs" role="tablist"><button class="${stab === 'pow' ? 'on' : ''}" data-g="stab" data-t="pow" data-k="${k}" role="tab" aria-selected="${stab === 'pow'}">${t('Pouvoir', 'Power')}</button><button class="${stab === 'rune' ? 'on' : ''}" data-g="stab" data-t="rune" data-k="${k}" role="tab" aria-selected="${stab === 'rune'}">${t('Runes', 'Runes')}${!live && !lk && runeWait(k) ? `<sup aria-label="${E(t('Une Rune à choisir', 'A Rune to choose'))}"></sup>` : ''}</button></div>
       <div class="gm-in"><div class="gf-p"${stab === 'pow' ? '' : ' inert aria-hidden="true"'}>
         <p class="gd-role">${nb((x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k])))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
         <div class="gd-stats"><span>${uiIm('degats', 44)}<small>${t('Dégâts', 'Damage')}</small><b>${fmt(dg)}${up ? ` <em>+${fmt(up)}</em>` : ''}</b></span><span>${uiIm('cadence', 44)}<small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span>${uiIm('vise', 44)}<small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
         <p class="gd-up1"><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small> <b>${E(upg(k))}</b></p></div>
-      <div class="gf-p"${stab === 'rune' ? '' : ' inert aria-hidden="true"'}><p class="gd-th">${live ? t('Gravée avant la partie', 'Engraved before the game') : t('Une seule à la fois, à changer quand tu veux', 'One at a time, change it anytime')}</p><div class="gd-tier">${node(R[0])}${node(R[1])}</div></div></div>
+      <div class="gf-p"${stab === 'rune' ? '' : ' inert aria-hidden="true"'}>${treeH}</div>
       ${live ? '' : `<div class="gf-act">${lk ? `<div class="gd-feed lock">${icon('lock', 18)} ${t('Pas encore éclos. Son œuf passe dans la Boutique du jour, et l’œuf mystère du Couvoir peut le donner.', 'Not hatched yet. Its egg shows up in the Daily shop, and the Hatchery’s mystery egg may hold it.')}</div>` : feedBox(k)}
         ${scr === 'home' && !lk ? `<button class="gd-add${on ? ' out' : ''}" data-g="pick" data-k="${k}">${on ? icon('check', 18) + ' ' : ''}${on ? t('Dans le groupe', 'In your party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}</div>`}</div></div></div>`);
     try { const bx = el.querySelector('.gd-pop .gd-one'), c = bx.querySelector('canvas'), s = +c.dataset.s, sh = new Image(); sh.src = famSrc(k, s, 'c'); FamMove.live(c, def(k).p, s, bx.querySelector('img'), sh, () => bx.classList.add('mv')); } catch (e) {}   /* il bouge ; le toucher le fait attaquer */
@@ -413,7 +435,7 @@ const GardeUI = (function () {
   /* La fiche du rival : son héros et son pouvoir, ses familiers, leur règle et leur Rune */
   function rivalShow() { popClose(); pop = 'rival'; sfx('card'); const H0 = HERO[rival.hero] || HERO[''], B = duel.b;
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop" data-g="pop-x"><div class="gd-sheet gx-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>${campRv(k => Garde.lvOf(B, k))}
-      <p class="gx-hp"><b>${E(t(...H0.n))}</b>${E(t(...H0.d))}</p>${rival.deck.map(k => { const r = B.ru[k]; return `<div class="gx-fl" style="--c:${col(k)}"><img src="${famSrc(k, 2)}" alt=""><span><b>${E(nm(k))}</b><small>${E(t(...ROLE[k]))}</small>${r && RUNE[r] ? `<em>${runeIm(r, 18)} ${E(t(...RUNE[r].n))}</em>` : ''}</span></div>`; }).join('')}</div></div>`); }
+      <p class="gx-hp"><b>${E(t(...H0.n))}</b>${E(t(...H0.d))}</p>${rival.deck.map(k => { const r = B.ru[k]; return `<div class="gx-fl" style="--c:${col(k)}"><img src="${famSrc(k, 2)}" alt=""><span><b>${E(nm(k))}</b><small>${E(t(...ROLE[k]))}</small>${[r].concat(GardeArbres.IDS.map(x => k + x).filter(x => Garde.on(B, x))).filter(Boolean).map(x => `<em>${runeIm(x, 18)} ${E(t(...runeTx(x).n))}</em>`).join(' ')}</span></div>`; }).join('')}</div></div>`); }
   /* Émotes : six images et quatre mots. Le rival répond, pas toujours ; on peut le faire taire. */
   const EMO = {pouce: ['Bien joué', 'Nice one'], rire: ['Mort de rire', 'Laughing'], coeur: ['J’adore', 'Love it'], surpris: ['Oh non', 'Oh no'], pleure: ['Snif', 'Sniff'], fache: ['Grrr', 'Grr']}, EMK = Object.keys(EMO), emoIm = k => `<img src="${GA}emotes/${k}.webp" alt="${E(t(...EMO[k]))}">`;
   const MOTS = [['Bonne chance!', 'Good luck!'], ['Belle partie!', 'Good game!'], ['Merci!', 'Thanks!'], ['Oups…', 'Oops…']];
@@ -426,7 +448,7 @@ const GardeUI = (function () {
   /* ---------- Partie ---------- */
   function play(vs) {
     if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose(); emoClear();
-    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
+    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), tree: trees(pickSet || deck()), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
     if (vs) { const R0 = duelRec(), lv = R0.lv; rival = {...Garde.rivalOf(rivalSty(R0.w), lv, seed), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
@@ -527,6 +549,7 @@ const GardeUI = (function () {
       else if (e.t === 'crush') { const f = st.foes.find(x => x.id === e.id), a = f ? pathAt(f.p) : slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#ffb37a', 6); burst(a.x, a.y, '#ffb37a', 14, 190, 4); shake = Math.max(shake, 3); }
       else if (e.t === 'bun') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 0.7, '#ffc978', 4); burst(a.x, a.y, '#ffc978', 9, 110, 3); }
       else if (e.t === 'harp') { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * 1.5, '#a9b6ff', 4); burst(a.x, a.y, '#d8deff', 8, 130, 2.6); }
+      else if (e.t === 'arbre') { const c = SHOT[e.k] || '#ffe9a8'; if (e.i >= 0) { const a = slotXY(e.i); ringFx(a.x, a.y, g.cell * (e.all ? 2.2 : 1.2), c, 5); burst(a.x, a.y, c, 14, 170, 3.2); } if (e.all) { for (let q = 0.05; q < 1; q += 0.09) { const a = pathAt(q); burst(a.x, a.y, c, 4, 90, 2.8); } sfx('xmult', 2); shake = Math.max(shake, 3); } }
       else if (e.t === 'tide') { tideT = 1; sfx('xmult', 2); }
       else if (e.t === 'hue') { const a = slotXY(e.i); burst(a.x, a.y, HUE[e.h].c, 14, 130, 3.4); ringFx(a.x, a.y, g.cell * 0.7, HUE[e.h].c, 4); }
       else if (e.t === 'hero') { cutShow(e.h); if (0) banner = {s: '', l: 1.6, m: 1.6}; white = 0.25; shake = Math.max(shake, 6); sfx('xmult', 3); }
@@ -605,8 +628,9 @@ const GardeUI = (function () {
     if (f.psnT > 0 && Math.random() < 0.35) parts.push({x: p.x + (Math.random() - 0.5) * h * 0.4, y: p.y - h * 0.3, vx: 0, vy: -34, l: 0.5, m: 0.5, z: 2.6, c: '#b6f05a', g: -20});
     if (f.rootT > 0) { cx.strokeStyle = 'rgba(255,224,122,.9)'; cx.lineWidth = 2; for (let j = 0; j < 3; j++) { const a = now / 160 + j * 2.1; cx.beginPath(); cx.arc(p.x + Math.cos(a) * h * 0.25, p.y - h * 0.85 + Math.sin(a) * 3, 2.2, 0, 7); cx.stroke(); } }
   }
+  const lifeAt = [];
   function foeLife(f) { if (f.hp <= 0 || f.p < 0.03) return; const g = geo, k = g.k, p = pathAt(f.p), big = f.type === 'b', ref = f.type === 'p', v = ref ? st.ref || 0 : f.hp, z0 = Math.max(ref || big ? 15 : 10.5, (ref || big ? 34 : f.type === 'e' ? 25 : 21) * k), z = z0 * (1 + (f._h || 0) * 0.18); f._v = f._v == null ? v : f._v + (v - f._v) * 0.3;
-    const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, im = GardeMap.text(pui(f._v), z0, ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff', '#17112e', 'Lilita,system-ui,sans-serif', '', mapL.a.d), q = z / z0; cx.drawImage(im, x - im.w * q / 2, y - im.h * q / 2, im.w * q, im.h * q); }
+    const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, im = GardeMap.text(pui(f._v), z0, ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff', '#17112e', 'Lilita,system-ui,sans-serif', '', mapL.a.d), q = z / z0, hw = im.w * q / 2; if (f.type !== 'b' && !ref) { if (lifeAt.some(o => Math.abs(o.x - x) < (o.w + hw) * 0.72 && Math.abs(o.y - y) < z0 * 0.8)) return; } lifeAt.push({x, y, w: hw}); cx.drawImage(im, x - im.w * q / 2, y - im.h * q / 2, im.w * q, im.h * q); }
   function drawShot(s) {
     const g = geo, f = st.foes.find(x => x.id === s.id), p = f ? pathAt(f.p) : s.tp; if (!p) return true; s.tp = p;
     /* la traînée : sept points, de la couleur du familier (rien de flou, donc rien de lent) */
@@ -692,7 +716,8 @@ const GardeUI = (function () {
       cx.strokeStyle = '#ff6a4a'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, R0 * (0.35 + 0.65 * k), 0, 7); cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(a.x - R0, a.y); cx.lineTo(a.x + R0, a.y); cx.moveTo(a.x, a.y - R0); cx.lineTo(a.x, a.y + R0); cx.stroke();
       cx.font = '400 ' + Math.round(g.cell * 0.3) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(20,6,4,.9)'; const tx = Math.ceil(st.met.t) + ''; cx.strokeText(tx, a.x, a.y - g.ch * 0.5 - 3); cx.fillStyle = '#ffd0b8'; cx.fillText(tx, a.x, a.y - g.ch * 0.5 - 3); }
     st.foes.filter(f => pathAt(f.p).y >= g.by + g.bh).sort((a, b) => a.p - b.p).forEach(f => drawFoe(f, now));
-    st.foes.forEach(foeLife);
+    /* les chiffres de vie : d'abord les boss et ceux qui sont le plus avancés ; un chiffre qui tomberait sur un autre n'est pas dessiné */
+    lifeAt.length = 0; st.foes.slice().sort((a, b) => (b.type === 'b') - (a.type === 'b') || b.p - a.p).forEach(foeLife);
     shots = shots.filter(s => { s.l += dt; return !drawShot(s); });
     if (drag && drag.on && st.grid[drag.i]) drawUnit(st.grid[drag.i], drag.i, now, {x: drag.x, y: drag.y - g.ch * 0.3});
     cx.globalCompositeOperation = 'lighter';
@@ -769,21 +794,21 @@ const GardeUI = (function () {
     if (!st || !el) return;
     if (duel) { const o = ls(), R = duelRec(), win = duel.win === 'a', nul = duel.win === 'draw', lv2 = Math.max(0, Math.min(10, R.lv + (win ? 1 : nul ? 0 : -1))), w = Math.max(1, st.wave), A = duel.a, B = duel.b;
       o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
-      const gain = gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}); if (gain) save();
+      const gain = gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}), pts = gpasPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w}); if (gain || pts) save();
       const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
       el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : nul ? '' : ' lose'}"><div class="gd-sheet">${campRv(k => Garde.lvOf(B, k))}<div class="gx-rib"><span><img src="emb/${win ? 'cup' : 'tower'}.webp" alt=""></span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3></div>${campMe(k => Garde.lvOf(A, k))}
         <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
-        ${gainBox(gain, win ? o.duel.w : 0)}
+        ${gainBox(gain, pts, win ? o.duel.w : 0)}
         <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
         ${dmgTable(A)}
         <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(rivalSty(o.duel.w), lv2))}</b></p>
         <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`); if (gain && gain.chest) chestShow(gain);
       return; }
     const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
-    const gain = gfPlay({res: 'solo', wave: w, deck: st.deck}); if (gain) save();
+    const gain = gfPlay({res: 'solo', wave: w, deck: st.deck}), pts = gpasPlay({res: 'solo', wave: w}); if (gain || pts) save();
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end"><div class="gd-sheet"><h3>${t('Le Refuge est tombé', 'The Refuge has fallen')}</h3><p class="gd-big">${t('Tu as tenu', 'You held for')} <b>${w}</b> ${w > 1 ? t('vagues', 'waves') : t('vague', 'wave')}</p>
       <p class="gd-role">${rec ? t('Nouveau record!', 'New best!') : t('Record : vague', 'Best: wave') + ' ' + (+o.best || 0)} · ${st.kills} ${t('monstres battus', 'monsters beaten')}</p>
-      ${gainBox(gain)}
+      ${gainBox(gain, pts)}
       ${dmgTable(st)}
       <div class="gd-acts"><button class="gd-go" data-g="play">${t('Rejouer', 'Play again')}</button><button class="gd-sec" data-g="home">${t('Changer mes Runes', 'Change my Runes')}</button></div></div></div>`);
   }
@@ -839,6 +864,9 @@ const GardeUI = (function () {
     if (a === 'tree') { if (b.classList.contains('gm-ar')) sfx('card'); return tree(b.dataset.k); }
     if (a === 'tab') { const O = ['shop', 'fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; sfx('card'); return tabGo(d); }
     if (a === 'stab') { stab = b.dataset.t; sfx('card'); return tree(b.dataset.k, liveAt); }
+    if (a === 'pass') { sfx('card'); return passShow(); }
+    if (a === 'passg') { const n = +b.dataset.n, o = gpasTake(n), y = el.querySelector('.gp-l').scrollTop; if (!o) return sfx('tick'); sfx('coin'); buzz(15); home(); passShow(y); const c = el.querySelector(`.gp-c.jeu[data-n="${n}"]`); if (c) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${o.food.length ? gfImg(o.food[0][0], 22) + ' +' + o.food[0][1] : goldIc(22) + ' +' + o.gold}</strong>`); return; }
+    if (a === 'passe') { const o = gpasEgg(+b.dataset.n), y = el.querySelector('.gp-l').scrollTop; if (!o) return sfx('tick'); sfx('coin'); if (o.egg) return eggHatch(o.egg); home(); passShow(y); return; }
     if (a === 'egg') { sfx('card'); return eggAsk(+b.dataset.i); }
     if (a === 'eggbuy') { const k = bqHatch(+b.dataset.i); if (!k) return sfx('tick'); sfx('coin'); return eggHatch(k); }
     if (a === 'hatch') return eggTap(b);
@@ -848,7 +876,12 @@ const GardeUI = (function () {
     if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }
     if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } return; }
     if (a === 'deck') { const o = ls(); o.di = +b.dataset.i || 0; lsPut(o); pickSet = null; sfx('card'); return home(); }
-    if (a === 'rune') { const o = ls(), ru = runes(); ru[b.dataset.k] = ru[b.dataset.k] === b.dataset.r ? '' : b.dataset.r; o.ru = ru; lsPut(o); sfx('lock'); popClose(); keepList(home); tree(b.dataset.k); return; }
+    /* toucher une Rune montre son effet ; si son étage est ouvert, elle est aussi gravée */
+    if (a === 'rune') { const k = b.dataset.k, x = b.dataset.r, sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0, back = () => { const z = el.querySelector('.gd-pop .gd-sheet'); if (z) z.scrollTop = y; }; runeV = x; if (scr === 'play' || liveAt || locked(k)) { sfx('card'); tree(k, liveAt); return back(); }
+      const o = ls(), m = /(5|10)([ab])$/.exec(x), n = Garde.RUNES[k].includes(x) ? 0 : m ? (m[1] === '5' ? 1 : 2) : 3;
+      if (n === 3 || famLvl(k) < TLV[n]) { sfx('card'); tree(k); return back(); }
+      if (n) { const c = trOf(k); c[n - 1] = m[2]; o.tr = {...(o.tr || {}), [k]: c.join('')}; } else { const ru = runes(); ru[k] = x; o.ru = ru; }
+      lsPut(o); sfx('lock'); keepList(home); tree(k); return back(); }
     if (!st || st.over) return;
     if (a === 'hero') { if (st && Garde.heroCast(st)) { buzz([20, 30, 40]); tutDone('h'); } else sfx('tick'); return; }
     if (a === 'spawn') { const i = Garde.spawn(st); if (i >= 0) { sfx('pop'); if (st.grid.filter(Boolean).length >= 2) tutDone('s'); } else sfx('tick'); }

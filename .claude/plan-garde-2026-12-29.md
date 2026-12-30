@@ -120,7 +120,7 @@
 - Fait : `src/js/compagnon/boutique.js`, onglet Boutique de la Garde et Couvoir du Refuge ; quatre œufs par jour, prix par rareté (300, 500, 800, 1 200 Or), cadeau, lot de nourriture. L'œuf mystère reste au Couvoir.
 - Prêt mais invisible : renouveler contre une pub (`bqRefresh`, cinq fois par jour), dès que l'appli aura `window.RLPub`. Même chose à faire pour doubler la récompense de fin. Avec Premium : les mêmes bonus sans pub.
 - L'œuf de la fête de Noël revient rarement dans la boutique à partir du 1er avril 2027 (`BQ_SNOW`) ; ceux qui l'ont eu à Noël ont leur date dans `S.comp.own.globelin.at`. Reste à faire : leur apparence spéciale.
-- Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15.
+- Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15 (fait, 30e passe).
 - Tour complet de l'appli (nuit du 30 déc. 2026) : 121 tests d'écran verts, 264 écrans ouverts en version web, iPhone et Android sans erreur, robot sur 16 carnets : un seul défaut (guilde, NaN), réparé.
 
 ## Nouvelle allure (30 déc. 2026, choix du propriétaire, par la voix ; codé à la 29e passe)
@@ -129,7 +129,7 @@
 - Fiche d'un familier : mélange de la 1 (onglets, cases, flèches) et de la 2 (familier en grand). Approuvée, faite.
 - Menu Combat avec ligue et missions : refusé (« pas beau, l'autre avant était plus beau »). Quatre versions montrées ; **choix du 30 déc. 2026 : garder le menu déjà dans l'appli** (capture envoyée : « j'aimais bien celui-là »). Ne pas le refaire.
 
-## Arbre de Runes (30 déc. 2026, le propriétaire a envoyé huit captures de l'arbre de talents du jeu modèle ; attend son oui)
+## Arbre de Runes (30 déc. 2026, le propriétaire a envoyé huit captures de l'arbre de talents du jeu modèle ; il a dit oui)
 - Constat du propriétaire : la fiche n'a que deux Runes et « rien d'écrit après ».
-- Proposé, maquette montrée sur le Globelin : niveaux 1, 5 et 10 = deux Runes au choix ; niveau 15 = une Rune finale unique. Toucher une Rune, même fermée, montre son effet avec ses chiffres. Soit cinq Runes de plus par familier, 200 en tout ; cinq familiers montrés avant les autres.
-- Passe de saison absent de la Garde (remarqué le même jour) : bouton à droite du héros dans le menu Combat, deux pistes ; attend aussi son oui.
+- Proposé, maquette montrée sur le Globelin : niveaux 1, 5 et 10 = deux Runes au choix ; niveau 15 = une Rune finale unique. Toucher une Rune, même fermée, montre son effet avec ses chiffres. Soit cinq Runes de plus par familier, 200 en tout. **Fait à la 30e passe** pour les 40, avec l'avis de Gemini sur chaque arbre et toutes les images refaites (demandé).
+- Passe de saison absent de la Garde (remarqué le même jour) : bouton à droite du héros dans le menu Combat, deux pistes. **Fait à la 31e passe** ; reste le costume du mois, dessin à lui montrer.

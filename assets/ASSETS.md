@@ -80,4 +80,5 @@ Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.we
 ## Garde du Refuge, boss (`assets/garde/boss/`, 30 déc. 2026)
 Huit boss et le Reflet (`reflet`, `reflet-2` quand il est touché), dessins originaux générés avec Gemini, fond retiré, ≤ 360 px. Lus par `GardeMap.boss` et `GardeMap.foe`.
 - Allure du 30 déc. 2026 (Gemini, approuvée par le propriétaire) : `assets/garde/plateau/<image>.webp` (40 familiers pour les cases, 240 × 240, pieds en bas), `assets/garde/heros/<classe>.webp` (700 × 760, même hauteur de corps) et `heros/tete/` (192), `assets/garde/maps/<map>.webp` (six maps redessinées, même tracé).
+- Runes de la Garde : `assets/garde/runes/<espèce><1a|1b|5a|5b|10a|10b|15>.webp` (280 images, 128 × 128, Gemini, 30 déc. 2026). Style : un seul sujet, gros contour bleu nuit, fond bleu nuit avec une lueur de la couleur de la famille ; montrées dans un rond. `assets/rf/runes` ne sert plus qu'au Puits.
 - Boutique de la Garde : `assets/garde/ui/boutique.webp` (étal) et `assets/garde/scenes/marche.webp` (marché de nuit), Gemini, 30 déc. 2026.

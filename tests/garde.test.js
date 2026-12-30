@@ -401,3 +401,35 @@ test('duel : le chemin n’est presque jamais vide, et un monstre se montre avan
   assert.ok(vide / n < 0.08, Math.round(100 * vide / n) + ' % du temps vide');
   const st = G.start({seed: 1}); st.hold = true; st.grid[7] = {k: 'ours', rk: 1, cd: 0, n: 0}; st.pause = 99; G._addFoe(st, 'n', 0.02, {hp: 1e6, spd: 0.001}); for (let j = 0; j < 60; j++) G.step(st, 1 / 30); assert.equal(st.foes[0].hp, 1e6, 'encore dans le portail'); st.foes[0].p = 0.5; for (let j = 0; j < 60; j++) G.step(st, 1 / 30); assert.ok(st.foes[0].hp < 1e6);
 });
+
+/* 30 déc. 2026 : arbre de Runes (deux au choix aux niveaux 5 et 10, une finale au 15) */
+const ARB = require('../garde-arbres.js');
+test('arbre : cinq Runes par familier, textes complets, un dessin chacune, et du code pour chacune', () => {
+  const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '..', 'garde-engine.js'), 'utf8'), img = x => path.join(__dirname, '..', 'assets/garde/runes', x + '.webp'), noms = {};
+  assert.deepEqual(Object.keys(ARB.T).sort(), G.KEYS.slice().sort());
+  G.KEYS.forEach(k => { assert.equal(ARB.T[k].length, 5); ARB.T[k].forEach((r, i) => { assert.equal(r.length, 4); r.forEach(x => assert.ok(x && x.length > 2)); assert.ok(/[.]$/.test(r[2]) && /[.]$/.test(r[3]), k + ARB.IDS[i]); assert.ok(!noms[r[0]], 'nom en double : ' + r[0]); noms[r[0]] = 1; });
+    ['1a', '1b'].concat(ARB.IDS).forEach(x => assert.ok(fs.existsSync(img(k + x)), 'image ' + k + x)); });
+  ARB.ALL.forEach(id => { const m = /^(\D+)(.+)$/.exec(id); assert.ok(src.includes(`'${id}'`) || new RegExp(`u\\.k === '${m[1]}'\\) \\{[\\s\\S]{0,700}?X\\('${m[2]}'\\)`).test(src), 'Rune sans effet : ' + id); });
+});
+test('arbre : seules les Runes choisies agissent ; une partie avec tout l’arbre reste saine', () => {
+  const o = G.okTree({panda: 'ab1', lion: '-b-', renard: 'zz9', truc: 'ab1'}); assert.deepEqual(Object.keys(o).sort(), ['lion10b', 'panda10b', 'panda15', 'panda5a']);
+  for (let s = 0; s < 8; s++) { const deck = G.KEYS.slice(s * 5, s * 5 + 5); ['aa1', 'bb1'].forEach(t => { const d = G.duel({seed: 40 + s, level: 7, me: {deck, hero: 'g', tree: Object.fromEntries(deck.map(k => [k, t]))}, bot: G.rivalOf(G.STY[s], 7, s)}); let a = 0;
+    for (let j = 0; j < 30 * 240 && !d.over; j++) { d.a.lives = d.b.lives = 30; G.duelStep(d, 1 / 30); d.a.ev.length = 0; d.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.7; G.botAct(d.a); } [d.a, d.b].forEach(x => { assert.ok(x.shards >= 0 && isFinite(x.shards)); x.foes.forEach(f => assert.ok(isFinite(f.hp) && isFinite(f.p) && f.p >= -0.6, deck + ' ' + t)); }); } }); }
+});
+test('arbre : quelques Runes, une par une', () => {
+  const put = (tree, k, extra) => { const st = G.start({seed: 3, tree}); st.hold = true; st.pause = 99; st.grid[7] = {k, rk: 1, cd: 0, n: 0}; Object.assign(st, extra); return st; }, go = (st, T) => { for (let j = 0; j < T * 30; j++) G.step(st, 1 / 30); return st; }, foe = (st, p, hp, type) => G._addFoe(st, type || 'n', p, {hp: hp || 1e6, spd: 0.0001});
+  /* Brèche : la cible subit plus de tout le monde */
+  { const st = put({lion: 'a--'}, 'lion'), f = foe(st, 0.6); go(st, 1); assert.ok(f.vuT > 0 && f.vu === 0.2); const s0 = put({}, 'lion'), g = foe(s0, 0.6); go(s0, 1); assert.ok(!g.vuT); }
+  /* Rabais et Pièce trouvée */
+  { const st = put({tortue: 'a--'}, 'tortue'), s2 = put({tortue: 'b--'}, 'tortue'); st.spawns = s2.spawns = 9; assert.equal(G.cost(st), 100); assert.equal(G.cost(s2), 95); }
+  /* Roi des voleurs : une invocation offerte, une seule */
+  { const st = put({}, 'raton'); st.c.libre = 1; st.shards = 0; assert.equal(G.cost(st), 0); assert.ok(G.spawn(st) >= 0); assert.equal(G.cost(st), 20); }
+  /* Grand phare : une horloge pour toute l'espèce, pas une par Globelin */
+  { const st = put({globelin: '--1'}, 'globelin'); st.grid[2] = {k: 'globelin', rk: 1, cd: 0, n: 0}; foe(st, 0.6); let n = 0; for (let j = 0; j < 30 * 25; j++) { G.step(st, 1 / 30); n += st.ev.filter(e => e.t === 'arbre').length; st.ev.length = 0; } assert.equal(n, 2); }
+  /* étourdir le même monstre encore et encore vaut de moins en moins */
+  { const st = put({paon: '-a-'}, 'paon'), f = foe(st, 0.6); go(st, 60); assert.ok(f.et > 3); }
+});
+test('duel : le rival a un arbre aussi ouvert que le mien', () => {
+  const n = t => Object.keys(G.duel({seed: 5, level: 5, me: {deck: G.DECK, tree: t}}).b.rx).length; assert.equal(n({}), 0); assert.equal(n(Object.fromEntries(G.DECK.map(k => [k, 'ab1']))), 15); assert.equal(n(Object.fromEntries(G.DECK.map(k => [k, 'a--']))), 5);
+});
+

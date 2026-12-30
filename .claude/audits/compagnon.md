@@ -157,3 +157,22 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Les paliers de Runes 10 et 15 ne sont plus annoncés sur la fiche tant qu'ils n'existent pas.
 - **Héros** : `assets/garde/heros/<classe>.webp` 700 × 760, même hauteur de corps pour les dix ; `heros/tete/` pour les portraits.
 - **Pas vérifié** : la difficulté ressentie par de vrais joueurs, et la fluidité sur le téléphone du propriétaire.
+
+## Arbre de Runes (30e passe, 30 déc. 2026)
+- **Noms** : espèce + `1a`, `1b` (les deux de départ, qui gardent aussi leur vieux nom, `RUNE_AT`), `5a`, `5b`, `10a`, `10b`, `15`. Le même nom sert au texte (`garde-arbres.js`), à l'effet (`on(st, id)` ou `X('5a')` dans `dmgTree`, `speedTree`, `hitTree`, `killTree`, `clockTree`) et à l'image. **Un chiffre changé dans le moteur se change aussi dans le texte, en français et en anglais** : rien ne le vérifie.
+- **Choix du joueur** : `runelift-garde`.tr[espèce] = 'ab' (niveau 5, niveau 10 ; `-` = pas choisi), dans ce téléphone seulement, comme `ru`. `treeOf(k)` ne laisse passer que ce que le niveau ouvre ; la finale est automatique.
+- **Rival** : son arbre est aussi ouvert que le mien (`part` dans `duel`), et la vie des monstres monte avec (`d.P`, 16 % par étage) ; sans cela un duel à arbres pleins durait dix minutes.
+- **Garde-fous** : `weaken` (dégâts subis en plus) garde la plus forte, ne s'additionne pas ; `stunF` compte de moins en moins sur le même monstre (`f.et`) ; `clockTree` a une seule horloge par espèce (cinq Globelins ne balaient pas cinq fois) ; `st.c.creux` arrête les réactions en chaîne ; Coffre-fort, Part du boss et Intérêts sont plafonnés.
+- **Avis de Gemini** (30 déc. 2026) : une trentaine de Runes changées parce qu'elles doublaient un autre familier, en rendaient une autre inutile ou n'étaient qu'un chiffre. Pas suivi : ses demandes sur les Runes de départ (déjà approuvées) et le plafond du Miroitin (chez nous, un Miroitin de rang 1 attaque lentement, il ne copie pas le rang).
+- **Mesures** (banc : même plateau, 120 s, gain de tout le plateau) : une Rune seule vaut 0 à 37 % ; un arbre entier 10 à 115 %. Les Runes de contrôle et d'Éclats valent plus que ce que le banc dit (il compte les dégâts). Duels simulés, 40 par ligne : niveau 5 : 34 à 38 victoires, 309 à 422 s ; niveau 9 : 18 à 28 victoires, 397 à 550 s.
+- **Ajouter une espèce** : cinq lignes dans `garde-arbres.js`, leurs effets, sept images ; `garde.test.js` refuse une Rune sans texte, sans image ou sans code.
+- Chiffres de vie : `lifeAt` ne dessine pas un chiffre qui tomberait sur un autre (les plus avancés d'abord).
+- **Pas vérifié** : l'équilibre entre vrais joueurs ; quelle Rune ils trouvent inutile.
+
+## Passe de saison de la Garde (31e passe, 30 déc. 2026)
+- `S.gpas = {m, x, p, t, l}` : quelques octets, remis à zéro chaque mois par `gpasSt()` après `gpasSweep` (ce qui était gagné et pas touché est versé). `gpasMerge` réunit deux appareils (points au plus haut, récompenses touchées réunies) ; `gpas` est aussi dans `CB_AUTO`. Au pire, une même récompense touchée hors ligne sur deux appareils compte deux fois.
+- Un duel gagné donne 10 points, un niveau en demande 60 : environ 75 parties pour finir la piste. **Pas vérifié** avec de vrais joueurs.
+- La piste d'entraînement ne paie rien elle-même : `psSync` (passe-saison.js) le fait. Seuls les œufs (`GPAS_E`) se prennent ici, et seulement après le premier familier (`bqOpen`).
+- Pas encore : le costume de héros au bout (dessin à lui montrer d'abord). Rien ne l'annonce dans l'appli.
+- `pg…` est déjà pris (`pgOpen`, programme-objectif.js) : ici, tout commence par `gpas`.
+- **Images de Runes** : la limite de Gemini est tombée après 16 familiers ; les 24 autres ont une image d'attente (vieille Rune pour les deux de départ, le familier lui-même pour les autres) jusqu'à la suite.

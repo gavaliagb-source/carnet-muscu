@@ -90,6 +90,7 @@
   "racine": [
    "fam-voice.js",
    "garde-engine.js",
+   "garde-arbres.js",
    "garde-ui.js"
   ]
  },
