@@ -48,7 +48,7 @@ const GardeUI = (function () {
     m: {n: ['Rafale', 'Flurry'], d: ['Tes familiers attaquent deux fois plus vite pendant 6 secondes.', 'Your familiars attack twice as fast for 6 seconds.']},
     s: {n: ['Bénédiction', 'Blessing'], d: ['Rend une vie au Refuge. S’il est intact, donne des Éclats.', 'Restores one life to the Refuge. If it is unharmed, gives Shards.']},
     gm: {n: ['Jugement', 'Judgement'], d: ['Étourdit et blesse tous les monstres.', 'Stuns and hurts every monster.']},
-    gs: {n: ['Égide', 'Aegis'], d: ['Le prochain monstre qui atteint le Refuge ne te coûte aucune vie.', 'The next monster to reach the Refuge costs you no life.']},
+    gs: {n: ['Égide', 'Aegis'], d: ['Sauve une vie quand le prochain monstre atteint le Refuge. Un boss en prend deux : il t’en coûte quand même une.', 'Saves one life when the next monster reaches the Refuge. A boss takes two, so it still costs you one.']},
     gr: {n: ['Tranchée', 'Trench'], d: ['Tous les monstres perdent 30 % de leur vie (10 % pour un boss).', 'Every monster loses 30% of its health (10% for a boss).']},
     mr: {n: ['Exécution', 'Execution'], d: ['Élimine le monstre le plus avancé. Un boss perd 15 % de sa vie.', 'Takes out the monster furthest ahead. A boss loses 15% of its health.']},
     rs: {n: ['Croissance', 'Growth'], d: ['Un de tes familiers, au hasard, gagne un rang.', 'One of your familiars, at random, gains a rank.']},
@@ -99,14 +99,14 @@ const GardeUI = (function () {
     minuit: {i: 'moon', n: ['Minuit', 'Midnight'], d: ['Les monstres restent arrêtés plus longtemps.', 'Monsters stay stopped for longer.']},
     };
   /* n : nom ; d : ce qu'il fait et le geste qui le contre (bandeau d'un boss seul) ; g : le geste en trois mots (bandeau à plusieurs boss) */
-  const BOSS = {dodo: {img: 'boss_givre_reine', n: ['La Reine du givre', 'The Frost Queen'], d: ['Elle endort 2 familiers : touche-les pour les réveiller', 'She puts 2 familiars to sleep: tap them to wake them'], g: ['Touche les endormis', 'Tap the sleepers']},
-    meute: {img: 'boss_colosse', n: ['Le Colosse', 'The Colossus'], d: ['Il appelle des sbires', 'It calls minions'], g: ['Il appelle des sbires', 'It calls minions']},
-    meteore: {img: 'boss_forge_ignis', n: ['Le Seigneur de braise', 'The Ember Lord'], d: ['Il vise une case : vide-la avant l’impact', 'It aims at a tile: empty it before impact'], g: ['Vide la case visée', 'Empty the targeted tile']},
-    chaos: {img: 'boss_neant_leviathan', n: ['Le Léviathan', 'The Leviathan'], d: ['Il marque 3 familiers : fusionne-les avant qu’ils changent', 'It marks 3 familiars: merge them before they change'], g: ['Fusionne les marqués', 'Merge the marked ones']},
-    verdict: {img: 'boss_forge_titan', n: ['Le Titan de l’enclume', 'The Anvil Titan'], d: ['Il marque la moitié de tes familiers : fusionne-les avant le coup, sinon ils perdent un rang', 'It marks half of your familiars: merge them before the blow, or they lose a rank'], g: ['Fusionne les marqués', 'Merge the marked ones']},
-    pousse: {img: 'boss_givre_blizzard', n: ['Le Seigneur du blizzard', 'The Blizzard Lord'], d: ['Son vent pousse une rangée : touche-la pour la retenir', 'Its wind pushes a row: tap it to hold it'], g: ['Touche la rangée poussée', 'Tap the pushed row']},
-    fievre: {img: 'boss_medusa', n: ['La Dame aux serpents', 'The Serpent Lady'], d: ['Son venin affaiblit un familier, puis ses voisins : fusionne le malade', 'Her venom weakens a familiar, then its neighbors: merge the sick one'], g: ['Fusionne le malade', 'Merge the sick one']},
-    scission: {img: 'boss_neant_archonte', n: ['L’Archonte du néant', 'The Void Archon'], d: ['Il se dédouble quand il tombe : garde ton héros pour la fin', 'It splits in two when it falls: save your hero for the end'], g: ['Il se dédouble', 'It splits in two']}};
+  const BOSS = {dodo: {n: ['La Reine du givre', 'The Frost Queen'], d: ['Elle endort 2 familiers : touche-les pour les réveiller', 'She puts 2 familiars to sleep: tap them to wake them'], g: ['Touche les endormis', 'Tap the sleepers']},
+    meute: {n: ['Le Colosse', 'The Colossus'], d: ['Il appelle des sbires', 'It calls minions'], g: ['Il appelle des sbires', 'It calls minions']},
+    meteore: {n: ['Le Seigneur de braise', 'The Ember Lord'], d: ['Il vise une case : vide-la avant l’impact', 'It aims at a tile: empty it before impact'], g: ['Vide la case visée', 'Empty the targeted tile']},
+    chaos: {n: ['Le Léviathan', 'The Leviathan'], d: ['Il marque 3 familiers : fusionne-les avant qu’ils changent', 'It marks 3 familiars: merge them before they change'], g: ['Fusionne les marqués', 'Merge the marked ones']},
+    verdict: {n: ['Le Titan de l’enclume', 'The Anvil Titan'], d: ['Il marque la moitié de tes familiers : fusionne-les avant le coup, sinon ils perdent un rang', 'It marks half of your familiars: merge them before the blow, or they lose a rank'], g: ['Fusionne les marqués', 'Merge the marked ones']},
+    pousse: {n: ['Le Seigneur du blizzard', 'The Blizzard Lord'], d: ['Son vent pousse une rangée : touche-la pour la retenir', 'Its wind pushes a row: tap it to hold it'], g: ['Touche la rangée poussée', 'Tap the pushed row']},
+    fievre: {n: ['La Dame aux serpents', 'The Serpent Lady'], d: ['Son venin affaiblit un familier, puis ses voisins : fusionne le malade', 'Her venom weakens a familiar, then its neighbors: merge the sick one'], g: ['Fusionne le malade', 'Merge the sick one']},
+    scission: {n: ['L’Archonte du néant', 'The Void Archon'], d: ['Il se dédouble quand il tombe : garde ton héros pour la fin', 'It splits in two when it falls: save your hero for the end'], g: ['Il se dédouble', 'It splits in two']}};
   const BAR = 46;   /* hauteur de la barre du milieu d'un duel (vague, minuterie, boss) */
   const music = k => { try { if (k) RogueMusic.play(k); else RogueMusic.stop(); } catch (e) {} };
   const buzz = n => { try { haptic(n); } catch (e) {} };
@@ -189,7 +189,7 @@ const GardeUI = (function () {
   const famSrc = (k, stage, suf) => `fam/${def(k).p}-${stage}${suf || ''}.webp`;
   const stageOf = rk => rk >= 5 ? 3 : rk >= 3 ? 2 : 1;
   function img(src) { let i = imgs[src]; if (!i) { i = imgs[src] = new Image(); i.decoding = 'async'; i.src = src; } return i.complete && i.naturalWidth ? i : null; }
-  const fmt = n => { n = Math.round(n); for (const [u, v] of [['T', 1e12], ['B', 1e9], ['M', 1e6], ['K', 1e3]]) if (n >= v) { const q = n / v; return (q < 10 ? q.toFixed(1).replace('.', t(',', '.')) : Math.round(q)) + u; } return String(n); };
+  const fmt = n => { n = Math.round(n); for (const [u, v] of [['E', 1e18], ['P', 1e15], ['T', 1e12], ['B', 1e9], ['M', 1e6], ['K', 1e3]]) if (n >= v) { const q = n / v; return (q < 10 ? q.toFixed(1).replace('.', t(',', '.')) : Math.round(q)) + u; } return String(n); };
   /* « Voir ta puissance » : les chiffres montrés grossissent à chaque vague, pour les coups, la vie des monstres et le Reflet pareil ; le moteur, lui, garde ses petits nombres. La fiche d'un familier montre la vague 1. */
   const PW0 = 10, gros = () => PW0 * Math.pow(3.2, Math.min(24, Math.max(0, ((duel ? duel.wave : st && st.wave) || 1) - 1))), pui = n => fmt(n * gros()), uiIm = (n, z, c) => `<img${c ? ` class="${c}"` : ''} src="assets/garde/ui/${n}.webp" width="${z}" height="${z}" alt="" draggable="false">`;
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -264,6 +264,12 @@ const GardeUI = (function () {
       <div class="gm-low gd-hs me"><div class="gm-pow"><span>${heroIc(hk, 28)}</span><div><small>${t('Son pouvoir au combat', 'Its power in battle')}</small><b>${t(...H.n)}</b><p>${t(...H.d)}</p></div></div>
       <ul class="gm-list">${row('timer', t('Pouvoir rechargé plus vite', 'Power recharges faster'), hp + t('\u00a0%', '%'))}${row('swords', t('Équipement porté : dégâts de tous', 'Worn gear: damage for all'), '+' + g + t('\u00a0%', '%'))}</ul>
       <p class="gd-note">${hk ? t('Ton héros monte de niveau quand tu t’entraînes. Ton équipement se change à la Maison, dans le Village.', 'Your hero levels up when you work out. Change your gear at the House, in the Village.') : t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</p></div>`;
+  }
+  /* Changer d'onglet : l'ancien écran sort d'un côté, le nouveau entre de l'autre, et la barre du bas ne bouge pas (seule la case choisie grandit) */
+  function tabGo(d) {
+    const old = el.querySelector('.gm-body'), from = [...el.querySelectorAll('.gm-nav button')].map(b => b.classList.contains('on')), ghost = old && d ? old.cloneNode(true) : null, y = old && (old.querySelector('.gd-list') || {}).scrollTop; home(); if (!ghost || calme) return;
+    const body = el.querySelector('.gm-body'), H0 = el.querySelector('.gd-home'); ghost.classList.add('gm-sort'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; const R = body.getBoundingClientRect(), Q = H0.getBoundingClientRect(); ghost.style.top = (R.top - Q.top) + 'px'; ghost.style.height = R.height + 'px'; H0.appendChild(ghost); const L = ghost.querySelector('.gd-list'); if (L && y) L.scrollTop = y;
+    const o = {duration: 260, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'both'}; ghost.animate([{transform: 'none'}, {transform: `translateX(${-d * 100}%)`}], o).onfinish = () => ghost.remove(); body.animate([{transform: `translateX(${d * 100}%)`}, {transform: 'none'}], {...o, fill: 'none'});
   }
   function home() {
     scr = 'home'; stop(); music('calm'); if (!pickSet) pickSet = deck().slice(); const dr = duelRec(), g = (() => { try { return goldN(); } catch (e) { return 0; } })();
@@ -341,7 +347,7 @@ const GardeUI = (function () {
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
     mapI = (() => { const R = duelRec(); return (R.w + R.l) % GardeMap.LIST.length; })(); pathT = 0;
-    el.innerHTML = `<canvas class="gd-cv"></canvas>
+    el.innerHTML = `<canvas class="gw-back" aria-hidden="true"></canvas><div class="gw-vie" aria-hidden="true">${GardeMap.life(mapOf())}</div><canvas class="gd-cv"></canvas>
       <div class="gd-top gw-top${duel ? ' vs' : ''}">${duel ? `<button class="gw-flag" data-g="give0" aria-label="${E(t('Abandonner', 'Give up'))}">${icon('flag', 18)}</button><button class="gd-rv" data-g="rival" aria-label="${E(t('Voir le groupe du rival', 'See the rival’s party'))}"><span class="gx-rd">${rival.deck.map(k => `<i style="--c:${col(k)}"><img src="${famSrc(k, 1)}" alt=""><u>1</u></i>`).join('')}</span><span class="gd-ra"><span>${face(rival.hero)}</span><b>${E(t(...RIVAL[rival.sty].n))}</b></span></button>`
         : `<button class="gw-flag" data-g="pause" aria-label="${E(t('Pause', 'Pause'))}">${icon('pause', 18)}</button><b class="gd-wave"></b><span class="gd-hearts"></span><button class="gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button>`}</div>
       ${duel ? `<div class="gw-mid"><span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span></div>` : ''}
@@ -350,23 +356,27 @@ const GardeUI = (function () {
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
     st.deck.concat(duel ? duel.b.deck : []).forEach(k => [1, 2, 3].forEach(s => { img(famSrc(k, s)); img(famSrc(k, s, 'c')); img(famSrc(k, s, 's')); }));
-    Garde.BOSSES.forEach(k => { img('assets/dungeon/' + BOSS[k].img + '_c.webp'); img(GardeMap.foe({type: 'b', pow: k})); }); ['n', 'f', 'e', 'x'].forEach(k => img(GardeMap.foe({type: k}))); shotsB = []; cut0 = null; bt = {a: 0, b: 0}; refAt = 0;
+    Garde.BOSSES.forEach(k => { img(GardeMap.boss(k)); img(GardeMap.foe({type: 'b', pow: k})); }); ['n', 'f', 'e', 'x', 'p'].forEach(k => img(GardeMap.foe({type: k}))); img('assets/garde/boss/reflet-2.webp'); shotsB = []; cut0 = null; bt = {a: 0, b: 0}; refAt = 0;
     /* la barre du bas change de hauteur quand ses images arrivent : le canevas suit */
     if (ro) ro.disconnect(); if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => { if (cv && Math.abs(cv.getBoundingClientRect().height - H) > 1) fit(); }); ro.observe(cv); }
     if (duel) { EMK.forEach(k => img(GA + 'emotes/' + k + '.webp')); vsShow(); rvEmo([0, 'pouce'], 0.5, 3600); }
-    fit(); last = performance.now(); raf = requestAnimationFrame(loop);
+    fit(); last = t00 = performance.now(); lagN = 0; raf = requestAnimationFrame(loop);
   }
   function stop() { emoClear(); cancelAnimationFrame(raf); raf = 0; st = null; duel = null; geoB = null; cv = null; if (ro) { ro.disconnect(); ro = null; } }
   function fit() {
-    if (!cv) return; const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.5); if (r.width < 10 || r.height < 10) return;
+    if (!cv) return; const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, qual); if (r.width < 10 || r.height < 10) return;
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
     /* la map peinte couvre tout l'écran ; les deux plateaux ont la même taille (garde-map.js). hd, bas : ce que les bandeaux cachent */
     const B = s => { const q = el.querySelector(s); return q ? q.getBoundingClientRect() : null; }, tp = B('.gw-top'), bb = B('.gw-bar'), hd = tp ? tp.bottom - r.top : 0, bas = bb ? r.bottom - bb.top : 0, L = GardeMap.layout(W, H, hd, bas, !duel);
     L.a.d = d; geo = L.a; geoB = L.b; mapL = L; geo.bar = Math.min(BAR, Math.max(30, 74 * L.k)); geo.barY = Math.round(L.mid - geo.bar / 2);
     { const m = el.querySelector('.gw-mid'); if (m) m.style.top = Math.round(L.mid) + 'px'; const ac = el.querySelector('.gw-act'); if (ac) ac.style.bottom = Math.round(bas) + 'px'; }
+    { const v = el.querySelector('.gw-vie'); if (v) { v.style.cssText = `left:${L.ox}px;top:${L.oy}px;width:${756 * L.k}px;height:${1344 * L.k}px`; v.classList.toggle('lent', qual < 1.5); v.classList.toggle('seul', !duel); } }
     paintBack();
   }
-  let mapI = 0, mapL = null, shotsB = [], cut0 = null, pathT = 0; const mapOf = () => GardeMap.LIST[mapI % GardeMap.LIST.length];
+  /* Finesse du dessin : 2 au départ ; si la partie saccade (plus de 24 ms par image pendant 2 secondes), elle baisse d'un cran et reste basse pour les parties suivantes */
+  let qual = 2, lagN = 0; const QUAL = [2, 1.5, 1.15];
+  function lagWatch(ms) { if (ms > 24 && ms < 200) lagN += ms; else lagN = Math.max(0, lagN - ms * 1.5); if (lagN < 2000) return; lagN = 0; const i = QUAL.indexOf(qual); if (i < QUAL.length - 1 && cv) { qual = QUAL[i + 1]; fit(); } }
+  let t00 = 0, mapI = 0, mapL = null, shotsB = [], cut0 = null, pathT = 0; const mapOf = () => GardeMap.LIST[mapI % GardeMap.LIST.length];
   const slotXY = i => ({x: geo.bx + (i % 5 + 0.5) * geo.cell, y: geo.by + (Math.floor(i / 5) + 0.5) * geo.ch});
   function slotAt(x, y) { const c = Math.floor((x - geo.bx) / geo.cell), r = Math.floor((y - geo.by) / geo.ch); return c >= 0 && c < 5 && r >= 0 && r < 3 ? r * 5 + c : -1; }
   function pathAt(p) { return GardeMap.at(geo, p); }
@@ -374,7 +384,7 @@ const GardeUI = (function () {
   const GA = 'assets/garde/';
   /* Décor peint une fois par taille d'écran */
   function paintBack() {
-    const m = mapOf(), src = GardeMap.src(m), im = img(src); back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height; const b = back.getContext('2d'), d = geo.d; b.setTransform(d, 0, 0, d, 0, 0); b.imageSmoothingQuality = 'high';
+    const m = mapOf(), src = GardeMap.src(m), im = img(src); back = el.querySelector('.gw-back'); if (!back) return; const d = Math.min(window.devicePixelRatio || 1, 2); back.width = Math.round(W * d); back.height = Math.round(H * d); const b = back.getContext('2d', {alpha: false}); b.setTransform(d, 0, 0, d, 0, 0); b.imageSmoothingQuality = 'high';
     GardeMap.paint(b, im, mapL, W, H, m, !duel); if (!im) imgs[src].addEventListener('load', () => { if (cv && geo) paintBack(); }, {once: true});
   }
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -388,6 +398,7 @@ const GardeUI = (function () {
   /* Pouvoir d'un héros : son portrait traverse son côté de l'écran, avec le nom du pouvoir ; la partie continue */
   function cutShow(h, rv) { if (!el || !geo) return; const g = rv && geoB ? geoB : geo; el.querySelectorAll('.gw-cut').forEach(x => x.remove()); el.insertAdjacentHTML('beforeend', `<div class="gw-cut${rv ? ' rv' : ''}" style="top:${Math.round(g.by + g.bh / 2)}px"><span>${face(h)}</span><b>${E(t(...HERO[h].n))}</b></div>`); const c = el.lastElementChild; emoT.push(setTimeout(() => c.remove(), 1500)); }
   const eggOf = k => famSrc(k, 1).replace(/-1(\.webp)/, '-oeuf$1');
+  const calme = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
   const g0b = () => geoB.cell * 0.2;
   function events() {
     let gone = 0;
@@ -467,7 +478,7 @@ const GardeUI = (function () {
     an.punch = Math.max(0, an.punch - 0.09);
     const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.93 + 0.045 * stg) * born * (lifted ? 1.12 : 1), base = a.y + g.cell * 0.37;
     /* le socle : sa forme et son métal disent le rang (GardeMap.badge) ; il saute quand le rang change */
-    if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.badge(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { cx.shadowColor = hexA(col(u.k), Math.min(1, 0.35 + an.punch * 0.65)); cx.shadowBlur = 6 + an.punch * 12; } cx.drawImage(bd, a.x - w / 2, a.y - w / 2 + g.cell * 0.02, w, w); cx.restore(); }
+    if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.badge(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { const gl = GardeMap.glow(col(u.k)), gw = g.cell * 1.5; cx.globalAlpha = (asleep ? 0.55 : 1) * Math.min(1, 0.4 + an.punch * 0.6); cx.drawImage(gl, a.x - gw / 2, a.y - gw / 2, gw, gw); cx.globalAlpha = asleep ? 0.55 : 1; } cx.drawImage(bd, a.x - w / 2, a.y - w / 2 + g.cell * 0.02, w, w); cx.restore(); }
     if (im) { const sy = br * (1 - an.punch * 0.1), sx = (2 - br) * (1 + an.punch * 0.12), dy = lifted ? -8 : 0; cx.save(); cx.translate(a.x + (an.dx || 0) * an.punch * 7, base + z * 0.08 + dy + (an.dy || 0) * an.punch * 7); /* il se retourne vers sa cible (une image de face ne se retourne pas), puis s'élance d'un bloc : le verre et le métal ne se tordent pas */
       const D = FamMove.dir(def(u.k).p, stg), to = D && an.fl ? an.fl * D : 1; an.fs = an.fs == null ? to : an.fs + (to - an.fs) * 0.28; if (Math.abs(to - an.fs) < 0.03) an.fs = to;
       cx.rotate((an.dx || 0) * an.punch * 0.15); cx.scale(sx * (Math.abs(an.fs) < 0.12 ? 0.12 : an.fs), sy); if (asleep) cx.globalAlpha = 0.8;
@@ -497,12 +508,12 @@ const GardeUI = (function () {
     if (f.hp <= 0) return; const g = geo, k = g.k, p = pathAt(f.p), im = img(GardeMap.foe(f)), h = GardeMap.size(f) * k, sol = p.y + 20 * k, w = h * 0.42;
     if (f.inkT > 0) { cx.fillStyle = 'rgba(70,40,150,.6)'; cx.beginPath(); cx.ellipse(p.x, sol, w * 1.15, w * 0.4, 0, 0, 7); cx.fill(); }
     if (f.slowT > 0) { cx.strokeStyle = 'rgba(140,225,120,.85)'; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(p.x, sol, w, w * 0.34, 0, 0, 7); cx.stroke(); }
-    GardeMap.monster(cx, im, f, p.x, p.y, k, matchMedia('(prefers-reduced-motion: reduce)').matches);
+    GardeMap.monster(cx, GardeMap.sheet(f.type === 'p' && f._h > 0.15 ? img('assets/garde/boss/reflet-2.webp') || im : im, f, k * (mapL.a.d || 2), f.type === 'p' && f._h > 0.15), f, p.x, p.y, k, calme);
     if (f.psnT > 0 && Math.random() < 0.35) parts.push({x: p.x + (Math.random() - 0.5) * h * 0.4, y: p.y - h * 0.3, vx: 0, vy: -34, l: 0.5, m: 0.5, z: 2.6, c: '#b6f05a', g: -20});
     if (f.rootT > 0) { cx.strokeStyle = 'rgba(255,224,122,.9)'; cx.lineWidth = 2; for (let j = 0; j < 3; j++) { const a = now / 160 + j * 2.1; cx.beginPath(); cx.arc(p.x + Math.cos(a) * h * 0.25, p.y - h * 0.85 + Math.sin(a) * 3, 2.2, 0, 7); cx.stroke(); } }
   }
-  function foeLife(f) { if (f.hp <= 0 || f.p < 0.03) return; const g = geo, k = g.k, p = pathAt(f.p), big = f.type === 'b', ref = f.type === 'p', v = ref ? st.ref || 0 : f.hp, z = Math.max(ref || big ? 15 : 10.5, (ref || big ? 34 : f.type === 'e' ? 25 : 21) * k) * (1 + (f._h || 0) * 0.18); f._v = f._v == null ? v : f._v + (v - f._v) * 0.3;
-    cx.font = `400 ${z}px Lilita,system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, z * 0.24); cx.strokeStyle = '#17112e'; const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, tx = pui(f._v); cx.strokeText(tx, x, y); cx.fillStyle = ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff'; cx.fillText(tx, x, y); cx.textBaseline = 'alphabetic'; }
+  function foeLife(f) { if (f.hp <= 0 || f.p < 0.03) return; const g = geo, k = g.k, p = pathAt(f.p), big = f.type === 'b', ref = f.type === 'p', v = ref ? st.ref || 0 : f.hp, z0 = Math.max(ref || big ? 15 : 10.5, (ref || big ? 34 : f.type === 'e' ? 25 : 21) * k), z = z0 * (1 + (f._h || 0) * 0.18); f._v = f._v == null ? v : f._v + (v - f._v) * 0.3;
+    const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, im = GardeMap.text(pui(f._v), z0, ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff', '#17112e', 'Lilita,system-ui,sans-serif', '', mapL.a.d), q = z / z0; cx.drawImage(im, x - im.w * q / 2, y - im.h * q / 2, im.w * q, im.h * q); }
   function drawShot(s) {
     const g = geo, f = st.foes.find(x => x.id === s.id), p = f ? pathAt(f.p) : s.tp; if (!p) return true; s.tp = p;
     const k = Math.min(1, s.l / s.dur), x = s.x + (p.x - s.x) * k, y = s.y + (p.y - s.y) * k - Math.sin(k * Math.PI) * (s.k === 'lion' ? 26 : 8);
@@ -541,7 +552,7 @@ const GardeUI = (function () {
   /* Coupe un texte en lignes qui tiennent dans w (police déjà réglée sur cx) */
   function wrapTx(tx, w) { const L = []; let cur = ''; String(tx).split(' ').forEach(m => { const n = cur ? cur + ' ' + m : m; if (cur && cx.measureText(n).width > w) { L.push(cur); cur = m; } else cur = n; }); if (cur) L.push(cur); return L; }
   /* Le haut du corps d'un boss dans un rond (barre du milieu, bandeau à plusieurs boss) */
-  function bossFace(k, x, y, r) { const im = img('assets/dungeon/' + BOSS[k].img + '_c.webp'); cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = '#2a1216'; cx.fill(); cx.clip(); if (im) { const sc = 2.6 * r / Math.max(im.naturalWidth, im.naturalHeight); cx.drawImage(im, x - im.naturalWidth * sc / 2, y - r * 1.08, im.naturalWidth * sc, im.naturalHeight * sc); } cx.restore(); cx.strokeStyle = '#ff7a6a'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); }
+  function bossFace(k, x, y, r) { const im = img(GardeMap.boss(k)); cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = '#2a1216'; cx.fill(); cx.clip(); if (im) { const sc = 2.35 * r / Math.max(im.naturalWidth, im.naturalHeight); cx.drawImage(im, x - im.naturalWidth * sc / 2, y - r * 1.12, im.naturalWidth * sc, im.naturalHeight * sc); } cx.restore(); cx.strokeStyle = '#ff7a6a'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); }
   /* Barre du milieu d'un duel. Pendant le flot : la vague, la minuterie, les boss qui viennent. Pendant le Reflet : ce que chaque camp envoie aux boss de l'autre. Pendant les boss : ceux des deux camps face à face. */
   function drawBar(now) {
     const g = geo, d = duel, A = d.a, B = d.b, q0 = g.bar / BAR, bw = Math.min(W - 158, 270) / q0, x = 0, y = 0, mid = BAR / 2; cx.save(); cx.translate((W - bw * q0) / 2, g.barY); cx.scale(q0, q0);
@@ -570,8 +581,7 @@ const GardeUI = (function () {
       if (fb && B.ref > 0) { const p = pathOf(geoB, fb.p), q = pathAt(0); parts.push({orb: 1, x: p.x, y: p.y, x1: q.x, y1: q.y, l: 0.6, m: 0.6, c: '#ff9a8a'}); } }
   }
   function draw(now, dt) {
-    const g = geo; cx.save(); if (shake > 0.3) { cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; } else shake = 0;
-    if (back) cx.drawImage(back, 0, 0, W, H);
+    const g = geo; cx.clearRect(0, 0, W, H); cx.save(); if (shake > 0.3) { cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; } else shake = 0;
     if (duel && geoB) drawRival(now);
     const from = drag && drag.on ? drag.i : sel;
     if (from >= 0 && st.grid[from]) for (let i = 0; i < 15; i++) { const mg = Garde.canMerge(st, from, i); if (!mg && !Garde.canEat(st, from, i) && !(Garde.canSwap(st, from, i) && (drag && drag.on || Garde.FAM[st.grid[from].k].swap))) continue; const a = slotXY(i), k = 0.5 + 0.5 * Math.sin(now / 130); cx.strokeStyle = mg ? `rgba(255,233,168,${0.5 + 0.5 * k})` : `rgba(140,210,255,${0.3 + 0.3 * k})`; cx.lineWidth = 3; rr(cx, a.x - g.cell / 2 + 3, a.y - g.ch / 2 + 3, g.cell - 6, g.ch - 6, 9); cx.stroke(); }
@@ -594,7 +604,7 @@ const GardeUI = (function () {
       else if (p.shard) { const k = 1 - a, e = k * k, tx = Math.max(28, W / 2 - 172), ty = H - 112, x = k < 0.3 ? p.x + (p.sx - p.x) * (k / 0.3) : p.sx + (tx - p.sx) * ((k - 0.3) / 0.7) ** 2, y = k < 0.3 ? p.y + (p.sy - p.y) * (k / 0.3) : p.sy + (ty - p.sy) * ((k - 0.3) / 0.7) ** 2; cx.globalAlpha = 0.95; cx.fillStyle = '#8fe3ff'; diamond(x, y, 4 - e * 1.5); }
       else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; cx.globalAlpha = a; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.z * (0.4 + a * 0.6), 0, 7); cx.fill(); } }
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; parts = parts.filter(p => p.l > 0); if (parts.length > 420) parts.splice(0, parts.length - 420);
-    for (const x of texts) if (x.dm) { x.l -= dt; const a = Math.max(0, x.l / x.m), z = x.z * (x.cr ? 1 + Math.max(0, a - 0.8) * 2.4 : 1), X = Math.max(26, Math.min(W - 26, x.x)), Y = x.y - (1 - a) * (x.cr ? 18 : 8); cx.globalAlpha = Math.min(1, a * 2.6); cx.font = `${z}px Metamorphous,Lilita,serif`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.save(); cx.shadowColor = x.cr ? '#ff9a1e' : '#22d8e8'; cx.shadowBlur = x.cr ? 14 : 8; cx.lineWidth = Math.max(3.5, z * 0.2); cx.strokeStyle = x.cr ? '#5a2404' : '#06363c'; cx.strokeText(x.s, X, Y); cx.restore(); cx.fillStyle = x.c; cx.fillText(x.s, X, Y); }
+    for (const x of texts) if (x.dm) { x.l -= dt; const a = Math.max(0, x.l / x.m), z = x.z * (x.cr ? 1 + Math.max(0, a - 0.8) * 2.4 : 1), X = Math.max(26, Math.min(W - 26, x.x)), Y = x.y - (1 - a) * (x.cr ? 18 : 8), im = GardeMap.text(x.s, x.z, x.c, x.cr ? '#5a2404' : '#06363c', 'Metamorphous,Lilita,serif', x.cr ? 'rgba(255,154,30,.5)' : 'rgba(34,216,232,.38)', g.d || 2), k = z / x.z; cx.globalAlpha = Math.min(1, a * 2.6); cx.drawImage(im, X - im.w * k / 2, Y - im.b * k, im.w * k, im.h * k); }
     for (const x of texts) { if (x.dm) continue; x.l -= dt; const a = Math.max(0, x.l / x.m), y = x.y - (1 - a) * 26, sc = a > 0.85 ? 1 + (a - 0.85) * 3 : 1; cx.globalAlpha = Math.min(1, a * 2.2); cx.font = `400 ${Math.round(x.z * sc)}px Lilita,system-ui,sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.strokeText(x.s, x.x, y); cx.fillStyle = x.c; cx.fillText(x.s, x.x, y); }
     cx.globalAlpha = 1; texts = texts.filter(x => x.l > 0);
     if (bub && st.grid[bub.i]) { bub.l -= dt; const a = slotXY(bub.i), al = Math.min(1, bub.l * 3, (2.2 - bub.l) * 6); cx.globalAlpha = Math.max(0, al); cx.font = '700 12.5px system-ui,sans-serif'; const w = cx.measureText(bub.s).width + 18, x = Math.max(6, Math.min(W - w - 6, a.x - w / 2)), y = a.y - g.ch * 0.95;
@@ -603,7 +613,7 @@ const GardeUI = (function () {
     if (banner) { banner.l -= dt; const k = banner.l / banner.m, a = Math.min(1, k * 5, (1 - k) * 7), y = geoB ? g.barY + g.bar / 2 : Math.max(110, g.top * 0.55);   /* en duel : sur la barre du milieu, entre les deux chemins, pour ne cacher aucun familier */ cx.globalAlpha = Math.max(0, a);
       const K = banner.kinds || (banner.boss ? [banner.boss] : null), band = h => { cx.fillStyle = 'rgba(30,6,10,.9)'; cx.fillRect(0, y - h / 2, W, h); cx.fillStyle = '#ff5a5a'; cx.fillRect(0, y - h / 2, W, 2); cx.fillRect(0, y + h / 2 - 2, W, 2); };
       const more = banner.add > 0 ? '+' + pui(banner.add) + ' ' + t('de vie, par le Reflet de ton rival', 'health, from your rival’s Reflection') : '';
-      if (K && K.length === 1) { const B = BOSS[K[0]], im = img('assets/dungeon/' + B.img + '_c.webp'), h = geoB ? (more ? 112 : 98) : Math.min(150, g.top * 0.62); band(h);
+      if (K && K.length === 1) { const B = BOSS[K[0]], im = img(GardeMap.boss(K[0])), h = geoB ? (more ? 112 : 98) : Math.min(150, g.top * 0.62); band(h);
         const iw = Math.min(h * 1.2, W * 0.36), tx = iw + 16, tw = W - tx - 12, nmB = t(...B.n); if (im) cx.drawImage(im, 8 + (1 - Math.min(1, (1 - k) * 4)) * -80, y - iw * 0.52, iw, iw);
         cx.font = '600 12.5px system-ui,sans-serif'; const L = wrapTx(t(...B.d), tw).slice(0, 3), y0 = y - (L.length * 15 + (more ? 15 : 0)) / 2 - 6;
         cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(t('Boss', 'Boss'), tx, y0 - 15); cx.fillStyle = '#fff'; cx.font = '400 20px Lilita,system-ui,sans-serif'; if (cx.measureText(nmB).width > tw) cx.font = '400 16px Lilita,system-ui,sans-serif'; cx.fillText(nmB, tx, y0 + 6);
@@ -642,8 +652,8 @@ const GardeUI = (function () {
     hud = h;
   }
   function loop(now) {
-    if (!st || !cv) return; raf = requestAnimationFrame(loop); FamMove.bake(4);
-    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !geo) return;
+    if (!st || !cv) return; raf = requestAnimationFrame(loop); FamMove.bake(vsT ? 14 : 3);
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); if (!vsT && now - t00 > 4000) lagWatch(now - last); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
     const fini = () => duel ? duel.over : st.over;
     if (!fini() && (!pop || duel) && !vsT) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
@@ -729,7 +739,7 @@ const GardeUI = (function () {
       if (pickSet.length === 5) { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); } sfx('lock'); popClose(); keepList(home); if (inPop) tree(k); return; }
     if (a === 'repl') { const i = pickSet.indexOf(b.dataset.o), k = b.dataset.k; if (i >= 0 && !pickSet.includes(k)) { pickSet[i] = k; const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); sfx('lock'); } popClose(); keepList(home); return tree(k); }
     if (a === 'tree') { if (b.classList.contains('gm-ar')) sfx('card'); return tree(b.dataset.k); }
-    if (a === 'tab') { tab = b.dataset.t; sfx('card'); return home(); }
+    if (a === 'tab') { const O = ['fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; sfx('card'); return tabGo(d); }
     if (a === 'stab') { stab = b.dataset.t; sfx('card'); return tree(b.dataset.k, liveAt); }
     if (a === 'food') { sfx('card'); return foodPop(b.dataset.f); }
     if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }

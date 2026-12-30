@@ -106,3 +106,8 @@
 - **Boutique du jour (oui)** : remplace le Couvoir où l'on choisit n'importe quel œuf.
 - Garder l'audit et le plan à jour à chaque passe, « pour pas qu'on soit perdu dans nos démarches ».
 - Ordre proposé : boutique du jour, mode en équipe, talents (à approuver), passe à deux pistes, pubs quand le compte existe.
+
+## 26e passe (nuit du 30 déc. 2026, demandes vocales du propriétaire)
+- Fait : X sous la barre de l'heure, fluidité, Égide affaiblie, images des boss partout, Reflet avec son dessin (`assets/garde/boss/reflet*.webp`), maps vivantes, onglets qui glissent dans le bon sens.
+- Décidé, à faire ensuite, dans l'ordre : les 20 autres familiers (10 par rareté), boutique du jour (3 ou 4 œufs, même offre toute la journée, l'œuf mystère reste), pubs qui doublent la récompense de fin ou renouvellent la boutique (5 par jour) et **sans pub à regarder avec Premium** ; jamais d'XP ni de niveau contre de l'argent réel.
+- Pubs : il faut le compte AdMob du propriétaire, un module natif Android et iPhone, le consentement et la politique de confidentialité. Tant que le module n'existe pas, aucun bouton n'est montré.

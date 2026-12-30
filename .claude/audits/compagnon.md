@@ -113,9 +113,19 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Les marionnettes (`MB`) sont des morceaux mesurés à la main dans chaque image de `marche/` : ne pas recompresser ni redimensionner ces images. Le Léviathan n'a pas de marionnette, il rampe.
 - Les chiffres montrés ne sont pas ceux du moteur : un test qui lit un nombre à l'écran doit passer par `pui`. L'équilibrage se fait toujours sur les nombres du moteur.
 - Pas de `cx.filter` (iPhone) : le blanchiment d'un coup se fait en redessinant en `lighter`.
-- **Pas vérifié** : la fluidité sur un vrai téléphone (deux camps de marionnettes, ombres des chiffres et des socles). Si ça saccade, enlever d'abord `shadowBlur`.
+- Fluidité : voir la 26e passe.
 
 ## Secrets et équilibrage (30 déc. 2026)
 - Avant de toucher aux forces de la Garde : regarder si le plus fort est un familier difficile à avoir (`COMP[k].egg`). Si oui, le corriger en premier (décision du propriétaire).
 - Les secrets ne s'écrivent ni dans les Nouveautés, ni dans une note de publication, ni dans un indice de l'appli. Une chasse à la méduse déjà commencée (`S.ghost`) marche encore : ne pas retirer `ghostPaint` ni `ghostTap`.
 - Sur le plateau de la Garde, la Rune n'est plus dessinée à côté du familier (demande du propriétaire) : elle se lit sur sa fiche.
+
+## Fluidité, barre de l'heure, maps vivantes (26e passe, 30 déc. 2026)
+- **Jamais de `shadowBlur` ni de `filter` dans la boucle de dessin** : à lui seul il prenait 65 % du temps. Halos = `GardeMap.glow` (image gardée), chiffres = `GardeMap.text` (image gardée par texte), monstres = `GardeMap.sheet` (réduits une fois à la taille de l'écran). Le décor est sur sa propre toile `.gw-back`, peinte une fois par `paintBack`. Mesure sans carte graphique : 40 ms par image avant, 18 ms après.
+- `lagWatch` baisse la finesse (`QUAL` 2, 1.5, 1.15) si les images traînent ; à la plus basse, `.gw-vie.lent` retire les particules.
+- **Barre de l'heure** : tout élément posé en absolu dans `.gd` ignore son `padding`, donc il lui faut `var(--sat)`. Jamais `env(safe-area-inset-top)` directement : `--sat` se simule dans les tests (40 px, fin de `garde-browser.js`).
+- **Vie des maps** : `VIE` et `life(m)` dans `garde-map.js`, styles `.mv-*`. Seulement `transform` et `opacity`. Une nouvelle map a besoin de sa ligne dans `VIE`. Avec « moins d'animations », tout s'arrête et les ombres disparaissent.
+- **Reflet** : `name(f)` rend `reflet` pour le type `p`, sans marionnette (il flotte) ; touché, il passe à `reflet-2`. Images de boss : `GardeMap.boss(k)`, plus rien ne vient de `assets/dungeon`.
+- **Égide** : sauve une seule vie. Un boss en coûte deux, donc il en reste une à payer (test dans `garde.test.js`).
+- **Onglets** : `tabGo(d)` copie l'ancien écran (`.gm-sort`) et l'enlève après 260 ms ; un test qui mesure doit attendre qu'il soit parti (`fits` le fait).
+- **Pas vérifié** : la fluidité sur le téléphone du propriétaire.

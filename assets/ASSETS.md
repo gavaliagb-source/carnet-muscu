@@ -76,3 +76,6 @@ Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.we
 
 ## Garde du Refuge, menu et nourriture (`assets/garde/`, `fam/food/`)
 `scenes/{n,f,g,c,o}.webp` : le décor de chaque famille ; `refuge.webp` : la cour (783 × 783, images Gemini). `heros/<classe>.webp` : les dix héros approuvés le 29 déc. 2026 (hauteur 640, fond transparent). `lilita.woff2` : Lilita One, licence SIL OFL 1.1. `fam/food/*.webp` : les cinq nourritures. `emotes/*.webp` : six émotes de familiers (260 × 260, images Gemini). `maps/*.webp` : les six maps (756 × 1344) ; `marche/*.webp` : monstres découpés en membres (mesures dans `garde-map.js`) ; `heros/tete/*.webp` : têtes recadrées (256) ; `ui/*.webp` : coffre fermé et ouvert (même cadre, le bas est identique), icônes de dégâts, cadence, visée, Éclat et invocation (images Gemini du 30 déc. 2026, fond vert retiré) ; `metamorphous.woff2` : Metamorphous, licence SIL OFL 1.1.
+
+## Garde du Refuge, boss (`assets/garde/boss/`, 30 déc. 2026)
+Huit boss et le Reflet (`reflet`, `reflet-2` quand il est touché), dessins originaux générés avec Gemini, fond retiré, ≤ 360 px. Lus par `GardeMap.boss` et `GardeMap.foe`.

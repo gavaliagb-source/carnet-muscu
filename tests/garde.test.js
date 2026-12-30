@@ -354,3 +354,9 @@ test('Runes : chacune agrandit le pouvoir de son familier (règle du propriétai
   /* Suiron : au bon nombre seulement */
   const po = (r, n) => { const st = S(r); for (let i = 0; i < n; i++) st.grid[i * 2] = U('panthere', 1, 0); st.foes = [F(1, 'n', 0.3, 1e6)]; G.step(st, 0.05); return st.foes[0].psn; }; assert.equal(po({}, 2), po({panthere: 'venin'}, 2)); assert.ok(po({panthere: 'venin'}, 1) > 1.6 * po({}, 1));
 });
+
+/* Égide (30 déc. 2026) : une vie sauvée, jamais un boss entier */
+test('Égide : un boss coûte encore une vie, un monstre normal aucune', () => {
+  const run = type => { const st = G.start({seed: 5}); st.lives = 3; st.guard = 1; st.foes = [{id: 1, type, hp: 1e12, max: 1e12, p: 0.9999, spd: 0.2, x: 0, st: {}}]; st.left = []; for (let i = 0; i < 40 && st.guard; i++) G.step(st, 0.1); return [st.guard, st.lives]; };
+  assert.deepEqual(run('n'), [0, 3]); assert.deepEqual(run('b'), [0, 2]);
+});

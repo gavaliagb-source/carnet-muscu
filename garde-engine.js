@@ -297,7 +297,7 @@ const Garde = (() => {
       if (f.rootT > 0) { f.rootT -= dt; return; }
       if (f.slowT > 0) f.slowT -= dt; else f.slow = 0;
       f.p += f.spd * (1 - f.slow) * dt;
-      if (f.p >= 1) { f.hp = 0; if (f.type === 'b') st.bossLeak = (st.bossLeak || 0) + 1; if (st.guard > 0) { st.guard = 0; st.ev.push({t: 'guard'}); } else { st.lives -= f.half ? 1 : KIND[f.type].cost; st.ev.push({t: 'leak', type: f.type}); } }
+      if (f.p >= 1) { f.hp = 0; if (f.type === 'b') st.bossLeak = (st.bossLeak || 0) + 1; const c0 = f.half ? 1 : KIND[f.type].cost, c = st.guard > 0 ? c0 - 1 : c0; if (st.guard > 0) { st.guard = 0; st.ev.push({t: 'guard'}); }   /* Égide : une vie sauvée, pas plus (30 déc. 2026, propriétaire : « dès qu'il y a un boss tu l'actives, tu manges jamais aucun dégât ») */ if (c > 0) { st.lives -= c; st.ev.push({t: 'leak', type: f.type}); } }
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     if (st.lives <= 0) { st.lives = 0; st.over = true; return st; }
