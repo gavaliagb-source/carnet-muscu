@@ -236,3 +236,32 @@ V2 : 1:31 3K-4K | 1:21 5K-6K | 1:11 7K-8K | 1:01 9K | 0:51 11K-13K | 0:41 13K-14
 Dégâts par coup du joueur : 2510, 3006, 3949 (jaune), 283. File de 10 à 12 monstres visibles sur la colonne du portail (environ 1 monstre par seconde).
 CONCLUSION des 3 vidéos : la vie des monstres est la même à tous les rangs (115 par palier en V1, 3K + 2K par palier en V2) ; seule la force du joueur change (12-58 par coup débutant, 2,5-4K Arène 7, 63K haut niveau).
 Outil : __g3(t0,dt).
+
+## 15. Comment jouent les bons joueurs (29 déc. 2026, soir) : à lire avant de toucher au robot rival
+
+Sources : six vidéos de parties de haut niveau résumées par Gemini, dont trois revues image par image (mana et plateau relevés), une septième d'un autre joueur vue seulement en images (Relacks, b_7fVSOV8rQ), et des guides écrits (alucare, levelsxp, kashkick, vocal.media). **Limite : six des sept vidéos viennent d'un seul joueur, GodLikeMike.** Deux autres analyses de Gemini n'ont jamais abouti (le Cultiste lZ2f3TQYAQE et b_7fVSOV8rQ).
+
+**Ouverture** : 6 à 10 unités posées avant la première fusion (9 en tournoi, chaque fois). Premier renfort au mana entre la vague 1 et la vague 4 ; l'autre joueur renforce dès les premières secondes.
+**Plateau en milieu de partie** : 13 à 15 cases sur 15 chez l'un, qui se plaint quand il n'a plus de place ; 9 à 12 chez l'autre (Danseuse, qui veut de l'air). Le plein est voulu juste avant un boss qui vise au hasard : le malus a moins de chances de tomber sur l'unité clé.
+**Fusions refusées** : l'attaquant principal en place ; deux rangs 4 en un rang 5 trop tôt (deux rangs 4 frappent plus, et un haut rang perdu fait perdre la partie). **Fusions voulues** : soutiens et petits rangs, pour la place ou pour un bonus par fusion ; l'unité visée par un boss, tout de suite.
+**Mana** : les gros surplus vus (3 000 à 100 000) viennent d'un plateau plein, pas d'une épargne ; l'autre joueur dépense tout. Seule vraie épargne : de quoi refaire deux ou trois poses après un boss qui abîme le plateau.
+**Héros** : dès qu'il est prêt en début de partie ; gardé pour le boss en fin de partie. Héros de protection : à l'arrivée du boss.
+**Erreurs des forts** : mauvais clic, unité retirée trop tôt, pouvoir oublié ou lancé trop tard, une copie de trop, lenteur avec beaucoup de mana en banque, jeu moins propre en parlant.
+
+**Formes relevées**
+| Groupe | Forme | Prête | Nos familiers proches |
+|---|---|---|---|
+| Danseuse de lame + Statue + Ferrailleur + échangeur | 7 isolées en damier (2, 3, 2), 2 Statues entre elles | vague 1 à 2 | Follet (seul), Phalène, Rouillard |
+| Cultiste + Arlequin + échangeur | 11 collés en croix, les 3 du centre au plus haut rang, les 4 coins pour les fusions | vague 2 | Renuit (collés), Lutin, Rouillard |
+| Inquisiteur | 1, puis 4, puis 7 (ou 9) copies ; on monte les rangs, on n'ajoute pas de copies | en continu | Suiron (1, 4, 7, 10) |
+| Chasseuse de démons + fusionneurs | plateau plein qui tourne, un bonus par fusion | vague 2 | Larve, Mange-Rouille |
+| Barde / soutien d'argent | récolte, puis 15 sur 15 avant le boss | chaque vague | Reliquaire |
+
+**Essai chez nous** (`essais/robot/sim.js`, hors du dépôt ; même force et même butin, robot actuel iq 1 contre robot modifié, 80 à 120 duels par ligne, donc environ 10 points d'incertitude) :
+| Groupe | Actuel contre lui-même | + placement (échanges) | + placement et choix des fusions |
+|---|---|---|---|
+| Renuit, Follet, Rouillard, Phalène, Suiron | 51 et 59 % | 70 % | **83 %** |
+| Racinier, Vitrelle, Rouillard, Cirelle, Phalène | 39 et 45 % | 56 % | 53 % |
+| Départ (sans échangeur) | 47 et 44 % | 47 % | 53 % |
+| Secrets (Lutin, Globelin, Larve, Méduse, Mousselin) | 48 et 50 % | 48 % | 39 % |
+À retenir : le placement est ce qui paye le plus, mais seulement quand le groupe contient de quoi déplacer. Garder le héros pour le boss : aucun gain net mesuré. Un groupe sans échangeur ne gagne presque rien à être « rusé » : la ruse du robot passe donc d'abord par le CHOIX de son groupe. Le groupe des secrets semble perdre avec ce choix de fusions : à régler à part.

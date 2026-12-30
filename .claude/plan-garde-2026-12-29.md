@@ -70,3 +70,17 @@
 - **Vérification des bâtiments (lecture du code)** : les 35 niveaux ont tous un effet appliqué aujourd'hui. Mais presque tout sert au Puits et au raid. Dans la Garde comptent seulement : niveau des familiers, équipement porté (rareté et améliorations, 30 % au plus), niveau du héros. Sans effet dans la Garde : potions de l'Alchimiste, Gemmes, bénédiction de la Garde et de Fortune, soutien (Refuge 3) et parade (Refuge 5), PV du trophée et Clé (Maison 4 et 5), raid (Monument).
 - **Proposé, en attente** : Refuge = place pour nourrir et plafond de niveau des familiers ; Forge = équipement par famille ; Maison = place d'équipement et paquets de familiers enregistrés ; Alchimiste = une potion à emporter par combat ; Sanctuaire = choisir la famille bénie pour un jour ; Atelier = Gemmes liées à une famille ; Monument = combats de guilde.
 - **Proposé, en attente : guerre de guildes** d'après le jeu modèle (tournoi d'une semaine, plusieurs clans, quelques combats par membre et par jour, points vers une ligne d'arrivée, coffre selon le rang). Chez nous : une semaine, guilde contre guilde, des combats gagnés par les séances, sans être en ligne en même temps ; à penser pour de petites guildes d'amis et pour le plan Spark.
+
+## 29 déc., soirée (à voix haute)
+- **Approuvés** : les ennemis qui marchent (marionnettes) et les dix héros.
+- **Guerre de guildes** : les points se gagnent seulement par de vrais combats (pas des quêtes). Chaque semaine, ma guilde contre une autre ; duels de la Garde contre le groupe de leurs membres, joué par le robot (sans être en ligne en même temps) ; les parties à deux comptent aussi.
+- **Peu de joueurs au début** : guildes de robots à la force de la guilde ; on compte les victoires par membre, pas le total.
+- **Robot** : de vraies stratégies, mais « faut pas que ça soit non plus impossible à battre ». Il suit la force du joueur (vise environ une victoire sur deux, un peu plus au début) et fait des erreurs humaines.
+- Les huit boss de la Garde servent aux guildes ; pas besoin de redessiner ceux du raid. Retirer le raid actuel : il n'est pas sûr, lui demander avant.
+- **Étude des bons joueurs faite** : `.claude/rush-royale-analyse.md`, point 15.
+
+**Proposé pour le robot (rien de codé, en attente de son oui)**
+1. Cinq ou six rivaux, chacun avec un groupe et une façon de jouer reconnaissable : le Damier (Follet), le Bloc (Renuit), le Compteur (Suiron 1, 4, 7), l'Ogre (Mange-Rouille, Larve), l'Économe (Reliquaire).
+2. Il place, choisit ses fusions, protège son attaquant principal, remplit son plateau avant un boss qui vise au hasard, fusionne tout de suite l'unité visée.
+3. Erreurs voulues, plus rares chez les forts : échange oublié, copie de trop, fusion trop tôt en haut rang, héros en retard, lenteur.
+4. La force monte et descend selon les résultats du joueur. Réglage : 40 duels par rival et par profil (audit `compagnon`).
