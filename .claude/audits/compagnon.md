@@ -106,3 +106,11 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Un test qui lance un duel doit d'abord toucher `.gx-vs` (ou attendre 2,4 s), et quitter par `pause` puis `quit`.
 - `heroPic('')` n'existe pas : passer par `face(k)`.
 - Pas vérifié : la fluidité des rayons du coffre sur un vieux téléphone (`mask` et rotation).
+
+## Maps et monstres dans le vrai jeu (25e passe, 30 déc. 2026)
+- Toutes les maps partagent UNE mise en page (`TOP`, `BOT`, `MID` de `garde-map.js`). Une nouvelle map dont les cases ne tombent pas aux mêmes pixels aura ses familiers à côté des dalles.
+- `fit()` mesure `.gw-top` et `.gw-bar` : si l'un change de hauteur après coup, seul un redimensionnement replace la map.
+- Les marionnettes (`MB`) sont des morceaux mesurés à la main dans chaque image de `marche/` : ne pas recompresser ni redimensionner ces images. Le Léviathan n'a pas de marionnette, il rampe.
+- Les chiffres montrés ne sont pas ceux du moteur : un test qui lit un nombre à l'écran doit passer par `pui`. L'équilibrage se fait toujours sur les nombres du moteur.
+- Pas de `cx.filter` (iPhone) : le blanchiment d'un coup se fait en redessinant en `lighter`.
+- **Pas vérifié** : la fluidité sur un vrai téléphone (deux camps de marionnettes, ombres des chiffres et des socles). Si ça saccade, enlever d'abord `shadowBlur`.

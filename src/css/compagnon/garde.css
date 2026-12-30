@@ -10,22 +10,8 @@ body.gd-on { overflow: hidden; }
 .gd-hearts { margin-left: auto; display: flex; gap: 3px; }
 .gd-hearts i { color: #3a4456; display: grid; } .gd-hearts i.on { color: #ff5d6c; } .gd-hearts i.on svg { fill: currentColor; }
 .gd-cv { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; }
-.gd-bar { background: linear-gradient(#17212e, #101821); border-top: 1px solid #2a384b; padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 9px; }
-.gd-row { display: flex; align-items: center; gap: 10px; }
-.gd-sh { display: flex; align-items: center; gap: 6px; color: #8fe3ff; min-width: 78px; } .gd-sh b { font-size: 20px; font-weight: 800; color: #eaf9ff; font-variant-numeric: tabular-nums; display: inline-block; }
+
 .gd-bump { animation: gd-bump .25s ease-out; } @keyframes gd-bump { 0% { transform: scale(1.28); color: #8fe3ff; } 100% { transform: scale(1); } }
-.gd-inv { flex: 1; display: flex !important; align-items: center; justify-content: center; gap: 10px; min-height: 50px; border-radius: 14px; background: linear-gradient(#ffd98a, #f0a93a) !important; color: #2a1a04 !important; font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 #9a6412, 0 6px 14px rgba(0, 0, 0, .35); }
-.gd-inv b { background: rgba(42, 26, 4, .16); border-radius: 999px; padding: 2px 11px; font-variant-numeric: tabular-nums; }
-.gd-inv:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a6412; }
-.gd-inv.no { background: #2a3545 !important; color: #8394aa !important; box-shadow: 0 3px 0 #1a2330; }
-.gd-deck { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.gd-up { position: relative; display: flex !important; flex-direction: column; align-items: center; padding: 3px 2px 5px; border-radius: 12px; background: #1c2838 !important; border: 1.5px solid var(--c) !important; min-width: 0; }
-.gd-up img { width: 100%; max-width: 46px; aspect-ratio: 1; object-fit: contain; margin: -4px 0 -2px; }
-.gd-up i { font-style: normal; font-size: 10.5px; font-weight: 800; color: #c9d4e3; line-height: 1.5; }
-.gd-up b { font-size: 12.5px; font-weight: 800; color: #8fe3ff; font-variant-numeric: tabular-nums; }
-.gd-up.no { border-color: #2c3a4e !important; } .gd-up.no b { color: #6d7d92; } .gd-up.no img { filter: saturate(.55) brightness(.8); }
-.gd-up.max b { color: #ffd98a; }
-.gd-up:active { transform: scale(.96); }
 
 .gd-home { flex: 1; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(rgba(14, 22, 32, .25), #0e1620 46%), url(assets/village/lieux/pres-summer-night.webp) top center / 170% auto no-repeat #0e1620; }
 .gd-home .gd-top { background: rgba(14, 22, 32, .72); }
@@ -52,16 +38,13 @@ body.gd-on { overflow: hidden; }
 .gd-fam.on { border-color: var(--r); box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 35%, transparent); }
 .gd-fb { width: 100%; height: 100%; display: flex !important; flex-direction: column; align-items: center; padding: 5px 2px 5px; box-sizing: border-box; min-width: 0; }
 .gd-fb img { width: 100%; flex: 1; min-height: 0; object-fit: contain; } .gd-fb b { font-size: min(var(--fs, 10.5px), var(--fv, 2.92vw)); font-weight: 800; line-height: 1.12; max-width: 100%; min-height: 23.5px; text-align: center; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.gd-ck { position: absolute; top: 2px; right: 2px; width: 23px; height: 23px; border-radius: 50%; display: grid !important; place-items: center; background: rgba(10, 14, 20, .78) !important; border: 1.5px solid #4a5a70 !important; color: #c9d4e3 !important; }
-.gd-fam.on .gd-ck { background: var(--r) !important; border-color: var(--r) !important; color: #10161f !important; }
+
 .gd-fb em { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #ffd98a; color: #2a1a04; font-style: normal; } .gd-fb em u { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .gd-fam.lock { border-style: dashed; } .gd-fam.lock b { color: #6d7d92; } .gd-fb img.sil { filter: brightness(0) drop-shadow(0 0 1px rgba(255, 184, 77, .55)); opacity: .9; }
 .gd-rar { margin: 0 0 6px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--r); }
 .gd-add { margin: 2px 0 12px; min-height: 46px; } .gd-add.out { background: #1c2838 !important; color: #f1ecdf !important; box-shadow: none; border: 1px solid #33445a !important; }
 /* Bouton du pouvoir du héros, pendant la partie */
-.gd-hb { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid !important; place-items: center; background: conic-gradient(#ffd98a var(--p, 0%), #2a384b 0) !important; padding: 0; }
-.gd-hb span { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #17212e; color: #6d7d92; }
-.gd-hb.ok { box-shadow: 0 0 0 3px rgba(255, 217, 138, .3), 0 0 16px rgba(255, 217, 138, .55); animation: gd-pulse 1.1s ease-in-out infinite; } .gd-hb.ok span { background: linear-gradient(#ffd98a, #f0a93a); color: #2a1a04; }
+
 @keyframes gd-pulse { 50% { transform: scale(1.07); } }
 .gd-go.no { background: #2a3545 !important; color: #8394aa !important; box-shadow: 0 3px 0 #1a2330; }
 .gd-wave i { display: block; font-style: normal; font-size: 11.5px; font-weight: 600; color: #8fa0b8; line-height: 1.1; }
@@ -109,7 +92,7 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-modes small { font-size: 11.5px; font-weight: 600; opacity: .78; text-wrap: balance; }
 .gd-hs.rv { margin-top: 10px; border-color: rgba(255, 140, 140, .4); } .gd-hs.rv .gd-hp { border-color: #ffb4a8; } .gd-hs.rv .gd-ht b { color: #ffb4a8; }
 .gd-ht i.gd-rk { display: flex; align-items: center; gap: 5px; color: #a9b5c7; } .gd-rf { display: flex; gap: 6px; margin-top: 4px; } .gd-rf img { width: 34px; height: 34px; object-fit: contain; }
-.gd-top.vs { gap: 8px; }
+
 /* Nourriture et niveaux */
 .gd-ch { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(23, 33, 46, .92); border: 1px solid #33445a; color: #ffd98a; font-size: 13.5px; } .gd-ch span { margin-left: auto; display: flex; gap: 5px; } .gd-ch i { width: 13px; height: 13px; border-radius: 50%; background: #0c131c; box-shadow: inset 0 0 0 1.5px #4a5a70; } .gd-ch i.on { background: #ffd98a; box-shadow: 0 0 6px rgba(255, 217, 138, .6); }
 .gd-gain { margin: 10px 0 0; padding: 9px 10px; border-radius: 14px; background: #131d29; border: 1px solid #4a4128; } .gd-gain p { margin: 0 0 6px; font-weight: 800; color: #ffd98a; display: flex; gap: 6px; align-items: center; justify-content: center; } .gd-gain > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; } .gd-gain span { display: inline-flex; align-items: center; gap: 5px; } .gd-gain b { font-size: 16px; font-weight: 800; }
@@ -117,7 +100,7 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-food button { display: flex !important; align-items: center; justify-content: center; gap: 4px; min-height: 44px; min-width: 0; padding: 3px 2px; border-radius: 12px; background: rgba(23, 33, 46, .92) !important; border: 1px solid color-mix(in srgb, var(--f) 45%, #17212e) !important; } .gd-food b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .gd-lvl { position: absolute; left: 3px; bottom: 26px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 6px; background: rgba(10, 14, 20, .82); color: #ffd98a; font-size: 11.5px; font-weight: 800; line-height: 18px; text-align: center; z-index: 1; } .gd-fam .gd-lvl { bottom: 34px; } .gd-slot .gd-lvl { bottom: 21px; }
 .gd-lvl.up { background: #59c96a; color: #08210d; }
-.gd-fam.lock.seen .gd-fb img { filter: grayscale(.85) brightness(.55); } .gd-ck.no { width: 22px; height: 22px; background: rgba(10, 14, 20, .78); border: 1.5px solid #4a5a70; color: #a9b5c7; box-sizing: border-box; }
+.gd-fam.lock.seen .gd-fb img { filter: grayscale(.85) brightness(.55); }
 .gd-chips .f { color: var(--f); border-color: color-mix(in srgb, var(--f) 55%, transparent); }
 .gd-feed { margin: 10px 0; padding: 12px; border-radius: 14px; background: #131d29; border: 1px solid color-mix(in srgb, var(--f, #33445a) 45%, #17212e); text-align: left; } .gd-feed.lock { display: flex; align-items: center; gap: 9px; font-size: 13px; color: #c9d4e3; } .gd-feed.lock svg { flex: none; }
 .gd-fl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .gd-fl b { font-size: 17px; color: #ffd98a; } .gd-fl small { font-size: 12.5px; color: #c9d4e3; }
@@ -127,13 +110,10 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-frs { display: grid; gap: 7px; } .gd-fr { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 12px; background: #131d29; border: 1px solid #2a384b; } .gd-fr.on { border-color: var(--f); } .gd-fr > span { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; } .gd-fr > span b { font-size: 14px; } .gd-fr small { font-size: 12px; color: var(--f); }
 .gd-fr button { display: flex !important; align-items: center; gap: 4px; min-height: 44px; padding: 4px 10px; border-radius: 10px; background: #2a384b !important; font-size: 13px; font-weight: 800; flex: none; } .gd-fr button i { font-style: normal; color: #ffb4a8; } .gd-fr button b { color: #8fe08f; margin-left: 4px; } .gd-fr button:disabled { background: none !important; color: #6d7d92; font-weight: 600; font-size: 12px; max-width: 92px; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .gd-lvup { animation: none; } }
-.gd-rv { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.gd-ra { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #2a1c24; color: #ffb4a8; box-shadow: 0 0 0 1.5px rgba(255, 140, 140, .55); overflow: hidden; } .gd-ra img { width: 100%; height: 100%; object-fit: cover; }
-.gd-rt { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; } .gd-top .gd-rt b { font-size: 14.5px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .gd-rt small { font-size: 11.5px; font-weight: 600; color: #c99a9a; }
+
 .gd-hearts.rv { margin-left: 0; }
 .gd-hearts.me { margin-left: 0; gap: 2px; }
-.gd-shn { display: flex; align-items: center; gap: 6px; }
-.gd-top.vs ~ .gd-bar .gd-sh { flex-direction: column; align-items: flex-start; gap: 3px; }
+
 .gd-medal { width: 58px; height: 58px; margin: 0 auto 2px; border-radius: 50%; display: grid; place-items: center; background: #1c2838; color: #8fa0b8; box-shadow: inset 0 0 0 1.5px #33445a; }
 .gd-end.win .gd-medal { background: radial-gradient(circle at 50% 35%, #ffe9a8, #f0a93a); color: #2a1a04; box-shadow: 0 0 0 4px rgba(255, 217, 138, .18), 0 0 26px rgba(255, 200, 100, .45); }
 .gd-vs { margin: 10px 0 6px; border: 1px solid #2a384b; border-radius: 14px; overflow: hidden; }
@@ -151,37 +131,20 @@ button.gd-rn:active .gd-ri { transform: translateY(2px); box-shadow: none; }
 .gd-dl i { height: 8px; border-radius: 4px; background: #222e3e; overflow: hidden; } .gd-dl u { display: block; height: 100%; border-radius: 4px; text-decoration: none; }
 .gd-dl em { font-style: normal; font-size: 13px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 /* « .gd button » remet la police de chaque bouton à zéro (elle pèse plus qu'une classe seule) : ces boutons la reprennent ici */
-.gd .gd-ib { font-weight: 800; font-size: 14px; } .gd .gd-inv, .gd .gd-go { font-weight: 800; font-size: 17px; } .gd .gd-sec { font-weight: 700; }
+.gd .gd-ib { font-weight: 800; font-size: 14px; } .gd .gd-go { font-weight: 800; font-size: 17px; } .gd .gd-sec { font-weight: 700; }
 .gd-stats.one { grid-template-columns: 1fr; margin-top: -4px; } .gd-stats.one b { color: #8fe3ff; }
 /* Premiers pas : le bouton à toucher bat doucement */
-.gd-inv.tip, .gd-up.tip { animation: gd-tip 1.1s ease-in-out infinite; }
+
 @keyframes gd-tip { 50% { box-shadow: 0 0 0 4px rgba(255, 217, 138, .55), 0 0 18px rgba(255, 217, 138, .6); } }
-@media (max-width: 345px) { .gd-top.vs { gap: 6px; padding: 8px; } .gd-top .gd-rt b { font-size: 13px; } .gd-ck { width: 20px; height: 20px; } .gd-fb em { width: 18px; height: 18px; } .gd-tabs button { padding: 7px 8px; font-size: 12.5px; } .gd-cnt { gap: 4px; } .gd-modes b { font-size: 14px; gap: 4px; } .gd-modes .gd-solo b { font-size: 13px; } .gd-modes small { font-size: 10.5px; } .gd-modes button { padding: 6px 4px; } }
-@media (min-width: 520px) { .gd-grid { gap: 9px; } .gd-fb b, .gd-slot b { font-size: 12.5px; } .gd-fb b { min-height: 28px; } .gd-ck { width: 28px; height: 28px; top: 4px; right: 4px; } .gd-fb em { width: 24px; height: 24px; top: 4px; left: 4px; } }
-@media (prefers-reduced-motion: reduce) { .gd-sheet, .gd-bump, .gd-hb.ok { animation: none; } .gd-inv.tip, .gd-up.tip { animation: none; box-shadow: 0 0 0 3px rgba(255, 217, 138, .6); } }
+@media (max-width: 345px) { .gd-fb em { width: 18px; height: 18px; } .gd-tabs button { padding: 7px 8px; font-size: 12.5px; } .gd-cnt { gap: 4px; } .gd-modes b { font-size: 14px; gap: 4px; } .gd-modes .gd-solo b { font-size: 13px; } .gd-modes small { font-size: 10.5px; } .gd-modes button { padding: 6px 4px; } }
+@media (min-width: 520px) { .gd-grid { gap: 9px; } .gd-fb b, .gd-slot b { font-size: 12.5px; } .gd-fb b { min-height: 28px; } .gd-fb em { width: 24px; height: 24px; top: 4px; left: 4px; } }
+@media (prefers-reduced-motion: reduce) { .gd-sheet, .gd-bump { animation: none; } }
 .gd-ht i.gd-fo { color: #8fd3a8; }
 .gd-ri .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } .gd-rn:not(.on) .gd-ri .gd-rimg { filter: saturate(.55) brightness(.8); } .gd-rn.no .gd-ri .gd-rimg { filter: grayscale(1) brightness(.6); }
 .gd-fb em .gd-rimg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.gd-up { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
 /* Bas de l'écran de partie, habillage « le Nid » (choisi par le propriétaire le 28 déc. 2026 parmi trois maquettes, pour ne ressembler à aucun autre jeu du genre) :
    les familiers du groupe sont des médaillons de pierre en arc, l'invocation est un nid où repose l'œuf du familier actif. Ces règles passent après les anciennes, qu'elles remplacent. */
-.gd-bar { background: linear-gradient(#141b26, #0c1119); border-top: 2px solid #3b2f1c; padding: 8px 10px 12px; flex-direction: column-reverse; gap: 4px; }
-.gd-deck { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 2px; gap: 0; width: 100%; max-width: 440px; margin: 0 auto; }
-.gd-up { width: min(56px, 16.5vw); height: min(56px, 16.5vw); flex: none; border-radius: 50% !important; padding: 0 !important; background: radial-gradient(circle at 50% 35%, #3a4352, #1a212c 70%) !important; border: 3px solid #8d7a52 !important; box-shadow: inset 0 0 0 2px var(--c), 0 3px 0 #0a0d12; overflow: visible; }
-.gd-up:nth-child(2), .gd-up:nth-child(4) { translate: 0 -7px; } .gd-up:nth-child(3) { translate: 0 -11px; }
-.gd-up img { width: 78%; max-width: none; margin: 0; position: absolute; top: 3%; left: 11%; }
-.gd-up i { position: absolute; top: -7px; right: -7px; background: #8d7a52; color: #14100a; border-radius: 9px; padding: 0 5px; font-size: 9.5px; line-height: 1.55; white-space: nowrap; }
-.gd-up b { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; background: #0c1119; border: 1.5px solid #3b4a5e; border-radius: 9px; padding: 0 6px; font-size: 11px; line-height: 1.45; white-space: nowrap; }
-.gd-up.no { border-color: #4a4538 !important; box-shadow: inset 0 0 0 2px #2c3a4e, 0 3px 0 #0a0d12; } .gd-up.max b { border-color: #c9a24e; }
-.gd-row { justify-content: space-between; margin-top: 22px; }
-.gd-inv { flex: none; width: 78px; height: 78px; min-height: 0; border-radius: 50%; flex-direction: column; gap: 0; position: relative; background: radial-gradient(circle at 50% 60%, #6b4a22 0 38%, #3d2a12 39% 62%, #241708 63%) !important; box-shadow: 0 0 0 3px #8d7a52, 0 5px 0 #14100a, 0 0 22px rgba(255, 200, 110, .35); }
-.gd-inv::before { content: ''; width: 54px; height: 54px; background: var(--egg) center / contain no-repeat; margin-top: -8px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
-.gd-inv span { position: absolute; top: -21px; left: 50%; translate: -50% 0; font-size: 12px; color: #e9d7a8; white-space: nowrap; text-shadow: 0 1px 2px #000; }
-.gd-inv b { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; background: #f0c66a; color: #2a1a04; padding: 1px 12px; box-shadow: 0 2px 0 #7a5a16; white-space: nowrap; }
-.gd-inv:active { transform: translateY(2px); box-shadow: 0 0 0 3px #8d7a52, 0 3px 0 #14100a; }
-.gd-inv.no { background: radial-gradient(circle at 50% 60%, #3a3f48 0 38%, #262b33 39% 62%, #171b21 63%) !important; box-shadow: 0 0 0 3px #4a4f58, 0 5px 0 #0a0d12; } .gd-inv.no::before { filter: grayscale(.8) brightness(.6); } .gd-inv.no b { background: #3a4456; color: #a9b5c7; box-shadow: none; } .gd-inv.no span { color: #8394aa; }
-.gd-sh { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; } .gd-row .gd-hb { margin-left: auto; } .gd-row > .gd-sh + .gd-inv { margin: 0 auto; }
-.gd-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; } .gd-row .gd-hb { justify-self: end; width: 58px; height: 58px; } .gd-row .gd-hb span { width: 47px; height: 47px; }
+
 /* petit écran (téléphone court, clavier, paysage) : le nid et les médaillons rapetissent et l'arc s'aplatit, pour laisser la place au plateau */
-@media (max-height: 640px) { .gd-bar { padding: 6px 10px 10px; } .gd-up { width: min(46px, 15vw); height: min(46px, 15vw); } .gd-up:nth-child(n) { translate: none; } .gd-row { margin-top: 23px; } .gd-inv { width: 62px; height: 62px; } .gd-inv::before { width: 44px; height: 44px; margin-top: -6px; } .gd-row .gd-hb { width: 48px; height: 48px; } .gd-row .gd-hb span { width: 39px; height: 39px; } }
 
