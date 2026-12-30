@@ -55,6 +55,7 @@ function evAnnounce() {
     <button class="btn primary block" style="margin-top:14px" data-act="close">${T('C\'est parti!', 'Let\'s go!')}</button></div>`); }, 900);
 }
 function evWin(e) {
+  if (navigator.webdriver && !window.evTest) return; /* tests automatisés : la fenêtre de victoire s'ouvrait selon la date et cachait les boutons (30 déc. 2026) */
   confetti();
   modal(`<div style="text-align:center"><div class="sysh" style="color:#f5c542">[ ${T('ÉVÉNEMENT RÉUSSI', 'EVENT COMPLETE')} ]</div><div style="font-size:46px;margin:8px 0">🎪</div>
     <h2 style="margin:0 0 6px">${esc(T(e.n[0], e.n[1]))}</h2><p class="small muted" style="margin:0 0 10px">${esc(T(e.d[0], e.d[1])).replace('{g}', '')}</p>
