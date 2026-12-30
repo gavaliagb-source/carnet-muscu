@@ -655,3 +655,4 @@
 | 2026-12-30 | 12.387.0 | Claude | 27e passe. FAM/RAR/RUNES/STYLES (garde-engine.js), ROLE/RUNE/ruleTx (garde-ui.js), RIG (mouvement.js). Audit compagnon à jour. |
 | 2026-12-30 | 12.388.0 | Claude | 28e passe. boutique.js (S.fshop, bqSt, bqHatch, bqRefresh en attente du module de pub), enclos.js encHatch, garde-ui.js shopTab. Prix d'avant (herbes) retirés. Audit compagnon à jour. |
 | 2026-12-30 | 12.388.1 | Claude | guild.js gldBody (fmt et tri tolèrent une fiche sans wk), trouvé par le robot, graine 243. tests/course-browser.js : visites guidées neutralisées (échouait une fois sur trois en local). |
+| 2026-12-30 | 12.388.2 | Claude | garde-ui.js eggAsk, action popx inexistante remplacée par pop-x. Test statique : chaque data-g a son action. |
