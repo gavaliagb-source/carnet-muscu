@@ -197,7 +197,7 @@ const GardeUI = (function () {
 
   /* ---------- Accueil : le groupe et les arbres de Runes ---------- */
   /* Niveau d'un familier : une pastille sur sa carte, avec un point quand on a de quoi le faire monter */
-  const lvTag = k => { const i = gfInfo(k), up = i.need && gfN(gfOf(k)) >= i.need - i.cur; return `<span class="gd-lvl${up ? ' up' : ''}">${i.lv}</span>`; };
+  const lvTag = k => { const i = gfInfo(k), up = i.need && gfN(gfOf(k)) >= i.need - i.cur; return `<span class="gd-lvl${up ? ' up' : ''}">${i.lv}</span><span class="gx-fd${up ? ' up' : ''}" style="--k:${i.need ? Math.min(1, (i.cur + gfN(gfOf(k))) / i.need).toFixed(2) : 1};--f:${GF_FAM[gfOf(k)].c}"></span>`; };
   /* Garde-manger : les cinq nourritures ; toucher l'une d'elles ouvre l'échange */
   function larder() { return `<div class="gd-food" role="group" aria-label="${E(t('Garde-manger', 'Larder'))}">${GF_K.map(f => `<button data-g="food" data-f="${f}" style="--f:${GF_FAM[f].c}" aria-label="${E(gfName(f) + ' : ' + gfN(f))}">${gfImg(f, 30)}<b>${gfN(f)}</b></button>`).join('')}</div>`; }
   function foodPop(f0) {
@@ -207,12 +207,14 @@ const GardeUI = (function () {
       <p class="gd-note">${t('L’échange prend 3 portions de ta plus grosse réserve.', 'A trade takes 3 portions from your biggest pile.')}</p></div></div>`);
   }
   /* Coffre d'arène : cinq pastilles, une par victoire (les cinq rivaux battus = un coffre) */
-  const chestBar = w => `<div class="gd-ch" aria-label="${E(t(`Coffre d’arène : ${w % GF_PLAY.chestN} victoires sur ${GF_PLAY.chestN}`, `Arena chest: ${w % GF_PLAY.chestN} wins of ${GF_PLAY.chestN}`))}">${icon('gift', 18)}<b>${t('Coffre d’arène', 'Arena chest')}</b><span>${Array.from({length: GF_PLAY.chestN}, (_, i) => `<i class="${i < w % GF_PLAY.chestN ? 'on' : ''}"></i>`).join('')}</span></div>`;
+  const chestBar = w => { const N = GF_PLAY.chestN, n = w % N; return `<div class="gd-ch" aria-label="${E(t(`Coffre d’arène : ${n} victoires sur ${N}`, `Arena chest: ${n} wins of ${N}`))}"><b>${t('Coffre d’arène', 'Arena chest')}</b><span style="--n:${n / N}">${Array.from({length: N}, (_, i) => `<i class="${i < n ? 'on' : ''}">${i < n ? icon('check', 13) : ''}</i>`).join('')}</span><img class="${n === N - 1 ? 'near' : ''}" src="chest/c${n >= N - 1 ? 3 : 1}.webp" alt=""></div>`; };
   /* Ce que la partie a donné, sur la feuille de fin */
   function gainBox(r, w) {
     if (!r) return ''; const one = ([f, n]) => `<span>${gfImg(f, 28)}<b>+${n}</b></span>`;
-    return `<div class="gd-gain">${r.chest ? `<p>${icon('gift', 20)} ${t('Coffre d’arène ouvert!', 'Arena chest opened!')}</p>` : ''}<div>${r.food.map(one).join('')}${r.gold ? `<span>${goldIc(24)}<b>+${r.gold}</b></span>` : ''}</div></div>${w && !r.chest ? chestBar(w) : ''}`;
+    return `<div class="gd-gain"><div>${r.food.map(one).join('')}${r.gold ? `<span>${goldIc(24)}<b>+${r.gold}</b></span>` : ''}</div></div>${w && !r.chest ? chestBar(w) : ''}`;
   }
+  /* Le coffre d'arène s'ouvre par-dessus la feuille de fin : tout ce que la partie a donné, sur des tuiles. */
+  function chestShow(r) { el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end gx-cofre"><div class="gx-ct2"><h3>${t('Coffre d’arène ouvert!', 'Arena chest opened!')}</h3><div class="gx-cof"><span class="gx-ray"></span><img class="f" src="chest/c3.webp" alt=""><img class="o" src="chest/o3.webp" alt=""></div>${gainBox({...r, chest: 0}, 0)}<button class="gd-go" data-g="cof-x">${t('Continuer', 'Continue')}</button></div></div>`); sfx('win'); buzz([20, 40, 30]); }
   /* Nourrir : barre du niveau et bouton, dans la fiche d'un familier */
   function feedBox(k) {
     const i = gfInfo(k), f = gfOf(k), have = gfN(f), miss = i.need - i.cur, n = Math.min(have, miss), pc = v => LV_PC * (v - 1);
@@ -237,35 +239,35 @@ const GardeUI = (function () {
   function combatTab(dr, b) {
     const n = pickSet.length, hk = heroK(), P = [[14.5, 74], [32, 86], [50, 90], [68, 86], [85.5, 74]];
     const fam = (k, i) => `<button class="gm-f" data-g="tree" data-k="${k}" style="left:${P[i][0]}%;top:${P[i][1]}%;--d:${(-i * 0.7).toFixed(1)}s" aria-label="${E(nm(k) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}"><img src="${famSrc(k, 2)}" alt=""><span>${famLvl(k)}</span></button>`;
-    return `<div class="gm-court"><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt="${hk ? E(pclName(hk)) : ''}">${pickSet.map(fam).join('')}${deckTabs(di())}</div>
-      <div class="gm-low">${rivalCard(dr)}<div class="gm-line">${chestBar(dr.w)}${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 15)} ${dr.w}<u> ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</u></span>` : ''}</div>
-      ${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 22)} ${t('Combattre', 'Battle')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
+    return `<div class="gm-court"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt="${hk ? E(pclName(hk)) : ''}">${pickSet.map(fam).join('')}${deckTabs(di())}</div>
+      <div class="gm-low">${rivalCard(dr)}<div class="gm-line">${chestBar(dr.w)}${dr.w + dr.l ? `<span class="gd-rec"><img src="emb/cup.webp" alt="">${dr.w}<u> ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</u></span>` : ''}</div>
+      ${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b><img src="emb/swords.webp" alt="">${t('Combattre', 'Battle')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b><img src="emb/tower.webp" alt="">${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
       : `<button class="gd-go no" data-g="tab" data-t="fam">${t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar'))}</button>`}</div>`;
   }
   /* Onglet Familiers : le groupe, le garde-manger, la collection par rareté */
   function famTab() {
     const ru = runes(), n = pickSet.length, bg = k => `--bg:url(${scene(gfOf(k))})`;
     const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (hid(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
-      if (locked(k)) return `<div class="gd-fam lock seen" style="${bg(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t('pas encore éclos', 'not hatched yet'))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b></button><span class="gd-ck no" aria-hidden="true">${icon('lock', 13)}</span></div>`;
-      return `<div class="gd-fam${on ? ' on' : ''}" style="${bg(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 18)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
-    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="${bg(k)};--r:${RAR[Garde.RAR[k]].c}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 22)}</span>`; };
+      if (locked(k)) return `<div class="gd-fam lock seen" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t('pas encore éclos', 'not hatched yet'))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b></button><span class="gd-ck no" aria-hidden="true">${icon('lock', 13)}</span></div>`;
+      return `<div class="gd-fam${on ? ' on' : ''}" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 18)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
+    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[Garde.RAR[k]].c}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 22)}</span>`; };
     return `<div class="gm-deck"><div class="gd-cnt${n === 5 ? ' ok' : ''}"><b>${t('Mon groupe', 'My party')}</b>${deckTabs(di())}<span>${n} ${t('sur', 'of')} 5</span></div><div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>${larder()}</div>
       <div class="gd-list">${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}</div>`;
   }
   /* Onglet Héros */
   function heroTab() {
     const hk = heroK(), H = HERO[hk], hp = Math.round((force([]).hw - 1) * 100), g = gearPct(), row = (i, a, b) => `<li>${icon(i, 20)}<span>${a}</span><b>${b}</b></li>`;
-    return `<div class="gm-court solo"><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt=""><h2>${hk ? E(pclName(hk)) : t('Sans classe', 'No class yet')}<small>${t('Niveau', 'Level')} ${heroLvl()}</small></h2></div>
+    return `<div class="gm-court solo"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt=""><h2>${hk ? E(pclName(hk)) : t('Sans classe', 'No class yet')}<small>${t('Niveau', 'Level')} ${heroLvl()}</small></h2></div>
       <div class="gm-low gd-hs me"><div class="gm-pow"><span>${heroIc(hk, 28)}</span><div><small>${t('Son pouvoir au combat', 'Its power in battle')}</small><b>${t(...H.n)}</b><p>${t(...H.d)}</p></div></div>
       <ul class="gm-list">${row('timer', t('Pouvoir rechargé plus vite', 'Power recharges faster'), hp + t('\u00a0%', '%'))}${row('swords', t('Équipement porté : dégâts de tous', 'Worn gear: damage for all'), '+' + g + t('\u00a0%', '%'))}</ul>
       <p class="gd-note">${hk ? t('Ton héros monte de niveau quand tu t’entraînes. Ton équipement se change à la Maison, dans le Village.', 'Your hero levels up when you work out. Change your gear at the House, in the Village.') : t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</p></div>`;
   }
   function home() {
     scr = 'home'; stop(); music('calm'); if (!pickSet) pickSet = deck().slice(); const dr = duelRec(), g = (() => { try { return goldN(); } catch (e) { return 0; } })();
-    const nav = (k, i, l) => `<button class="${tab === k ? 'on' : ''}" data-g="tab" data-t="${k}" role="tab" aria-selected="${tab === k}">${icon(i, 24)}<b>${l}</b></button>`;
+    const nav = (k, src, l, dot) => `<button class="${tab === k ? 'on' : ''} n-${k}" data-g="tab" data-t="${k}" role="tab" aria-selected="${tab === k}"><span><img src="${src}" alt=""></span><b>${l}</b>${dot ? `<em aria-label="${E(t('À nourrir', 'Ready to feed'))}">${dot}</em>` : ''}</button>`, ready = pickSet.filter(k => { const i = gfInfo(k); return i.need && gfN(gfOf(k)) >= i.need - i.cur; }).length;
     el.innerHTML = `<div class="gd-home gm ${tab}"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><span class="gm-ti"><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><small class="gd-tag">${t('Mode test', 'Test mode')}</small></span><span class="gm-gold">${goldIc(18)} ${fmt(g)}</span></div>
       <div class="gm-body">${tab === 'fam' ? famTab() : tab === 'hero' ? heroTab() : combatTab(dr, best())}</div>
-      <div class="gm-nav" role="tablist">${nav('fam', 'paw', t('Familiers', 'Familiars'))}${nav('combat', 'swords', t('Combat', 'Battle'))}${nav('hero', 'user', t('Héros', 'Hero'))}</div></div>`;
+      <div class="gm-nav" role="tablist">${nav('fam', famSrc(pickSet[0] || 'panda', 2), t('Familiers', 'Familiars'), ready)}${nav('combat', 'emb/swords.webp', t('Combat', 'Battle'))}${nav('hero', heroPic(heroK() || 'g'), t('Héros', 'Hero'))}</div></div>`;
   }
   /* Fiche d'un familier : lui, sur la scène de sa famille ; dessous, « Pouvoir » (sa règle, ses chiffres, le nourrir) ou « Runes » (un palier par ligne, deux Runes au choix).
      live = {i} pendant une partie (appui long sur une carte du bas ; i = son plus haut rang sur le plateau, ou -1) : on lit, on ne change rien, et la partie attend. */
@@ -282,7 +284,7 @@ const GardeUI = (function () {
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gm-pop" data-g="pop-x"><div class="gd-sheet gm-sheet" style="--c:${col(k)};--r:${rar.c};--f:${GF_FAM[fam].c}">
       <div class="gm-stage" style="background-image:url(${scene(fam)})"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
         <h3>${E(nm(k))}</h3><p class="gd-chips"><span class="r">${t(...rar.n)}</span><span class="f">${t(...GF_FAM[fam].n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
-        <div class="gd-one${lk ? ' lk' : ''}"><canvas width="384" height="384" data-s="${u ? stageOf(u.rk) : 2}"></canvas><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div>
+        <span class="gx-ray"></span><div class="gd-one${lk ? ' lk' : ''}"><canvas width="384" height="384" data-s="${u ? stageOf(u.rk) : 2}"></canvas><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div>
         ${live ? '' : arrow(-1, 'chevl', t('Précédent', 'Previous')) + arrow(1, 'chevr', t('Suivant', 'Next'))}
         ${!live && scr === 'home' && !lk ? `<button class="gd-add${on ? ' out' : ''}" data-g="pick" data-k="${k}">${icon(on ? 'check' : 'plus', 18)} ${on ? t('Dans le groupe', 'In your party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}</div>
       <div class="gm-tabs" role="tablist"><button class="${stab === 'pow' ? 'on' : ''}" data-g="stab" data-t="pow" data-k="${k}" role="tab" aria-selected="${stab === 'pow'}">${t('Pouvoir', 'Power')}</button><button class="${stab === 'rune' ? 'on' : ''}" data-g="stab" data-t="rune" data-k="${k}" role="tab" aria-selected="${stab === 'rune'}">${t('Runes', 'Runes')}${cur ? runeIm(cur, 20) : ''}</button></div>
@@ -300,16 +302,42 @@ const GardeUI = (function () {
   function keepList(fn) { const p = el.querySelector('.gd-pop'), sc = (el.querySelector('.gd-list') || {}).scrollTop || 0; fn(); const L = el.querySelector('.gd-list'); if (L) L.scrollTop = sc; if (p) el.appendChild(p); }
   function popClose() { const p = el && el.querySelector('.gd-pop'); if (p) p.remove(); pop = null; }
 
+  /* ---------- Habillage du combat (30 déc. 2026 ; ce qu'on voyait dans une partie du jeu modèle et qui nous manquait) ---------- */
+  const heroNm = k => { try { if (k) return pclName(k); } catch (e) {} return t('Sans classe', 'No class yet'); };
+  const face = k => k ? `<img src="${heroPic(k)}" alt="">` : heroIc(k, 22);
+  const meNm = () => String((S.settings && S.settings.name) || '').trim().slice(0, 18) || t('Toi', 'You');
+  /* Un camp : héros, nom, cinq familiers avec leur niveau. Sert à l'affiche du début, à la fin et à la fiche du rival. */
+  const camp = (side, hero, name, sub, D, lv) => `<div class="gx-camp ${side}"><span class="gx-por">${face(hero)}</span><span class="gx-ct"><small>${E(sub)}</small><b>${E(name)}</b><span class="gx-ck">${D.map(k => `<i><img src="${famSrc(k, 2)}" alt="${E(nm(k))}">${lv ? `<u>${lv(k)}</u>` : ''}</i>`).join('')}</span></span></div>`;
+  const campMe = lv => camp('me', st.hero, meNm(), heroNm(st.hero), st.deck, lv), campRv = lv => camp('rv', rival.hero, t(...RIVAL[rival.sty].n), heroNm(rival.hero) + ', ' + t('niveau', 'level') + ' ' + (rival.lv + 1), rival.deck, lv);
+  /* L'affiche « contre » : la partie attend qu'elle parte (2,4 s, ou un toucher) */
+  let vsT = 0, emoT = [], emoAt = 0, rvEmoAt = 0;
+  function vsShow() { const reste = matchMedia('(prefers-reduced-motion: reduce)').matches; el.insertAdjacentHTML('beforeend', `<div class="gx-vs${reste ? ' calm' : ''}" data-g="vs-x" role="button" aria-label="${E(t('Commencer', 'Start'))}">${campRv()}<span class="gx-ec"><b>${t('CONTRE', 'VERSUS')}</b></span>${campMe(famLvl)}</div>`); vsT = setTimeout(vsHide, 2400); sfx('slam'); }
+  function vsHide() { clearTimeout(vsT); vsT = 0; const v = el && el.querySelector('.gx-vs'); if (!v || v.classList.contains('out')) return; v.classList.add('out'); setTimeout(() => v.remove(), 260); }
+  /* Pause : on ne quitte plus une partie d'un seul toucher */
+  function pauseShow() { popClose(); pop = 'pause'; sfx('card'); el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop" data-g="pop-x"><div class="gd-sheet gx-sheet"><h3>${t('Pause', 'Paused')}</h3><p class="gd-role">${duel ? t('Si tu quittes, ce duel ne compte pas.', 'If you leave, this duel won’t count.') : t('Si tu quittes, cette partie ne compte pas.', 'If you leave, this game won’t count.')}</p><button class="gd-go gd-px0" data-g="resume">${icon('play', 20)} ${t('Continuer', 'Continue')}</button><button class="gd-sec" data-g="quit">${t('Quitter la partie', 'Leave the game')}</button></div></div>`); }
+  /* La fiche du rival : son héros et son pouvoir, ses familiers, leur règle et leur Rune */
+  function rivalShow() { popClose(); pop = 'rival'; sfx('card'); const H0 = HERO[rival.hero] || HERO[''], B = duel.b;
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop" data-g="pop-x"><div class="gd-sheet gx-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>${campRv(k => Garde.lvOf(B, k))}
+      <p class="gx-hp"><b>${E(t(...H0.n))}</b>${E(t(...H0.d))}</p>${rival.deck.map(k => { const r = B.ru[k]; return `<div class="gx-fl" style="--c:${col(k)}"><img src="${famSrc(k, 2)}" alt=""><span><b>${E(nm(k))}</b><small>${E(t(...ROLE[k]))}</small>${r && RUNE[r] ? `<em>${runeIm(r, 18)} ${E(t(...RUNE[r].n))}</em>` : ''}</span></div>`; }).join('')}</div></div>`); }
+  /* Émotes : six images et quatre mots. Le rival répond, pas toujours ; on peut le faire taire. */
+  const EMO = {pouce: ['Bien joué', 'Nice one'], rire: ['Mort de rire', 'Laughing'], coeur: ['J’adore', 'Love it'], surpris: ['Oh non', 'Oh no'], pleure: ['Snif', 'Sniff'], fache: ['Grrr', 'Grr']}, EMK = Object.keys(EMO), emoIm = k => `<img src="${GA}emotes/${k}.webp" alt="${E(t(...EMO[k]))}">`;
+  const MOTS = [['Bonne chance!', 'Good luck!'], ['Belle partie!', 'Good game!'], ['Merci!', 'Thanks!'], ['Oups…', 'Oops…']];
+  function emoPanel() { const o = el.querySelector('.gx-emo'); if (o) { o.remove(); return; } const mute = !!ls().mute; el.insertAdjacentHTML('beforeend', `<div class="gx-emo" role="dialog" aria-label="${E(t('Émotes', 'Emotes'))}"><div class="gx-eg">${EMK.map(k => `<button data-g="emo" data-e="${k}">${emoIm(k)}</button>`).join('')}</div><div class="gx-em">${MOTS.map((m, i) => `<button data-g="emo" data-m="${i}">${t(...m)}</button>`).join('')}</div><button class="gx-mu" data-g="mute" aria-pressed="${mute}">${mute ? t('Montrer les émotes du rival', 'Show the rival’s emotes') : t('Cacher les émotes du rival', 'Hide the rival’s emotes')}</button></div>`); sfx('card'); }
+  function emoSay(side, k, m) { if (!el || !duel || scr === 'home' || (side === 'rv' && ls().mute)) return; el.querySelectorAll('.gx-bub.' + side).forEach(x => x.remove()); el.insertAdjacentHTML('beforeend', `<div class="gx-bub ${side}">${k ? emoIm(k) : `<b>${t(...MOTS[m])}</b>`}</div>`); const b = el.lastElementChild; emoT.push(setTimeout(() => b.remove(), 2400)); sfx('pop'); }
+  /* Le rival parle au plus toutes les 9 secondes ; p = la chance qu'il le fasse */
+  function rvEmo(L, p, wait) { const n = performance.now(); if (!duel || n - rvEmoAt < 9000 || Math.random() > p) return; rvEmoAt = n; const x = pick(L); emoT.push(setTimeout(() => typeof x === 'number' ? emoSay('rv', '', x) : emoSay('rv', x), wait || 700)); }
+  function emoClear() { emoT.forEach(clearTimeout); emoT = []; clearTimeout(vsT); vsT = 0; emoAt = 0; rvEmoAt = 0; }
+
   /* ---------- Partie ---------- */
   function play(vs) {
-    if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose();
+    if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose(); emoClear();
     const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
     if (vs) { const R0 = duelRec(), lv = R0.lv; rival = {...Garde.rivalOf(rivalSty(R0.w), lv, seed), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
-    el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="quit" aria-label="${E(t('Quitter', 'Quit'))}">${icon('x', 20)}</button>${duel ? `<span class="gd-rv"><span class="gd-ra">${heroIc(rival.hero, 18)}</span><span class="gd-rt"><b>${E(t(...RIVAL[rival.sty].n))}</b><small>${t('Rival', 'Rival')}, ${t('niveau', 'level')} ${rival.lv + 1}</small></span></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
+    el.innerHTML = `<div class="gd-top${duel ? ' vs' : ''}"><button class="gd-ib" data-g="pause" aria-label="${E(t('Pause', 'Pause'))}">${icon('pause', 20)}</button>${duel ? `<button class="gd-rv" data-g="rival" aria-label="${E(t('Voir le groupe du rival', 'See the rival’s party'))}"><span class="gd-ra"><span>${face(rival.hero)}</span></span><span class="gd-rt"><b>${E(t(...RIVAL[rival.sty].n))}</b><span class="gx-rd">${rival.deck.map(k => `<i style="--c:${col(k)}"><img src="${famSrc(k, 1)}" alt=""><u>1</u></i>`).join('')}</span></span></button><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span>` : `<b class="gd-wave"></b><span class="gd-hearts"></span>`}<button class="gd-ib gd-spd" data-g="speed" aria-label="${E(t('Vitesse', 'Speed'))}">×1</button></div>
       <canvas class="gd-cv"></canvas>
-      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn" style="--egg:url(${eggSrc()})"><span>${t('Invoquer', 'Summon')}</span><b></b></button><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${heroIc(st.hero, 22)}</span></button></div>
+      <div class="gd-bar"><div class="gd-row"><span class="gd-sh">${duel ? `<span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span>` : ''}<span class="gd-shn">${icon('gem', 18)}<b></b></span></span><button class="gd-inv" data-g="spawn" style="--egg:url(${eggSrc()})"><span>${t('Invoquer', 'Summon')}</span><b></b></button><span class="gx-r">${duel ? `<button class="gx-eb" data-g="emo-p" aria-label="${E(t('Émotes', 'Emotes'))}">${icon('smile', 22)}</button>` : ''}<button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${face(st.hero)}</span></button></span></div>
       <div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${famSrc(k, 1)}" alt=""><i></i><b></b></button>`).join('')}</div></div>`;
     cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
@@ -317,9 +345,10 @@ const GardeUI = (function () {
     if (duel) Garde.BOSSES.forEach(k => img('assets/dungeon/' + BOSS[k].img + '_c.webp')); bt = {a: 0, b: 0}; refAt = 0;
     /* la barre du bas change de hauteur quand ses images arrivent : le canevas suit */
     if (ro) ro.disconnect(); if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => { if (cv && Math.abs(cv.getBoundingClientRect().height - H) > 1) fit(); }); ro.observe(cv); }
+    if (duel) { EMK.forEach(k => img(GA + 'emotes/' + k + '.webp')); vsShow(); rvEmo([0, 'pouce'], 0.5, 3600); }
     fit(); last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  function stop() { cancelAnimationFrame(raf); raf = 0; st = null; duel = null; geoB = null; cv = null; if (ro) { ro.disconnect(); ro = null; } }
+  function stop() { emoClear(); cancelAnimationFrame(raf); raf = 0; st = null; duel = null; geoB = null; cv = null; if (ro) { ro.disconnect(); ro = null; } }
   function fit() {
     if (!cv) return; const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.5); if (r.width < 10 || r.height < 10) return;
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
@@ -581,18 +610,19 @@ const GardeUI = (function () {
     cx.fillStyle = 'rgba(9,12,18,.88)'; rr(cx, x, y, bw, BAR, 13); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.lineWidth = 1; rr(cx, x + 0.5, y + 0.5, bw - 1, BAR - 1, 13); cx.stroke();
     cx.textBaseline = 'middle';
     if (d.ph === 'ref') { const sh = Garde.refShare(d.wave);
-      cx.textAlign = 'left'; cx.font = '800 13px system-ui,sans-serif'; cx.fillStyle = '#bfe6ff'; cx.fillText(t('Le Reflet', 'The Reflection'), x + 12, y + 14); cx.textAlign = 'right'; cx.font = '700 12px system-ui,sans-serif'; cx.fillStyle = '#9fb0c8'; cx.fillText(Math.max(0, Math.ceil(d.pt)) + ' s', x + bw - 12, y + 14);
-      cx.font = '800 12.5px system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#8fe3ff'; cx.fillText(t('Boss du rival', 'Rival’s bosses') + ' +' + fmt(A.ref * sh), x + 12, y + 32); cx.textAlign = 'right'; cx.fillStyle = '#ff9a8a'; cx.fillText(t('Tes boss', 'Your bosses') + ' +' + fmt(B.ref * sh), x + bw - 12, y + 32); }
+      cx.textAlign = 'left'; cx.font = '400 13px Lilita,system-ui,sans-serif'; cx.fillStyle = '#bfe6ff'; cx.fillText(t('Le Reflet', 'The Reflection'), x + 12, y + 14); cx.textAlign = 'right'; cx.font = '700 12px system-ui,sans-serif'; cx.fillStyle = '#9fb0c8'; cx.fillText(Math.max(0, Math.ceil(d.pt)) + ' s', x + bw - 12, y + 14);
+      cx.font = '400 12.5px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#8fe3ff'; cx.fillText(t('Boss du rival', 'Rival’s bosses') + ' +' + fmt(A.ref * sh), x + 12, y + 32); cx.textAlign = 'right'; cx.fillStyle = '#ff9a8a'; cx.fillText(t('Tes boss', 'Your bosses') + ' +' + fmt(B.ref * sh), x + bw - 12, y + 32); }
     else if (d.ph === 'boss') { const sum = S0 => S0.foes.reduce((n, f) => n + (f.type === 'b' ? Math.max(0, f.hp) : 0), 0), hw = (bw - 34) / 2, sa = sum(A), sb = sum(B); bt.a = Math.max(bt.a, sa); bt.b = Math.max(bt.b, sb);
       const side = (S0, v, tot, x0, lab, right) => { const done = v <= 0, tx = done ? (S0.bossLeak ? t('Passés', 'Escaped') : t('Battus', 'Beaten')) : fmt(v), k = tot > 0 ? Math.min(1, v / tot) : 0;
         cx.font = '700 ' + (bw < 330 ? 10.5 : 11.5) + 'px system-ui,sans-serif'; cx.fillStyle = '#ffb4a8'; cx.textAlign = right ? 'right' : 'left'; cx.fillText(lab, right ? x0 + hw : x0, y + 13);
-        cx.font = '800 12px system-ui,sans-serif'; cx.fillStyle = done ? (S0.bossLeak ? '#ff8a7a' : '#9be8a8') : '#fff'; cx.textAlign = right ? 'left' : 'right'; cx.fillText(tx, right ? x0 : x0 + hw, y + 13);
+        cx.font = '400 12px Lilita,system-ui,sans-serif'; cx.fillStyle = done ? (S0.bossLeak ? '#ff8a7a' : '#9be8a8') : '#fff'; cx.textAlign = right ? 'left' : 'right'; cx.fillText(tx, right ? x0 : x0 + hw, y + 13);
         cx.fillStyle = '#3a1418'; rr(cx, x0, y + 24, hw, 10, 5); cx.fill(); if (k > 0) { const w = Math.max(8, hw * k); cx.fillStyle = '#ff5a5a'; rr(cx, right ? x0 + hw - w : x0, y + 24, w, 10, 5); cx.fill(); } };
       side(A, sa, bt.a, x + 12, t('Tes boss', 'Your bosses'), false); side(B, sb, bt.b, x + bw - 12 - hw, t('Boss du rival', 'Rival’s bosses'), true); }
     else { bt.a = bt.b = 0; const run = d.ph === 'run', K = run ? d.kinds : d.nextK;
-      cx.textAlign = 'left'; cx.fillStyle = '#f1ecdf'; cx.font = '800 14px system-ui,sans-serif'; cx.fillText(t('Vague', 'Wave') + ' ' + (run ? d.wave : d.wave + 1), x + 12, mid - (run ? 3 : 0));
+      cx.textAlign = 'left'; cx.fillStyle = '#f1ecdf'; cx.font = '400 14px Lilita,system-ui,sans-serif'; cx.fillText(t('Vague', 'Wave') + ' ' + (run ? d.wave : d.wave + 1), x + 12, mid - (run ? 3 : 0));
+      if (K.length === 1) { const nb = t(...BOSS[K[0]].n), room = bw / 2 - 76; cx.textAlign = 'right'; cx.font = '700 11px system-ui,sans-serif'; cx.fillStyle = '#ffb4a8'; if (cx.measureText(nb).width <= room) cx.fillText(nb, x + bw - 39, mid - (run ? 3 : 0)); }
       K.slice(0, 3).forEach((kd, j) => bossFace(kd, x + bw - 21 - j * 30, mid - (run ? 3 : 0), 13));
-      if (run) { const sec = Math.max(0, Math.ceil(d.pt)), low = sec <= 10; cx.textAlign = 'center'; cx.font = '800 19px system-ui,sans-serif'; cx.fillStyle = low ? '#ff8a6a' : '#ffe9a8'; cx.fillText(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), x + bw / 2, mid - 3);
+      if (run) { const sec = Math.max(0, Math.ceil(d.pt)), low = sec <= 10; cx.textAlign = 'center'; cx.font = '400 19px Lilita,system-ui,sans-serif'; cx.fillStyle = low ? '#ff8a6a' : '#ffe9a8'; cx.fillText(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), x + bw / 2, mid - 3);
         const tl = Math.max(0, Math.min(1, d.pt / d.wt)); cx.fillStyle = 'rgba(255,255,255,.13)'; rr(cx, x + 12, y + BAR - 8, bw - 24, 4, 2); cx.fill(); if (tl > 0.01) { cx.fillStyle = low ? '#ff8a6a' : '#ffd98a'; rr(cx, x + 12, y + BAR - 8, (bw - 24) * tl, 4, 2); cx.fill(); } }
       else { cx.textAlign = 'center'; cx.font = '700 12.5px system-ui,sans-serif'; cx.fillStyle = '#9fb0c8'; cx.fillText(t('Prépare-toi', 'Get ready'), x + bw / 2, mid); } }
     cx.textBaseline = 'alphabetic';
@@ -641,18 +671,18 @@ const GardeUI = (function () {
       if (K && K.length === 1) { const B = BOSS[K[0]], im = img('assets/dungeon/' + B.img + '_c.webp'), h = geoB ? (more ? 112 : 98) : Math.min(150, g.top * 0.62); band(h);
         const iw = Math.min(h * 1.2, W * 0.36), tx = iw + 16, tw = W - tx - 12, nmB = t(...B.n); if (im) cx.drawImage(im, 8 + (1 - Math.min(1, (1 - k) * 4)) * -80, y - iw * 0.52, iw, iw);
         cx.font = '600 12.5px system-ui,sans-serif'; const L = wrapTx(t(...B.d), tw).slice(0, 3), y0 = y - (L.length * 15 + (more ? 15 : 0)) / 2 - 6;
-        cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(t('Boss', 'Boss'), tx, y0 - 15); cx.fillStyle = '#fff'; cx.font = '800 20px system-ui,sans-serif'; if (cx.measureText(nmB).width > tw) cx.font = '800 16px system-ui,sans-serif'; cx.fillText(nmB, tx, y0 + 6);
-        cx.fillStyle = '#ffd9d2'; cx.font = '600 12.5px system-ui,sans-serif'; L.forEach((l, j) => cx.fillText(l, tx, y0 + 24 + j * 15)); if (more) { cx.fillStyle = '#8fe3ff'; cx.font = '700 11.5px system-ui,sans-serif'; cx.fillText(more, tx, y0 + 26 + L.length * 15); } }
+        cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(t('Boss', 'Boss'), tx, y0 - 15); cx.fillStyle = '#fff'; cx.font = '400 20px Lilita,system-ui,sans-serif'; if (cx.measureText(nmB).width > tw) cx.font = '400 16px Lilita,system-ui,sans-serif'; cx.fillText(nmB, tx, y0 + 6);
+        cx.fillStyle = '#ffd9d2'; cx.font = '600 12.5px system-ui,sans-serif'; L.forEach((l, j) => cx.fillText(l, tx, y0 + 24 + j * 15)); if (more) { cx.fillStyle = '#8fe3ff'; cx.font = '700 11.5px system-ui,sans-serif'; cx.fillText(more, tx, y0 + 26 + L.length * 15, tw); } }
       else if (K) { cx.font = '700 11.5px system-ui,sans-serif'; const up = !!more && cx.measureText(more).width < W - 84, rh = K.length > 2 ? 36 : 39, h = 26 + K.length * rh + (more && !up ? 18 : 2), top = y - h / 2; band(h); cx.textBaseline = 'middle';   /* la vie ajoutée par le Reflet du rival : sur la ligne du titre si elle y tient */
         if (up) { cx.textAlign = 'right'; cx.fillStyle = '#8fe3ff'; cx.fillText(more, W - 12, top + 15); }
         cx.textAlign = 'left'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(K.length + ' ' + t('boss', 'bosses'), 14, top + 15);
         K.forEach((kd, j) => { const B = BOSS[kd], yy = top + 25 + j * rh + rh / 2, sl = Math.min(0, (1 - Math.min(1, (1 - k) * 5 - j * 0.35)) * -60); bossFace(kd, 30 + sl, yy, 15);
-          cx.textAlign = 'left'; cx.font = '800 14.5px system-ui,sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t(...B.n), 54, yy - 8); cx.font = '600 12px system-ui,sans-serif'; cx.fillStyle = '#ffd9d2'; cx.fillText(t(...B.g), 54, yy + 9); });
+          cx.textAlign = 'left'; cx.font = '400 14.5px Lilita,system-ui,sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t(...B.n), 54, yy - 8); cx.font = '600 12px system-ui,sans-serif'; cx.fillStyle = '#ffd9d2'; cx.fillText(t(...B.g), 54, yy + 9); });
         if (more && !up) { cx.textAlign = 'center'; cx.fillStyle = '#8fe3ff'; cx.font = '700 11.5px system-ui,sans-serif'; cx.fillText(more, W / 2, top + h - 12); } cx.textBaseline = 'alphabetic'; }
-      else { cx.font = '800 26px system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(banner.s, W / 2, y + (geoB ? 9 : 0)); cx.fillStyle = '#ffe9a8'; cx.fillText(banner.s, W / 2, y + (geoB ? 9 : 0)); }
+      else { cx.font = '400 26px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(banner.s, W / 2, y + (geoB ? 9 : 0)); cx.fillStyle = '#ffe9a8'; cx.fillText(banner.s, W / 2, y + (geoB ? 9 : 0)); }
       cx.globalAlpha = 1; if (banner.l <= 0) banner = null; }
     const boss = st.foes.find(f => f.type === 'b'); if (boss && !duel && !(banner && banner.boss)) { const B = BOSS[boss.pow || boss.look || 'meute'], bw = Math.min(W - 28, 380), x = (W - bw) / 2, y = 16; cx.fillStyle = 'rgba(8,10,14,.78)'; rr(cx, x - 6, y - 6, bw + 12, 40, 12); cx.fill();
-      cx.font = '800 13px system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(t(...B.n), x, y + 8); cx.textAlign = 'right'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(fmt(boss.hp), x + bw, y + 8);
+      cx.font = '400 13px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(t(...B.n), x, y + 8); cx.textAlign = 'right'; cx.fillStyle = '#ffb4a8'; cx.font = '700 12px system-ui,sans-serif'; cx.fillText(fmt(boss.hp), x + bw, y + 8);
       cx.fillStyle = '#3a1418'; rr(cx, x, y + 15, bw, 10, 5); cx.fill(); cx.fillStyle = '#ff5a5a'; rr(cx, x, y + 15, Math.max(8, bw * boss.hp / boss.max), 10, 5); cx.fill(); }
     if (tipK && !pop && !(duel && duel.ph === 'boss') && !(banner && (banner.boss || banner.kinds))) { cx.font = '700 13px system-ui,sans-serif'; const mw = Math.min(W - 28, Math.max(230, g.bw + 24), 340), L = wrapTx(t(...TIPS[tipK]), mw - 20).slice(0, 3), tw = Math.max(...L.map(l => cx.measureText(l).width)) + 22, th = 14 + L.length * 17, x = (W - tw) / 2, y = Math.max(6, (geoB ? g.barY - 6 : g.top - 12) - th), k = 0.5 + 0.5 * Math.sin(now / 260);   /* seul : dans le ciel, au-dessus de mon chemin ; en duel : juste au-dessus de la barre du milieu */
       cx.fillStyle = 'rgba(16,22,31,.94)'; rr(cx, x, y, tw, th, 13); cx.fill(); cx.strokeStyle = `rgba(255,217,138,${0.55 + 0.4 * k})`; cx.lineWidth = 1.5; rr(cx, x, y, tw, th, 13); cx.stroke();
@@ -665,12 +695,13 @@ const GardeUI = (function () {
   }
   function hudSync() {
     const q = s => el.querySelector(s), c = Garde.cost(st), h = {w: st.wave, l: st.lives, s: st.shards, c, f: Garde.free(st).length, sp: speed, lv: st.deck.map(k => Garde.lvOf(st, k)).join(), n: st.left.length + st.foes.length};
-    if (duel) { const l2 = Math.max(0, duel.b.lives); if (l2 !== hud.l2) q('.gd-hearts.rv').innerHTML = [0, 1, 2].map(i => `<i class="${i < l2 ? 'on' : ''}">${icon('heart', 15)}</i>`).join(''); h.l2 = l2; }
+    if (duel) { const l2 = Math.max(0, duel.b.lives), rl = rival.deck.map(k => Garde.lvOf(duel.b, k)), rc = Math.round(Math.min(1, duel.b.hc || 0) * 50) * 2; if (rl.join() !== hud.rl) el.querySelectorAll('.gx-rd u').forEach((u, i) => { const m = Garde.lvCost(duel.b, rival.deck[i]) == null; u.textContent = m ? 'M' : rl[i]; u.classList.toggle('m', m); }); h.rl = rl.join(); if (rc !== hud.rc) q('.gd-ra').style.setProperty('--p', rc + '%'); h.rc = rc;
+      if (hud.l2 != null && l2 < hud.l2) rvEmo(['pleure', 'surpris', 'fache', 3], 0.7); if (hud.l != null && h.l < hud.l) rvEmo(['rire', 'pouce'], 0.45); if (l2 !== hud.l2) q('.gd-hearts.rv').innerHTML = [0, 1, 2].map(i => `<i class="${i < l2 ? 'on' : ''}">${icon('heart', 15)}</i>`).join(''); h.l2 = l2; }
     else if (h.w !== hud.w || h.n !== hud.n) q('.gd-wave').innerHTML = h.w ? `${t('Vague', 'Wave')} ${h.w}<i>${h.n ? h.n + ' ' + (h.n > 1 ? t('monstres', 'monsters') : t('monstre', 'monster')) : t('Vague nettoyée', 'Wave cleared')}</i>` : t('Prépare-toi', 'Get ready');
     if (h.l !== hud.l) q(duel ? '.gd-hearts.me' : '.gd-hearts').innerHTML = [0, 1, 2].map(i => `<i class="${i < st.lives ? 'on' : ''}">${icon('heart', duel ? 14 : 17)}</i>`).join('');
     if (h.s !== hud.s) { const b = q('.gd-sh b'); b.textContent = fmt(h.s); if (hud.s != null && h.s > hud.s) { b.classList.remove('gd-bump'); void b.offsetWidth; b.classList.add('gd-bump'); } }
     if (h.s !== hud.s || h.c !== hud.c || h.f !== hud.f) { const b = q('.gd-inv'); b.querySelector('b').textContent = h.f ? c : t('Plein', 'Full'); b.classList.toggle('no', !h.f || st.shards < c); }
-    if (h.s !== hud.s || h.lv !== hud.lv) el.querySelectorAll('.gd-up').forEach(b => { const k = b.dataset.k, lc = Garde.lvCost(st, k); b.querySelector('i').textContent = t('Niv.', 'Lv.') + ' ' + Garde.lvOf(st, k); b.querySelector('b').textContent = lc == null ? 'max' : lc; b.classList.toggle('no', lc == null || st.shards < lc); b.classList.toggle('max', lc == null); });
+    if (h.s !== hud.s || h.lv !== hud.lv) el.querySelectorAll('.gd-up').forEach(b => { const k = b.dataset.k, lc = Garde.lvCost(st, k); b.querySelector('i').textContent = lc == null ? 'MAX' : t('Niv.', 'Lv.') + ' ' + Garde.lvOf(st, k); b.querySelector('b').textContent = lc == null ? 'max' : lc; b.classList.toggle('no', lc == null || st.shards < lc); b.classList.toggle('max', lc == null); });
     if (h.sp !== hud.sp) q('.gd-spd').textContent = '×' + speed;
     { const hb = q('.gd-hb'), pc = Math.round(st.hc * 100); if (hb && pc !== hud.hc) { hb.style.setProperty('--p', pc + '%'); hb.classList.toggle('ok', st.hc >= 1); h.hc = pc; } else h.hc = hud.hc; }
     hud = h;
@@ -680,11 +711,11 @@ const GardeUI = (function () {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !geo) return;
     if (slowmo > 0) slowmo -= dt;
     const fini = () => duel ? duel.over : st.over;
-    if (!fini() && !pop) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
+    if (!fini() && !pop && !vsT) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
     if (!pop && (tipT -= dt) <= 0) { tipT = 0.35; const k = tipPick(); if (k !== tipK) { tipK = k; tipFor = 0; tipSync(); } else if (k === 'u') tipSync(); }
     if ((tipK === 'i' || tipK === 'd' || tipK === 'r') && !pop && (tipFor += dt) > (tipK === 'r' ? 6 : 9)) tutDone(tipK);   /* ces trois-là s'effacent après quelques secondes de lecture */
     draw(now, dt); hudSync();
-    if (fini() && scr === 'play') { const won = !!duel && duel.win === 'a'; st.over = true; scr = 'end'; clearTimeout(holdT); drag = null; setTimeout(end, 900); sfx(won ? 'win' : 'lose'); music(won ? 'victory' : 'calm'); }
+    if (fini() && scr === 'play') { const won = !!duel && duel.win === 'a'; st.over = true; scr = 'end'; clearTimeout(holdT); drag = null; popClose(); { const p = el.querySelector('.gx-emo'); if (p) p.remove(); } rvEmoAt = 0; rvEmo(won ? [1, 'pleure', 'pouce'] : [1, 'pouce'], 0.8, 1600); setTimeout(end, 900); sfx(won ? 'win' : 'lose'); music(won ? 'victory' : 'calm'); }
   }
   /* Écran de fin : ce que chaque familier du groupe a infligé pendant la partie (et le héros, s'il a frappé) */
   function dmgTable(S0) {
@@ -697,13 +728,13 @@ const GardeUI = (function () {
       o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
       const gain = gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}); if (gain) save();
       const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
-      el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : ''}"><div class="gd-sheet"><span class="gd-medal">${icon(win ? 'trophy' : nul ? 'swords' : 'shield', 30)}</span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3>
+      el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : nul ? '' : ' lose'}"><div class="gd-sheet">${campRv(k => Garde.lvOf(B, k))}<div class="gx-rib"><span><img src="emb/${win ? 'cup' : 'tower'}.webp" alt=""></span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3></div>${campMe(k => Garde.lvOf(A, k))}
         <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
-        <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
         ${gainBox(gain, win ? o.duel.w : 0)}
+        <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
         ${dmgTable(A)}
         <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(rivalSty(o.duel.w), lv2))}</b></p>
-        <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`);
+        <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`); if (gain && gain.chest) chestShow(gain);
       return; }
     const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
     const gain = gfPlay({res: 'solo', wave: w, deck: st.deck}); if (gain) save();
@@ -716,7 +747,7 @@ const GardeUI = (function () {
 
   /* ---------- Doigt ---------- */
   const pt = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
-  function down(e) { if (!st || st.over) return; const p = pt(e), i = slotAt(p.x, p.y); if (i >= 0 && Garde.hold(st, i)) { sel = -1; return; } if (i >= 0 && !st.grid[i] && sel >= 0 && doSwap(sel, i)) return; if (i < 0 || !st.grid[i]) { sel = -1; return; } if (Garde.wake(st, i)) { sel = -1; return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} drag = {i, x: p.x, y: p.y, x0: p.x, y0: p.y, on: false};
+  function down(e) { const em = el.querySelector('.gx-emo'); if (em) { em.remove(); return; } if (!st || st.over) return; const p = pt(e), i = slotAt(p.x, p.y); if (i >= 0 && Garde.hold(st, i)) { sel = -1; return; } if (i >= 0 && !st.grid[i] && sel >= 0 && doSwap(sel, i)) return; if (i < 0 || !st.grid[i]) { sel = -1; return; } if (Garde.wake(st, i)) { sel = -1; return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} drag = {i, x: p.x, y: p.y, x0: p.x, y0: p.y, on: false};
     clearTimeout(holdT); }
   function move(e) { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (!drag.on && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 9) { drag.on = true; clearTimeout(holdT); } }
   function doMerge(a, b) {
@@ -744,6 +775,14 @@ const GardeUI = (function () {
     const b = e.target.closest('[data-g]'); if (!b || !el) return; const a = b.dataset.g;
     if (a === 'up' && Date.now() - heldAt < 900) return;   /* le doigt qui se relève après l'appui long ne renforce pas */
     if (a === 'pop-x') { if (e.target === b || b.classList.contains('gd-px')) popClose(); return; }
+    if (a === 'vs-x') return vsHide();
+    if (a === 'cof-x') { sfx('coin'); const c = el.querySelector('.gx-cofre'); if (c) c.remove(); return; }
+    if (a === 'pause') { if (vsT) return vsHide(); return st && !st.over ? pauseShow() : home(); }
+    if (a === 'resume') { sfx('card'); return popClose(); }
+    if (a === 'rival') { if (duel && st && !st.over && !vsT) rivalShow(); return; }
+    if (a === 'emo-p') return emoPanel();
+    if (a === 'mute') { const o = ls(); o.mute = o.mute ? 0 : 1; lsPut(o); emoPanel(); emoPanel(); return; }
+    if (a === 'emo') { const p = el.querySelector('.gx-emo'); if (p) p.remove(); const n = performance.now(); if (n - emoAt < 2500) return; emoAt = n; const k = b.dataset.e || '', m = +b.dataset.m || 0; emoSay('me', k, m); rvEmo(k === 'pouce' || k === 'coeur' ? ['pouce', 'coeur', 2] : k === 'rire' ? ['fache', 'rire'] : k === 'fache' ? ['rire', 'surpris'] : k ? ['rire', 'pouce', 'coeur'] : [m, 'pouce'], 0.65, 1300); return; }
     if (a === 'close') return close();
     if (a === 'quit' || a === 'home') return home();
     if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel'); }

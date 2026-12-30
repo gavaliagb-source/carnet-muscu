@@ -75,4 +75,4 @@ Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.we
 `c<0-11>.webp` (450 × 630, sans texte) et bannières `ban/bn-mb<n>.webp` : faites depuis `boss/bc<n>.webp` par le shader de `src/js/jeu-hebdo/cartes-boss.js`. Polices `fell-sc.woff2`, `fell-i.woff2` : IM Fell English, licence SIL OFL 1.1.
 
 ## Garde du Refuge, menu et nourriture (`assets/garde/`, `fam/food/`)
-`scenes/{n,f,g,c,o}.webp` : le décor de chaque famille ; `refuge.webp` : la cour (783 × 783, images Gemini). `heros/<classe>.webp` : les dix héros approuvés le 29 déc. 2026 (hauteur 640, fond transparent). `lilita.woff2` : Lilita One, licence SIL OFL 1.1. `fam/food/*.webp` : les cinq nourritures.
+`scenes/{n,f,g,c,o}.webp` : le décor de chaque famille ; `refuge.webp` : la cour (783 × 783, images Gemini). `heros/<classe>.webp` : les dix héros approuvés le 29 déc. 2026 (hauteur 640, fond transparent). `lilita.woff2` : Lilita One, licence SIL OFL 1.1. `fam/food/*.webp` : les cinq nourritures. `emotes/*.webp` : six émotes de familiers (260 × 260, images Gemini).

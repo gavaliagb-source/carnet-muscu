@@ -100,3 +100,9 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Les icônes de flèches s'appellent `chevl` et `chevr` : une majuscule et le bouton est vide, sans erreur.
 - `fits` (débordements) ne compte pas une image dont le parent cache ce qui dépasse (portrait du rival, recadré exprès).
 - Pas vérifié : la vitesse d'ouverture sur un vieux téléphone (les décors et le héros se chargent à l'ouverture, environ 150 Ko pour l'onglet Combat).
+
+## Écran de combat de la Garde (24e passe, 30 déc. 2026)
+- La boucle s'arrête si `pop` (fiche, pause) ou `vsT` (affiche du début) : une nouvelle fenêtre pendant la partie doit poser `pop` et se fermer par `popClose`, sinon la partie continue dessous.
+- Un test qui lance un duel doit d'abord toucher `.gx-vs` (ou attendre 2,4 s), et quitter par `pause` puis `quit`.
+- `heroPic('')` n'existe pas : passer par `face(k)`.
+- Pas vérifié : la fluidité des rayons du coffre sur un vieux téléphone (`mask` et rotation).
