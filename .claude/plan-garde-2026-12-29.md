@@ -123,8 +123,8 @@
 - Reste, dans l'ordre : mode en équipe, talents (à approuver), équipement par famille, familles bénies de la semaine, guerre de guilde, passe à deux pistes, Runes des paliers 10 et 15.
 - Tour complet de l'appli (nuit du 30 déc. 2026) : 121 tests d'écran verts, 264 écrans ouverts en version web, iPhone et Android sans erreur, robot sur 16 carnets : un seul défaut (guilde, NaN), réparé.
 
-## Nouvelle allure (30 déc. 2026, choix du propriétaire, par la voix ; codé à la 29e passe, sauf le menu Combat)
+## Nouvelle allure (30 déc. 2026, choix du propriétaire, par la voix ; codé à la 29e passe)
 - Oui : maps redessinées au complet (cases pâles, chemin d'une autre couleur, décor discret), à lui montrer avant ; héros dans le style des familiers (grosse tête), **tous à la même grandeur**.
 - Familiers sur les cases : ceux d'avant sont « laids » (images de fiche rapetissées). Façon A (dessin exprès pour le plateau, trois quarts, grosse tête, contour épais, air doux) montrée puis approuvée (« c'est parfait ») : fait pour les 40.
 - Fiche d'un familier : mélange de la 1 (onglets, cases, flèches) et de la 2 (familier en grand). Approuvée, faite.
-- Menu Combat avec ligue et missions : refusé (« pas beau, l'autre avant était plus beau »). Quatre versions montrées, attend son choix.
+- Menu Combat avec ligue et missions : refusé (« pas beau, l'autre avant était plus beau »). Quatre versions montrées ; **choix du 30 déc. 2026 : garder le menu déjà dans l'appli** (capture envoyée : « j'aimais bien celui-là »). Ne pas le refaire.
