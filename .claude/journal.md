@@ -648,3 +648,4 @@
 | 2026-12-30 | 12.381.0 | Claude | gfPlay (nourriture.js), chestBar et gainBox (garde-ui.js) ; plus de nourriture par les séances ni les coffres : deux chemins, familiers en jouant, héros au gym. |
 | 2026-12-30 | 12.382.0 | Claude | RUNES, merge, swap, rule, speedMul (garde-engine.js), RUNE et RUNE_ART (garde-ui.js). Force mesurée, voir audit compagnon. |
 | 2026-12-30 | 12.383.0 | Claude | garde-ui.js (tab, stab, combatTab, famTab, heroTab, tree, shown, scene, heroPic), src/css/compagnon/garde-menu.css, assets/garde/scenes, heros, lilita.woff2 ; tests/garde-browser.js. |
+| 2026-12-30 | 12.384.0 | Claude | garde-ui.js (vsShow, pauseShow, rivalShow, EMO, rvEmo, chestShow, camp), garde-menu.css, garde-combat.css, assets/garde/emotes ; tests/garde-browser.js. |
