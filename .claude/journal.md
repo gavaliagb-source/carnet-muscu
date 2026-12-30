@@ -646,3 +646,4 @@
 | 2026-12-29 | 12.379.0 | Claude | Garde, cinq rivaux de style : STYLES, rivalOf, styleAct, boardVal (garde-engine.js), RIVAL, rivalSty, rivalCard (garde-ui.js). Équilibre mesuré, voir audit compagnon. |
 | 2026-12-30 | 12.380.0 | Claude | src/js/compagnon/nourriture.js (S.gfam, GF_FAM, GF_OF, gfFeed, gfSwap, gfWorkout, gfChest) ; garde-ui.js (larder, feedBox, foodPop, lvTag, locked/hid) ; CB_BALANCES ; images fam/food. |
 | 2026-12-30 | 12.381.0 | Claude | gfPlay (nourriture.js), chestBar et gainBox (garde-ui.js) ; plus de nourriture par les séances ni les coffres : deux chemins, familiers en jouant, héros au gym. |
+| 2026-12-30 | 12.382.0 | Claude | RUNES, merge, swap, rule, speedMul (garde-engine.js), RUNE et RUNE_ART (garde-ui.js). Force mesurée, voir audit compagnon. |
