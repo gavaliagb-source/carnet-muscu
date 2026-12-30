@@ -85,3 +85,7 @@
 3. Erreurs voulues, plus rares chez les forts : échange oublié, copie de trop, fusion trop tôt en haut rang, héros en retard, lenteur.
 4. La force monte et descend selon les résultats du joueur. Réglage : 40 duels par rival et par profil (audit `compagnon`).
 - **Oui : import de Hevy** : l'historique donne le niveau du héros, les médailles et l'Or ; nourriture, œufs et coffres viennent seulement des séances faites dans Runelift.
+
+## 30 déc. 2026 : « vas-y, faut qu'on fasse tout au complet », « checke vraiment que tout soit cohérent »
+- Fait : cinq rivaux (12.379), familiers de départ, niveaux et nourriture.
+- Ordre de la suite : (1) équipement par famille et 40 talents de la Garde (liste à lui montrer avant), (2) familles bénies de la semaine et leur map, (3) mettre dans l'appli les dix héros, les monstres qui marchent, les émotes, les gros coups et les maps, (4) guerre de guildes avec fantômes, (5) sortie.

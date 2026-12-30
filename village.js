@@ -807,6 +807,7 @@ const Village = (() => {
         if (c.own[s]) { S.famDup = s; save(); rePanel('refuge'); notice(T(`Doublon : ${COMP[s].s[0]}. Échange-le au Couvoir.`, `Duplicate: ${COMP[s].s[1]}. Trade it at the Hatchery.`)); break; }
         c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(s); break; }
       case 'vl-dupsell': { const d = S.famDup; if (!d) break; delete S.famDup; S.gold = goldN() + DUP_GOLD; save(); rePanel('refuge'); toast(T(`+${DUP_GOLD} Or`, `+${DUP_GOLD} Gold`)); break; }
+      case 'vl-dupfood': { const d = S.famDup; if (!d || !gfOn()) break; delete S.famDup; const f = gfOf(d); gfAdd(f, GF_DUP); save(); rePanel('refuge'); toast(gfTxt([f, GF_DUP])); break; }
       case 'vl-dupfeed': { const d = S.famDup; if (!d) break; delete S.famDup; feedFam(d, DUP_XP); save(); rePanel('refuge'); toast(T(`+${DUP_XP} XP pour tous tes familiers`, `+${DUP_XP} XP for all your familiars`)); break; }
       case 'vl-fam': { const c = compSt(); if (!encSwap(k)) break; encHop = 1; try { haptic(12); } catch (e) {} refresh('refuge'); { const st = document.getElementById('vlst'); if (st) st.scrollTo({top: 0, behavior: 'smooth'}); } toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
       case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;

@@ -103,6 +103,12 @@ test('Runelift 2.0 : matériaux et XP du familier s’additionnent, bâtiments e
   assert.equal(merged.familiars.list.ours.xp, 128);
 });
 
+test('Garde du Refuge : la nourriture gagnée et mangée sur deux appareils s’additionne, sans conflit', () => {
+  const {accountConflicts, reconcileAccount} = load(), g = (c, o, panda, ours) => account({gfam: {v: 1, fd: {c, o}, at: {panda, ours}}});
+  const base = g(6, 6, 0, 0), here = g(0, 26, 6, 0), there = g(4, 16, 2, 5); assert.deepEqual(accountConflicts(base, here, there), []);
+  assert.deepEqual(reconcileAccount(base, here, there).gfam, {v: 1, fd: {c: 0, o: 36}, at: {panda: 8, ours: 5}});
+});
+
 test('Une vidéo supprimée d’un côté et changée de l’autre est un conflit', () => {
   const {accountConflicts} = load();
   const base = account({exYt: {'lib:0025': 'https://youtu.be/a'}});

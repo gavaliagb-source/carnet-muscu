@@ -66,7 +66,7 @@ const CB_LIST_KEYS = {
   'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id, medG: x => x,
   'suivi.ci': x => x.w, 'suivi.h': x => x.id /* suivi d'objectif : bilans par semaine, objectifs passés */
 };
-const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h|mats\.[^.]+|familiars\.list\.[^.]+\.xp)$/;
+const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h|mats\.[^.]+|gfam\.(?:fd|at)\.[^.]+|familiars\.list\.[^.]+\.xp)$/;
 const CB_HIGHEST = /^(?:chn|village\.[^.]+|inv\.weapons\.[^.]+\.lv|food\.w\.[^.]+|food\.wm\.[^.]+)$/; /* Runelift 2.0 : un niveau de bâtiment ou d'arme ne redescend jamais */
 /* 12.111.0 : journal alimentaire fusionné aliment par aliment (jours, Mes aliments, repas enregistrés) : rien ne se perd entre deux appareils */
 function cbListKey(path) { if (Object.hasOwn(CB_LIST_KEYS, path)) return CB_LIST_KEYS[path]; if (/^food\.ph\.[^.]+\.[^.]+$/.test(path)) return x => x; return /^food\.(?:log\.[^.]+|plan\.[^.]+|mine|meals|rec|shop)$/.test(path) ? x => x.id : null; }
@@ -468,6 +468,7 @@ function mergeData(B, R) {
   raceMerge(B, R); /* 12.300.0 : courses devant la caméra */
   if (R.bossX && typeof R.bossX === 'object') { const X = B.bossX = B.bossX && typeof B.bossX === 'object' ? B.bossX : {}; Object.entries(R.bossX).forEach(([k, r]) => { if (!r || typeof r !== 'object') return; const b = X[k]; if (!b) { X[k] = r; return; } const o = r.s && (!b.s || r.s < b.s) ? r : b; X[k] = {...r, ...b, ...(o.hp ? {s: o.s, n: o.n, hp: o.hp} : {})}; }); } /* 12.294.0 : boss du mois, victoires et récompenses réunies ; le départ le plus tôt gagne */
   if (R.raidLoot && B.raidLoot) B.raidLoot.mvp = Math.max(+B.raidLoot.mvp || 0, +R.raidLoot.mvp || 0) || undefined;
+  if (R.gfam && typeof R.gfam === 'object') { if (!B.gfam || !B.gfam.v) B.gfam = clone(R.gfam); else ['fd', 'at'].forEach(z => { const b = B.gfam[z] = B.gfam[z] || {}; Object.entries(R.gfam[z] || {}).forEach(([k, n]) => { b[k] = Math.max(+b[k] || 0, +n || 0); }); }); } /* nourriture de la Garde (nourriture.js) : le plus haut des deux */
   B.powWeeks = [...new Set([...(B.powWeeks || []), ...(R.powWeeks || [])])].slice(-20);
   ['coachMem', 'coachSw', 'coachFu'].forEach(k => { const m = new Map(); [...(B[k] || []), ...(R[k] || [])].forEach(x => { if (!x || !x.id) return; const o = m.get(x.id); m.set(x.id, o ? {...o, ...(x.x ? {x: 1} : {}), ...(x.u && (!o.u || x.u < o.u) ? {u: x.u} : {})} : x); }); if (m.size) B[k] = [...m.values()]; }); /* 12.135.0 : mémoire du coach, un retrait gagne */
   if (R.aiq && R.aiq.d && (!B.aiq || R.aiq.d > B.aiq.d || (R.aiq.d === B.aiq.d && (+R.aiq.n || 0) > (+B.aiq.n || 0)))) B.aiq = {d: R.aiq.d, n: +R.aiq.n || 0}; /* 12.132.0 : demandes à l'IA partagée du jour, la plus haute gagne */

@@ -59,7 +59,7 @@ const GardeUI = (function () {
   const RUNE = {
     constellation: {i: 'star', n: ['Constellation', 'Constellation'], d: ['Un tir sur quatre frappe aussi les 2 monstres suivants.', 'Every fourth shot also hits the next 2 monsters.']},
     oeil: {i: 'eye', n: ['Œil de nuit', 'Night eye'], d: ['Un tir sur quatre est critique : dégâts × 3.', 'One shot in four is critical: damage × 3.']},
-    brasier: {i: 'flame', n: ['Brasier', 'Blaze'], d: ['Les monstres touchés brûlent pendant 3 secondes.', 'Monsters hit burn for 3 seconds.']},
+    brasier: {i: 'flame', n: ['Feu froid', 'Cold fire'], d: ['La flamme bleue ronge les monstres touchés pendant 3 secondes.', 'The blue flame gnaws at monsters hit for 3 seconds.']},
     flambee: {i: 'sparkles', n: ['Grande flambée', 'Great flare'], d: ['L’explosion est plus large et plus forte.', 'The explosion is wider and stronger.']},
     racines: {i: 'leaf', n: ['Racines', 'Roots'], d: ['Parfois, le monstre touché reste cloué sur place.', 'Sometimes the monster hit is rooted in place.']},
     mousse: {i: 'droplet', n: ['Mousse épaisse', 'Thick moss'], d: ['Les monstres ralentis subissent 25 % de dégâts en plus.', 'Slowed monsters take 25% more damage.']},
@@ -133,18 +133,18 @@ const GardeUI = (function () {
     rosace: 'trinite', eclats: 'pointe', toile: 'famille', pelote: 'chat', meche: 'fusee', cire: 'sanguine', tache: 'eclaboussure', encrier: 'savant', ressort: 'patience', minuit: 'nuit'};
   const runeSrc = r => RUNE_ART[r] ? 'assets/rf/runes/' + RUNE_ART[r] + '.webp' : '';
   const runeIm = (r, z) => runeSrc(r) ? `<img class="gd-rimg" src="${runeSrc(r)}" width="${z}" height="${z}" alt="" loading="lazy" draggable="false">` : icon(RUNE[r].i, z);
-  /* Force venue de Runelift : niveau de chaque familier (4 % de dégâts par niveau), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
+  /* Force venue de Runelift : niveau de chaque familier (8 % de dégâts par niveau, 15 niveaux), équipement porté par le héros (2 % par cran de rareté et 1 % par amélioration, 30 % au plus, pour tous les familiers),
      niveau du héros (pouvoir rechargé 1 % plus vite par niveau, le double au plus). Tout est lu dans l'appli au moment de jouer : rien n'est gardé ici. */
-  const famLvl = k => { try { const f = RuneliftV2.famOf(S, k); return f ? Math.max(1, +f.lv || 1) : 1; } catch (e) { return 1; } };
+  const famLvl = k => { try { return gfLv(k); } catch (e) { return 1; } }, LV_PC = 8;   /* niveau propre à chaque familier, monté avec la nourriture (src/js/compagnon/nourriture.js) */
   const gearPct = () => { let p = 0; try { Gear.SLOTS.forEach(sl => { const w = Gear.worn(sl); if (w && w.it) p += 2 * (Gear.rarOf(w.it) + 1) + (+w.it.lv || 0); }); } catch (e) {} return Math.min(30, Math.max(0, Math.round(p))); };
   const heroLvl = () => { try { return Math.max(1, +hunter().lvl || 1); } catch (e) { return 1; } };
-  const famMul = k => (1 + 0.04 * (famLvl(k) - 1)) * (1 + gearPct() / 100);
+  const famMul = k => (1 + LV_PC / 100 * (famLvl(k) - 1)) * (1 + gearPct() / 100);
   const force = dk => { const pw = {}; dk.forEach(k => { pw[k] = Math.min(Garde.PW_MAX, famMul(k)); }); return {pw, hw: Math.min(Garde.HW_MAX, 1 + 0.01 * (heroLvl() - 1))}; };
   /* Les familiers secrets (COMP[k].egg : grenier, Noël, méduse perdue, larve) ne se montrent ici qu'à ceux qui les ont trouvés */
   const secret = k => { try { return !!COMP[k].egg; } catch (e) { return false; } }, own = k => { try { return !!(S.comp && S.comp.own && S.comp.own[k]); } catch (e) { return false; } }, keys = () => Garde.KEYS.filter(k => !secret(k) || own(k));
-  const locked = k => secret(k) && !own(k);
+  const starter = k => { try { return GF_START.includes(k); } catch (e) { return true; } }, locked = k => !starter(k) && !own(k), hid = k => secret(k) && !own(k);   /* locked : pas encore éclos ; hid : secret pas encore trouvé, on ne dit rien de lui */
   const okD = d => Garde.okDeck(d) && d.every(k => !locked(k));
-  const decks = () => { const o = ls(), L = Array.isArray(o.decks) ? o.decks : []; return [0, 1, 2].map(i => okD(L[i]) ? L[i] : i === 0 && okD(o.deck) ? o.deck : Garde.DECK.slice()); };
+  const decks = () => { const o = ls(), L = Array.isArray(o.decks) ? o.decks : []; return [0, 1, 2].map(i => okD(L[i]) ? L[i] : i === 0 && okD(o.deck) ? o.deck : GF_START.slice()); };
   const di = () => { const i = +ls().di; return i === 1 || i === 2 ? i : 0; };
   const deck = () => decks()[di()];
   let pickSet = null, slowmo = 0, white = 0, holdT = 0;
@@ -195,6 +195,22 @@ const GardeUI = (function () {
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   /* ---------- Accueil : le groupe et les arbres de Runes ---------- */
+  /* Niveau d'un familier : une pastille sur sa carte, avec un point quand on a de quoi le faire monter */
+  const lvTag = k => { const i = gfInfo(k), up = i.need && gfN(gfOf(k)) >= i.need - i.cur; return `<span class="gd-lvl${up ? ' up' : ''}">${i.lv}</span>`; };
+  /* Garde-manger : les cinq nourritures ; toucher l'une d'elles ouvre l'échange */
+  function larder() { return `<div class="gd-food" role="group" aria-label="${E(t('Garde-manger', 'Larder'))}">${GF_K.map(f => `<button data-g="food" data-f="${f}" style="--f:${GF_FAM[f].c}" aria-label="${E(gfName(f) + ' : ' + gfN(f))}">${gfImg(f, 30)}<b>${gfN(f)}</b></button>`).join('')}</div>`; }
+  function foodPop(f0) {
+    popClose(); pop = 'food'; const row = f => { const from = gfFrom(f); return `<div class="gd-fr${f === f0 ? ' on' : ''}" style="--f:${GF_FAM[f].c}">${gfImg(f, 40)}<span><b>${E(gfName(f))}&nbsp;:&nbsp;${gfN(f)}</b><small>${E(t('Famille', 'Family'))} ${E(t(...GF_FAM[f].n))}</small></span><button data-g="swapf" data-f="${f}" ${from ? '' : 'disabled'} aria-label="${E(t('Échanger 3 contre 1', 'Trade 3 for 1') + ' : ' + gfName(f))}">${from ? `<i>−3</i>${gfImg(from, 18)}<b>+1</b>` : t('Il en faut 3 d’une autre', 'You need 3 of another')}</button></div>`; };
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${t('Garde-manger', 'Larder')}</h3>
+      <p class="gd-role">${t(`Chaque famille a sa nourriture. Une séance finie en donne ${GF_WO}, et chaque coffre gagné en donne aussi.`, `Each family has its own food. A finished workout gives ${GF_WO}, and every chest you earn gives some too.`)}</p><div class="gd-frs">${GF_K.map(row).join('')}</div>
+      <p class="gd-note">${t('L’échange prend 3 portions de ta plus grosse réserve.', 'A trade takes 3 portions from your biggest pile.')}</p></div></div>`);
+  }
+  /* Nourrir : barre du niveau et bouton, dans la fiche d'un familier */
+  function feedBox(k) {
+    const i = gfInfo(k), f = gfOf(k), have = gfN(f), miss = i.need - i.cur, n = Math.min(have, miss), pc = v => LV_PC * (v - 1);
+    return `<div class="gd-feed" style="--f:${GF_FAM[f].c}"><div class="gd-fl"><b>${t('Niveau', 'Level')} ${i.lv}</b><small>${pc(i.lv) ? t(`+${pc(i.lv)} % de dégâts`, `+${pc(i.lv)}% damage`) : t('Nourris-le pour le rendre plus fort', 'Feed it to make it stronger')}</small></div>
+      ${i.need ? `<div class="gd-fbar"><i style="width:${Math.round(100 * i.cur / i.need)}%"></i><span>${i.cur} / ${i.need}</span></div><button class="gd-go gd-eat${n ? '' : ' no'}" data-g="feed" data-k="${k}">${gfImg(f, 26)} ${n ? (n === miss ? t(`Nourrir : niveau ${i.lv + 1}`, `Feed: level ${i.lv + 1}`) : t(`Donner ${n}`, `Give ${n}`)) : t('Il t’en manque', 'You have none left')}<small>${have}</small></button>${n < miss && gfFrom(f) ? `<button class="gd-sec gd-swp" data-g="food" data-f="${f}">${t('Échanger une autre nourriture', 'Trade another food')}</button>` : ''}` : `<p class="gd-note">${t('Niveau maximal', 'Max level')}</p>`}</div>`;
+  }
   /* Le prochain rival : on voit sa classe, sa façon de jouer et son groupe avant de l'affronter */
   function rivalCard(dr) {
     const sty = rivalSty(dr.w), S = Garde.STYLES[sty], R = RIVAL[sty]; let bust = ''; try { bust = pclImg(S.hero, 54); } catch (e) {}
@@ -205,17 +221,18 @@ const GardeUI = (function () {
     let bust = ''; try { if (hk) bust = pclImg(hk, 54); } catch (e) {}
     /* un nom dont un mot est long s'écrit plus petit : il tient sur une carte étroite sans être coupé au milieu */
     const fs = n => { const w = Math.max(...n.split(/[\s-]+/).map(x => x.length)); return w >= 10 ? ' style="--fs:8.6px;--fv:2.39vw"' : w === 9 ? ' style="--fs:9.4px;--fv:2.61vw"' : ''; };
-    const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (locked(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
-      return `<div class="gd-fam${on ? ' on' : ''}" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 12)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
-    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="--c:${col(k)};--r:${RAR[Garde.RAR[k]].c}"><img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 20)}</span>`; };
+    const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (hid(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
+      if (locked(k)) return `<div class="gd-fam lock seen" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t('pas encore éclos', 'not hatched yet'))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b></button><span class="gd-ck no" aria-hidden="true">${icon('lock', 13)}</span></div>`;
+      return `<div class="gd-fam${on ? ' on' : ''}" style="--c:${col(k)};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 12)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button><button class="gd-ck" data-g="pick" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${E((on ? t('Retirer', 'Remove') : t('Prendre', 'Take')) + ' ' + nm(k))}">${icon(on ? 'check' : 'plus', 15)}</button></div>`; };
+    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="--c:${col(k)};--r:${RAR[Garde.RAR[k]].c}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 20)}</span>`; };
     el.innerHTML = `<div class="gd-home"><div class="gd-top"><button class="gd-ib" data-g="close" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><b>${t('La Garde du Refuge', 'Guarding the Refuge')}</b><span class="gd-tag">${t('Mode test', 'Test mode')}</span></div>
       <div class="gd-list">
         <div class="gd-hs"><span class="gd-hp">${bust || heroIc(hk, 26)}</span><span class="gd-ht"><small>${hk ? t('Ton héros', 'Your hero') + ' : ' + E(pclName(hk)) : t('Sans classe', 'No class yet')}</small><b>${icon('zap', 14)} ${t(...H.n)}</b><i>${t(...H.d)}${hk ? '' : ' ' + t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</i><i class="gd-fo">${(hp => hp ? t(`Niveau ${heroLvl()} : pouvoir rechargé ${hp} % plus vite.`, `Level ${heroLvl()}: power recharges ${hp}% faster.`) + ' ' : '')(Math.round((force([]).hw - 1) * 100))}${(g => g ? t(`Équipement : +${g} % de dégâts pour tous.`, `Gear: +${g}% damage for all.`) + ' ' : '')(gearPct())}${t('Ton rival a toujours ta force.', 'Your rival always matches your strength.')}</i></span></div>
         <div class="gd-cnt${n === 5 ? ' ok' : ''}"><div class="gd-tabs" role="tablist">${[0, 1, 2].map(i => `<button class="${i === cur ? 'on' : ''}" data-g="deck" data-i="${i}" role="tab" aria-selected="${i === cur}">${t('Groupe', 'Party')} ${i + 1}</button>`).join('')}</div><span>${n} ${t('sur', 'of')} 5</span></div>
         <div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
         ${dr.w + dr.l ? `<span class="gd-rec">${icon('trophy', 14)} ${dr.w} ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</span>` : ''}
-        ${rivalCard(dr)}
-        ${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(locked) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}
+        ${larder()}${rivalCard(dr)}
+        ${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}
       </div>
       <div class="gd-foot">${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b>${icon('swords', 18)} ${t('Affronter un rival', 'Face a rival')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b>${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
         : `<button class="gd-go no" data-g="play">${n < 5 ? t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar')) : ''}</button>`}</div></div>`;
@@ -232,17 +249,19 @@ const GardeUI = (function () {
     pop = k;
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop" data-g="pop-x"><div class="gd-sheet" style="--c:${col(k)};--r:${rar.c}"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button>
       <div class="gd-one"><canvas width="288" height="288" data-s="${u ? stageOf(u.rk) : 2}"></canvas><img src="${famSrc(k, u ? stageOf(u.rk) : 2)}" alt=""></div><h3>${E(nm(k))}</h3>
-      <p class="gd-chips"><span class="r">${t(...rar.n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
+      <p class="gd-chips"><span class="r">${t(...rar.n)}</span><span class="f" style="--f:${GF_FAM[gfOf(k)].c}">${t(...GF_FAM[gfOf(k)].n)}</span><span>${t(...ROLES[kd[0]])}</span>${u ? `<span>${t('Rang', 'Rank')} ${u.rk}</span><span>${t('Niveau', 'Level')} ${Garde.lvOf(st, k)}</span>` : ''}</p>
       <p class="gd-role">${(x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k]))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
       <div class="gd-stats"><span><small>${t('Dégâts', 'Damage')}</small><b>${Math.round(F.d * (u ? (st.pw[k] || 1) : famMul(k)))}</b></span><span><small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span><small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
-      <div class="gd-stats one"><span><small>${t('Sa force dans Runelift', 'Its strength in Runelift')}</small><b>${(pc => pc ? t(`Niveau ${famLvl(k)} : +${pc} % de dégâts`, `Level ${famLvl(k)}: +${pc}% damage`) : t('Niveau', 'Level') + ' ' + famLvl(k))(Math.round((famMul(k) - 1) * 100))}</b></span></div>
+      ${live ? '' : locked(k) ? `<div class="gd-feed lock">${icon('lock', 18)} ${t('Pas encore éclos. Son œuf t’attend au Couvoir du Refuge, dans le Village.', 'Not hatched yet. Its egg is waiting at the Refuge Hatchery, in the Village.')}</div>` : feedBox(k)}
       <div class="gd-stats one"><span><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small><b>${E(upg(k))}</b></span></div>
-      ${!live && scr === 'home' ? `<button class="gd-go gd-add${(pickSet || []).includes(k) ? ' out' : ''}" data-g="pick" data-k="${k}">${(pickSet || []).includes(k) ? t('Retirer du groupe', 'Remove from party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}
+      ${!live && scr === 'home' && !locked(k) ? `<button class="gd-sec gd-add${(pickSet || []).includes(k) ? ' out' : ''}" data-g="pick" data-k="${k}">${(pickSet || []).includes(k) ? t('Retirer du groupe', 'Remove from party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}
       <h4 class="gd-th">${t('Runes', 'Runes')}<small>${live ? t('Gravées avant la partie', 'Engraved before the game') : t('Une par palier, à changer quand tu veux', 'One per tier, change it anytime')}</small></h4>
-      <div class="gd-tree"><div class="gd-tier">${node(R[0])}${lv(10)}${node(R[1])}</div><div class="gd-tier lock">${soon()}${lv(20)}${soon()}</div><div class="gd-tier lock one">${lv(30)}${soon()}</div></div>
-      <p class="gd-note">${t('Premier palier ouvert à tous pendant l’essai. Les paliers 20 et 30 arrivent plus tard.', 'First tier open to everyone during the trial. Tiers 20 and 30 come later.')}</p></div></div>`);
+      <div class="gd-tree"><div class="gd-tier">${node(R[0])}${lv(5)}${node(R[1])}</div><div class="gd-tier lock">${soon()}${lv(10)}${soon()}</div><div class="gd-tier lock one">${lv(15)}${soon()}</div></div>
+      <p class="gd-note">${t('Premier palier ouvert à tous pendant l’essai. Les paliers 10 et 15 arrivent plus tard.', 'First tier open to everyone during the trial. Tiers 10 and 15 come later.')}</p></div></div>`);
     try { const bx = el.querySelector('.gd-pop .gd-one'), c = bx.querySelector('canvas'), s = +c.dataset.s, sh = new Image(); sh.src = famSrc(k, s, 'c'); FamMove.live(c, def(k).p, s, bx.querySelector('img'), sh, () => bx.classList.add('mv')); } catch (e) {}   /* il bouge ; le toucher le fait attaquer */
   }
+  /* redessine l'accueil sans perdre la position de la liste ni la fiche ouverte */
+  function keepList(fn) { const p = el.querySelector('.gd-pop'), sc = (el.querySelector('.gd-list') || {}).scrollTop || 0; fn(); const L = el.querySelector('.gd-list'); if (L) L.scrollTop = sc; if (p) el.appendChild(p); }
   function popClose() { const p = el && el.querySelector('.gd-pop'); if (p) p.remove(); pop = null; }
 
   /* ---------- Partie ---------- */
@@ -691,6 +710,9 @@ const GardeUI = (function () {
     if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k); if (i >= 0) pickSet.splice(i, 1); else if (pickSet.length < 5) pickSet.push(k); else { sfx('tick'); const c = el.querySelector('.gd-cnt > span'); if (c) { c.classList.remove('gd-bump'); void c.offsetWidth; c.classList.add('gd-bump'); } return; }
       if (pickSet.length === 5) { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); } sfx('lock'); const sc = el.querySelector('.gd-list').scrollTop, inPop = !!b.closest('.gd-pop'); popClose(); home(); el.querySelector('.gd-list').scrollTop = sc; if (inPop && pickSet.includes(k)) { /* ajouté depuis la fiche : on revient à la collection */ } return; }
     if (a === 'tree') return tree(b.dataset.k);
+    if (a === 'food') { sfx('card'); return foodPop(b.dataset.f); }
+    if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }
+    if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } return; }
     if (a === 'deck') { const o = ls(); o.di = +b.dataset.i || 0; lsPut(o); pickSet = null; sfx('card'); return home(); }
     if (a === 'rune') { const o = ls(), ru = runes(); ru[b.dataset.k] = ru[b.dataset.k] === b.dataset.r ? '' : b.dataset.r; o.ru = ru; lsPut(o); sfx('lock'); const sc = el.querySelector('.gd-list').scrollTop; popClose(); home(); el.querySelector('.gd-list').scrollTop = sc; tree(b.dataset.k); return; }
     if (!st || st.over) return;
