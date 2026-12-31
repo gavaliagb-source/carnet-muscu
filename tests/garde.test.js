@@ -512,3 +512,9 @@ test('sons : chaque matière d’attaque a sa voix', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../src/js/compagnon/garde-tirs.js'), 'utf8'), V = require('../src/js/compagnon/garde-sons.js');
   const h = new Set([...src.matchAll(/\bh: '([a-z]+)'/g)].map(m => m[1])); assert.ok(h.size > 25); h.forEach(x => assert.ok(V.M[V.VOIX[x]], x));
 });
+
+test('bilan d’une défaite : un fait vrai, dans l’ordre d’utilité, et jamais vide', () => {
+  global.Garde = G; const B = require('../src/js/compagnon/garde-bilan.js'), d = G.duel({seed: 3, level: 3}), A = d.a, R = d.b, nom = k => k; A.wave = 3; A.hn = 1; A.shards = 900; R.lives = 1;
+  let r = B.dire(A, R, nom); assert.ok(r.presque && /900/.test(r.fait[0]) && /900/.test(r.fait[1])); A.shards = 0; R.lives = 2; A.rl = 6; r = B.dire(A, R, nom); assert.ok(!r.presque && /6 rangs/.test(r.fait[0]));
+  A.rl = 0; A.hn = 0; assert.match(B.dire(A, R, nom).fait[0], /héros/); A.hn = 1; A.grid.fill({k: A.deck[0], rk: 1}); assert.ok(B.dire(A, R, nom).fait[0].length > 20); delete global.Garde;
+});

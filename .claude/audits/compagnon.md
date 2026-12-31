@@ -299,3 +299,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - `garde-sons.js` : une voix par matière d'attaque (`VOIX`, tiré de `GardeTirs.T[k].h`), hauteurs jamais pareilles, au plus un coup toutes les 85 ms ; « poc » qui monte à la file ; fusion en accord qui grandit avec le rang ; danger, cinq dernières secondes, Éclats, vie perdue. Écoute à l'aveugle contre l'ancienne version : la nouvelle préférée « sans hésiter » (agréable 7 contre 2,5), mais trop basse, d'où `V` = 1,5 et `RogueMusic.fond(0.6)` pendant un combat.
 - Un nouveau familier : son `h` dans `GardeTirs.T` doit avoir une entrée dans `VOIX` (sinon « bois »). Test dans `garde.test.js`.
 - **Échelle** : le rival 5 était plus facile que le 3 (24/24 contre 21/24). Butins 5 à 9 relevés. `DU.deb` : les deux premières vagues poussent plus dès le rival 2.
+
+### 49e passe (31 déc. 2026, après-midi) : le Reflet se comprend, la fin de duel donne envie d'une autre partie
+- **Reflet** : dans la barre du milieu, une jauge bleue contre rouge (`d.jr`) remplace « Envoyé / Reçu ». **Élite** : cercle d'or au sol. **Élan** : trait vers chaque voisin au moment de la fusion. **+N du rival** : pastille rouge (`texts[].pil`). Conseils : lettrage du jeu, espaces insécables (`wrapTx`). « Au suivant! » attend qu'il ne reste aucun boss (celui qui se dédouble).
+- **Verdict** (`GardeMoments.verdict`) : bandeau en travers de l'écran dès la chute, or et confettis ou ardoise.
+- **Bilan** (`garde-bilan.js`) : après une défaite, un fait mesuré puis quoi essayer (`st.rl` rangs perdus aux boss, `st.hn` pouvoirs lancés). Barre du passe (`passBar`), coffre montré avec sa progression, pas deux fois les mêmes tuiles.
+- **Écran « Contre »** : la ruse du rival sous sa carte ; phrases sans « il » (l'Économe a un portrait de femme).

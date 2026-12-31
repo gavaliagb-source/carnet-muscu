@@ -236,7 +236,7 @@ const Garde = (() => {
     else if (h === 'mr') { if (!live.length) return false; const f = live[0]; hurt(st, f, big(f) ? f.max * 0.15 : f.hp + 1, -2); }
     else if (h === 'rs') { const ok = units.filter(i => st.grid[i].rk < RK_MAX); if (!ok.length) return false; const i = ok[Math.floor(st.R() * ok.length)]; st.grid[i].rk++; st.ev.push({t: 'up', i}); }
     else if (h === 'ms') { const n = Math.round(cost(st) * 2 * (st.eco || 1)); st.shards += n; st.ev.push({t: 'gain', i: units.length ? units[0] : 7, n}); }
-    st.hc = 0; st.ev.push({t: 'hero', h}); return true;
+    st.hc = 0; st.hn = (st.hn || 0) + 1; st.ev.push({t: 'hero', h}); return true;
   }
   /* Un toucher réveille un familier endormi par un boss */
   function wake(st, i) { const u = st.grid[i]; if (st.over || !u || !(u.sleep > 0)) return false; u.sleep = 0; st.ev.push({t: 'wake', i}); return true; }
@@ -536,7 +536,7 @@ const Garde = (() => {
     (st.men = st.men || {})[f.pow] = 1; bossCast(st, f); if (st.hold) f.powT *= plein(st) ? DU.pw2 : DU.pw;   /* en duel il y a un boss à chaque vague : doux aux vagues 1 et 2, ils frappent à plein régime ensuite (31 déc. 2026 : les ignorer ne coûtait rien) */
   }
   /* Règle unique dès la vague DU.dur (31 déc. 2026) : une attaque de boss qu'on n'a pas contrée coûte UN RANG (un rang 1 disparaît). Contrer : réveiller, retenir la rangée, fusionner le marqué ou le malade, vider la case, ou abattre le boss avant. */
-  function perdRang(st, i) { const u = st.grid[i]; if (!u || !plein(st)) return false; if (u.rk <= 1) { st.grid[i] = null; st.ev.push({t: 'judged', i, lost: 1}); return true; } u.rk--; st.ev.push({t: 'judged', i}); return false; }
+  function perdRang(st, i) { const u = st.grid[i]; if (!u || !plein(st)) return false; st.rl = (st.rl || 0) + 1; if (u.rk <= 1) { st.grid[i] = null; st.ev.push({t: 'judged', i, lost: 1}); return true; } u.rk--; st.ev.push({t: 'judged', i}); return false; }
   const plein = st => !!st.hold && st.wave >= DU.dur;
   function bossCast(st, f) {
     const idx = st.grid.map((u, i) => u ? i : -1).filter(i => i >= 0);

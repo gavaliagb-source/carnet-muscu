@@ -146,6 +146,7 @@ js/compagnon/garde-vedette.js
 js/compagnon/garde-amis.js
 js/compagnon/garde-fusion.js
 js/compagnon/garde-sons.js
+js/compagnon/garde-bilan.js
 js/compagnon/familier-noel.js
 js/compagnon/enclos.js
 js/compagnon/expedition.js

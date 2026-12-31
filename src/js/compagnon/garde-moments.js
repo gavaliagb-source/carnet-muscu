@@ -35,8 +35,18 @@ const GardeMoments = (() => {
       if (ok) { cx.save(); cx.translate(X, y); cx.rotate(t * 0.6); cx.fillStyle = 'rgba(255,214,90,.55)'; for (let m = 0; m < 10; m++) { cx.rotate(0.6283); cx.beginPath(); cx.moveTo(-R * 0.12, 0); cx.lineTo(-R * 0.3, -R * 1.65); cx.lineTo(R * 0.3, -R * 1.65); cx.lineTo(R * 0.12, 0); cx.fill(); } cx.restore(); }
       cx.fillStyle = '#17112e'; cx.beginPath(); cx.arc(X, y + 2, R + 7, 0, 7); cx.fill(); cx.fillStyle = '#ffc94d'; cx.beginPath(); cx.arc(X, y, R + 4.5, 0, 7); cx.fill();
       const pas = q < 0.7 ? q / 0.075 : 0.7 / 0.075 + (q - 0.7) / 0.15; face(ok ? kd : L[(Math.floor(pas) + j * 3) % L.length], X, y, R); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(X - R * 0.32, y - R * 0.55, R * 0.34, R * 0.16, -0.5, 0, 7); cx.fill(); });
-    if (ok && t < fin + 0.25) { const s = n > 1 ? n + ' boss' : nom(K[0]), im = mot(s, 21), z = 1 + saut * 0.3; cx.globalAlpha = k; cx.drawImage(im, x - im.w * z / 2, y + r + 12 - im.b * z + 16, im.w * z, im.h * z); }
+    if (ok && t < fin + 0.25) { const s = n > 1 ? n + ' boss' : nom(K[0]), im = mot(s, 21), z = 1 + saut * 0.3; cx.globalAlpha = k; { const w = im.w * z + 22, h = 30; cx.fillStyle = '#17112e'; cx.beginPath(); cx.roundRect ? cx.roundRect(x - w / 2, y + r + 5, w, h, 15) : cx.rect(x - w / 2, y + r + 5, w, h); cx.fill(); cx.strokeStyle = '#ffc94d'; cx.lineWidth = 2.5; cx.stroke(); } cx.drawImage(im, x - im.w * z / 2, y + r + 12 - im.b * z + 16, im.w * z, im.h * z); }
     cx.restore();
   }
-  return {pose, anneau, plus, aspire, portail, boule, TOMBE, FIN: 2300};
+  /* Le verdict, en travers de l'écran dès que le dernier cœur tombe : or et confettis, ou ardoise. t = secondes depuis la chute */
+  function verdict(cx, x, y, t, gagne, W, H, mot, s) {
+    if (t < 0.12) return; const q = t - 0.12, k = Math.min(1, q / 0.24), z = k < 1 ? 0.4 + 0.6 * (1 + 2.6 * Math.pow(k - 1, 3) + 1.6 * Math.pow(k - 1, 2)) : 1 + 0.012 * Math.sin(q * 5), h = 84 * z;
+    cx.save(); cx.globalAlpha = 0.42 * k; cx.fillStyle = '#0d0a28'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
+    if (gagne) { cx.save(); cx.translate(x, y); cx.rotate(q * 0.25); cx.fillStyle = 'rgba(255,214,90,.28)'; for (let i = 0; i < 12; i++) { cx.rotate(Math.PI / 6); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-W * 0.13 * k, -W * 0.9 * k); cx.lineTo(W * 0.13 * k, -W * 0.9 * k); cx.fill(); } cx.restore(); }
+    cx.fillStyle = '#17112e'; cx.fillRect(0, y - h / 2 - 5, W, h + 10); const g = cx.createLinearGradient(0, y - h / 2, 0, y + h / 2); (gagne ? ['#ffe27a', '#ffc02e', '#f0902a'] : ['#8d95b8', '#626a92', '#474d74']).forEach((c, i) => g.addColorStop(i / 2, c)); cx.fillStyle = g; cx.fillRect(0, y - h / 2, W, h); cx.fillStyle = 'rgba(255,255,255,.4)'; cx.fillRect(0, y - h / 2, W, 5 * z);
+    const im = mot(s, 50), f = Math.min(1, (W - 40) / im.w) * z; cx.drawImage(im, x - im.w * f / 2, y - im.h * f / 2, im.w * f, im.h * f);
+    if (gagne) for (let i = 0; i < 46; i++) { const r = j => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return v - Math.floor(v); }, a = -Math.PI * (0.05 + 0.9 * r(1)), v = 260 + 380 * r(2), px = x + (r(3) - 0.5) * W * 0.7 + Math.cos(a) * v * q * 0.55, py = y + Math.sin(a) * v * q + 420 * q * q, c = 5 + 6 * r(4); if (py > H + 20) continue; cx.save(); cx.translate(px, py); cx.rotate(q * (4 + 6 * r(5)) + i); cx.scale(1, Math.cos(q * 9 + i)); cx.fillStyle = ['#ffd23e', '#ff5a7a', '#4fc3ff', '#7be05a', '#c77bff'][i % 5]; cx.fillRect(-c / 2, -c / 3, c, c * 0.66); cx.restore(); }
+    cx.restore();
+  }
+  return {pose, anneau, plus, verdict, aspire, portail, boule, TOMBE, FIN: 2300};
 })();
