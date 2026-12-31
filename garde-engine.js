@@ -173,7 +173,9 @@ const Garde = (() => {
     let back = 0; [A, B].forEach(u => { if (FAM[u.k].refund) back += FAM[u.k].refund * u.rk * (st.ru[u.k] === 'relique' ? 2 : 1); });
     if (back) { back = Math.round(back * (st.eco || 1)); st.shards += back;   /* comme tout gain d'un rival de duel */ st.ev.push({t: 'gain', i: b, n: back}); }
     const graft = A.k !== B.k, up = graft && st.ru.axolotl === 'greffe' && rk < RK_MAX && st.R() < 0.2;   /* Greffe vive : deux rangs d'un coup */
-    st.grid[a] = null; st.grid[b] = {k, rk: rk + (up ? 1 : 0), cd: 0.4, n: 0}; st.ev.push({t: 'fus', a, b, k: A.k, rk: st.grid[b].rk}); if (up) st.ev.push({t: 'up', i: b});
+    st.grid[a] = null; st.grid[b] = {k, rk: rk + (up ? 1 : 0), cd: 0.4, n: 0}; st.ev.push({t: 'fus', a, b, k: A.k, rk: st.grid[b].rk});
+    /* L'élan (duel) : une fusion donne un coup de fouet aux quatre voisins de la case d'arrivée, plus long quand le rang est haut. OÙ on fusionne devient un choix (31 déc. 2026, propriétaire : « mes choix changent pas grand-chose »). */
+    if (st.hold) around(b).forEach(j => { const v = st.grid[j]; if (v) v.fou = Math.max(v.fou || 0, DU.fouT + 0.5 * st.grid[b].rk); }); if (up) st.ev.push({t: 'up', i: b});
     feed(st, b, sAt, sAt === a || sAt === b, k === st.vd);
     if (graft && st.ru.axolotl === 'bouture' && st.R() < 0.35) { st.grid[a] = {k: 'axolotl', rk: 1, cd: 0.4, n: 0}; st.ev.push({t: 'grow', i: a}); }   /* Bouture : un petit repousse sur la case laissée */
     if (graft && on(st, 'axolotl5a')) st.grid[b].dash = 6;
@@ -326,7 +328,7 @@ const Garde = (() => {
     let m = st.grid[i] && (st.grid[i].dash > 0 || (st.sur && st.sur[st.grid[i].k] > 0)) ? 2 : 1;
     if (st.ru.pegase === 'cendre') around(i).forEach(j => { const u = st.grid[j]; if (u && u.k === 'pegase' && !(u.sleep > 0)) m += 0.06 + 0.02 * (u.rk - 1); });
     if (st.deck.includes('ecureuil') || st.grid.some(u => u && u.k === 'ecureuil')) around(i).concat(st.ru.ecureuil === 'pluie' ? diags(i) : []).forEach(j => { const u = st.grid[j]; if (u && u.k === 'ecureuil' && !(u.sleep > 0)) m += (st.ru.ecureuil === 'jardinier' ? 0.27 : FAM.ecureuil.water) + 0.04 * (u.rk - 1) + 0.03 * lvp(st, 'ecureuil'); });
-    const u = st.grid[i]; if (u) { const C = FAM[u.k]; if (C.hour) m += C.hour * rule(st, i); if (C.hue && hueOn(st, u, 3)) m += st.ru.cameleon === 'vernis' ? 1.3 : 1; }
+    const u = st.grid[i]; if (u && u.fou > 0) m *= DU.fou; if (u) { const C = FAM[u.k]; if (C.hour) m += C.hour * rule(st, i); if (C.hue && hueOn(st, u, 3)) m += st.ru.cameleon === 'vernis' ? 1.3 : 1; }
     return m + speedTree(st, i);
   }
   /* Phalène : les voisins frappent plus fort (avec « halo », les diagonales aussi) */
@@ -598,7 +600,7 @@ const Garde = (() => {
       if (u.mark > 0 && (u.mark -= dt) <= 0) { const o = st.deck.filter(k => k !== u.k); u.k = o[Math.floor(st.R() * o.length)]; u.mark = 0; st.ev.push({t: 'chaos', i}); if (perdRang(st, i)) return; }
       if (u.sleep > 0) { if ((u.sleep -= dt) <= 0) { u.sleep = 0; perdRang(st, i); } return; }
       if (u.nap > 0) { u.nap -= dt; if (u.ron > 0) u.ron -= dt; return; }
-      if (u.dash > 0) u.dash -= dt; if (u.mar > 0) u.mar -= dt; if (u.wat > 0) u.wat -= dt; if (u.all > 0) u.all -= dt; if (u.ron > 0) u.ron -= dt;
+      if (u.dash > 0) u.dash -= dt; if (u.fou > 0) u.fou -= dt; if (u.mar > 0) u.mar -= dt; if (u.wat > 0) u.wat -= dt; if (u.all > 0) u.all -= dt; if (u.ron > 0) u.ron -= dt;
       if (FAM[u.k].root) { if (!u.ini) { u.ini = 1; } if (!u.age) u.br = 0; u.age = (u.age || 0) + dt * (st.ru.ours === 'seve' ? 2 : 1);
         if (on(st, 'ours10b') && (u.br = (u.br || 0) + dt) >= 10) { const f = st.foes.filter(f => f.hp > 0 && f.type !== 'p').sort((a, b) => b.p - a.p)[0]; if (f) { u.br = 0; stunF(f, 1, 0.3); st.ev.push({t: 'zone', p: f.p, k: 'ours'}); } } }
       const dq = on(st, 'ecureuil5b') && u.k !== 'ecureuil' && nextTo(st, i, 'ecureuil').length ? dt * 1.2 : dt;
@@ -636,7 +638,7 @@ const Garde = (() => {
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
   /* cs : ce que chaque invocation ajoute au prix de la suivante. rm : force de plus par rang. Avec rew × 1,4 : 9 fusions par minute au lieu de 3, rang 5 atteint au lieu de 3 (31 déc. 2026). */
-  const DU = {cs: 5, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 210, m: 0, x: 9.8, p: 0}, rg: 0.1,
+  const DU = {cs: 5, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 6, next: 2.4, dix: 13, goutte: 9, avance: 40, fou: 2, fouT: 2.5, fouV: 0.25, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 100, m: 0, x: 9.8, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
@@ -695,7 +697,7 @@ const Garde = (() => {
         both((st, who) => { const add = sh * (who === 'a' ? d.ref.b : d.ref.a) / nb; st.foes = st.foes.filter(f => f.type !== 'p'); st.bossLeak = 0;
           d.kinds.forEach((pow, j) => addFoe(st, 'b', -0.07 * j, {pow, hp: bossHp(d.wave, nb) * pK(d, d.wave) + add, spd: DU.bspd})); st.ev.push({t: 'boss', kinds: d.kinds.slice(), add: Math.round(add * nb)}); bossTree(st); }); }
     } else if (d.ph === 'boss') {
-      if (!d.first) both((st, who) => { if (!d.first && !bossUp(st) && !st.bossLeak) { d.first = who; st.eco = (st.eco || 1) * DU.first; st.ev.push({t: 'first'}); } });
+      if (!d.first) both((st, who) => { if (!d.first && !bossUp(st) && !st.bossLeak) { d.first = who; st.eco = (st.eco || 1) * DU.first; const n = Math.round(DU.avance * (1 + DU.rgb * (st.wave - 1))); st.shards += n; st.ev.push({t: 'first', n}); } });
       if (!d.raged && -d.pt >= DU.rage) { d.raged = 1; both(st => { let n = 0; st.foes.forEach(f => { if (f.type === 'b' && f.hp > 0) { f.firm = 1; f.spd *= 1.5; n++; } }); if (n) st.ev.push({t: 'rage'}); }); }
       /* 31 déc. 2026 : le plus rapide attendait 37 à 56 s par duel devant un chemin vide. Il n'attend plus que DU.att secondes ; le plus lent garde ses boss pendant la vague suivante, emballés. */
       const seul = bossUp(A) !== bossUp(B); d.seul = seul ? (d.seul || 0) + dt : 0; const presse = seul && d.seul >= DU.att;
@@ -704,6 +706,10 @@ const Garde = (() => {
     }
     both(st => { st.bossIn = d.ph === 'run' ? d.pt : d.ph === 'ref' || d.ph === 'boss' ? 0 : 99; });   /* pour botAct : secondes avant le Reflet */
     step(A, dt); step(B, dt);
+    /* Pendant le Reflet et le boss, on gagne en frappant : une goutte par seconde sur le Reflet, une poignée à chaque dixième de vie du boss. Avant, la réserve ne bougeait pas pendant 20 secondes sur 60 (relevé au film, 31 déc. 2026). */
+    both(st => { const butin = (f, n) => { n = Math.round(n * (1 + DU.rgb * (st.wave - 1)) * (st.eco || 1)); st.shards += n; st.ev.push({t: 'butin', p: f.p, n}); };
+      for (const f of st.foes) { if (f.type === 'p') { const s = Math.floor(d.wt - d.pt); if (s > (f.go || 0) && st.ref > (f.vu || 0)) { f.go = s; f.vu = st.ref; butin(f, DU.goutte); } }
+        else if (f.type === 'b' && !f.half) { const n = Math.min(10, Math.floor(10 * (1 - Math.max(0, f.hp) / f.max) + 1e-9)); if (n > (f.dx || 0) && f.hp > 0) { butin(f, DU.dix * (n - (f.dx || 0)) / d.kinds.length); f.dx = n; } } } });
     duelSend(d, A, B, 'a'); duelSend(d, B, A, 'b');
     if ((d.botT -= dt) <= 0) { d.botT = d.botEvery; botAct(B); }
     if (B.ev.length) { d.bev.push(...B.ev); B.ev.length = 0; if (d.bev.length > 160) d.bev.splice(0, d.bev.length - 160); }
@@ -761,7 +767,9 @@ const Garde = (() => {
     return st.deck.reduce((n, k) => n + put(k, B.rk + 1), 0) / 5;
   }
   /* La meilleure fusion (rang max au plus) ; un joueur distrait prend la première qu'il voit */
-  function pickMerge(st, max, lazy) { let q = null, bv = -1; for (let a = 0; a < SLOTS; a++) if (st.grid[a] && st.grid[a].rk <= max) for (let b = 0; b < SLOTS; b++) if (canMerge(st, a, b)) { if (lazy) return [a, b]; const v = mergeVal(st, a, b); if (v > bv) { bv = v; q = [a, b]; } } return q; }
+  /* ce que l'élan rapporterait aux voisins de b, dans la même monnaie que boardVal */
+  function elanVal(st, a, b) { if (!st.hold) return 0; let n = 0; around(b).forEach(j => { const v = j !== a && st.grid[j]; if (v) n += FAM[v.k].d / FAM[v.k].i * v.rk * rkMul(st, v.rk) * (1 + 0.5 * (lvOf(st, v.k) - 1)); }); return n * (DU.fou - 1) * DU.fouV; }
+  function pickMerge(st, max, lazy) { let q = null, bv = -1; for (let a = 0; a < SLOTS; a++) if (st.grid[a] && st.grid[a].rk <= max) for (let b = 0; b < SLOTS; b++) if (canMerge(st, a, b)) { if (lazy) return [a, b]; const v = mergeVal(st, a, b) + elanVal(st, a, b); if (v > bv) { bv = v; q = [a, b]; } } return q; }
   /* Le meilleur échange du Rouillard, s'il rapporte au moins 3 % */
   function pickSwap(st) {
     let q = null, bv = boardVal(st, st.grid) * 1.03;

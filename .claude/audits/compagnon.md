@@ -285,3 +285,11 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Tirs du rival : 18 à la fois au plus et plus petits (Gemini : « soupe jaune » au-dessus de son plateau). Chiffres critiques plus petits et plus brefs.
 - Pour revoir la fusion image par image : film à horloge fausse (`requestAnimationFrame` remplacé), une image toutes les 40 ms.
 - Gemini a avoué ne pas pouvoir compter les fusions dans une vidéo du jeu modèle : ne pas citer de chiffre comparatif comme mesuré.
+
+### 47e passe (31 déc. 2026, après-midi) : deux critiques à neuf, un joueur au doigt
+- MÉTHODE : `humain.js` (hors dépôt) filme un duel joué par de vrais événements de doigt ; chaque film va dans une NOUVELLE conversation Gemini, sans lui dire ce qui a changé. Les deux premières notes (lisibilité 4 et 3 sur 10) pointaient le même endroit : le chemin de gauche.
+- **Chemin lisible** : un petit monstre a une barre (`foeBar`), plus de chiffre de vie ni de dégâts ; chiffres seulement pour le premier de la file, Élites, boss, Reflet, coups critiques. Croissants et tirs plus petits, grosseur selon le rang (`s.rk`).
+- **L'élan** (idée d'un testeur) : en duel, une fusion fait attaquer ses 4 voisins 2 fois plus vite pendant `DU.fouT` + 0,5 × rang secondes (`u.fou`). Chevrons montants (`GardeFusion.elan`), voisins allumés pendant qu'on tient (`promis`), conseil `e`. Les rivaux en tiennent compte (`elanVal`). OÙ on fusionne compte.
+- **Plus de temps mort** : le Reflet donne `DU.goutte` Éclats par seconde quand on le frappe, le boss `DU.dix` à chaque dixième de vie, le premier à finir `DU.avance` ; Reflet 6 s, pause 2,4 s. Récompense du boss baissée d'autant (210 → 100).
+- **Boss** : bandeau = nom + quoi faire (`B.g`), 1,6 s. **Héros** : onde du bouton au bout du chemin (`ondeDraw`).
+- PIÈGE shader : un bruit pris sur l'angle (`atan`) laisse une couture à gauche ; prendre `cos, sin`. Grand anneau : `cer` (net), pas `ring`.

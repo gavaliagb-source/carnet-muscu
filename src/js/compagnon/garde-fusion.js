@@ -18,6 +18,18 @@ const GardeFusion = (() => {
     const n = haut ? 12 : 8, k = cap(q / 460); for (let i = 0; i < n; i++) { const a = i * 6.283 / n + F.b * 0.7, r = z * (0.3 + (i % 2 ? 0.82 : 0.58) * out(k) * g), s = z * (i % 2 ? 0.1 : 0.075) * (k < 0.5 ? 1 : 2 * (1 - k)); if (s < 0.5) continue; cx.save(); cx.globalAlpha = 1; cx.translate(Math.cos(a) * r, Math.sin(a) * r + k * k * z * 0.22); cx.rotate(a + k * 3); cx.strokeStyle = D; cx.fillStyle = i % 2 ? '#ffe06a' : C; branches(cx, 4, s * 1.5, 0.42, 3); cx.restore(); }
     cx.restore(); return true;
   }
-  return {pose, saut, VOL, FIN};
+  /* L'élan : les voisins d'une fusion attaquent deux fois plus vite. Des chevrons montent derrière eux tant que ça dure ; ils clignotent à la fin. */
+  function chevron(cx, x, y, w, c) { cx.beginPath(); cx.moveTo(x - w, y + w * 0.62); cx.lineTo(x, y - w * 0.32); cx.lineTo(x + w, y + w * 0.62); cx.strokeStyle = D; cx.lineWidth = w * 1.1; cx.stroke(); cx.strokeStyle = c; cx.lineWidth = w * 0.55; cx.stroke(); }
+  function elan(cx, x, y, z, now, reste, i, petit) {
+    if (reste < 0.8 && Math.sin(now / 45) > 0.2) return; cx.save(); cx.lineJoin = cx.lineCap = 'round';
+    for (let s = -1; s <= 1; s += 2) for (let j = 0; j < 2; j++) { const k = (now / 620 + j / 2 + i * 0.13 + (s > 0 ? 0.25 : 0)) % 1; cx.globalAlpha = Math.min(1, k * 5, (1 - k) * 4); chevron(cx, x + s * z * 0.39, y + z * (0.26 - 0.62 * k), z * (petit ? 0.07 : 0.085), '#ffd23e'); }
+    cx.restore();
+  }
+  /* pendant qu'on tient : trait et chevron vers chaque voisin qui en profitera */
+  function promis(cx, b, a, z, now) {
+    const p = 0.5 + 0.5 * Math.sin(now / 110), k = (now / 420) % 1, x = b.x + (a.x - b.x) * (0.35 + 0.35 * k), y = b.y + (a.y - b.y) * (0.35 + 0.35 * k), r = Math.atan2(a.y - b.y, a.x - b.x) + Math.PI / 2;
+    cx.save(); cx.lineJoin = cx.lineCap = 'round'; cx.strokeStyle = D; cx.lineWidth = 6; cx.beginPath(); cx.arc(a.x, a.y, z * 0.45, 0, 7); cx.stroke(); cx.strokeStyle = `rgba(255,210,62,${0.6 + 0.4 * p})`; cx.lineWidth = 3.5; cx.stroke(); cx.translate(x, y); cx.rotate(r); chevron(cx, 0, 0, z * 0.13, '#ffd23e'); cx.restore();
+  }
+  return {pose, saut, elan, promis, VOL, FIN};
 })();
 if (typeof module !== 'undefined') module.exports = GardeFusion;

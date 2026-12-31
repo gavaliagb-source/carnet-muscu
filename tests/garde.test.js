@@ -495,3 +495,15 @@ test('fusion : un signal par fusion, et le nouveau jaillit puis se pose', () => 
   const e = st.ev.filter(x => x.t === 'fus'); assert.equal(e.length, 1); assert.deepEqual([e[0].a, e[0].b, e[0].k, e[0].rk], [0, 7, st.deck[0], 3]);
   assert.equal(F.saut(0), 0); assert.ok(Math.max(...Array.from({length: 34}, (_, i) => F.saut(i / 100))) > 1.12, 'plus gros que nature un instant'); assert.equal(F.saut(1), 1);
 });
+
+test('duel : une fusion donne de l’élan à ses quatre voisins, et eux seuls', () => {
+  const st = G.duel({seed: 1, level: 5}).a, k = st.deck[0]; st.grid.fill(null); [0, 2, 6, 7, 8, 12, 14].forEach(i => { st.grid[i] = {k, rk: 1, cd: 9, n: 0}; }); assert.ok(G.merge(st, 0, 7));
+  assert.deepEqual(st.grid.map((u, i) => u && u.fou > 0 ? i : -1).filter(i => i >= 0), [2, 6, 8, 12]);
+  const solo = G.start({seed: 1}); solo.grid[0] = {k: solo.deck[0], rk: 1, cd: 9, n: 0}; solo.grid[1] = {k: solo.deck[0], rk: 1, cd: 9, n: 0}; solo.grid[2] = {k: solo.deck[0], rk: 1, cd: 9, n: 0}; G.merge(solo, 0, 1); assert.ok(!solo.grid[2].fou);
+});
+
+test('duel : frapper le Reflet et le boss rapporte, la réserve ne dort plus', () => {
+  const S = G.STYLES[G.STY[2]], d = G.duel({seed: 21, level: 3, me: {deck: S.deck, runes: S.ru, hero: S.hero}, bot: G.rivalOf(G.STY[1], 3, 1)}); let a = 0, ref = 0, boss = 0;
+  for (let j = 0; j < 5400 && !d.over; j++) { G.duelStep(d, 1 / 30); d.a.ev.forEach(e => { if (e.t === 'butin') { if (d.ph === 'ref') ref += e.n; else boss += e.n; } }); d.a.ev.length = d.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.6; G.botAct(d.a); } }
+  assert.ok(ref > 20 && boss > 60, ref + ' / ' + boss);
+});
