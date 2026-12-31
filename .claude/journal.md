@@ -676,3 +676,4 @@
 | 2026-12-31 | 12.404.0 | Claude | Garde, 46e passe : garde-fusion.js, événement « fus », tirs du rival allégés, critiques plus petits. |
 | 2026-12-31 | 12.405.0 | Claude | Garde, 47e passe : élan (DU.fou), barres de vie, butin du Reflet et des boss, bandeau court, onde du héros, couture du shader. |
 | 2026-12-31 | 12.406.0 | Claude | Garde, 48e passe : garde-sons.js, RogueMusic.fond, échelle des rivaux 5 à 9, DU.deb. |
+| 2026-12-31 | 12.407.0 | Claude | Garde, 49e passe : jauge du Reflet, verdict, garde-bilan.js, passBar, ruse du rival, cercle des Élites. |
