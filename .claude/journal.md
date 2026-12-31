@@ -663,3 +663,4 @@
 | 2026-12-30 | 12.391.0 | Claude | Garde, 33e passe : famMenu, choix, choixVole dans garde-ui.js, garde-choix.css. Voir .claude/audits/compagnon.md. |
 | 2026-12-30 | 12.392.0 | Claude | Garde, 34e passe : garde-tirs.js (T, AUTRE, HIT), 26 objets lancés. Voir .claude/audits/compagnon.md. |
 | 2026-12-30 | 12.393.0 | Claude | Garde, 35e passe : DU (90 monstres), TA, chiffres par coup, éclair de tir, fumée. Voir .claude/audits/compagnon.md. |
+| 2026-12-30 | 12.394.0 | Claude | Garde, 36e passe : garde-moments.js. Voir .claude/audits/compagnon.md. |
