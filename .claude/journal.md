@@ -678,3 +678,4 @@
 | 2026-12-31 | 12.406.0 | Claude | Garde, 48e passe : garde-sons.js, RogueMusic.fond, échelle des rivaux 5 à 9, DU.deb. |
 | 2026-12-31 | 12.407.0 | Claude | Garde, 49e passe : jauge du Reflet, verdict, garde-bilan.js, passBar, ruse du rival, cercle des Élites. |
 | 2026-12-31 | 12.408.0 | Claude | Garde, 50e passe : dalles, barre des boss, vedettes recalées, pastilles de rang en cache. |
+| 2026-12-31 | 12.409.0 | Claude | Garde, 51e passe : mort de boss (eclate), lame du héros, prix d'invocation adouci après la 36e, carte conseillée, moins de textes sur le plateau. |
