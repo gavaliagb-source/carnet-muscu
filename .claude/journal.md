@@ -680,3 +680,4 @@
 | 2026-12-31 | 12.408.0 | Claude | Garde, 50e passe : dalles, barre des boss, vedettes recalées, pastilles de rang en cache. |
 | 2026-12-31 | 12.409.0 | Claude | Garde, 51e passe : mort de boss (eclate), lame du héros, prix d'invocation adouci après la 36e, carte conseillée, moins de textes sur le plateau. |
 | 2026-12-31 | 12.410.0 | Claude | Garde, 52e passe : objets peints pour 30 familiers (garde-tirs.js E/T, assets/garde/tirs), au plus 7 à la fois (s.vide), recul des monstres (_ri), Méduse en tentacule, carré du Parchelin. |
+| 2026-12-31 | 12.411.0 | Claude | Garde, 53e passe : relief des cases (GardeMap.relief), garde-finition.css, plSrc partout en petit, coureurs dorés (type o, DU.orT), prix d'invocation +2 après la 32e. |
