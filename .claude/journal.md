@@ -669,3 +669,4 @@
 | 2026-12-31 | 12.397.0 | Claude | Garde, 39e passe : vedette (essai), DU.rest, menace(st), garde-vedette.js. Voir .claude/audits/compagnon.md. |
 | 2026-12-31 | 12.398.0 | Claude | Garde, 40e passe : perdRang, DU.dur, DU.pw2, compte à rebours du sommeil et du venin. Voir .claude/audits/compagnon.md. |
 | 2026-12-31 | 12.399.0 | Claude | Garde, 41e passe : DU.att, DU.rue, alerte, cases teintées, rival +2 sans perte. Voir .claude/audits/compagnon.md. |
+| 2026-12-31 | 12.400.0 | Claude | Garde, 42e passe : CASE, passe, images de Runes 28 à 40. Voir .claude/audits/compagnon.md. |
