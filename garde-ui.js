@@ -508,7 +508,7 @@ const GardeUI = (function () {
   }
   /* Finesse du dessin : 2 au départ ; si la partie saccade (plus de 24 ms par image pendant 2 secondes), elle baisse d'un cran et reste basse pour les parties suivantes */
   let qual = 2, lagN = 0; const QUAL = [2, 1.5, 1.15];
-  function lagWatch(ms) { if (ms > 24 && ms < 200) lagN += ms; else lagN = Math.max(0, lagN - ms * 1.5); if (lagN < 2000) return; lagN = 0; const i = QUAL.indexOf(qual); if (i < QUAL.length - 1 && cv) { qual = QUAL[i + 1]; fit(); } }
+  function lagWatch(ms) { if (ms > 24 && ms < 200) lagN += ms; else lagN = Math.max(0, lagN - ms * 1.5); if (lagN < 2000) return; lagN = 0; const i = QUAL.indexOf(qual); if (i < QUAL.length - 1 && cv) { qual = QUAL[i + 1]; fit(); } else if (i === QUAL.length - 1) GardeGL.stop(); }
   let t00 = 0, mapI = 0, mapL = null, shotsB = [], cut0 = null, pathT = 0; const mapOf = () => GardeMap.LIST[mapI % GardeMap.LIST.length];
   const slotXY = i => ({x: geo.bx + (i % 5 + 0.5) * geo.cell, y: geo.by + (Math.floor(i / 5) + 0.5) * geo.ch});
   function slotAt(x, y) { const c = Math.floor((x - geo.bx) / geo.cell), r = Math.floor((y - geo.by) / geo.ch); return c >= 0 && c < 5 && r >= 0 && r < 3 ? r * 5 + c : -1; }

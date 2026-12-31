@@ -45,7 +45,7 @@ gl_FragColor=o*al;}`.replace('vec4 ton(', 'float fwidthd(float d){return .02;}\n
       const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; }; pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error('programme'); g.useProgram(pr);
       F = new Float32Array(N * 6 * S); buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, F.byteLength, g.DYNAMIC_DRAW); let o = 0; for (const [n, z] of [['p', 2], ['u', 2], ['a', 4], ['c', 4], ['d', 4]]) { const l = g.getAttribLocation(pr, n); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, z, g.FLOAT, false, S * 4, o * 4); o += z; } U = {z: g.getUniformLocation(pr, 'z'), T: g.getUniformLocation(pr, 'T')}; g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; }); gl = g; } catch (e) { try { console.warn('Garde, effets :', e.message); } catch (x) {} gl = null; } }
-  const ok = () => { init(); return !!gl; };
+  let arret = false; const ok = () => { if (arret) return false; init(); return !!gl; }, stop = () => { arret = true; Q.length = 0; };   /* stop : téléphone trop lent, on revient au dessin simple */
   function q(o) { if (Q.length < N) Q.push(o); }
   /* colle tout ce qui a été demandé pour cette image, puis vide la liste */
   function pose(cx, W, H, now, d) {
@@ -53,5 +53,5 @@ gl_FragColor=o*al;}`.replace('vec4 ton(', 'float fwidthd(float d){return .02;}\n
     for (const e of Q) { const co = Math.cos(e.r || 0), si = Math.sin(e.r || 0), C = rvb(e.c), D = e.d ? rvb(e.d) : C.map((x, j) => x * [0.42, 0.34, 0.6][j]), as = e.h ? e.w / e.h : 1, hh = e.h || e.w; const T0 = SORTE[e.t], k = e.k || 0, se = e.s || 0, fo = e.f || 0, al = e.a == null ? 1 : e.a; for (let m = 0; m < 6; m++) { const ux = m === 1 || m === 2 || m === 4 ? 1 : -1, uy = m === 2 || m === 4 || m === 5 ? 1 : -1, X = ux * e.w, Y = uy * hh; F[i] = e.x + X * co - Y * si; F[i + 1] = e.y + X * si + Y * co; F[i + 2] = ux; F[i + 3] = uy; F[i + 4] = T0; F[i + 5] = k; F[i + 6] = se; F[i + 7] = fo; F[i + 8] = C[0]; F[i + 9] = C[1]; F[i + 10] = C[2]; F[i + 11] = al; F[i + 12] = D[0]; F[i + 13] = D[1]; F[i + 14] = D[2]; F[i + 15] = as; i += S; } }
     g.bufferSubData(g.ARRAY_BUFFER, 0, F.subarray(0, i)); g.uniform2f(U.z, W, H); g.uniform1f(U.T, now / 1000 % 60); g.drawArrays(g.TRIANGLES, 0, i / S); Q.length = 0; cx.save(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.drawImage(cv, 0, 0, W, H); cx.restore();
   }
-  return {ok, q, pose, SORTE};
+  return {ok, q, pose, stop, SORTE};
 })();
