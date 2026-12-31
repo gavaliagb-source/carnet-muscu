@@ -305,3 +305,10 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Verdict** (`GardeMoments.verdict`) : bandeau en travers de l'écran dès la chute, or et confettis ou ardoise.
 - **Bilan** (`garde-bilan.js`) : après une défaite, un fait mesuré puis quoi essayer (`st.rl` rangs perdus aux boss, `st.hn` pouvoirs lancés). Barre du passe (`passBar`), coffre montré avec sa progression, pas deux fois les mêmes tuiles.
 - **Écran « Contre »** : la ruse du rival sous sa carte ; phrases sans « il » (l'Économe a un portrait de femme).
+
+### 50e passe (31 déc. 2026, après-midi) : les dalles, où fusionner compte enfin
+- Deux testeurs à l'aveugle ont demandé la même chose : des cases bonus. **Dalles** (`dalles()`, `st.dal` {f, v}, duel seulement) : rouge = `DU.dal` (2) fois plus fort, bleue = 2 fois plus vite, les mêmes des deux côtés, tirées à chaque vague. Une fusion qui ARRIVE sur une dalle garde l'espèce (`surDalle`, `DU.dalK`).
+- Mesure au rival 8, 80 duels : bien choisir ses fusions gagne 75 %, au hasard 43 %. Avant les dalles : 58 contre 43 ; sans la règle de l'espèce, 63 contre 48. C'est « garder l'espèce » qui fait la différence, pas la force du bonus (2,5 ne change rien).
+- `boardVal` et `mergeVal` connaissent les dalles : les rivaux s'en servent. Dessin : `garde-dalles.js` (`sol`, `coin`, `vol`). Conseil `c`.
+- Vedettes recalées (rivaux 5 et plus relevés) : `VD.base` 1,6 ; `VK` stot 1,4, pan 9,5, juste 2,4, faux 0,85.
+- Barre des boss : même dessin que le Reflet, bande claire qui suit ; l'Archonte compte d'avance ses deux moitiés. Pastilles de rang peintes une fois (`PAST`).

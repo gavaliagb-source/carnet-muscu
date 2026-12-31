@@ -518,3 +518,10 @@ test('bilan d’une défaite : un fait vrai, dans l’ordre d’utilité, et jam
   let r = B.dire(A, R, nom); assert.ok(r.presque && /900/.test(r.fait[0]) && /900/.test(r.fait[1])); A.shards = 0; R.lives = 2; A.rl = 6; r = B.dire(A, R, nom); assert.ok(!r.presque && /6 rangs/.test(r.fait[0]));
   A.rl = 0; A.hn = 0; assert.match(B.dire(A, R, nom).fait[0], /héros/); A.hn = 1; A.grid.fill({k: A.deck[0], rk: 1}); assert.ok(B.dire(A, R, nom).fait[0].length > 20); delete global.Garde;
 });
+
+test('dalles : les mêmes des deux côtés, elles changent de place à chaque vague, et une fusion dessus garde l’espèce', () => {
+  const d = G.duel({seed: 11, level: 3}); d.botT = 1e9; assert.ok(!d.a.dal); ds(d, G.DU.pre + 0.2); const D1 = {...d.a.dal}; assert.deepEqual(D1, d.b.dal); assert.notEqual(D1.f, D1.v); assert.ok(d.a.ev.some(e => e.t === 'dalles'));
+  d.wave = 1; const st = d.a, k = st.deck[0]; for (let s = 0; s < 12; s++) { st.grid.fill(null); const o = [0, 1, 2, 3].find(i => i !== D1.f && i !== D1.v); st.grid[o] = {k, rk: 2, cd: 9, n: 0}; st.grid[D1.f] = {k, rk: 2, cd: 9, n: 0}; assert.ok(G.merge(st, o, D1.f)); assert.equal(st.grid[D1.f].k, k); }
+  const g = Array(15).fill(null), h = g.slice(), x = [0, 1, 2, 3].find(i => i !== D1.f && i !== D1.v); g[D1.f] = {k, rk: 3}; h[x] = {k, rk: 3}; assert.ok(G.boardVal(st, g) > 1.8 * G.boardVal(st, h), 'sur la dalle, il vaut deux fois plus');
+  const solo = G.start({seed: 1}); assert.ok(!solo.dal);
+});

@@ -234,6 +234,7 @@ const GardeUI = (function () {
     m: ['Glisse un familier sur son jumeau : ils fusionnent en un plus fort.', 'Drag a familiar onto its twin: they merge into a stronger one.'],
     u: ['Tu as assez d’Éclats : renforce une espèce, tout en bas.', 'You have enough Shards: power up a species, at the bottom.'],
     e: ['Une fusion donne de l’élan à ses voisins : ils attaquent 2 fois plus vite. Choisis bien la case.', 'A merge fires up its neighbors: they attack twice as fast. Pick the tile well.'],
+    c: ['Rouge : 2 fois plus fort. Bleu : 2 fois plus vite. Fusionne sur une dalle, et l’espèce reste la même!', 'Red: twice as strong. Blue: twice as fast. Merge on a tile and the species stays the same!'],
     h: ['Ton pouvoir de héros est prêt : touche le bouton rond.', 'Your hero power is ready: tap the round button.'],
     i: ['Appuie longtemps sur un familier, en bas, pour lire son talent.', 'Press and hold a familiar at the bottom to read its talent.'],
     d: ['Chaque monstre que tu bats repart chez ton rival.', 'Every monster you beat goes over to your rival.'],
@@ -247,8 +248,9 @@ const GardeUI = (function () {
     if (!T0.m) for (let a = 0; a < 15; a++) for (let b = a + 1; b < 15; b++) { const x = st.grid[a], y = st.grid[b]; if (x && y && x.k === y.k && x.rk === y.rk && !(x.sleep > 0) && !(y.sleep > 0) && Garde.canMerge(st, a, b)) { tipPair = [a, b]; return 'm'; } }
     if (!T0.u && T0.m && st.deck.some(k => { const lc = Garde.lvCost(st, k); return lc != null && st.shards >= lc; })) return 'u';
     if (!T0.h && Garde.heroReady(st) && st.foes.length > 1) return 'h';
-    if (duel && !T0.e && T0.m && st.merges >= 2 && st.grid.some(u => u && u.fou > 0)) return 'e';
-    if (!T0.i && T0.m && st.merges >= 4) return 'i';
+    if (duel && !T0.c && T0.m && st.merges >= 1 && duel.ph === 'run') return 'c';
+    if (duel && !T0.e && T0.m && st.merges >= 6 && st.grid.some(u => u && u.fou > 0)) return 'e';
+    if (!T0.i && T0.m && st.merges >= 10) return 'i';
     if (duel && !T0.r && duel.ph === 'ref') return 'r';
     if (duel && !T0.w && duel.wave === 3 && duel.ph === 'run') return 'w';
     if (duel && !T0.d && duel.sent.a > 0 && duel.ph === 'run') return 'd';
@@ -519,7 +521,7 @@ let essai = '';
     const seed = (Date.now() % 2147483647) || 1, me = {runes: essai ? {} : runes(), tree: essai ? {} : trees(G5), deck: G5, hero: heroK(), star: essai, ...force(G5)};
     if (vs) { const R0 = duelRec(), lv = R0.lv; rival = {...Garde.rivalOf(rivalSty(R0.w), lv, seed), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
-    parts = []; shots = []; texts = []; bub = null; banner = null; fin = null; clearTimeout(finT); fus = {}; fusL = []; forts = []; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
+    parts = []; shots = []; texts = []; bub = null; banner = null; fin = null; clearTimeout(finT); fus = {}; fusL = []; dalV = null; forts = []; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
     mapI = (() => { const R = duelRec(); return (R.w + R.l) % GardeMap.LIST.length; })(); pathT = 0;
     el.innerHTML = `<canvas class="gw-back" aria-hidden="true"></canvas><div class="gw-vie" aria-hidden="true">${GardeMap.life(mapOf())}</div><canvas class="gd-cv"></canvas>
       <div class="gd-top gw-top${duel ? ' vs' : ''}">${duel ? `<button class="gw-flag" data-g="give0" aria-label="${E(t('Abandonner', 'Give up'))}">${icon('flag', 18)}</button><button class="gd-rv" data-g="rival" aria-label="${E(t('Voir le groupe du rival', 'See the rival’s party'))}"><span class="gx-rd">${rival.deck.map(k => `<i style="--c:${col(k)}"><img src="${famSrc(k, 1)}" alt=""><u>1</u></i>`).join('')}</span><span class="gd-ra"><span>${face(rival.hero)}</span><b>${E(t(...RIVAL[rival.sty].n))}</b></span></button>`
@@ -588,6 +590,10 @@ let essai = '';
     cx.save(); if (q < 0.45) { const k = q / 0.45, e = 1 - Math.pow(1 - k, 2); cer(x0, y0, W * 1.15 * e, 16 * (1 - k) + 2, 1 - k); cer(x0, y0, W * 0.8 * e, 9 * (1 - k) + 1, (1 - k) * 0.8); }
     if (q > 0.12) { const k = (q - 0.12) / 0.88; for (let j = 0; j < 7; j++) { const u = k * 1.15 - j * 0.035; if (u < 0 || u > 1) continue; const p = pathAt(u); cer(p.x, p.y, g.cell * (0.62 - j * 0.07), 7 - j * 0.8, 0.95 - j * 0.12); } } cx.restore(); cx.globalAlpha = 1; }
   const fusDraw = now => { fusL = fusL.filter(F => F.m !== mini || GardeFusion.pose(cx, F, now, slotXY, geo.cell, RANG[Math.min(F.rk, Garde.RK_MAX) - 1], img(plSrc(F.k)))); };
+  /* les deux dalles, sous les familiers ; dalV : leur dernier déplacement */
+  let dalV = null; const VOLD = 620;
+  function dalSol(now) { const d = st.dal, g = geo; if (!d) return; const q = dalV ? (now - dalV.t) / VOLD : 9; for (const k of ['f', 'v']) if (q >= 0.92 || calme) { const a = slotXY(d[k]); GardeDalles.sol(cx, k, a.x, a.y, g.cell, g.ch, now, !!st.grid[d[k]]); } }
+  function dalHaut(now) { const d = st.dal, g = geo; if (!d) return; const q = dalV ? (now - dalV.t) / VOLD : 9; for (const k of ['f', 'v']) { if (q < 1 && !calme) GardeDalles.vol(cx, k, dalV.a[k] == null ? {x: W / 2, y: g.barY + g.bar / 2} : slotXY(dalV.a[k]), slotXY(d[k]), q, g.cell); else { const u = st.grid[d[k]]; if (u && !(drag && drag.on && !mini && drag.i === d[k])) { const a = slotXY(d[k]); GardeDalles.coin(cx, k, a.x, a.y, g.cell, g.ch); } } } }
   let objs = [], ghosts = [], vus = new Map(), vusB = new Map();
   const GHOST_MAX = 0.55;
   function killWait(e, side) { const f = (side ? vusB : vus).get(e.id), L = side ? shotsB : shots; if (!f || e.type === 'b' || e.type === 'p' || ghosts.length > 60 || !L.some(s => s.id === e.id)) return false; ghosts.push({id: e.id, f: {...f, p: e.p, hp: 1, slowT: 0, rootT: 0, psnT: 0, inkT: 0, sl: 0}, e, side, l: 0, die: 0}); return true; }
@@ -614,6 +620,7 @@ let essai = '';
       duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
+      if (e.t === 'dalles') { dalV = {t: performance.now(), a: dalV ? dalV.b : {}, b: {f: e.f, v: e.v}}; GardeSons.temps(); continue; }
       if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id) || vus.get(e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; { const n = performance.now(), v = an.dx > 0.3 ? 1 : an.dx < -0.3 ? -1 : 0; if (v && v !== an.fl && !(n - an.ft < 600) && !Garde.FAM[u.k].crowd) { an.fl = v; an.ft = n; } } } } if (tf && an && an.dx != null && !mini && parts.length < 340) parts.push({x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.16, m: 0.16, z: g.cell * 0.17, c: SHOT[e.k], sp: 2}, {x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.12, m: 0.12, z: g.cell * 0.09, c: '#ffffff', sp: 2}); shots.push({x: a.x, y: a.y - g.cell * 0.2, rk: u ? u.rk : 1, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, sd: Math.random() < 0.5 ? -1 : 1, tp: tf && pathAt(tf.p), dur: e.k === 'lion' ? 0.24 : 0.15, feu: st.br > 0 && e.k === st.vd && e.i === Garde.starAt(st), big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('impact', .5); if (!e.x) GardeSons.coup(e.k, u ? u.rk : 1); }
       else if (e.t === 'kill') { if (!killWait(e)) killFx(e); }
       else if (e.t === 'leak') { shake = 12; redFlash = 0.5; GardeSons.vie(true); buzz(70); const i = anyUnit(); if (i >= 0) say(i, 'leak'); }
@@ -699,12 +706,15 @@ let essai = '';
   const LANCE = {sleep: ['#bfeaff', '#2a6fc0'], aim: ['#ff8a3a', '#8a1a0a'], sick: ['#a6ec4e', '#2a6a12'], mark: ['#c58aff', '#4a1a8a'], doom: ['#ffb04a', '#8a3a0a']};
   function lance(t0, i) { const b = st.foes.find(f => f.type === 'b' && f.hp > 0), c = LANCE[t0]; if (!b || !c || mini) return; const p = pathAt(b.p), a = slotXY(i); parts.push({vol: 1, x: p.x, y: p.y - GardeMap.size(b) * geo.k * 0.5, x1: a.x, y1: a.y, l: 0.34, m: 0.34, c: c[0], d: c[1], s: (i % 7) / 7}); }
   /* Les losanges de rang, dessinés après tous les familiers : la tête de celui d'en dessous les cachait (31 déc. 2026) */
+  const PAST = {};
   function rangDraw(u, a, now) {
     const g = geo;
     const n = u.rk, r = Math.max(6, g.cell * 0.15) * (mini ? 0.92 : 1), y = a.y + g.ch * 0.42, c = RANG[Math.min(n, Garde.RK_MAX) - 1], mx = n >= Garde.RK_MAX, z = now - (anim.get(u) || {}).up < 420 ? 1 + 0.5 * Math.sin((now - anim.get(u).up) / 420 * Math.PI) : 1;
     cx.save(); cx.translate(a.x, y); cx.scale(z, z); if (mx) { cx.globalAlpha = 0.5 + 0.3 * Math.sin(now / 200); cx.drawImage(GardeMap.glow('#ffd24a'), -r * 2.6, -r * 2.6, r * 5.2, r * 5.2); cx.globalAlpha = 1; }
+    /* pastille peinte une fois par rang et par taille : trente par image, avec du texte cerclé, se sentaient sur un petit téléphone */
+    const dz = mapL.a && mapL.a.d || 2, key = n + '/' + r.toFixed(1) + '/' + dz; let im = PAST[key]; if (!im) { const w = Math.ceil((r + 4) * 2 * dz * 1.4); im = PAST[key] = document.createElement('canvas'); im.width = im.height = w; const c0 = cx; cx = im.getContext('2d'); cx.translate(w / 2, w / 2); cx.scale(dz * 1.4, dz * 1.4);
     cx.fillStyle = '#17112e'; cx.beginPath(); cx.arc(0, 0, r + 2, 0, 7); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(0, -r * 0.45, r * 0.62, r * 0.3, 0, 0, 7); cx.fill();
-    cx.font = '400 ' + (r * 1.55).toFixed(1) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = r * 0.42; cx.strokeStyle = '#17112e'; cx.strokeText(n, 0, r * 0.54); cx.fillStyle = '#fff'; cx.fillText(n, 0, r * 0.54); cx.restore();
+    cx.font = '400 ' + (r * 1.55).toFixed(1) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = r * 0.42; cx.strokeStyle = '#17112e'; cx.strokeText(n, 0, r * 0.54); cx.fillStyle = '#fff'; cx.fillText(n, 0, r * 0.54); cx = c0; } const q = (r + 4); cx.drawImage(im, -q, -q, q * 2, q * 2); cx.restore();
   }
   const RANG = ['#8fa3c4', '#35b04a', '#2f8fe8', '#a04fe0', '#f0922a', '#e2403e', '#e8b012'];   /* du rang 1 au rang 7 */
   /* Quoi faire, écrit sur la première case touchée par le boss */
@@ -730,7 +740,7 @@ let essai = '';
     const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.96 + 0.03 * u.rk) * (st.vd && Garde.starAt(st) === i ? st.br > 0 ? 1.32 + 0.03 * Math.sin(now / 90) : 1.1 : 1) * born * (lifted ? 1.12 : 1) * (ch ? ch.z : 1), base = a.y + g.cell * 0.2 - (ch ? ch.h * g.cell : 0) - hop * g.cell * 0.3;
     /* le socle : sa forme et son métal disent le rang (GardeMap.badge) ; il saute quand le rang change */
     if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.socle(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (ch && ch.h > 0) cx.globalAlpha = 0; if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { const gl = GardeMap.glow(col(u.k)), gw = g.cell * 1.5; cx.globalAlpha = (asleep ? 0.55 : 1) * Math.min(1, 0.4 + an.punch * 0.6); cx.drawImage(gl, a.x - gw / 2, a.y - gw / 2, gw, gw); cx.globalAlpha = asleep ? 0.55 : 1; } if (!(ch && ch.h > 0)) cx.drawImage(bd, a.x - w / 2, a.y - w * 0.3 + g.cell * 0.2, w, w * bd.q); cx.restore(); }
-    if (!lifted) { cx.fillStyle = hexA(CASE[u.k] || col(u.k), asleep ? 0.16 : 0.44); rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, g.cell * 0.13); cx.fill(); }   /* sa case prend sa couleur : on reconnaît chacun d'un coup d'œil, même un familier blanc sur le sable */
+    if (!lifted && !(st.dal && (st.dal.f === i || st.dal.v === i))) { cx.fillStyle = hexA(CASE[u.k] || col(u.k), asleep ? 0.16 : 0.44); rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, g.cell * 0.13); cx.fill(); }   /* sa case prend sa couleur : on reconnaît chacun d'un coup d'œil, même un familier blanc sur le sable */
     if (st.vd === 'panthere' && u.k === 'panthere' && !lifted) { if (st.jus) { const q = GardeMap.glow('#c8ff4a'), w = g.cell * (1.6 + 0.1 * Math.sin(now / 200)); cx.globalAlpha = 0.85; cx.drawImage(q, a.x - w / 2, a.y - w / 2, w, w); cx.globalAlpha = 1; } }
     const ved = !!st.vd && Garde.starAt(st) === i, feu = ved && st.br > 0; if (ved && !lifted) GardeVedette.socle(cx, a.x, a.y + g.cell * 0.04, g.cell, st, Garde.VD.max, now);
     if (!lifted && st.sur && st.sur[u.k] > 0) { const q = GardeMap.glow('#ffb52e'), w = g.cell * (1.7 + 0.12 * Math.sin(now / 70 + i)); cx.globalAlpha = 0.9; cx.drawImage(q, a.x - w / 2, a.y - w / 2, w, w); cx.globalAlpha = 1; }
@@ -821,7 +831,7 @@ let essai = '';
     try { const g = geo; vusB = new Map(st.foes.map(f => [f.id, f])); ghostDraw(now, 1 / 60, true);
       st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
       if (st.push) drawPush(now);
-      for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u) drawUnit(u, i, now); } fusDraw(now); rangsDraw(now);
+      dalSol(now); for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u) drawUnit(u, i, now); } dalHaut(now); fusDraw(now); rangsDraw(now);
       st.foes.filter(f => pathAt(f.p).y >= g.by + g.bh).sort((a, b) => a.p - b.p).forEach(f => drawFoe(f, now)); lifeAt.length = 0; vies(st.foes.slice().sort((a, b) => b.p - a.p));
       shotsB = shotsB.filter(q => { q.l += 1 / 60; return !drawShot(q); });
     } finally { st = S0; geo = G0; mini = false; }
@@ -843,13 +853,15 @@ let essai = '';
       cx.font = '400 15px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#7fd8ff'; cx.fillText(pui(a), jx + 2, y + 13); cx.textAlign = 'right'; cx.fillStyle = '#ff8f80'; cx.fillText(pui(b), jx + jw - 2, y + 13);
       cx.fillStyle = '#17112e'; rr(cx, jx - 2, y + 22, jw + 4, 15, 7.5); cx.fill(); cx.save(); rr(cx, jx, y + 24, jw, 11, 5.5); cx.clip(); cx.fillStyle = '#35a8ff'; cx.fillRect(jx, y + 24, m - jx, 11); cx.fillStyle = '#ff5a4a'; cx.fillRect(m, y + 24, jx + jw - m, 11); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(jx, y + 24, jw, 4); cx.restore();
       cx.fillStyle = '#fff'; rr(cx, m - 2.5 - pu, y + 20, 5 + pu * 2, 19, 3); cx.fill(); }
-    else if (d.ph === 'boss') { const sum = S0 => S0.foes.reduce((n, f) => n + (f.type === 'b' ? Math.max(0, f.hp) : 0), 0), hw = (bw - 34) / 2, sa = sum(A), sb = sum(B); bt.a = Math.max(bt.a, sa); bt.b = Math.max(bt.b, sb);
+    else if (d.ph === 'boss') { const sum = S0 => S0.foes.reduce((n, f) => n + (f.type === 'b' ? Math.max(0, f.hp) + (f.pow === 'scission' && !f.half && f.hp > 0 ? f.max * 0.6 : 0) : 0), 0), hw = (bw - 30) / 2,   /* celui qui se dédouble compte déjà ses deux moitiés : la barre ne remonte pas d'un coup */
+       sa = sum(A), sb = sum(B); bt.a = Math.max(bt.a, sa); bt.b = Math.max(bt.b, sb);
       const side = (S0, v, tot, x0, lab, right) => { const done = v <= 0, tx = done ? (S0.bossLeak ? t('Passés', 'Escaped') : t('Battus', 'Beaten')) : pui(v), k = tot > 0 ? Math.min(1, v / tot) : 0;
-        cx.font = '700 ' + (bw < 330 ? 10.5 : 11.5) + 'px system-ui,sans-serif'; cx.fillStyle = '#ffb4a8'; cx.textAlign = right ? 'right' : 'left'; cx.fillText(lab, right ? x0 + hw : x0, y + 13);
-        cx.font = '400 12px Lilita,system-ui,sans-serif'; cx.fillStyle = done ? (S0.bossLeak ? '#ff8a7a' : '#9be8a8') : '#fff'; cx.textAlign = right ? 'left' : 'right'; cx.fillText(tx, right ? x0 : x0 + hw, y + 13);
-        cx.fillStyle = '#3a1418'; rr(cx, x0, y + 24, hw, 10, 5); cx.fill(); if (k > 0) { const w = Math.max(8, hw * k); cx.fillStyle = '#ff5a5a'; rr(cx, right ? x0 + hw - w : x0, y + 24, w, 10, 5); cx.fill(); } };
-      side(A, sa, bt.a, x + 12, t('Toi', 'You'), false); side(B, sb, bt.b, x + bw - 12 - hw, t('Rival', 'Rival'), true); }
-    else { bt.a = bt.b = 0; const run = d.ph === 'run', K = run ? d.kinds : d.nextK;
+        const me = !right, C = me ? ['#35a8ff', '#7fd8ff'] : ['#ff5a4a', '#ff8f80']; const lg = 'l' + (me ? 'a' : 'b'); bt[lg] = bt[lg] == null || bt[lg] < k ? k : bt[lg] + (k - bt[lg]) * 0.05;
+        cx.font = '400 13px Lilita,system-ui,sans-serif'; cx.fillStyle = C[1]; cx.textAlign = right ? 'right' : 'left'; cx.fillText(lab, right ? x0 + hw : x0, y + 13);
+        cx.font = '400 15px Lilita,system-ui,sans-serif'; cx.fillStyle = done ? (S0.bossLeak ? '#ff8a7a' : '#8ff09a') : '#fff'; cx.textAlign = right ? 'left' : 'right'; cx.fillText(tx, right ? x0 : x0 + hw, y + 13);
+        cx.fillStyle = '#17112e'; rr(cx, x0 - 2, y + 22, hw + 4, 15, 7.5); cx.fill(); cx.save(); rr(cx, x0, y + 24, hw, 11, 5.5); cx.clip(); const part = (q, c) => { cx.fillStyle = c; cx.fillRect(right ? x0 + hw - hw * q : x0, y + 24, hw * q, 11); }; part(bt[lg], '#fff3c4'); part(k, C[0]); cx.fillStyle = 'rgba(255,255,255,.32)'; cx.fillRect(x0, y + 24, hw, 4); cx.restore(); };
+      side(A, sa, bt.a, x + 11, t('Toi', 'You'), false); side(B, sb, bt.b, x + bw - 11 - hw, t('Rival', 'Rival'), true); }
+    else { bt.a = bt.b = 0; bt.la = bt.lb = null; const run = d.ph === 'run', K = run ? d.kinds : d.nextK;
       cx.textAlign = 'left'; cx.fillStyle = '#f1ecdf'; cx.font = '400 14px Lilita,system-ui,sans-serif'; cx.fillText(t('Vague', 'Wave') + ' ' + (run ? d.wave : d.wave + 1), x + 12, mid - (run ? 3 : 0));
       if (K.length === 1) { const nb = t(...BOSS[K[0]].n), room = bw / 2 - 68; cx.textAlign = 'right'; cx.font = '700 11px system-ui,sans-serif'; cx.fillStyle = '#ffb4a8'; if (cx.measureText(nb).width <= room) cx.fillText(nb, x + bw - 39, mid - (run ? 3 : 0)); }
       K.slice(0, 3).forEach((kd, j) => bossFace(kd, x + bw - 21 - j * 30, mid - (run ? 3 : 0), 13));
@@ -875,7 +887,7 @@ let essai = '';
     vus = new Map(st.foes.map(f => [f.id, f])); ghosts = ghosts.filter(q => q.die < 0.2); ghostDraw(now, dt, false);
     st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
     if (st.push) drawPush(now);
-    for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (!u || (drag && drag.on && drag.i === i)) continue; /* pendant qu'on en tient un, ceux qui ne vont pas avec lui s'effacent */ const pale = drag && drag.on && st.grid[drag.i] && !Garde.canMerge(st, drag.i, i) && !Garde.canEat(st, drag.i, i) && !Garde.canSwap(st, drag.i, i); drawUnit(u, i, now); if (pale) { const a = slotXY(i); cx.fillStyle = 'rgba(38,34,62,.6)'; rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, 9); cx.fill(); } }
+    dalSol(now); for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (!u || (drag && drag.on && drag.i === i)) continue; /* pendant qu'on en tient un, ceux qui ne vont pas avec lui s'effacent */ const pale = drag && drag.on && st.grid[drag.i] && !Garde.canMerge(st, drag.i, i) && !Garde.canEat(st, drag.i, i) && !Garde.canSwap(st, drag.i, i); drawUnit(u, i, now); if (pale) { const a = slotXY(i); cx.fillStyle = 'rgba(38,34,62,.6)'; rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, 9); cx.fill(); } }
     if (st.vd === 'panda') GardeVedette.chaine(cx, (st.ch || []).map(i => ({i, ...slotXY(i)})), g.cell, now, st.ciel);
     if (st.vd === 'panthere') { const n = st.grid.filter(u => u && u.k === 'panthere').length; if (n) GardeVedette.compte(cx, g.bx + g.bw / 2, g.by + g.bh + g.cell * 0.32, g.cell, n, st.jus, img(plSrc('panthere')), now); }
     if (st.met) { const a = slotXY(st.met.i), k = Math.max(0, st.met.t / Garde.MET_T), R0 = g.cell * 0.46; cx.fillStyle = `rgba(255,90,60,${0.2 + 0.16 * Math.sin(now / 70)})`; rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, 9); cx.fill(); etat('cible', a.x, a.y, g.cell * (1.05 + 0.75 * k), now / 500 * (1.6 - k));
@@ -906,8 +918,8 @@ let essai = '';
       else if (p.orb) { const k = 1 - a, e = k * k * (3 - 2 * k), x = p.x + (p.x1 - p.x) * e, y = p.y + (p.y1 - p.y) * e - Math.sin(k * Math.PI) * 22; cx.globalAlpha = 0.95; cx.fillStyle = p.c; cx.beginPath(); cx.arc(x, y, 3.2, 0, 7); cx.fill(); cx.globalAlpha = 0.35; cx.beginPath(); cx.arc(x, y, 7.5, 0, 7); cx.fill(); }
       else if (p.shard) { const k = 1 - a, e = k * k, tx = Math.max(28, W / 2 - 172), ty = H - 112, x = k < 0.3 ? p.x + (p.sx - p.x) * (k / 0.3) : p.sx + (tx - p.sx) * ((k - 0.3) / 0.7) ** 2, y = k < 0.3 ? p.y + (p.sy - p.y) * (k / 0.3) : p.sy + (ty - p.sy) * ((k - 0.3) / 0.7) ** 2; cx.globalAlpha = 0.95; cx.fillStyle = '#8fe3ff'; diamond(x, y, 4 - e * 1.5); }
       else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; cx.globalAlpha = Math.min(1, a * 1.6); if (p.sp === 1) { const l = p.z * (3 + a * 5), w = l * 0.3; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.drawImage(GardeFx.trait(p.c), -l * 0.6, -w / 2, l, w); cx.restore(); } else if (p.sp === 2) { const r = p.z * (0.8 + a * 1.5); cx.drawImage(GardeFx.etoile(p.c), p.x - r, p.y - r, r * 2, r * 2); } else { const r = p.z * (0.9 + a * 1.3); cx.drawImage(GardeFx.grain(p.c), p.x - r, p.y - r, r * 2, r * 2); } } }
-    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; GardeGL.pose(cx, W, H, now, Math.min(1.5, qual)); ondeDraw(now); fusDraw(now); rangsDraw(now); motsBoss(now);   /* par-dessus les attaques : le rang et le geste à faire restent toujours lisibles */ objs.forEach(o => o(cx)); objs.length = 0; parts = parts.filter(p => p.l > 0); if (parts.length > 420) parts.splice(0, parts.length - 420);
-    for (const x of texts) if (x.dm) { x.l -= dt; const a = Math.max(0, x.l / x.m), z = x.z * (x.cr ? 1 + Math.max(0, a - 0.8) * 2.4 : 1), X = Math.max(26, Math.min(W - 26, x.x)), Y = x.y - (1 - a) * (x.cr ? 18 : 8), im = GardeMap.text(x.s, x.z, x.c, x.cr ? '#5a2404' : '#17112e', 'Lilita,system-ui,sans-serif', x.cr ? 'rgba(255,154,30,.5)' : '', g.d || 2), k = z / x.z; cx.globalAlpha = Math.min(1, a * 2.6); cx.drawImage(im, X - im.w * k / 2, Y - im.b * k, im.w * k, im.h * k); }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; GardeGL.pose(cx, W, H, now, Math.min(1.5, qual)); ondeDraw(now); dalHaut(now); fusDraw(now); rangsDraw(now); motsBoss(now);   /* par-dessus les attaques : le rang et le geste à faire restent toujours lisibles */ objs.forEach(o => o(cx)); objs.length = 0; parts = parts.filter(p => p.l > 0); if (parts.length > 420) parts.splice(0, parts.length - 420);
+    for (const x of texts) if (x.dm) { x.l -= dt; const a = Math.max(0, x.l / x.m), z = x.z * (x.cr ? 1 + Math.max(0, a - 0.8) * 2.4 : 1), Y = x.y - (1 - a) * (x.cr ? 18 : 8), im = GardeMap.text(x.s, x.z, x.c, x.cr ? '#5a2404' : '#17112e', 'Lilita,system-ui,sans-serif', x.cr ? 'rgba(255,154,30,.5)' : '', g.d || 2), k = z / x.z, X = Math.max(im.w * k / 2 - 1, Math.min(W - im.w * k / 2 + 1, x.x)); cx.globalAlpha = Math.min(1, a * 2.6); cx.drawImage(im, X - im.w * k / 2, Y - im.b * k, im.w * k, im.h * k); }
     for (const x of texts) { if (x.dm) continue; x.l -= dt; const a = Math.max(0, x.l / x.m), y = x.y - (1 - a) * 26, sc = a > 0.85 ? 1 + (a - 0.85) * 3 : 1; cx.globalAlpha = Math.min(1, a * 2.2); cx.font = `400 ${Math.round(x.z * sc)}px Lilita,system-ui,sans-serif`; cx.textAlign = 'center'; if (x.pil) { const w = cx.measureText(x.s).width + 14, h = x.z + 7; cx.fillStyle = '#17112e'; rr(cx, x.x - w / 2 - 2, y - x.z * 0.82 - 5, w + 4, h + 4, h / 2 + 2); cx.fill(); cx.fillStyle = x.pil; rr(cx, x.x - w / 2, y - x.z * 0.82 - 3, w, h, h / 2); cx.fill(); } cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.75)'; if (!x.pil) cx.strokeText(x.s, x.x, y); cx.fillStyle = x.c; cx.fillText(x.s, x.x, y); }
     cx.globalAlpha = 1; texts = texts.filter(x => x.l > 0);
     forts = forts.filter(f => { const q = (now - f.t) / 850; if (q >= 1) return false; if (q >= 0) { const a = slotXY(f.i); GardeMoments.plus(cx, a.x, a.y, g.cell, q, GardeMap.text(t('Plus fort!', 'Power up!'), Math.round(g.cell * 0.3), '#fff', '#a0480a', 'Lilita,system-ui,sans-serif', '', g.d || 2)); } return true; });
@@ -965,7 +977,7 @@ let essai = '';
     const fini = () => duel ? duel.over : st.over;
     if (!fini() && (!pop || duel) && !vsT) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
     if (duel && !st.over && duel.ph === 'run' && duel.pt < 5) { const n = Math.ceil(duel.pt); if (n !== sndAt.bat && n > 0) { sndAt.bat = n; GardeSons.fin(n); } }
-    if (!pop && (tipT -= dt) <= 0) { tipT = 0.35; const k = tipPick(); if (k !== tipK) { tipK = k; tipFor = 0; tipSync(); if (k === 'e') setTimeout(() => tutDone('e'), 7000); } else if (k === 'u') tipSync(); }
+    if (!pop && (tipT -= dt) <= 0) { tipT = 0.35; const k = tipPick(); if (k !== tipK) { tipK = k; tipFor = 0; tipSync(); if (k === 'e') setTimeout(() => tutDone('e'), 7000); if (k === 'c') setTimeout(() => tutDone('c'), 9000); } else if (k === 'u') tipSync(); }
     if ((tipK === 'i' || tipK === 'd' || tipK === 'r' || tipK === 'w') && !pop && (tipFor += dt) > (tipK === 'r' ? 6 : 9)) tutDone(tipK);   /* ces trois-là s'effacent après quelques secondes de lecture */
     draw(now, dt); hudSync(); { const m = el.querySelector('.gw-mid'); if (m) m.classList.toggle('off', !!(banner && banner.kinds)); }
     if (fini() && scr === 'play') { const won = !!duel && duel.win === 'a'; st.over = true; scr = 'end'; clearTimeout(holdT); drag = null; popClose(); { const p = el.querySelector('.gx-emo'); if (p) p.remove(); } rvEmoAt = 0; rvEmo(won ? [1, 'pleure', 'pouce'] : [1, 'pouce'], 0.8, 1600); { fin = {t: now, c: !duel ? 'a' : won ? 'b' : 'a', nul: calme || (!!duel && duel.win === 'draw')}; banner = null; const vide = (S0, G) => { const G0 = geo; geo = G; S0.foes.forEach(f => { const p = pathAt(f.p); poussiere(p.x, p.y, geo.cell * 0.8, 3); }); S0.foes = []; geo = G0; }; vide(st, geo); if (duel && geoB) vide(duel.b, geoB); ghosts = []; shots = []; shotsB = []; el.classList.add('gw-fin'); if (won) sauts(90); finT = setTimeout(end, fin.nul ? 900 : GardeMoments.FIN); } sfx(won ? 'win' : 'lose'); music(won ? 'victory' : 'calm'); }
