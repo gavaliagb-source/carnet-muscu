@@ -319,3 +319,12 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - « Plus fort! » une seule fois par renfort (le plus haut rang), flèches sur les autres. Un pouvoir dont le chiffre bouge sans arrêt (`fil` : Cirelle, Loutre…) ne le montre que touché. « ×2 » au coin d'une dalle. Paroles en duel : 1 par 14 s, jamais à l'arrivée d'un boss.
 - La carte à renforcer qui rapporterait le plus bat doucement (`.gd-up.bon`). Invoquer : +5 par invocation jusqu'à la 36e (`DU.csn`), puis +3 (`DU.cs2`) : moins d'attente en milieu de partie. Mesuré : 24/24 au rival 0, 17/24 au 8, 13/24 au 10.
 - Outil : `humain.js` ne lançait jamais le héros (le bouton dit « Prêt », pas « 100 % ») : une critique « il n'utilise pas son héros » venait du film.
+
+### 52e passe (31 déc. 2026, soir) : chaque familier lance SON objet
+- Avis à l'aveugle sur les 40 attaques filmées une par une : « sept comètes jaunes », on ne savait plus qui tirait. Les meilleures notes allaient toutes aux objets peints. Donc 30 familiers sur 40 en lancent un (`E[k].o`, `f: 4` = traînée sans tête) : 12 images neuves faites avec Gemini, 13 anciennes ressorties et cernées de nuit.
+- Une image de tir : 128 × 128, fond transparent, contour nuit (#17112e) d'environ 5 px, lisible à 34 px. `o` dans `T` = angle où pointe le dessin ; `oiseau` et `vire` = ne pas voler la tête en bas ou à l'envers.
+- PIÈGE : tous les objets à la fois cachaient le plateau. Au plus 7 en l'air chez moi, 4 chez le rival (`s.vide`), les autres coups gardent leur traînée ; l'objet naît petit et grossit.
+- Restent en énergie pure : Renuit, Follet, Globelin, Méduse (tentacule qui ondule, rayon `f: 2`), Vitrelle, Racinier, Harpelune, Tambourin.
+- **Le coup se sent** : le monstre recule dans le sens du tir (`f._ri`, `_rx`, `_ry`, posés par `land`, dessinés par `GardeMap.monster`), s'écrase plus, des morceaux retombent.
+- Réparé : un carré gris sous le cercle du Parchelin (alpha gardé hors du cercle dans le shader).
+- Outil : `quarante.js` (hors dépôt) filme chaque familier avec le vrai moteur et le vrai WebGL.

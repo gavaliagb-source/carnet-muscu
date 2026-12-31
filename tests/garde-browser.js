@@ -166,6 +166,8 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     /* un familier peut frapper avant d'avoir été dessiné une première fois : aucune erreur (vue par /tmp/perf.js le 30 déc.) */
     assert.ok(await page.evaluate(() => fetch('garde-ui.js').then(r => r.text()).then(t => /if \(tf && an && an\.dx != null/.test(t))));
     /* 30 déc. 2026 : « on dirait que les ennemis disparaissent » : un monstre battu reste à l'écran tant que le coup n'est pas arrivé ; chaque attaque faite a son objet, chargé */
+    /* un familier qui lance un objet a une image, et chaque façon d'attaquer a son énergie */
+    assert.deepEqual(await page.evaluate(() => Garde.KEYS.filter(k => !GardeTirs.T[k] || !GardeTirs.E[k] || (GardeTirs.E[k].o && GardeTirs.nu(k)))), []);
     { const o = await page.evaluate(async () => { const R = {}; for (const k in GardeTirs.T) if (!GardeTirs.nu(k)) R[k] = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = GardeTirs.src(k); }); for (const n of ['venin', 'flaque', 'encre']) R['fx-' + n] = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = 'assets/garde/tirs/fx-' + n + '.webp'; }); return R; }); for (const k in o) assert.ok(o[k] > 60, 'objet lancé ' + k); }
     /* Passe de saison : deux pistes, ce qui est gagné se touche une fois, une partie donne des points, le mois suivant repart à zéro sans rien perdre */
     { const act0 = await page.evaluate(() => { GardeUI.close(); compSt(); const a = S.comp.act; S.comp.act = 'panda'; S.comp.own.panda = S.comp.own.panda || {h: 0}; S.gpas = {m: gpasM(), x: 0, p: [], t: [], l: 0}; GardeUI.open(); return a; });
