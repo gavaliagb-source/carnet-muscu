@@ -293,3 +293,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Plus de temps mort** : le Reflet donne `DU.goutte` Éclats par seconde quand on le frappe, le boss `DU.dix` à chaque dixième de vie, le premier à finir `DU.avance` ; Reflet 6 s, pause 2,4 s. Récompense du boss baissée d'autant (210 → 100).
 - **Boss** : bandeau = nom + quoi faire (`B.g`), 1,6 s. **Héros** : onde du bouton au bout du chemin (`ondeDraw`).
 - PIÈGE shader : un bruit pris sur l'angle (`atan`) laisse une couture à gauche ; prendre `cos, sin`. Grand anneau : `cer` (net), pas `ring`.
+
+### 48e passe (31 déc. 2026, après-midi) : les sons, et une échelle de rivaux sans trou
+- Mesure : `son.js` (hors dépôt) enregistre le vrai son d'un duel et compte les déclenchements. Avant : la même pièce 113 fois en 50 s, aucun son d'attaque.
+- `garde-sons.js` : une voix par matière d'attaque (`VOIX`, tiré de `GardeTirs.T[k].h`), hauteurs jamais pareilles, au plus un coup toutes les 85 ms ; « poc » qui monte à la file ; fusion en accord qui grandit avec le rang ; danger, cinq dernières secondes, Éclats, vie perdue. Écoute à l'aveugle contre l'ancienne version : la nouvelle préférée « sans hésiter » (agréable 7 contre 2,5), mais trop basse, d'où `V` = 1,5 et `RogueMusic.fond(0.6)` pendant un combat.
+- Un nouveau familier : son `h` dans `GardeTirs.T` doit avoir une entrée dans `VOIX` (sinon « bois »). Test dans `garde.test.js`.
+- **Échelle** : le rival 5 était plus facile que le 3 (24/24 contre 21/24). Butins 5 à 9 relevés. `DU.deb` : les deux premières vagues poussent plus dès le rival 2.

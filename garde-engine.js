@@ -638,10 +638,10 @@ const Garde = (() => {
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
   /* cs : ce que chaque invocation ajoute au prix de la suivante. rm : force de plus par rang. Avec rew × 1,4 : 9 fusions par minute au lieu de 3, rang 5 atteint au lieu de 3 (31 déc. 2026). */
-  const DU = {cs: 5, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 6, next: 2.4, dix: 13, goutte: 9, avance: 40, fou: 2, fouT: 2.5, fouV: 0.25, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 100, m: 0, x: 9.8, p: 0}, rg: 0.1,
+  const DU = {deb: 1.2, cs: 5, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 6, next: 2.4, dix: 13, goutte: 9, avance: 40, fou: 2, fouT: 2.5, fouV: 0.25, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 100, m: 0, x: 9.8, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
-    lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
+    lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.86, 0.5], [0.92, 0.6], [0.98, 0.7], [1.07, 0.8], [1.2, 0.9], [1.42, 1]]};
   const waveT = w => w <= 1 ? 60 : w <= 4 ? 55 : w <= 6 ? 45 : w <= 8 ? 35 : 25;
   const bossCount = w => w <= 4 ? 1 : w <= 8 ? 2 : 3;
   const bossHp = (w, nb) => Math.round(DU.bb * Math.pow(DU.bg, w - 1) * DU.bk[nb]);
@@ -653,6 +653,8 @@ const Garde = (() => {
   const hpPal = (w, s, tau0, level) => { const wt = waveT(w), a = hpFlow(tau0, level), b = hpFlow(tau0 + wt, level), q = Math.min(1, (Math.floor(Math.max(0, s) / DU.pal) * DU.pal + DU.pal / 2) / wt);
     return Math.round((a + (b - a) * (0.5 + (w <= 1 ? 1 : DU.sp) * (q - 0.5))) * Math.pow(DU.hx, Math.max(0, w - DU.hxw))); };   /* hx : passé la vague 8, la vie s'emballe pour qu'un duel entre deux forts finisse */
   /* Comme dans le jeu modèle, les premières vagues ont la même vie pour tout le monde (un joueur fort les balaie) ; de la vague DU.pk0 à DU.pk1 la vie rattrape la force des deux camps, pour que le duel dure autant */
+  /* Dès le rival 3, les deux premières vagues poussent plus : avant, rien ne passait le premier virage pendant deux minutes. Les deux camps ont les mêmes monstres. */
+  const debut = d => d.wave < 3 ? 1 + DU.deb * Math.max(0, Math.min(1, (d.level - 1) / 4)) / d.wave : 1;
   const pK = (d, w) => Math.pow(d.P || 1, Math.max(0, Math.min(1, (w - DU.pk0) / (DU.pk1 - DU.pk0))));
   function pickBoss(d, w) { const o = []; while (o.length < bossCount(w)) { const k = d.bi < d.order.length ? d.order[d.bi] : d.order[4 + (d.bi - 4) % 8]; d.bi++; if (!o.includes(k)) o.push(k); } return o; }
   function duel(o = {}) {
@@ -685,7 +687,7 @@ const Garde = (() => {
       if (d.pt <= 0) { d.wave++; d.ph = 'run'; d.pt = d.wt = waveT(d.wave); d.spN = 0; d.spT = 1; d.tau0 = d.tau; d.kinds = d.nextK; d.nextK = pickBoss(d, d.wave + 1); d.first = ''; d.ref = {a: 0, b: 0};
         both(st => { st.wave = d.wave; st.wT = st.t; waveTree(st); st.ref = 0; st.bossLeak = 0; st.ev.push({t: 'wave', w: d.wave, boss: ''}); }); }
     } else if (d.ph === 'run') {
-      d.tau += dt; A.hpNow = B.hpNow = Math.round(hpPal(d.wave, d.wt - d.pt, d.tau0 || 0, d.level) * pK(d, d.wave));
+      d.tau += dt; A.hpNow = B.hpNow = Math.round(hpPal(d.wave, d.wt - d.pt, d.tau0 || 0, d.level) * pK(d, d.wave) * debut(d));
       if (d.spN < DU.n && (d.spT -= dt) <= 0) { const k = flowKind(d.wave, d.spN++, DU.n), fi = DU.fill[Math.min(d.wave, DU.fill.length) - 1], o = {spd: KIND[k].spd * DU.fs, hp: Math.max(1, Math.round(A.hpNow * fi * (k === 'e' ? DU.ek : KIND[k].hp * DU.q)))}; addFoe(A, k, 0, o); addFoe(B, k, 0, o); d.spT += (d.wt - 3) / DU.n; }
       if (d.pt <= 0) { d.ph = 'ref'; d.pt = d.wt = DU.ref;
         /* ce qui reste sur un chemin quand la minuterie finit va aux boss de ce camp-là (31 déc. 2026, propriétaire) : le compteur du Reflet d'en face part de là */

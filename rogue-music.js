@@ -152,9 +152,12 @@ const RogueMusic = (() => {
   const DUCK = .45;
   let ducks = 0, duckEnd = 0;
   /* later = secondes avant que l'effet sonne (l'atterrissage d'un dé lancé) : la musique reste en retrait jusque-là */
+  /* niveau de repos de la musique : un combat plein d'effets la veut plus basse (la Garde, 31 déc. 2026) ; 1 = normal */
+  let fondV = 1;
+  function fond(v) { fondV = v; try { if (bus) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v, ctx.currentTime, .3); } } catch (e) {} }
   function duck(later = 0) {
     if (!ctx || !bus || !mood || hidden) return;
-    try { const now = ctx.currentTime; duckEnd = Math.max(duckEnd, now + Math.max(0, Math.min(2, later || 0)) + .2); bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(DUCK, now, .012); bus.gain.setTargetAtTime(1, duckEnd, .2); ducks++; } catch (e) {}
+    try { const now = ctx.currentTime; duckEnd = Math.max(duckEnd, now + Math.max(0, Math.min(2, later || 0)) + .2); bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(DUCK * fondV, now, .012); bus.gain.setTargetAtTime(fondV, duckEnd, .2); ducks++; } catch (e) {}
   }
   function player(name) {
     const a = typeof mkAudio === 'function' ? mkAudio(DIR + name + '.mp3') : new Audio(DIR + name + '.mp3'); /* 12.92 : ne coupe plus la musique du téléphone */
@@ -256,7 +259,7 @@ const RogueMusic = (() => {
   /* Tests : fait croire que la piste arrive à sa fin (fenêtre de boucle très large), pour vérifier le fondu de boucle sans attendre 2 minutes */
   const _loopWindow = seconds => { loopWindow = seconds == null ? LOOP : seconds; };
   const _reset = () => { for (const [name, pair] of Object.entries(decks)) { pair.forEach(p => { try { p.a.pause(); } catch (e) {} }); delete decks[name]; } broken.clear(); stopSynth(); mood = null; };
-  return {play, stop, duck, DUCK, get _ducks() { return ducks; }, get _busIn() { return bus; }, settingsRows, MOODS, TRACKS, TONE, FILE_LEVEL, LOOP, state, get _bus() { return busEnd; }, _loopWindow, _reset, get mood() { return mood; }, get playing() { const s = state(); return !!s.source; }, volume};
+  return {play, stop, duck, fond, DUCK, get _ducks() { return ducks; }, get _busIn() { return bus; }, settingsRows, MOODS, TRACKS, TONE, FILE_LEVEL, LOOP, state, get _bus() { return busEnd; }, _loopWindow, _reset, get mood() { return mood; }, get playing() { const s = state(); return !!s.source; }, volume};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMusic;

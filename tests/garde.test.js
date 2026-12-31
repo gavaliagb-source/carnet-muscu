@@ -192,7 +192,7 @@ test('duel : la vie des monstres monte avec le temps de flot (douce pendant les 
   assert.ok(h(0, 0) <= 50 && h(60, 0) < 220 && h(115, 0) < 360, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
   [0, 30, 60, 115].forEach(t => assert.equal(h(t, 10), h(t, 0), 'les deux premières vagues sont les mêmes à tous les niveaux')); assert.ok(h(250, 10) > h(250, 4) * 1.5 && h(250, 4) === h(250, 0), 'face aux meilleurs rivaux, des monstres plus costauds');
   /* les monstres du flot naissent avec la vie du moment, des deux côtés, et marchent plus vite qu'en jeu seul */
-  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, Math.round(G.hpPal(1, d.wt - d.pt, 0, 9) * G.DU.q * G.DU.fill[0])); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
+  const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, Math.round(Math.round(G.hpPal(1, d.wt - d.pt, 0, 9) * (1 + G.DU.deb)) * G.DU.q * G.DU.fill[0])); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
   /* relevé sur trois vidéos (28 déc. 2026) : la vie monte par paliers de 10 s, saute au début de chaque vague, et la moyenne d'une vague reste celle de la courbe */
   const P = G.hpPal; assert.equal(P(1, 0, 0, 0), P(1, 9.9, 0, 0)); assert.ok(P(1, 10, 0, 0) > P(1, 9.9, 0, 0)); assert.equal(P(1, 20, 0, 0) - P(1, 10, 0, 0), P(1, 10, 0, 0) - P(1, 0, 0, 0), 'paliers égaux');
   assert.ok(P(2, 0, 60, 0) > P(1, 59, 0, 0), 'saut à la vague 2'); assert.ok(P(4, 0, 170, 0) - P(3, 54, 115, 0) > 1.5 * (P(3, 54, 115, 0) - P(3, 44, 115, 0)), 'le saut entre deux vagues dépasse un palier');
@@ -506,4 +506,9 @@ test('duel : frapper le Reflet et le boss rapporte, la réserve ne dort plus', (
   const S = G.STYLES[G.STY[2]], d = G.duel({seed: 21, level: 3, me: {deck: S.deck, runes: S.ru, hero: S.hero}, bot: G.rivalOf(G.STY[1], 3, 1)}); let a = 0, ref = 0, boss = 0;
   for (let j = 0; j < 5400 && !d.over; j++) { G.duelStep(d, 1 / 30); d.a.ev.forEach(e => { if (e.t === 'butin') { if (d.ph === 'ref') ref += e.n; else boss += e.n; } }); d.a.ev.length = d.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.6; G.botAct(d.a); } }
   assert.ok(ref > 20 && boss > 60, ref + ' / ' + boss);
+});
+
+test('sons : chaque matière d’attaque a sa voix', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/js/compagnon/garde-tirs.js'), 'utf8'), V = require('../src/js/compagnon/garde-sons.js');
+  const h = new Set([...src.matchAll(/\bh: '([a-z]+)'/g)].map(m => m[1])); assert.ok(h.size > 25); h.forEach(x => assert.ok(V.M[V.VOIX[x]], x));
 });
