@@ -666,3 +666,4 @@
 | 2026-12-30 | 12.394.0 | Claude | Garde, 36e passe : garde-moments.js. Voir .claude/audits/compagnon.md. |
 | 2026-12-30 | 12.395.0 | Claude | Garde, 37e passe : garde-fx.js, souple. Voir .claude/audits/compagnon.md. |
 | 2026-12-31 | 12.396.0 | Claude | Garde, 38e passe : garde-gl.js (WebGL), vol et E dans garde-tirs.js. Voir .claude/audits/compagnon.md. |
+| 2026-12-31 | 12.397.0 | Claude | Garde, 39e passe : vedette (essai), DU.rest, menace(st), garde-vedette.js. Voir .claude/audits/compagnon.md. |
