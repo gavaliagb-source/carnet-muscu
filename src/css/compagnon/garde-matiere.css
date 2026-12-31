@@ -21,7 +21,6 @@
 /* passe : ce qui n'est pas encore atteint recule, ce qui se prend avance */
 .gp-c { background: var(--brosse) 0 0 / 330px, linear-gradient(#5677cb, #4160b2) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(15, 11, 44, .28); } .gp-c.gym { background: var(--brosse) 0 0 / 330px, linear-gradient(#4a9450, #33763f) !important; }
 .gp-c.can { background: var(--brosse) 0 0 / 330px, radial-gradient(120% 150% at 50% 0, #ffcf63, #f0982b 70%, #dd7a1f) !important; }
-.gp-row:not(:nth-child(4)):not(:nth-child(8)):not(:nth-child(10)) .gp-c.shut { border-color: transparent !important; background: rgba(23, 17, 60, .42) !important; box-shadow: none; opacity: 1; filter: none; } .gp-c.shut .gp-r { opacity: .72; }
 .gd-end.win .gd-acts, .gd-end.lose .gd-acts { flex-direction: row; align-items: stretch; gap: 9px; } .gd-end.win .gd-acts .gd-go, .gd-end.lose .gd-acts .gd-go { flex: 1.7; margin: 0; } .gd-end.win .gd-acts .gd-sec, .gd-end.lose .gd-acts .gd-sec { flex: 1; margin: 0; padding: 4px 8px 8px; font-size: 14.5px; line-height: 1.1; }
 .gx-cons { padding: 7px 11px; background: linear-gradient(#3a72b8, #2d5a9c); } .gx-cons p { font-size: 14.5px; line-height: 1.25; }
 /* boutique, invocation, passe : la même peinture que les grands boutons */
@@ -44,3 +43,34 @@
 .gx-vs .gx-ec::after { width: 184px; height: 188px; } .gv.rv .gv-t .gx-ck { bottom: 11%; }
 .gd-end:not(.gx-cofre) .gd-dl { min-height: 18px !important; } .gd-end .gd-dl u { min-width: 0 !important; } .gd-end.lose .gd-role { margin-top: 9px; }
 .gd-end:not(.gx-cofre) .gd-sheet { border-width: 3px; border-bottom-width: 18px; padding-bottom: 5px; } .gx-rib, .gd-end.win .gx-rib { margin: -12px -30px -25px; min-height: 96px; padding-bottom: 18px; }
+/* le même bronze autour de tout ce qui était un rectangle à trait noir : œufs de la boutique, prochain rival, camps, tableaux */
+.gd { --bronze: url(assets/garde/ui/bois-ambre.webp) 26 / 9px; }
+.gb-e::after, .gb-c::after, .gm .gd-hs.rv::after, .gx-pop .gx-camp::after { content: ''; position: absolute; inset: -1px; width: auto; height: auto; filter: none; opacity: 1; mix-blend-mode: normal; animation: none; transform: none; border-radius: 0; background: none; border: 9px solid transparent; border-image: var(--bronze); z-index: 3; pointer-events: none; }
+.gb-e, .gb-c, .gm .gd-hs.rv { border-radius: 6px !important; } .gb-e i { padding: 9px 0 3px; border-bottom: 0; background: var(--brosse) 0 0 / 260px, linear-gradient(color-mix(in srgb, var(--r) 82%, #17112e), color-mix(in srgb, var(--r) 55%, #17112e)); color: #fff; text-shadow: var(--cn); }
+.gb-e, .gb-c { padding-bottom: 13px !important; background: var(--brosse) 0 0 / 330px, linear-gradient(#4d4893, #2c2860) !important; } .gb-c { padding-top: 14px !important; }
+.gm .gd-hs.rv { background: var(--brosse) 0 0 / 330px, linear-gradient(100deg, #b8483a, #8a2734 60%, #641b33); box-shadow: 0 5px 9px -2px rgba(15, 11, 44, .6); } .gx-camp.rv { background: var(--brosse) 0 0 / 330px, linear-gradient(100deg, #b8483a, #8a2734 60%, #641b33); } .gx-camp.me { background: var(--brosse) 0 0 / 330px, linear-gradient(100deg, #3b7fb8, #2b5792 60%, #263a78); }
+.gx-cons { border-image: var(--ardoise); background: none; box-shadow: none; padding: 11px 15px; }
+.gd-end .gd-vs { border: 3px solid transparent; border-image: var(--creux); background: none; padding: 9px 10px; border-radius: 0; } .gd-end .gd-vsh { background: none; }
+.gm .gd-ch, .gd-end .gd-ch { border-image: url(assets/garde/ui/creux.webp) 40 fill / 12px; background: none; box-shadow: none; }
+.gv.rv .gv-t p { border: 3px solid transparent; border-image: var(--ardoise); background: none; padding: 11px 13px; color: #fff; text-shadow: 0 1px 2px #17112e; }
+/* passe : une seule carte pour tous les paliers ; ce qui est fermé est la même ardoise, éteinte */
+.gp-row .gp-c.shut { border-color: var(--cerne) !important; border-image: var(--ardoise) !important; background: none !important; box-shadow: none !important; filter: brightness(.62) saturate(.8); opacity: 1; } .gp-row .gp-c.shut .gp-r { opacity: 1; } .gp-row:nth-child(4) .gp-c.shut, .gp-row:nth-child(8) .gp-c.shut, .gp-row:nth-child(10) .gp-c.shut { filter: brightness(.82); }
+.gp-h { border-image: var(--ardoise) !important; background: none; padding: 11px 13px 10px; } .gp-h.gym { border-image: var(--vert) !important; background: none; } .gp-lv { right: 11px; top: 10px; }
+.gd-end .gd-vsl { min-height: 0; padding-block: 5px !important; } .gd-end .gd-vsh { padding-block: 3px !important; } .gd-end .gd-vs { padding-block: 7px; margin-block: 7px 2px; }
+.gx-cofre .gd-gain:has(> div > span:only-child) { border-image: none; padding: 0 !important; min-width: 0; } .gx-cofre .gd-gain:has(> div > span:only-child) span { min-width: 104px !important; padding: 16px 12px 14px !important; }
+.gb-e img { margin: 2px 0 -4px; } .gb-e, .gb-c { padding-bottom: 10px !important; }
+/* fiche d'un familier, émotes, barre du bas, bandeau de la vague : le même bois et la même pierre */
+.gd { --planches: url(assets/garde/ui/panneau.webp) 50% 50% / 460px; }
+.gf .gm-in { border: 3px solid var(--cerne); border-radius: 0; border-image: var(--panneau); background-color: transparent !important; padding: 19px 18px 18px; margin-top: -4px; }
+.gf .gm-tabs { padding-inline: 14px; gap: 6px; } .gf .gm-tabs button { border: 3px solid var(--cerne) !important; border-image: var(--ardoise) !important; background: none !important; box-shadow: none !important; filter: brightness(.8); } .gf .gm-tabs button.on { border-image: var(--ambre) !important; filter: none; color: #fff !important; }
+.gm-in .gd-stats span { border: 3px solid transparent; border-image: var(--creux); background: none; box-shadow: none; color: #fff; padding: 9px 7px 11px; } .gm-in .gd-stats b, .gm-in .gd-stats.one b { color: #fff; text-shadow: var(--cn); } .gm-in .gd-stats small { color: #d9d3ee; } .gf .gd-stats em { color: #8ff07a; }
+.gf-am > div > * { border: 3px solid transparent !important; border-image: var(--creux) !important; background: none !important; box-shadow: none !important; padding: 11px 9px 10px !important; }
+.gt { border: 3px solid transparent; border-image: var(--creux); background: none; padding: 14px 12px 12px; }
+.gx-emo { border: 3px solid var(--cerne); border-image: var(--panneau); background: none; box-shadow: none; padding: 17px 17px 12px; } .gx-em button { border: 2px solid var(--cerne) !important; border-image: url(assets/garde/ui/ardoise.webp) 34 fill / 9px !important; background: none !important; box-shadow: none !important; padding: 4px 6px !important; } .gx-mu { color: #dcd9ff !important; }
+.gm-nav { background: #17112e; padding-top: 4px; box-shadow: 0 -3px 0 #a96a24, 0 -5px 0 #17112e; } .gm-nav button { background: linear-gradient(rgba(23, 17, 46, .18), rgba(23, 17, 46, .5)), var(--planches) !important; box-shadow: none; } .gm-nav button.on { border: 3px solid var(--cerne) !important; border-image: var(--ambre) !important; border-radius: 0; background: none !important; box-shadow: none; }
+.gw-bar { background: linear-gradient(rgba(23, 17, 46, .1), rgba(23, 17, 46, .5)), var(--planches) !important; box-shadow: 0 -3px 0 #a96a24, 0 -5px 0 #17112e !important; }
+.gm-low .gm-pow { border: 3px solid var(--cerne); border-image: var(--ardoise); background: none; box-shadow: 0 5px 9px -2px rgba(15, 11, 44, .6); }
+@media (max-height: 740px) { .gf .gm-in { padding: 15px 15px 14px; } .gf-am > div > *, .gm-in .gd-stats span { padding-block: 7px !important; } }
+.gd-end:not(.gx-cofre) .gd-acts { bottom: -6px; margin-bottom: -6px; padding-bottom: 9px; }
+.gd-end .gd-acts .gd-sec { font-size: 13.5px !important; padding-inline: 5px !important; }
+@media (max-height: 720px) { .gd { --panneau: url(assets/garde/ui/panneau.webp) 76 fill / 24px; --creux: url(assets/garde/ui/creux.webp) 40 fill / 9px; } .gf .gm-stage { min-height: 128px; } .gf .gm-in { padding: 9px 11px; } .gf .gm-tabs button { min-height: 34px; font-size: 16px; } .gt { padding: 7px 6px 5px; } .gt-d { min-height: 0; margin-bottom: 4px; font-size: 13.5px; } .gf .gd-add, .gf .gd-eat { min-height: 40px !important; margin-top: 4px; } .gf-act { margin-top: 4px; } }
