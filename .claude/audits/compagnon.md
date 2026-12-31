@@ -203,3 +203,13 @@ Comparé image par image avec un vrai duel (vidéo z_JLmkyspMU, 2 min 20 à 3 mi
 - **Éclair de tir** : une petite étoile au bord du familier, du côté de sa cible, à chaque coup. **Fumée blanche** quand un monstre tombe (`puf`).
 - Le monstre ordinaire presque noir est éclairé vers le violet (`sheet`, garde-map.js) : une file de monstres noirs faisait une tache. Les ombres d'arbres (`.mv-om`) grisaient le plateau jusqu'à un tiers : opacité 0,38.
 - Coût mesuré : 71 monstres à l'écran, même temps par image qu'avant.
+
+## Les grands moments (36e passe, 30 déc. 2026, « continue, je suis sûr qu'il y a encore beaucoup de choses »)
+Comparé à 15 et 30 images par seconde avec le même duel du jeu modèle (invocation 118 s, fusion 250 s, renfort 321 s, boss 243 s, défaite 338 s). `src/js/compagnon/garde-moments.js` (dessin seul, rien du moteur) :
+- **Invocation** : anneau doré, chute du ciel, écrasement dans la poussière (0,5 s). Seulement au rang 1 ; fusion et copie grossissent sur place. Les familiers du départ tombent un après l'autre (`st.t < 0.3`).
+- **Renfort** : « Plus fort! » et des flèches sur chaque familier de l'espèce, qui sautent (`forts`, `an.hop`).
+- **Pouvoir du héros, boss battu** : tout le groupe saute en vague (`sauts`).
+- **Prendre un familier** : ceux qui ne vont pas avec lui s'assombrissent (sauf si le Rouillard est tenu : il va avec tout le monde).
+- **Avant chaque manche** : loterie des boss au milieu, puis le nom (`boule`), dessinée après `drawBar`.
+- **Fin** : monstres en fumée, commandes qui se retirent (`gw-fin`), un portail avale les familiers du perdant, puis l'écran de fin (2,3 s ; toucher pour passer ; égalité ou mouvement réduit : 0,9 s comme avant).
+- Film pour vérifier : `/tmp/mom.js` (temps truqué). Reste à comparer : musique et sons, écrans de menu, ouverture d'arène avec les nuages.

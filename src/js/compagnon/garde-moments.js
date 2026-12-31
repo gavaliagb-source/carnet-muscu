@@ -1,0 +1,42 @@
+/* ---------- La Garde du Refuge : les grands moments d'une partie (30 déc. 2026, comparés image par image avec un vrai duel du jeu modèle) ----------
+   Rien ici ne touche au moteur. garde-ui.js appelle ces fonctions avec cx (le dessin), les temps en secondes et la grosseur d'une case.
+   pose : l'arrivée d'un familier (anneau sur la case, il tombe du ciel, il s'écrase dans la poussière). plus : « Plus fort! » sur chaque familier renforcé.
+   aspire et portail : le Refuge tombé, un portail avale ses familiers un par un. boule : le boss de la manche, tiré comme à la loterie puis nommé. */
+const GardeMoments = (() => {
+  const TOMBE = 0.3, POSE = 0.52;
+  /* q = temps depuis l'invocation ; rend {h : hauteur en cases, z : grosseur, sx, sy, a : visible, sol : vient de toucher} */
+  function pose(q) {
+    if (q < 0.08) return {h: 2, z: 1.3, sx: 1, sy: 1, a: 0};
+    if (q < TOMBE) { const k = (q - 0.08) / (TOMBE - 0.08); return {h: 1.9 * (1 - k * k), z: 1.32 - 0.32 * k * k, sx: 0.94, sy: 1.08, a: Math.min(1, k * 4)}; }
+    if (q < POSE) { const k = (q - TOMBE) / (POSE - TOMBE), e = Math.cos(k * Math.PI * 1.5) * (1 - k); return {h: 0, z: 1, sx: 1 + e * 0.24, sy: 1 - e * 0.26, a: 1}; }
+    return null;
+  }
+  /* l'anneau doré qui annonce la case */
+  function anneau(cx, x, y, c, q) { if (q < 0 || q > TOMBE + 0.05) return; const k = Math.min(1, q / 0.16); cx.save(); cx.globalAlpha = Math.min(1, (TOMBE + 0.05 - q) * 8); cx.lineWidth = c * 0.075; cx.strokeStyle = '#7a5a10'; cx.beginPath(); cx.ellipse(x, y + 1.5, c * 0.34 * k, c * 0.25 * k, 0, 0, 7); cx.stroke(); cx.strokeStyle = '#ffe75a'; cx.beginPath(); cx.ellipse(x, y, c * 0.34 * k, c * 0.25 * k, 0, 0, 7); cx.stroke(); cx.restore(); }
+  /* q de 0 à 1 ; im = le mot déjà peint (GardeMap.text) */
+  function plus(cx, x, y, c, q, im) {
+    const z = q < 0.18 ? 0.3 + q / 0.18 * 0.95 : q < 0.3 ? 1.25 - (q - 0.18) / 0.12 * 0.25 : 1, a = q > 0.75 ? (1 - q) * 4 : 1, yy = y - c * 0.1 - q * c * 0.22;
+    cx.save(); cx.globalAlpha = Math.max(0, a); cx.lineJoin = 'round';
+    for (let j = 0; j < 3; j++) { const m = (q * 2.2 + j / 3) % 1, w = c * (j === 1 ? 0.2 : 0.13), X = x + (j - 1) * c * 0.33, Y = yy - c * 0.12 - m * c * 0.42; cx.globalAlpha = Math.max(0, a) * (1 - m); cx.fillStyle = '#ffd23e'; cx.strokeStyle = '#7a3a06'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X, Y - w); cx.lineTo(X + w, Y); cx.lineTo(X + w * 0.45, Y); cx.lineTo(X + w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y); cx.lineTo(X - w, Y); cx.closePath(); cx.stroke(); cx.fill(); }
+    cx.globalAlpha = Math.max(0, a); const k = Math.min(1, c * 1.12 / im.w) * z; cx.drawImage(im, x - im.w * k / 2, yy - im.b * k + c * 0.14, im.w * k, im.h * k); cx.restore();
+  }
+  /* le familier i est avalé : t = secondes depuis la chute du Refuge */
+  function aspire(t, i) { const k = Math.max(0, Math.min(1, (t - 0.75 - i * 0.045) / 0.4)); return {k: k * k, z: 1 - 0.85 * k * k, r: k * k * 5}; }
+  function portail(cx, x, y, c, t) {
+    const k = t < 0.3 ? 0 : t < 0.65 ? (t - 0.3) / 0.35 : t < 1.85 ? 1 : Math.max(0, 1 - (t - 1.85) / 0.25); if (k <= 0) return; const r = c * 1.05 * (k < 1 && t < 1 ? k * (1.6 - 0.6 * k) : k);
+    cx.save(); cx.translate(x, y); cx.scale(1, 0.62); const q = cx.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, '#0d0420'); q.addColorStop(0.42, '#3a0f78'); q.addColorStop(0.75, '#8a35e8'); q.addColorStop(0.9, '#d9a4ff'); q.addColorStop(1, 'rgba(170,90,255,0)'); cx.fillStyle = q; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill();
+    cx.lineCap = 'round'; for (let j = 0; j < 4; j++) { cx.strokeStyle = j % 2 ? 'rgba(236,208,255,.75)' : 'rgba(150,80,240,.9)'; cx.lineWidth = c * 0.05; cx.beginPath(); const a = t * 7 + j * 1.57; for (let n = 0; n < 12; n++) { const R = r * (0.2 + n * 0.055), b = a + n * 0.17; if (n) cx.lineTo(Math.cos(b) * R, Math.sin(b) * R); else cx.moveTo(Math.cos(b) * R, Math.sin(b) * R); } cx.stroke(); }
+    cx.restore();
+  }
+  /* t : secondes depuis le début de la pause, T : sa durée. L = tous les boss possibles, K = ceux qui viennent ; face(k, x, y, r) dessine un portrait, mot(s, z) rend un texte peint */
+  function boule(cx, x, y, t, T, L, K, face, mot, nom) {
+    if (t < 0.25 || t > T) return; const q = t - 0.25, fin = T - 0.25, stop = 1.25, k = q < 0.22 ? q / 0.22 * (1.5 - 0.5 * q / 0.22) : t > T - 0.22 ? Math.max(0, (T - t) / 0.22) : 1, n = K.length, r = (n > 1 ? 27 : 35) * k, ok = q > stop, saut = ok ? Math.max(0, 1 - (q - stop) / 0.25) : 0; if (r < 2) return;
+    cx.save(); K.forEach((kd, j) => { const X = x + (j - (n - 1) / 2) * 68 * k, R = r * (1 + saut * 0.22);
+      if (ok) { cx.save(); cx.translate(X, y); cx.rotate(t * 0.6); cx.fillStyle = 'rgba(255,214,90,.55)'; for (let m = 0; m < 10; m++) { cx.rotate(0.6283); cx.beginPath(); cx.moveTo(-R * 0.12, 0); cx.lineTo(-R * 0.3, -R * 1.65); cx.lineTo(R * 0.3, -R * 1.65); cx.lineTo(R * 0.12, 0); cx.fill(); } cx.restore(); }
+      cx.fillStyle = '#17112e'; cx.beginPath(); cx.arc(X, y + 2, R + 7, 0, 7); cx.fill(); cx.fillStyle = '#ffc94d'; cx.beginPath(); cx.arc(X, y, R + 4.5, 0, 7); cx.fill();
+      const pas = q < 0.7 ? q / 0.075 : 0.7 / 0.075 + (q - 0.7) / 0.15; face(ok ? kd : L[(Math.floor(pas) + j * 3) % L.length], X, y, R); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(X - R * 0.32, y - R * 0.55, R * 0.34, R * 0.16, -0.5, 0, 7); cx.fill(); });
+    if (ok && t < fin + 0.25) { const s = n > 1 ? n + ' boss' : nom(K[0]), im = mot(s, 21), z = 1 + saut * 0.3; cx.globalAlpha = k; cx.drawImage(im, x - im.w * z / 2, y + r + 12 - im.b * z + 16, im.w * z, im.h * z); }
+    cx.restore();
+  }
+  return {pose, anneau, plus, aspire, portail, boule, TOMBE, FIN: 2300};
+})();
