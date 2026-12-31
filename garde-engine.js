@@ -542,7 +542,7 @@ const Garde = (() => {
       if (f.firm) { f.rootT = 0; f.slow = 0; f.slowT = 0; }
       if (f.rootT > 0) { f.rootT -= dt; return; }
       if (f.slowT > 0) f.slowT -= dt; else f.slow = 0;
-      f.p += f.spd * (1 - f.slow) * dt;
+      f.p += f.spd * (1 - f.slow) * dt * (st.hold && f.p < Math.min(DU.rue, 0.15 * (st.wave - 1)) && FLOW[f.type] ? DU.rueK : 1);
       if (f.p >= 1) { f.hp = 0; if (f.type === 'b') st.bossLeak = (st.bossLeak || 0) + 1; const c0 = f.half ? 1 : KIND[f.type].cost, c = st.guard > 0 ? c0 - 1 : c0; if (st.guard > 0) { st.guard = 0; st.ev.push({t: 'guard'}); }   /* Égide : une vie sauvée, pas plus (30 déc. 2026, propriétaire : « dès qu'il y a un boss tu l'actives, tu manges jamais aucun dégât ») */ if (c > 0) { st.lives -= c; st.ev.push({t: 'leak', type: f.type}); } }
     });
     st.foes = st.foes.filter(f => f.hp > 0);
@@ -606,7 +606,7 @@ const Garde = (() => {
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
@@ -667,7 +667,10 @@ const Garde = (() => {
     } else if (d.ph === 'boss') {
       if (!d.first) both((st, who) => { if (!d.first && !bossUp(st) && !st.bossLeak) { d.first = who; st.eco = (st.eco || 1) * DU.first; st.ev.push({t: 'first'}); } });
       if (!d.raged && -d.pt >= DU.rage) { d.raged = 1; both(st => { let n = 0; st.foes.forEach(f => { if (f.type === 'b' && f.hp > 0) { f.firm = 1; f.spd *= 1.5; n++; } }); if (n) st.ev.push({t: 'rage'}); }); }
-      if (!bossUp(A) && !bossUp(B)) { d.ph = 'next'; d.pt = d.wt = DU.next; both(st => st.ev.push({t: 'next', w: d.wave + 1, kinds: d.nextK.slice()})); }
+      /* 31 déc. 2026 : le plus rapide attendait 37 à 56 s par duel devant un chemin vide. Il n'attend plus que DU.att secondes ; le plus lent garde ses boss pendant la vague suivante, emballés. */
+      const seul = bossUp(A) !== bossUp(B); d.seul = seul ? (d.seul || 0) + dt : 0; const presse = seul && d.seul >= DU.att;
+      if (presse) both(st => st.foes.forEach(f => { if (f.type === 'b') f.firm = 1; }));
+      if ((!bossUp(A) && !bossUp(B)) || presse) { d.seul = 0; d.ph = 'next'; d.pt = d.wt = DU.next; both(st => st.ev.push({t: 'next', w: d.wave + 1, kinds: d.nextK.slice()})); }
     }
     both(st => { st.bossIn = d.ph === 'run' ? d.pt : d.ph === 'ref' || d.ph === 'boss' ? 0 : 99; });   /* pour botAct : secondes avant le Reflet */
     step(A, dt); step(B, dt);

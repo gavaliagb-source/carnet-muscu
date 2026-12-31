@@ -217,8 +217,9 @@ test('duel : à zéro les monstres restants disparaissent et le Reflet arrive ; 
   assert.equal(ba[0].max, G.bossHp(1, 1) + d.rest.b, 'mon boss : le rival n’a rien fait à son Reflet, mais mes monstres restants comptent'); assert.ok(Math.abs(bb[0].max - (G.bossHp(1, 1) + G.refShare(1) * d.ref.a)) <= 1, 'son boss : sa vie de base plus ma part du Reflet'); assert.ok(d.rest.a > 0 && Math.abs(d.ref.a - d.a.ref - d.rest.a) < 1e-6, 'ses monstres restants vont à son boss'); assert.deepEqual([G.refShare(1), G.refShare(9)], [1, 1], 'tout ce que le Reflet encaisse passe aux boss d’en face, dès la vague 1');
   /* j'ai des familiers, lui non : je bats mon boss, le sien passe (2 vies, et ses sbires une chacun) ; je suis payé d'être le premier */
   d.a.grid[6] = U('panda', 7, 0); d.a.grid[8] = U('panda', 7, 0); d.b.lives = 30; past(d, 'boss');
-  assert.deepEqual([d.first, d.a.lives, d.b.bossLeak], ['a', 3, 1]); assert.ok(d.b.lives <= 28, 'le boss du rival est passé : ' + d.b.lives); assert.ok(Math.abs(d.a.eco - G.DU.first) < 1e-9 && d.b.eco < 1); assert.equal(d.ph, 'next');
-  past(d, 'next'); assert.deepEqual([d.wave, d.ph, d.wt], [2, 'run', 55]); assert.equal(d.kinds.length, 1);
+  /* 31 déc. 2026 : le premier n'attend que DU.att secondes ; le boss du plus lent, emballé, continue pendant la vague suivante */
+  assert.deepEqual([d.first, d.a.lives, d.ph], ['a', 3, 'next']); assert.ok(boss(d.b).length === 1 && boss(d.b)[0].firm, 'le boss du plus lent marche encore'); assert.ok(Math.abs(d.a.eco - G.DU.first) < 1e-9 && d.b.eco < 1);
+  past(d, 'next'); assert.deepEqual([d.wave, d.ph, d.wt], [2, 'run', 55]); assert.equal(d.kinds.length, 1); for (let j = 0; j < 30 * 45 && boss(d.b).length; j++) G.duelStep(d, 1 / 30); assert.ok(!boss(d.b).length && d.b.lives <= 28, 'le boss du rival est passé : ' + d.b.lives);
   /* un boss qu'on retient sans le battre s'emballe au bout de 40 s : plus rien ne l'arrête, et le duel avance */
   const g = G.duel({seed: 9, level: 5}); g.botT = 1e9; ds(g, 4); g.spN = G.DU.n; g.pt = 0.01; G.duelStep(g, 0.02); past(g, 'ref'); g.a.lives = g.b.lives = 99;
   const stuck = () => [g.a, g.b].forEach(st => st.foes.forEach(f => { if (f.type === 'b' && !f.firm) { f.rootT = 9; f.hp = f.max = 1e9; f.powT = 1e9; } }));
@@ -458,4 +459,9 @@ test('boss non contré : à partir de la vague 3 d’un duel, un rang perdu ; co
   const run = (w, pow, gesture) => { const st = mk(w); st.foes = [{id: 1, type: 'b', pow, hp: 1e9, max: 1e9, p: 0.1, spd: 0, slow: 0, slowT: 0, rootT: 0, psn: 0, psnT: 0, powT: 0.01}]; G.step(st, 0.02); st.foes[0].powT = 99; if (gesture) gesture(st); for (let j = 0; j < 30 * 12; j++) { st.lives = 3; st.foes = st.foes.filter(f => f.type === 'b'); G.step(st, 1 / 30); } return R(st); };
   assert.equal(run(2, 'dodo'), 30, 'vague 2 : doux'); assert.equal(run(4, 'dodo'), 27); assert.equal(run(4, 'dodo', st => st.grid.forEach((u, i) => G.wake(st, i))), 30);
   assert.equal(run(4, 'pousse'), 29); assert.equal(run(4, 'pousse', st => G.hold(st, st.push.r * 5)), 30); assert.equal(run(4, 'chaos'), 27); assert.equal(run(4, 'dodo', st => { st.foes[0].hp = 0; }), 30, 'boss abattu : tous réveillés');
+});
+
+test('rythme : dès la vague 2 d’un duel, les monstres courent au début du chemin ; en solo, jamais', () => {
+  const pas = (hold, w) => { const st = G.start({seed: 1}); st.hold = hold; st.wave = w; st.left = []; G._addFoe(st, 'n', 0.05); const p = st.foes[0].p; G.step(st, 0.1); return (st.foes[0].p - p) / st.foes[0].spd / 0.1; };
+  assert.ok(Math.abs(pas(true, 1) - 1) < 0.01); assert.ok(Math.abs(pas(true, 4) - G.DU.rueK) < 0.01); assert.ok(Math.abs(pas(false, 4) - 1) < 0.01);
 });
