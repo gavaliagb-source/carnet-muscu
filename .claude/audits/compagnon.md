@@ -194,3 +194,12 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Le propriétaire a dit oui au style. `garde-tirs.js` : `T` (vol), `AUTRE` (sol, mord, rayon, jet, onde : sans objet qui voyage), `HIT` (impacts décrits par des nombres). Restent Pliselle (`cygne`, oiseau de papier) et Cardinelle (`boussole`, aiguille) : il manque leur image ; elles gardent l'ancien tir.
 - Ajouter une attaque : une ligne dans `T`, une dans `HIT`, une image 128 × 128 dans `assets/garde/tirs/` (sauf fouet, rayon, jet, onde : `GardeTirs.nu`). Un objet pointu (`file`) a besoin de `o`, l'angle de sa pointe dans l'image. `q` : le coup touche avant la fin du dessin.
 - **Comparaison par Gemini avec des vidéos** (demandée le 30 déc.) : deux vidéos de moins de 3,8 Mo (combat, interfaces). Une fois la limite atteinte, son modèle de secours répond qu'il ne peut ouvrir aucune vidéo : attendre la remise à zéro. Le propriétaire accepte lui-même l'avis « droits sur les vidéos ».
+
+## Le combat « ne file pas » comme le jeu modèle (35e passe, 30 déc. 2026, 22 h 36)
+Comparé image par image avec un vrai duel (vidéo z_JLmkyspMU, 2 min 20 à 3 min 56) : même planche des deux côtés (`/tmp/nous.js` pour la nôtre).
+- **Le vide** : chez eux 10 à 25 petits monstres serrés, chez nous 1 à 3 gros. `DU` : 90 monstres par vague (48), plus lents (`fs` 0,75), plus fragiles (`q` 0,34), vague 1 douce puis vagues 2 et 3 plus garnies (`fill`). Monstres environ un quart plus petits (`TA`, garde-map.js). Mesuré au niveau 8 : 7 présents en moyenne à la vague 1 (2,6 avant), 12 à la 4, 28 à la 6.
+- Un chemin plein fait tomber les rivaux faibles trop vite : leur butin est remonté (`DU.lv`). Durées moyennes : 5,8 min au niveau 0, 9 min au niveau 10. Toujours mesurer avec 5 niveaux quand on touche à `DU` ; quelques duels de niveau 0 finissent encore à la vague 1.
+- **Chiffres** : blancs, en Lilita, un par coup (regroupés sur 170 ms au lieu de 500), en colonne. Critiques jaunes. Plus de « +4 » sur les monstres ordinaires.
+- **Éclair de tir** : une petite étoile au bord du familier, du côté de sa cible, à chaque coup. **Fumée blanche** quand un monstre tombe (`puf`).
+- Le monstre ordinaire presque noir est éclairé vers le violet (`sheet`, garde-map.js) : une file de monstres noirs faisait une tache. Les ombres d'arbres (`.mv-om`) grisaient le plateau jusqu'à un tiers : opacité 0,38.
+- Coût mesuré : 71 monstres à l'écran, même temps par image qu'avant.

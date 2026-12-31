@@ -568,10 +568,10 @@ const Garde = (() => {
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 48, q: 0.42, fill: [1.2, 1.7, 1.8, 1.5, 1.2, 1], fs: 1.45, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 5.3, f: 4.2, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
-    lv: [[0.55, 0], [0.62, 0.1], [0.70, 0.2], [0.78, 0.3], [0.88, 0.4], [0.55, 0.5], [0.67, 0.6], [0.80, 0.7], [0.95, 0.8], [1.08, 0.9], [1.32, 1]]};
+    lv: [[0.80, 0], [0.84, 0.1], [0.88, 0.2], [0.92, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
   const waveT = w => w <= 1 ? 60 : w <= 4 ? 55 : w <= 6 ? 45 : w <= 8 ? 35 : 25;
   const bossCount = w => w <= 4 ? 1 : w <= 8 ? 2 : 3;
   const bossHp = (w, nb) => Math.round(DU.bb * Math.pow(DU.bg, w - 1) * DU.bk[nb]);

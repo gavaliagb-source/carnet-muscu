@@ -188,7 +188,7 @@ test('duel : une minuterie par vague (60, 55, 45, 35, 25 s), les mêmes monstres
 });
 
 test('duel : la vie des monstres monte avec le temps de flot (douce pendant les deux premières vagues, puis raide) ; personne ne tombe avant la vague 3', () => {
-  const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 48);
+  const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 90);
   assert.ok(h(0, 0) <= 50 && h(60, 0) < 130 && h(115, 0) < 200, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
   [0, 30, 60, 115].forEach(t => assert.equal(h(t, 10), h(t, 0), 'les deux premières vagues sont les mêmes à tous les niveaux')); assert.ok(h(250, 10) > h(250, 4) * 1.5 && h(250, 4) === h(250, 0), 'face aux meilleurs rivaux, des monstres plus costauds');
   /* les monstres du flot naissent avec la vie du moment, des deux côtés, et marchent plus vite qu'en jeu seul */
