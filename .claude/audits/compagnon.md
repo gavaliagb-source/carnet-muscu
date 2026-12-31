@@ -257,3 +257,12 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Passe : œufs (niveaux 4 et 8) et niveau 10 agrandis et colorés, boss du mois montré (`--bm`, `boss/bc<mois>.webp`), icône du passe = billet à patte.
 - `rangsDraw` : les losanges de rang se dessinent après tous les familiers (la rangée du dessous les cachait).
 - Runes : les 280 images sont faites (planche `p3.webp`, 28 à 40, plus `ours15`, `raton5a`), chacune regardée contre sa liste. Gemini peut rendre une série en retard : elle s'ajoute à la suivante (37 arrivée avec 38).
+
+## « Fais-toi un plan de match, corrige-toi, demande à Gemini à chaque fois » (43e passe, 31 déc. 2026, 3 h)
+- **Méthode** : `cine.js` (duel filmé en temps truqué), quatre demandes à Gemini en vidéo. Il se trompe souvent sur les espèces (il a vu une licorne, un mouton) et n'ouvre pas toujours YouTube : ne garder que ce qui se vérifie à l'image ou par simulation.
+- **Rien à faire dès la vague 5** (4 cartes au maximum sur 5) → **Déchaînement** (`SUR`, `surge`) : toucher une carte au maximum, vitesse doublée 8 s, 300 Éclats puis +150.
+- **Première minute vide** : 150 Éclats au départ, vague 1 plus tôt, premier Élite à 13 s ; monstres envoyés deux fois plus tendres aux vagues 1 et 2 (`DU.xdoux`).
+- **Lisibilité** : rang en pastille chiffrée (`RANG`), dessinée avec le mot d'action (`motsBoss` : « Touche! », « Fusionne! ») APRÈS les effets ; pastilles « +72 % » montrées 1,3 s quand elles changent ; six chiffres blancs au plus ; bulles et bandeau de héros hors des cases ; monstres décalés sur le chemin (`foeAt`) ; éclair blanc au coup, un seul par 0,38 s sinon le boss reste blanc.
+- **Boss** : états peints (`assets/garde/etats`), tir du boss vers sa victime (`lance`), bouclier quand l'attaque est annulée, onde de mort plus petite.
+- **Vedettes à l'essai** : Follet (flamme), Renuit (chaîne, `chaine`, pluie d'étoiles à 6), Suiron (compte juste 1, 4, 7, 10). Mesuré sur 30 duels, bien jouer / au hasard : 70 / 40, 77 / 13, 67 / 20 %. Mange-Rouille essayé et retiré (33 %).
+- Refusé à Gemini : assombrir la carte (choix du propriétaire), recycler un familier, remplacer des attaques qu'il n'a pas reconnues.

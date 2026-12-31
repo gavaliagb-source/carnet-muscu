@@ -83,3 +83,4 @@ Huit boss et le Reflet (`reflet`, `reflet-2` quand il est touché), dessins orig
 - Runes de la Garde : `assets/garde/runes/<espèce><1a|1b|5a|5b|10a|10b|15>.webp` (280 images, 128 × 128, Gemini, 30 déc. 2026). Style : un seul sujet, gros contour bleu nuit, fond bleu nuit avec une lueur de la couleur de la famille ; montrées dans un rond. `assets/rf/runes` ne sert plus qu'au Puits.
 - Objets lancés et états des monstres de la Garde : `assets/garde/tirs/` (128 × 128, fond transparent), découpés des images de Runes (Gemini) avec rembg, 30 déc. 2026.
 - Boutique de la Garde : `assets/garde/ui/boutique.webp` (étal) et `assets/garde/scenes/marche.webp` (marché de nuit), Gemini, 30 déc. 2026.
+- États posés par les boss de la Garde : `assets/garde/etats/` (168 × 168, fond transparent : glace, cible, chaos, marteau, venin-rond, vent, bouclier), Gemini, 31 déc. 2026.

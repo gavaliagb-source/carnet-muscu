@@ -465,3 +465,11 @@ test('rythme : dès la vague 2 d’un duel, les monstres courent au début du ch
   const pas = (hold, w) => { const st = G.start({seed: 1}); st.hold = hold; st.wave = w; st.left = []; G._addFoe(st, 'n', 0.05); const p = st.foes[0].p; G.step(st, 0.1); return (st.foes[0].p - p) / st.foes[0].spd / 0.1; };
   assert.ok(Math.abs(pas(true, 1) - 1) < 0.01); assert.ok(Math.abs(pas(true, 4) - G.DU.rueK) < 0.01); assert.ok(Math.abs(pas(false, 4) - 1) < 0.01);
 });
+
+test('vedettes : chaîne des Renuits, compte juste des Suirons ; déchaînement des cartes au maximum', () => {
+  const U2 = (k, rk) => ({k, rk, cd: 99, n: 0}), a = G.start({seed: 2, deck: G.VEDETTES.panda.deck, star: 'panda'}); a.hold = true; [0, 1, 2, 7, 8, 14].forEach(i => { a.grid[i] = U2('panda', 1); }); G.step(a, 0.01);
+  assert.deepEqual(a.ch.slice().sort((x, y) => x - y), [0, 1, 2, 7, 8]); assert.ok(!a.ciel); assert.ok(G.starMul(a, 0, a.grid[0]) > G.starMul(a, 14, a.grid[14])); a.grid[13] = U2('panda', 1); G.step(a, 0.01); assert.equal(a.ch.length, 7); assert.ok(a.ciel);
+  a.wave = 1; G._addFoe(a, 'e', 0.3); const h = a.foes[0].hp; a.cielT = 99; a.lives = 3; G.step(a, 0.01); assert.ok(!a.foes.length || a.foes[0].hp < h, 'la pluie d’étoiles frappe');
+  const b = G.start({seed: 2, deck: G.VEDETTES.panthere.deck, star: 'panthere'}); [0, 1, 2, 3].forEach(i => { b.grid[i] = U2('panthere', 1); }); G.step(b, 0.01); assert.ok(b.jus); const bon = G.starMul(b, 0, b.grid[0]); b.grid[4] = U2('panthere', 1); G.step(b, 0.01); assert.ok(!b.jus && G.starMul(b, 0, b.grid[0]) < bon / 3); assert.ok(b.ev.some(e => e.t === 'compte' && !e.ok));
+  const c = G.start({seed: 2}); c.shards = 5000; c.grid[0] = U2('panda', 1); assert.equal(G.surge(c, 'panda'), false, 'pas avant le maximum'); for (let i = 0; i < 4; i++) G.upgrade(c, 'panda'); const s0 = c.shards, p = G.surCost(c); assert.ok(G.surge(c, 'panda')); assert.equal(c.shards, s0 - p); assert.ok(G.surCost(c) > p); assert.equal(G.surge(c, 'panda'), false, 'déjà déchaîné'); for (let i = 0; i < 270; i++) { c.lives = 3; G.step(c, 1 / 30); } assert.ok(!(c.sur.panda > 0));
+});

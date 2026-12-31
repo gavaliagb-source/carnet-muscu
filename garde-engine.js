@@ -71,11 +71,26 @@ const Garde = (() => {
      Pleine, la fusion suivante à côté de lui l'EMBRASE (st.br secondes) : le joueur garde donc une paire pour le bon moment. Le fusionner lui-même contre un autre familier coûte la moitié de la flamme. */
   const VD = {max: 8, far: 1, step: 0.12, T: 12, x: 4, back: 2, base: 1.7, aide: 0.35};   /* aide : les quatre autres frappent moitié moins fort, leur travail est d'aider */
   /* Héros (28 déc. 2026) : la classe du joueur dans Runelift donne un pouvoir à déclencher. Il se charge tout seul, plus vite avec plus de familiers posés (le « moral »). */
-  const starAt = st => { if (!st.vd) return -1; let q = -1; st.grid.forEach((u, i) => { if (u && u.k === st.vd && !u.weak && (q < 0 || u.rk > st.grid[q].rk || (u.rk === st.grid[q].rk && u.vd && !st.grid[q].vd))) q = i; }); return q; };
+  /* Trois vedettes, trois façons de monter (31 déc. 2026) :
+     renard : la flamme, en fusionnant à côté · panda : la chaîne, tous les Renuits collés les uns aux autres (6 = constellation : pluie d'étoiles) · panthere : le compte juste (1, 4, 7 ou 10), sinon ils s'éteignent. */
+  const VEDETTES = {renard: {deck: ['renard', 'axolotl', 'tortue', 'pegase', 'rhino']}, panda: {deck: ['panda', 'rhino', 'axolotl', 'tortue', 'corbeau']}, panthere: {deck: ['panthere', 'sanglier', 'axolotl', 'tortue', 'phoque']}};   /* essayé puis retiré : Mange-Rouille (sanglier), qui gagne en mangeant ; il vide son propre plateau et perd 2 fois sur 3 */
+  const VK = {chaine: 0.16, ciel: 6, cielT: 6, juste: 2.3, faux: 0.5, sbase: 4.5, petit: 3, stot: 1.6, pan: 5, miam: 45};
+  /* la plus longue chaîne de l'espèce vedette (cases collées) */
+  function chaine(st) { const v = {}, k = st.vd; let best = []; for (let a = 0; a < SLOTS; a++) { if (v[a] || !st.grid[a] || st.grid[a].k !== k) continue; const q = [a], L = []; v[a] = 1; while (q.length) { const x = q.pop(); L.push(x); around(x).forEach(y => { if (!v[y] && st.grid[y] && st.grid[y].k === k) { v[y] = 1; q.push(y); } }); } if (L.length > best.length) best = L; } return best; }
+  const juste = st => [1, 4, 7, 10, 13].includes(count(st, st.vd));
+  /* ce que la vedette gagne en ce moment ; les autres du groupe frappent moins fort */
+  function starMul(st, i, u) {
+    if (!st.vd) return 1; if (u.k !== st.vd) return VD.aide;
+    if (u.k === 'panda') { const L = st.ch || []; return VK.stot * (L.includes(i) ? 1 + VK.chaine * (L.length - 1) : 0.7); }
+    if (u.k === 'panthere') return VK.pan * (juste(st) ? VK.juste : VK.faux);
+    return starAt(st) === i ? (u.k === 'sanglier' ? VK.sbase : VD.base) * (1 + VD.step * st.fl) * (st.br > 0 ? VD.x : 1) : u.k === 'sanglier' ? VK.petit : 1;
+  }
+  const seul = st => st.vd === 'renard' || st.vd === 'sanglier';
+  const starAt = st => { if (!seul(st)) return -1; let q = -1; st.grid.forEach((u, i) => { if (u && u.k === st.vd && !u.weak && (q < 0 || u.rk > st.grid[q].rk || (u.rk === st.grid[q].rk && u.vd && !st.grid[q].vd))) q = i; }); return q; };
   const ready = st => !!st.vd && st.fl >= VD.max && !(st.br > 0);
   /* après une fusion posée en b ; was = case de la vedette avant ; used = la vedette a servi à la fusion ; kept = le résultat est encore un Follet */
   function feed(st, b, was, used, kept) {
-    if (!st.vd || was < 0) return;
+    if (!seul(st) || was < 0) return; if (st.vd === 'sanglier' && !used) return;
     if (used) { if (kept) st.grid[b].vd = 1; else { st.fl = Math.floor(st.fl / 2); st.br = 0; st.ev.push({t: 'flam', i: b, n: -1}); } return; }
     if (st.br > 0) return;
     if (around(was).includes(b)) {
@@ -125,6 +140,11 @@ const Garde = (() => {
      Sans cela, renforcer un familier qui ne frappe presque pas ne servait à rien. */
   const lvp = (st, k) => lvOf(st, k) - 1;
   const lvCost = (st, k) => lvOf(st, k) >= LV_MAX ? null : LV_COST[lvOf(st, k) - 1];
+  /* Déchaînement (31 déc. 2026) : dès la vague 5 toutes les cartes étaient au maximum et les Éclats ne servaient plus à rien. Une carte au maximum se touche encore : son espèce attaque deux fois plus vite pendant SUR.T secondes.
+     Le prix monte à chaque fois, toutes espèces confondues : le garder pour le Reflet ou un boss est un vrai choix. */
+  const SUR = {c: 300, plus: 150, T: 8};
+  const surCost = st => SUR.c + SUR.plus * (st.surN || 0);
+  function surge(st, k) { if (st.over || !st.deck.includes(k) || lvCost(st, k) != null || (st.sur && st.sur[k] > 0) || st.shards < surCost(st) || !count(st, k)) return false; st.shards -= surCost(st); st.surN = (st.surN || 0) + 1; (st.sur = st.sur || {})[k] = SUR.T; st.ev.push({t: 'surge', k}); return true; }
   const free = st => st.grid.map((u, i) => u ? -1 : i).filter(i => i >= 0);
   const pickK = st => st.deck[Math.floor(st.R() * 5)];
 
@@ -190,10 +210,13 @@ const Garde = (() => {
   const canEat = (st, a, b) => a !== b && !!st.grid[a] && !!st.grid[b] && !!FAM[st.grid[a].k].eat && st.grid[b].rk <= st.grid[a].rk + (on(st, 'sanglier10a') ? 1 : 0) && !napping(st.grid[b]);
   function eat(st, a, b) {
     if (st.over || !canEat(st, a, b)) return false;
-    const A = st.grid[a], B = st.grid[b]; A.fed = (A.fed || 0) + B.rk * (st.ru.sanglier === 'gloutonnerie' ? 1.5 : 1);
+    const sA = starAt(st), A = st.grid[a], B = st.grid[b]; A.fed = (A.fed || 0) + B.rk * (st.ru.sanglier === 'gloutonnerie' ? 1.5 : 1);
     if (st.ru.sanglier === 'festin') { const n = 10 * B.rk; st.shards += n; st.ev.push({t: 'gain', i: a, n}); }
     st.grid[b] = null; if (on(st, 'sanglier5b')) A.dash = 6; if (on(st, 'sanglier10b') && bump(st, 'repas') % 3 === 0) st.grid[b] = {k: pickK(st), rk: 1, cd: 0.4, n: 0};
-    st.ev.push({t: 'eat', a, b}); return true;
+    st.ev.push({t: 'eat', a, b});
+    if (st.vd === 'sanglier' && a === sA) { const n = Math.round(VK.miam * B.rk * (st.eco || 1)); st.shards += n; st.ev.push({t: 'gain', i: a, n}); }   /* chaque bouchée rend de quoi réinvoquer */
+    if (st.vd === 'sanglier' && a === sA && !(st.br > 0)) { if (ready(st)) { st.br = VD.T; st.fl = VD.max; st.ev.push({t: 'brasier', i: a, a: b}); } else { const n = Math.min(VD.max - st.fl, B.rk); st.fl += n; st.ev.push({t: 'flam', i: a, a: b, n, full: st.fl >= VD.max}); } }
+    return true;
   }
   /* Pouvoir du héros : prêt quand st.hc atteint 1 */
   const heroReady = st => !st.over && st.hc >= 1;
@@ -300,7 +323,7 @@ const Garde = (() => {
   function lootMul(st, src, f) { const u = src >= 0 ? st.grid[src] : null; if (!u) return 1; if (FAM[u.k].loot) return (f && (f.type === 'e' || f.type === 'b') && on(st, 'raton5a') ? 2 : 1) * (1 + (st.ru.raton === 'passe' ? 0.9 : FAM[u.k].loot) + 0.1 * lvp(st, u.k)); return st.ru.raton === 'trousseau' && near(st, src, 'raton') ? 1.25 : 1; }
   /* Phalène « Ailes de cendre » : ses voisins attaquent aussi plus vite. Rouillard « Élan » : celui qu'il vient de déplacer attaque deux fois plus vite. */
   function speedMul(st, i) {
-    let m = st.grid[i] && st.grid[i].dash > 0 ? 2 : 1;
+    let m = st.grid[i] && (st.grid[i].dash > 0 || (st.sur && st.sur[st.grid[i].k] > 0)) ? 2 : 1;
     if (st.ru.pegase === 'cendre') around(i).forEach(j => { const u = st.grid[j]; if (u && u.k === 'pegase' && !(u.sleep > 0)) m += 0.06 + 0.02 * (u.rk - 1); });
     if (st.deck.includes('ecureuil') || st.grid.some(u => u && u.k === 'ecureuil')) around(i).concat(st.ru.ecureuil === 'pluie' ? diags(i) : []).forEach(j => { const u = st.grid[j]; if (u && u.k === 'ecureuil' && !(u.sleep > 0)) m += (st.ru.ecureuil === 'jardinier' ? 0.27 : FAM.ecureuil.water) + 0.04 * (u.rk - 1) + 0.03 * lvp(st, 'ecureuil'); });
     const u = st.grid[i]; if (u) { const C = FAM[u.k]; if (C.hour) m += C.hour * rule(st, i); if (C.hue && hueOn(st, u, 3)) m += st.ru.cameleon === 'vernis' ? 1.3 : 1; }
@@ -443,7 +466,7 @@ const Garde = (() => {
     let f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : C.ink ? (live.find(g => !(g.inkT > 0)) || live[0]) : C.early ? live[live.length - 1] : u.k === 'raton' && on(st, 'raton10a') ? live.reduce((a, b) => b.hp < a.hp ? b : a) : u.k === 'araignee' && on(st, 'araignee10b') ? live.find(g => g.type === 'e') || live[0] : live[0];
     if (C.focus) { if (u.ft === f.id) u.fc = (u.fc || 0) + (st.ru.salamandre === 'meche' ? 2 : 1); else { u.fc = st.ru.salamandre === 'cire' ? Math.floor((u.fc || 0) / 2) : 0; u.ft = f.id; } }
     const rl = rule(st, i), was = f.slow, fed = u.bn > 0; let stunned = false;
-    let d = C.d * (st.pw[u.k] || 1) * mul * dmgAura(st, i) * (C.board ? 1 + C.board * rl : 1) * (C.eat ? 1 + C.eat * rl : 1) * (C.root ? 1 + C.root * rl : 1) * (C.grow ? 1 + (ru === 'mue' ? 0.08 : C.grow) * rl : 1) * (C.focus ? 1 + C.focus * rl : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.8) : 1) * dmgTree(st, i, u, f, live, rl) * (st.vd && u.k === st.vd && starAt(st) === i ? VD.base * (1 + VD.step * st.fl) * (st.br > 0 ? VD.x : 1) : st.vd && u.k !== st.vd ? VD.aide : 1), cr = false; u.n++;
+    let d = C.d * (st.pw[u.k] || 1) * mul * dmgAura(st, i) * (C.board ? 1 + C.board * rl : 1) * (C.eat ? 1 + C.eat * rl : 1) * (C.root ? 1 + C.root * rl : 1) * (C.grow ? 1 + (ru === 'mue' ? 0.08 : C.grow) * rl : 1) * (C.focus ? 1 + C.focus * rl : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.8) : 1) * dmgTree(st, i, u, f, live, rl) * starMul(st, i, u), cr = false; u.n++;
     if (ru === 'lien') d *= 1 + 0.15 * rl;
     if (u.bn > 0) { u.bn--; d *= 2; }
     if (u.rv > 0) { u.rv--; d *= 2; }                     /* Rouillard « Relève » */                     /* brioche de Fournelot */
@@ -484,7 +507,9 @@ const Garde = (() => {
       const n = bump(st, 'acheve'); if (on(st, 'fantome5b')) { const q = Math.max(1, Math.round(2 * (st.eco || 1))); st.shards += q; st.ev.push({t: 'gain', i, n: q}); }
       if (on(st, 'fantome15') && n % 20 === 0) { st.foes.slice().forEach(g => { if (g !== f && g.hp > 0 && g.type !== 'p') hurt(st, g, g.hp * (g.type === 'b' ? 0.05 : 0.2), i); }); st.ev.push({t: 'arbre', k: 'fantome', i, all: 1}); } if (ru === 'eclat') live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - at) < SPLASH * 1.6) hurt(st, g, boom, i); }); });
     if (u.k === 'panda' && rl) live.slice(1, 1 + rl).forEach(g => { if (g.hp > 0) { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d), cr: false, k: u.k, x: 1}); hurt(st, g, d, i); } });
-    if (C.poison && f.hp > 0) { const base = C.poison * mul * u.rk * (rl ? (ru === 'venin' ? 3.5 : C.odd) : 1) * (on(st, 'panthere5a') ? 1 + 0.08 * Math.min(10, f.pc = f.psnT > 0 ? (f.pc || 0) + 1 : 0) : 1); f.psn = Math.max(f.psn, base); f.psnT = 4; f.psnK = u.k; }
+    /* Suiron vedette, compte juste : son venin éclabousse les voisins de la cible */
+    if (st.vd === 'panthere' && u.k === 'panthere' && st.jus) live.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.6) hurt(st, g, d * 0.6, i); });
+    if (C.poison && f.hp > 0) { const base = C.poison * mul * u.rk * (st.vd === u.k ? starMul(st, i, u) * 0.7 : 1) * (st.vd === u.k ? 1 : rl ? (ru === 'venin' ? 3.5 : C.odd) : 1) * (on(st, 'panthere5a') ? 1 + 0.08 * Math.min(10, f.pc = f.psnT > 0 ? (f.pc || 0) + 1 : 0) : 1); f.psn = Math.max(f.psn, base); f.psnT = 4; f.psnK = u.k; }
     if (C.stun && f.hp > 0) { const sure = u.sure > 0; if (sure) u.sure--; if (sure || st.R() < C.stun + 0.03 * (u.rk - 1) + 0.02 * lvp(st, u.k)) { f.rootT = (f.type === 'b' ? 0.2 : 0.6) * (sure ? 2 : 1); stunned = true; } }
     if (ru === 'ressac' && rl >= 25) live.filter(g => g !== f && g.hp > 0).slice(0, 1).forEach(g => { { st.ev.push({t: 'hit', i, id: g.id, d: Math.round(d * 0.4), cr: false, k: u.k, x: 1}); hurt(st, g, d * 0.4, i); } });
     if (crush) { if (on(st, 'blaireau5a')) burn(f, d * 0.12, 3, 'blaireau'); if (on(st, 'blaireau10a')) { zone(1.5, g => hurt(st, g, d * 0.5, i)); st.ev.push({t: 'zone', p: f.p, k: 'blaireau'}); } if (on(st, 'blaireau10b')) stunF(f, 0.8, 0.25); }
@@ -547,10 +572,12 @@ const Garde = (() => {
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     if (st.lives <= 0) { st.lives = 0; st.over = true; return st; }
-    menace(st);
+    menace(st); if (st.sur) for (const k in st.sur) if (st.sur[k] > 0) st.sur[k] -= dt;
     if (st.br > 0 && (st.br -= dt) <= 0) { st.br = 0; st.fl = VD.back; st.ev.push({t: 'cendre', i: starAt(st)}); }
-    if (st.vd) { const v = starAt(st); if (v >= 0 && !st.grid[v].vd) { st.grid.forEach(u => { if (u) delete u.vd; }); st.grid[v].vd = 1; } }   /* à rang égal, la couronne ne change pas de tête */
-    if (st.fl > 0 && st.vd && starAt(st) < 0) { st.fl = 0; st.br = 0; }
+    if (st.vd === 'panda') { st.ch = chaine(st); const plein6 = st.ch.length >= VK.ciel; if (plein6 && !st.ciel) st.ev.push({t: 'ciel', L: st.ch.slice(), on: 1}); st.ciel = plein6; if (plein6 && (st.cielT = (st.cielT || 0) + dt) >= VK.cielT && st.foes.some(f => f.hp > 0)) { st.cielT = 0; const D = st.ch.reduce((n, i) => n + baseD(st, st.grid[i]), 0) * 2; st.ev.push({t: 'ciel', L: st.ch.slice()}); st.foes.slice().forEach(f => { if (f.hp > 0) hurt(st, f, D * (big(f) ? 1.5 : 1), -1, 'panda'); }); } }
+    else if (st.vd === 'panthere') { const j = juste(st) && count(st, 'panthere') > 0; if (j !== !!st.jus) { st.jus = j; st.ev.push({t: 'compte', ok: j ? 1 : 0, n: count(st, 'panthere')}); } }
+    if (seul(st)) { const v = starAt(st); if (v >= 0 && !st.grid[v].vd) { st.grid.forEach(u => { if (u) delete u.vd; }); st.grid[v].vd = 1; } }   /* à rang égal, la couronne ne change pas de tête */
+    if (st.fl > 0 && seul(st) && starAt(st) < 0) { st.fl = 0; st.br = 0; }
     if (st.met && (st.met.t -= dt) <= 0) { const i = st.met.i, u = st.grid[i]; st.met = null; if (u && i === starAt(st)) { st.fl = Math.floor(st.fl / 2); st.br = 0; } if (u) st.grid[i] = null; st.ev.push({t: 'boom', i, hit: !!u}); }
     if (st.push && (st.push.t -= dt) <= 0) {   /* le vent pousse la rangée d'une case ; celui qui sort d'un côté rentre de l'autre */
       const r = st.push.r, dir = st.push.dir, row = []; st.push = null; for (let c = 0; c < COLS; c++) row.push(st.grid[r * COLS + c]);
@@ -606,7 +633,7 @@ const Garde = (() => {
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 2.2, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
@@ -630,7 +657,7 @@ const Garde = (() => {
     const T = o.me && o.me.tree || {}, part = (j, no) => a.deck.filter(k => T[k] && T[k][j] && T[k][j] !== no).length / 5, Q = rng(seed + 5003), btree = {}; bd.forEach(k => { const c = () => Q() < 0.5 ? 'a' : 'b'; btree[k] = [0, 1].map(j => { const v = c(); return Q() < part(j, '-') ? v : '-'; }).join('') + (Q() < part(2, '-') ? '1' : '-'); });
     /* le rival a toujours ma force : des familiers au niveau moyen des miens, un héros au niveau du mien (plus tard, contre de vrais joueurs : un classement) */
     const b = start({tree: btree, ...(o.bot || {}), pw: bpw, hw: a.hw, seed: seed + 7919});
-    a.hold = b.hold = true; a.iq = 1; b.eco = DU.lv[level][0]; b.iq = DU.lv[level][1];
+    a.hold = b.hold = true; a.shards = b.shards = DU.depart; a.iq = 1; b.eco = DU.lv[level][0]; b.iq = DU.lv[level][1];
     if (o.bot && STYLES[o.bot.sty]) { b.sty = o.bot.sty; b.eco *= styEco(b.sty, level); }
     /* ordre des boss : tiré une fois par duel, le même pour les deux camps ; le plus simple (les sbires) ouvre toujours */
     const R = rng(seed + 104729), mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), x = L[i]; L[i] = L[j]; L[j] = x; } return L; };
@@ -643,7 +670,7 @@ const Garde = (() => {
   }
   function duelSend(d, from, to, who) {
     let k = 0;
-    from.ev.forEach(e => { if (e.t !== 'kill' || e.sent || !SEND[e.type]) return; e.sent = 1; if (d.ph !== 'run') return; for (let j = 0; j < SEND[e.type]; j++) { addFoe(to, 'x', -0.014 * k++, {spd: KIND.x.spd * DU.fs}); d.sent[who]++; } to.ev.push({t: 'sent', n: SEND[e.type]}); });
+    from.ev.forEach(e => { if (e.t !== 'kill' || e.sent || !SEND[e.type]) return; e.sent = 1; if (d.ph !== 'run') return; for (let j = 0; j < SEND[e.type]; j++) { addFoe(to, 'x', -0.014 * k++, {spd: KIND.x.spd * DU.fs, hp: Math.max(1, Math.round(hpW(to) * KIND.x.hp * (d.wave < 3 ? DU.xdoux : 1)))});   /* vagues 1 et 2 : les monstres envoyés sont plus tendres, sinon un bon départ finissait le duel en deux minutes */ d.sent[who]++; } to.ev.push({t: 'sent', n: SEND[e.type]}); });
   }
   function duelStep(d, dt) {
     if (d.over) return d;
@@ -711,7 +738,7 @@ const Garde = (() => {
       if (!u) return; const C = FAM[u.k], N = around(i), near4 = N.filter(j => g[j] && g[j].k === u.k).length, same = near4 + (u.k === 'panda' && st.ru.panda === 'constellation' ? diags(i).filter(j => g[j] && g[j].k === 'panda').length : 0), lm = 1 + 0.5 * lvp(st, u.k); let d = C.d / C.i * u.rk * lm * (u.weak ? WEAK : 1), m = 1;
       N.forEach(j => { if (g[j] && g[j].k === 'pegase') m += FAM.pegase.aura + 0.05 * (g[j].rk - 1) + 0.04 * lvp(st, 'pegase'); }); d *= m;
       if (u.k === 'panda') d *= 1 + 0.75 * same;
-      if (st.vd === u.k && !u.weak) d *= 1.6; if (C.splash) d *= 1.5; if (C.solo && same <= (st.ru[u.k] === 'solitude' ? 1 : 0)) d /= C.solo; if (C.board) d *= 1 + C.board * R; if (C.eat) d *= 1 + C.eat * (u.fed || 0);
+      if (st.vd === u.k && !u.weak) d *= st.vd === 'panthere' ? ([1, 4, 7, 10].includes(cnt.panthere) ? 2.3 : 0.5) : st.vd === 'panda' ? 1 + 0.4 * same : 1.6; if (C.splash) d *= 1.5; if (C.solo && same <= (st.ru[u.k] === 'solitude' ? 1 : 0)) d /= C.solo; if (C.board) d *= 1 + C.board * R; if (C.eat) d *= 1 + C.eat * (u.fed || 0);
       if (C.root) d *= 1 + C.root * Math.min(20, (u.age || 0) / 4); if (C.grow) d *= 1 + C.grow * Math.min(40, st.merges + (more || 0)); if (C.focus) d *= 1.8; if (C.crowd) d *= 2.5;
       if (C.parity) d *= cnt[u.k] % 2 ? 1.7 : 1.33;
       if (C.water || C.bun || C.harp) d += N.reduce((n, j) => n + (g[j] ? FAM[g[j].k].d / FAM[g[j].k].i * g[j].rk : 0), 0) * (C.water ? 0.18 + 0.04 * (u.rk - 1) : 0.12 + 0.03 * u.rk);
@@ -782,6 +809,7 @@ const Garde = (() => {
     if (fr >= 2) { if (cash >= cost(st)) return spawn(st) >= 0; return up && st.shards >= upC && upC < cost(st) ? upgrade(st, up) : false; }
     const q1 = pair(1); if (q1 && st.shards >= cost(st) * 0.5) return merge(st, q1[0], q1[1]);
     if (fr && cash >= cost(st) && (!up || cost(st) <= upC)) return spawn(st) >= 0;
+    if (wise && tough) { const k = st.deck.filter(x => lvCost(st, x) == null && !(st.sur && st.sur[x] > 0)).sort((x, y) => (st.dm[y] || 0) - (st.dm[x] || 0))[0]; if (k && surge(st, k)) return true; }
     if (up) return st.shards >= upC ? upgrade(st, up) : false;   /* il met de côté pour le renfort */
     if (!fr) for (let a = 0; a < SLOTS; a++) for (let b = 0; b < SLOTS; b++) if (canEat(st, a, b) && st.grid[b].rk < st.grid[a].rk) return eat(st, a, b);
     if (fr && cash >= cost(st)) return spawn(st) >= 0;
@@ -789,7 +817,7 @@ const Garde = (() => {
   }
   function botRun(o = {}) { const st = start(o); let a = 0; for (let j = 0; j < 60 * 30 * 20 && !st.over; j++) { step(st, 1 / 30); st.ev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.5; botAct(st); } } return st; }
 
-  return {VD, starAt, ready, around, COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HUES, hueOn, mirror, HEROES, HERO_T, heroReady, heroCast,
+  return {VEDETTES, VK, starMul, chaine, juste, seul, SUR, surge, surCost, VD, starAt, ready, around, COLS, ROWS, SLOTS, RK_MAX, LV_MAX, LIVES, FAM, KEYS, DECK, RAR, WEAK, NAP, RUNES, BOSSES, KIND, start, step, spawn, merge, canMerge, drop, swap, canSwap, eat, canEat, wake, hold, HUES, hueOn, mirror, HEROES, HERO_T, heroReady, heroCast,
     duel, duelStep, duelRun, DU, STYLES, STY, rivalOf, boardVal, pickMerge, pickSwap, waveT, bossCount, bossHp, refShare, hpFlow, hpPal, flowKind, power, PW_MAX, HW_MAX, rule, MET_T, MARK_T, DOOM_T, PUSH_T, SICK_T, CRIT, CRIT_X, upgrade, cost, lvOf, lvCost, free, hpOf, okRunes, okTree, on, okDeck, botAct, botRun, _addFoe: addFoe, _bossPower: bossPower};
 })();
 if (typeof module !== 'undefined') module.exports = Garde;
