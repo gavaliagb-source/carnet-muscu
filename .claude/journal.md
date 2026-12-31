@@ -674,3 +674,4 @@
 | 2026-12-31 | 12.402.0 | Claude | Garde, 44e passe : garde-amis.js, feedFx, coffre, émotes en bande, bouton vers la Maison, textes de l’essai raccourcis. |
 | 2026-12-31 | 12.403.0 | Claude | Garde, 45e passe : DU.cs, DU.rm (rkMul), butin x1,4, vie des monstres, bot (mgv), vedettes recalées. |
 | 2026-12-31 | 12.404.0 | Claude | Garde, 46e passe : garde-fusion.js, événement « fus », tirs du rival allégés, critiques plus petits. |
+| 2026-12-31 | 12.405.0 | Claude | Garde, 47e passe : élan (DU.fou), barres de vie, butin du Reflet et des boss, bandeau court, onde du héros, couture du shader. |
