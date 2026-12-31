@@ -184,3 +184,8 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - États peints : venin (`fx-venin`, `fx-flaque`, bulles), encre (`fx-encre`), froid (brume), étourdi (étoiles).
 - Un familier se retourne d'un coup (`an.fs`) : la rotation progressive le faisait passer par une image mince comme une feuille.
 - `land` : au plus un effet d'impact par monstre toutes les 85 ms, sinon les coups groupés font une boule blanche.
+
+## Choisir un familier pour le groupe (33e passe, 30 déc. 2026)
+- Demande du propriétaire (trois captures du jeu modèle). Toucher une carte de la collection → `famMenu` (Nourrir si la nourriture suffit, Sélectionner, Voir sa fiche) ; « Sélectionner » → `choixGo` : variable `choix`, le groupe du haut tremble (`.tremble`, `data-g="repl"`), la collection est cachée ; toucher une place → `choixVole` (la carte vole, l'ancienne tombe), puis retour à la même hauteur de liste (`listY`). Depuis la fiche, « Prendre dans le groupe » mène au même écran. L'ancienne bande `.gx-repl` n'existe plus.
+- Styles : `garde-choix.css`. Pièges : le menu se place d'après la carte et `offsetWidth`, jamais d'après `getBoundingClientRect` du menu (il est encore en train de s'ouvrir) ; les tests touchent une carte qui tremble avec `force: true`.
+- Une carte pas encore éclose ouvre directement sa fiche. Changer d'onglet ou fermer annule le choix.

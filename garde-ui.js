@@ -298,7 +298,7 @@ const GardeUI = (function () {
   /* ---------- Menu (30 déc. 2026, demande du propriétaire : « que ça ressemble vraiment à un jeu ») ----------
      Trois onglets en bas : Familiers, Combat, Héros. Combat = la cour du Refuge, le héros et les cinq familiers debout dedans. La fiche d'un familier est une scène de sa famille
      (assets/garde/scenes/<famille>.webp) avec un socle, des flèches pour passer au suivant et deux onglets. Héros : assets/garde/heros/<classe>.webp (les dix, approuvés). */
-  let tab = 'combat', stab = 'pow';
+  let tab = 'combat', stab = 'pow', choix = null, listY = 0; /* choix : le familier qui attend qu'on dise à qui il prend la place */
   const heroPic = k => `assets/garde/heros/${k}.webp`, scene = f => `assets/garde/scenes/${f}.webp`;
   const shown = () => ['l', 'e', 'r', 'c'].flatMap(R => Garde.KEYS.filter(k => Garde.RAR[k] === R && !hid(k)));
   /* un nom dont un mot est long s'écrit plus petit : il tient sur une carte étroite sans être coupé au milieu */
@@ -336,11 +336,38 @@ const GardeUI = (function () {
     const ru = runes(), n = pickSet.length, bg = k => `--bg:url(${scene(gfOf(k))})`;
     const card = k => { const R = Garde.RAR[k], on = pickSet.includes(k); if (hid(k)) return `<div class="gd-fam lock" style="--r:${RAR[R].c}"><span class="gd-fb"><img class="sil" src="${famSrc(k, 2)}" alt=""><b>???</b></span></div>`;
       if (locked(k)) return `<div class="gd-fam lock seen" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t('pas encore éclos', 'not hatched yet'))}"><img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b></button><span class="gx-oeuf" aria-hidden="true"><img src="${eggOf(k)}" alt=""></span></div>`;
-      return `<div class="gd-fam${on ? ' on' : ''}" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[R].c}"><button class="gd-fb" data-g="tree" data-k="${k}" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 18)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button></div>`; };
-    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot" data-g="tree" data-k="${k}" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[Garde.RAR[k]].c}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 22)}</span>`; };
-    return `<div class="gm-deck"><div class="gd-cnt${n === 5 ? ' ok' : ''}"><b>${t('Mon groupe', 'My party')}</b>${deckTabs(di())}<span>${n} ${t('sur', 'of')} 5</span></div><div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>${larder()}</div>
-      <div class="gd-list">${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}</div>`;
+      return `<div class="gd-fam${on ? ' on' : ''}" style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[R].c}"><button class="gd-fb" data-g="fam" data-k="${k}" aria-expanded="false" aria-label="${E(nm(k) + ', ' + t(...RAR[R].n) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt="" loading="lazy"><b${fs(nm(k))}>${E(nm(k))}</b>${ru[k] ? `<em title="${E(t(...RUNE[ru[k]].n))}">${runeIm(ru[k], 18)}<u>${E(t(...RUNE[ru[k]].n))}</u></em>` : ''}</button></div>`; };
+    const slot = i => { const k = pickSet[i]; return k ? `<button class="gd-slot${choix ? ' tremble' : ''}" ${choix ? `data-g="repl" data-k="${choix}" data-o="${k}" aria-label="${E(t(`Remplacer ${nm(k)}`, `Replace ${nm(k)}`))}"` : `data-g="tree" data-k="${k}"`} style="${bg(k)};--f:${GF_FAM[gfOf(k)].c};--r:${RAR[Garde.RAR[k]].c}">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></button>` : `<span class="gd-slot no">${icon('plus', 22)}</span>`; };
+    return `<div class="gm-deck"><div class="gd-cnt${n === 5 ? ' ok' : ''}"><b>${t('Mon groupe', 'My party')}</b>${deckTabs(di())}<span>${n} ${t('sur', 'of')} 5</span></div><div class="gd-slots">${[0, 1, 2, 3, 4].map(slot).join('')}</div>${larder()}</div>${choix ? choixVue() : ''}
+      <div class="gd-list"${choix ? ' hidden' : ''}>${['l', 'e', 'r', 'c'].map(R => { const L = Garde.KEYS.filter(k => Garde.RAR[k] === R); return `<h4 class="gd-rh" style="--r:${RAR[R].c}">${t(...RAR[R].n)}<small>${L.filter(k => !locked(k)).length} ${t('sur', 'of')} ${L.length}</small></h4><div class="gd-grid">${L.map(card).join('')}</div>${R === 'l' && L.some(hid) ? `<p class="gd-note">${t('Les familiers secrets se trouvent ailleurs dans Runelift.', 'Secret familiars are found elsewhere in Runelift.')}</p>` : ''}`; }).join('')}</div>`;
   }
+  /* Choisir un familier (demande du propriétaire, 30 déc. 2026) : toucher sa carte ouvre un petit menu dessous ; « Sélectionner » fait trembler le groupe du haut, et on touche celui qu'il remplace. */
+  function choixVue() {
+    const k = choix, R = RAR[Garde.RAR[k]];
+    return `<div class="gm-choix"><h4>${t('Touche celui qu’il remplace', 'Tap the one it replaces')}</h4><div class="gc-v" style="--r:${R.c}"><span class="gx-ray"></span><i class="gc-up" aria-hidden="true">${icon('chevr', 38)}${icon('chevr', 38)}</i><div class="gd-slot gc-c">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></div></div><button class="gc-non" data-g="choix-non">${t('Annuler', 'Cancel')}</button></div>`;
+  }
+  function famMenu(b, garde) {
+    const box = b.closest('.gd-fam'), was = box.classList.contains('menu'); famMenuX(); if (was && !garde) return sfx('tick'); const k = b.dataset.k, i = gfInfo(k), f = gfOf(k), miss = i.need - i.cur, on = pickSet.includes(k);
+    box.classList.add('menu'); b.setAttribute('aria-expanded', 'true'); if (!garde) sfx('card');
+    box.insertAdjacentHTML('beforeend', `<div class="gm-menu">${i.need && gfN(f) >= miss ? `<button class="nour" data-g="feedq" data-k="${k}">${t('Nourrir', 'Feed')}<span>${gfImg(f, 20)} ${miss}</span></button>` : ''}${on ? '' : `<button class="sel" data-g="pick" data-k="${k}">${t('Sélectionner', 'Select')}</button>`}<button data-g="tree" data-k="${k}">${t('Voir sa fiche', 'View card')}</button></div>`);
+    /* mesuré sur la carte, pas sur le menu : il est encore en train de s'ouvrir */
+    const m = box.querySelector('.gm-menu'), L = el.querySelector('.gd-list'), Q = L.getBoundingClientRect(), r = b.getBoundingClientRect(), c = (r.left + r.right) / 2, w = m.offsetWidth * 1.07 / 2, d = Math.max(0, Q.left + 8 - (c - w)) - Math.max(0, c + w - (Q.right - 8)); if (d) m.style.marginLeft = d / 1.07 + 'px';
+    const bas = r.bottom + m.offsetHeight * 1.07 + 22 - Q.bottom; if (bas > 0) { L.classList.add('long'); L.scrollBy({top: bas, behavior: calme || garde ? 'auto' : 'smooth'}); }
+  }
+  function famMenuX() { const m = el.querySelector('.gd-fam.menu'); if (!m) return; m.classList.remove('menu'); m.querySelector('.gm-menu').remove(); m.querySelector('.gd-fb').setAttribute('aria-expanded', 'false'); }
+  function choixGo(k) { listY = (el.querySelector('.gd-list') || {}).scrollTop || 0; popClose(); tab = 'fam'; choix = k; sfx('reroll'); buzz(15); home(); }
+  function choixFin() { choix = null; home(); const L = el.querySelector('.gd-list'); if (L) L.scrollTop = listY; }
+  /* Le nouveau vole jusqu'à la place, l'ancien retombe vers la collection */
+  function choixVole(k, o) {
+    const de = el.querySelector('.gc-c'), i = pickSet.indexOf(o), pl = el.querySelectorAll('.gd-slots .gd-slot')[i], A = de && de.getBoundingClientRect(), B = pl && pl.getBoundingClientRect(), n1 = de && de.cloneNode(true), n2 = pl && pl.cloneNode(true);
+    pickSet[i] = k; deckSave(); choixFin(); sfx('lock'); buzz(20); const but = el.querySelectorAll('.gd-slots .gd-slot')[i]; if (calme || !n1 || !n2 || !but) return;
+    const hote = el.querySelector('.gd-home'), H = hote.getBoundingClientRect(), pose = (n, r) => { n.classList.remove('tremble'); n.classList.add('gc-vol'); n.setAttribute('aria-hidden', 'true'); n.removeAttribute('data-g'); n.style.cssText += `;left:${r.left - H.left}px;top:${r.top - H.top}px;width:${r.width}px;height:${r.height}px`; hote.appendChild(n); };
+    pose(n2, B); pose(n1, A); but.style.visibility = 'hidden'; n1.style.setProperty('--r', RAR[Garde.RAR[k]].c);
+    n2.animate([{transform: 'none', opacity: 1}, {transform: 'translateY(34px) rotate(9deg) scale(.95)', opacity: 1, offset: 0.35}, {transform: 'translateY(190px) rotate(24deg) scale(.7)', opacity: 0}], {duration: 460, easing: 'ease-in', fill: 'forwards'}).onfinish = () => n2.remove();
+    const x = B.left - A.left, y = B.top - A.top, z = B.width / A.width; n1.style.transformOrigin = '0 0';
+    n1.animate([{transform: 'none'}, {transform: `translate(${x * 0.5}px, ${y * 0.62}px) scale(${1 + (z - 1) * 0.2}) rotate(${x < 0 ? -7 : 7}deg)`, offset: 0.55}, {transform: `translate(${x}px, ${y}px) scale(${z})`}], {duration: 380, easing: 'cubic-bezier(.3, .1, .3, 1)', fill: 'forwards'}).onfinish = () => { n1.remove(); but.style.visibility = ''; but.classList.add('pose'); };
+  }
+  function deckSave() { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); }
   /* Onglet Boutique (30 déc. 2026) : l'offre du jour de boutique.js, la même qu'au Couvoir du Refuge */
   function shopTab() {
     const F = bqSt(), g = goldN(), open = bqOpen(), or = n => `${goldIc(17)} ${fmtOr(n)}`;
@@ -859,7 +886,7 @@ const GardeUI = (function () {
     holdT = setTimeout(() => { if (scr !== 'play' || !st || st.over || pop) return; let i = -1; st.grid.forEach((u, j) => { if (u && u.k === k && (i < 0 || u.rk > st.grid[i].rk)) i = j; }); heldAt = Date.now(); sel = -1; buzz(12); sfx('card'); tutDone('i'); tree(k, {i}); }, 480); }
   const upEnd = () => clearTimeout(holdT);
   function click(e) {
-    const b = e.target.closest('[data-g]'); if (!b || !el) return; const a = b.dataset.g;
+    const b = e.target.closest('[data-g]'); if (!el) return; if (el.querySelector('.gd-fam.menu') && !e.target.closest('.gd-fam.menu')) { famMenuX(); if (!b) return; } if (!b) return; const a = b.dataset.g;
     if (a === 'up' && Date.now() - heldAt < 900) return;   /* le doigt qui se relève après l'appui long ne renforce pas */
     if (a === 'pop-x') { if (e.target === b || b.classList.contains('gd-px')) popClose(); return; }
     if (a === 'vs-x') return vsHide();
@@ -876,12 +903,15 @@ const GardeUI = (function () {
     if (a === 'close') return close();
     if (a === 'quit' || a === 'home') return home();
     if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel'); }
-    if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k), inPop = !!b.closest('.gd-pop');
-      if (i >= 0) pickSet.splice(i, 1); else if (pickSet.length < 5) pickSet.push(k); else { sfx('tick'); if (inPop) { const S1 = el.querySelector('.gm-stage'); if (S1 && !S1.querySelector('.gx-repl')) S1.insertAdjacentHTML('beforeend', `<div class="gx-repl"><b>${t('Il prend la place de qui?', 'Whose spot does it take?')}</b><span>${pickSet.map(o => `<button data-g="repl" data-k="${k}" data-o="${o}" aria-label="${E(nm(o))}"><img src="${famSrc(o, 2)}" alt=""></button>`).join('')}</span></div>`); return; } const c = el.querySelector('.gd-cnt > span'); if (c) { c.classList.remove('gd-bump'); void c.offsetWidth; c.classList.add('gd-bump'); } return; }
-      if (pickSet.length === 5) { const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); } sfx('lock'); popClose(); keepList(home); if (inPop) tree(k); return; }
-    if (a === 'repl') { const i = pickSet.indexOf(b.dataset.o), k = b.dataset.k; if (i >= 0 && !pickSet.includes(k)) { pickSet[i] = k; const o = ls(), D = decks(); D[di()] = pickSet.slice(); o.decks = D; o.deck = pickSet.slice(); lsPut(o); sfx('lock'); } popClose(); keepList(home); return tree(k); }
+    if (a === 'fam') return famMenu(b);
+    if (a === 'feedq') { const k = b.dataset.k, r = gfFeed(k); if (!r) return sfx('tick'); save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const c = el.querySelector(`.gd-fam [data-g="fam"][data-k="${k}"]`); famMenu(c, true); if (r.up) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${t('Niv.', 'Lv.')} ${r.lv}</strong>`); return; }
+    if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k), inPop = !!b.closest('.gd-pop'); if (i < 0 && pickSet.length > 4) return choixGo(k);
+      if (i >= 0) pickSet.splice(i, 1); else pickSet.push(k);
+      if (pickSet.length === 5) deckSave(); sfx('lock'); popClose(); keepList(home); if (inPop) tree(k); return; }
+    if (a === 'repl') { const k = b.dataset.k, o = b.dataset.o; if (pickSet.includes(o) && !pickSet.includes(k)) return choixVole(k, o); return choixFin(); }
+    if (a === 'choix-non') { sfx('card'); return choixFin(); }
     if (a === 'tree') { if (b.classList.contains('gm-ar')) sfx('card'); return tree(b.dataset.k); }
-    if (a === 'tab') { const O = ['shop', 'fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; sfx('card'); return tabGo(d); }
+    if (a === 'tab') { const O = ['shop', 'fam', 'combat', 'hero'], d = Math.sign(O.indexOf(b.dataset.t) - O.indexOf(tab)); tab = b.dataset.t; choix = null; sfx('card'); return tabGo(d); }
     if (a === 'stab') { stab = b.dataset.t; sfx('card'); return tree(b.dataset.k, liveAt); }
     if (a === 'pass') { sfx('card'); return passShow(); }
     if (a === 'passg') { const n = +b.dataset.n, o = gpasTake(n), y = el.querySelector('.gp-l').scrollTop; if (!o) return sfx('tick'); sfx('coin'); buzz(15); home(); passShow(y); const c = el.querySelector(`.gp-c.jeu[data-n="${n}"]`); if (c) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${o.food.length ? gfImg(o.food[0][0], 22) + ' +' + o.food[0][1] : goldIc(22) + ' +' + o.gold}</strong>`); return; }
@@ -894,7 +924,7 @@ const GardeUI = (function () {
     if (a === 'food') { sfx('card'); return foodPop(b.dataset.f); }
     if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }
     if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } return; }
-    if (a === 'deck') { const o = ls(); o.di = +b.dataset.i || 0; lsPut(o); pickSet = null; sfx('card'); return home(); }
+    if (a === 'deck') { const o = ls(); o.di = +b.dataset.i || 0; lsPut(o); pickSet = null; sfx('card'); if (choix && deck().includes(choix)) return choixFin(); return home(); }
     /* toucher une Rune montre son effet ; si son étage est ouvert, elle est aussi gravée */
     if (a === 'rune') { const k = b.dataset.k, x = b.dataset.r, sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0, back = () => { const z = el.querySelector('.gd-pop .gd-sheet'); if (z) z.scrollTop = y; }; runeV = x; if (scr === 'play' || liveAt || locked(k)) { sfx('card'); tree(k, liveAt); return back(); }
       const o = ls(), m = /(5|10)([ab])$/.exec(x), n = Garde.RUNES[k].includes(x) ? 0 : m ? (m[1] === '5' ? 1 : 2) : 3;
@@ -909,7 +939,7 @@ const GardeUI = (function () {
   }
   function open() {
     if (el || typeof Garde === 'undefined') return; el = document.createElement('div'); el.id = 'garde'; el.className = 'gd'; document.body.appendChild(el); document.body.classList.add('gd-on');
-    pickSet = null; el.addEventListener('click', click); el.addEventListener('pointerdown', upDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, upEnd)); el.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.gd-up')) e.preventDefault(); }); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); tab = 'combat'; stab = 'pow'; home();
+    pickSet = null; el.addEventListener('click', click); el.addEventListener('pointerdown', upDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, upEnd)); el.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.gd-up')) e.preventDefault(); }); window.addEventListener('resize', fit); img('assets/village/lieux/pres-summer-night.webp'); tab = 'combat'; stab = 'pow'; choix = null; home();
   }
   function close() { stop(); try { FamMove.clear(); } catch (e) {} music(null); window.removeEventListener('resize', fit); if (el) el.remove(); el = null; document.body.classList.remove('gd-on'); }
   return {open, close, RUNE, _state: () => ({st, geo, scr, slotXY, speed, duel, geoB, rival, tip: tipK})};
