@@ -348,6 +348,11 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 57e passe (31 déc. 2026, 19 h) : la matière des menus
+- Gemini (nouvelle conversation) a dit la même chose que le propriétaire : les boutons jaunes à trait blanc font « plastique ». `garde-matiere.css` (toujours la dernière feuille de la Garde) : boutons ambre mats peints à la brosse (`assets/garde/ui/pinceau.webp`, tuile transparente, 25 Ko). Un nouveau bouton prend ces règles ; jamais de trait blanc en haut ni de reflet qui passe.
+- « Contre » : affiche plein écran (`vsMoitie`, `.gv`), un coup de pinceau au lieu d'une pilule qui ressemblait à un bouton. Victoire et défaite : ruban peint (`verdict`). Fiche de fin : deux boutons côte à côte, plus de ligne coupée. Coffre : cadre sombre bordé d'or. Passe : images et nombres au lieu de phrases, paliers fermés en retrait.
+- Piège : `:not(.no)` et `:not(.sold)` obligatoires sur les boutons peints, sinon un bouton fermé a l'air ouvert.
+
 ### 56e passe (31 déc. 2026, 18 h) : plus rien de « plastique », et huit boss qui ne se ressemblent plus
 - Propriétaire (17 h 46), devant les anneaux peints posés par les boss : « on dirait trop plastique ». Règle à garder : un EFFET est une matière vivante calculée (`GardeGL`), jamais un objet peint luisant à contour épais, ni un anneau plein.
 - `etat` (sorte 10 du shader) : 0 feu, 1 givre, 2 eau, 3 venin, 4 vent, 5 fissures ; appelé par `vif()`, l'ancienne image ne sert que sans carte graphique. `souffle` : onde de lumière effilochée. `fumee` : volutes douces.

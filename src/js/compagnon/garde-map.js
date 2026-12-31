@@ -56,6 +56,7 @@ const GardeMap = (() => {
     /* écran plus large que la map : la même image, agrandie et sombre, remplit les côtés */
     if (L.ox > 0.5 || L.oy > 0.5 || L.oy + h < H - 0.5) { const s = Math.max(W / MW, H / MH) * 1.15; b.drawImage(im, (W - MW * s) / 2, (H - MH * s) / 2, MW * s, MH * s); b.fillStyle = 'rgba(8,7,26,.55)'; b.fillRect(0, 0, W, H); }
     b.drawImage(im, L.ox, L.oy, w, h);
+    [[L.oy, 1], [L.oy + h, -1]].forEach(([y, s]) => { if (s > 0 ? y < 0.5 : y > H - 0.5) return; const g = b.createLinearGradient(0, y, 0, y + s * 60); g.addColorStop(0, 'rgba(8,7,26,.72)'); g.addColorStop(1, 'rgba(8,7,26,0)'); b.fillStyle = g; b.fillRect(0, s > 0 ? y : y - 60, W, 60); });
     if (L.ox > 0.5) { [[L.ox, 1], [L.ox + w, -1]].forEach(([x, d]) => { const g = b.createLinearGradient(x, 0, x + d * 26, 0); g.addColorStop(0, 'rgba(8,7,26,.75)'); g.addColorStop(1, 'rgba(8,7,26,0)'); b.fillStyle = g; b.fillRect(d > 0 ? x : x - 26, 0, 26, H); }); }
     [L.a, L.b].forEach(g => { if (g) { if (m.pav) pave(b, g); relief(b, g); } });
     if (solo) { const y = L.oy + 662 * L.k, g = b.createLinearGradient(0, y - 190 * L.k, 0, y + 30 * L.k); g.addColorStop(0, 'rgba(12,10,38,.9)'); g.addColorStop(1, 'rgba(12,10,38,0)'); b.fillStyle = 'rgba(12,10,38,.9)'; b.fillRect(0, 0, W, Math.max(0, y - 190 * L.k)); b.fillStyle = g; b.fillRect(0, y - 190 * L.k, W, 220 * L.k); }

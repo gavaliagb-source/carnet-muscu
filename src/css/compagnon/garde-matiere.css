@@ -1,0 +1,28 @@
+/* La matière de la Garde (31 déc. 2026, « on dirait trop plastique ») : boutons, panneaux et rubans peints à la brosse, mats, sans trait blanc ni reflet qui passe.
+   Un nouveau bouton prend ces règles, jamais un « inset 0 3px 0 blanc » */
+.gd { --brosse: url(assets/garde/ui/pinceau.webp); }
+.gm .gd-go, .gm-pop .gd-go, .gx-pop .gd-go, .gd-end .gd-go { background: var(--brosse) 0 0 / 330px, radial-gradient(120% 150% at 50% 0, #ffc95a, #f0982b 62%, #dd7a1f) !important; box-shadow: inset 0 0 0 2px rgba(255, 226, 150, .38), inset 0 -7px 0 #b65a14, 0 4px 0 rgba(15, 11, 44, .5) !important; }
+.gm .gd-go::after { display: none; }
+.gm .gd-go.no { background: var(--brosse) 0 0 / 330px, linear-gradient(#6f6bb6, #575396) !important; box-shadow: inset 0 0 0 2px rgba(200, 198, 255, .22), inset 0 -6px 0 rgba(15, 11, 44, .35) !important; }
+.gm .gd-sec { background: var(--brosse) 60px 20px / 330px, radial-gradient(120% 150% at 50% 0, #3fc0a9, #1c9488 62%, #147a74) !important; box-shadow: inset 0 0 0 2px rgba(180, 255, 236, .28), inset 0 -7px 0 #0b5d5a, 0 4px 0 rgba(15, 11, 44, .5); }
+.gm-in .gd-sec, .gd-end .gd-sec, .gx-pop .gd-sec { background: var(--brosse) 60px 20px / 330px, linear-gradient(#5b57b4, #46428f) !important; box-shadow: inset 0 0 0 2px rgba(200, 198, 255, .22), inset 0 -5px 0 rgba(15, 11, 44, .35) !important; }
+.gm .gd-go:active, .gm .gd-sec:active, .gm-pop .gd-go:active, .gx-pop .gd-go:active, .gd-end .gd-go:active { box-shadow: inset 0 0 0 2px rgba(255, 226, 150, .3), inset 0 -3px 0 rgba(120, 60, 0, .5), 0 1px 0 rgba(15, 11, 44, .5) !important; }
+.gd-end .gd-sheet, .gx-pop .gd-sheet, .gm-pop .gd-sheet, .gp-pop .gd-sheet.gp { background: radial-gradient(120% 70% at 50% 0, #524ea8, #37337f 55%, #282561); box-shadow: inset 0 0 0 2px rgba(200, 198, 255, .2), 0 6px 0 rgba(15, 11, 44, .5); }
+/* « contre » : un coup de pinceau doré qui coupe l'écran, plus une pilule qui ressemble à un bouton */
+.gx-vs .gx-ec { width: 118%; text-align: center; transform: translate(-50%, -50%) rotate(-7deg); }
+.gx-vs .gx-ec::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 34px; z-index: -1; background: var(--brosse) 0 0 / 330px, linear-gradient(90deg, #a94d12, #f2a132 30%, #ffcf68 50%, #f2a132 70%, #a94d12); clip-path: polygon(0 38%, 12% 14%, 34% 6%, 50% 0, 68% 8%, 90% 16%, 100% 42%, 100% 62%, 86% 86%, 66% 93%, 50% 100%, 30% 94%, 10% 84%, 0 60%); }
+.gx-vs .gx-ec b { display: inline-block; padding: 0; border: 0; background: none !important; box-shadow: none; font-size: 58px; line-height: 1; color: #fff; text-shadow: var(--cn), 0 0 1px var(--cerne), 3px 4px 0 var(--cerne), -3px 3px 0 var(--cerne), 3px -2px 0 var(--cerne), -3px -2px 0 var(--cerne), 0 7px 0 rgba(15, 11, 44, .6); }
+.gx-vs .gx-ec small { display: table; margin: 4px auto 0; } @keyframes gv-p { from { transform: translate(-50%, -50%) rotate(-7deg) scale(2.4); opacity: 0; } }
+.gv-t p { background: rgba(28, 16, 40, .9); }
+/* coffre : les gains sur du bois sombre bordé d'or, le titre au-dessus du butin qui vole */
+.gx-cofre .gd-gain { background: var(--brosse) 0 0 / 330px, linear-gradient(#4a2f52, #33204a) !important; box-shadow: 0 0 0 3px #d59a3c, 0 0 0 5.5px var(--cerne), 0 8px 0 rgba(15, 11, 44, .45); }
+.gd-end .gd-gain div > span { background: var(--brosse) 0 0 / 180px, radial-gradient(circle at 50% 35%, #8b84d8, #544e9e 75%); box-shadow: inset 0 0 0 2px rgba(200, 198, 255, .25); }
+.gx-cofre h3 { position: relative; z-index: 4; margin-bottom: 34px; }
+/* passe : ce qui n'est pas encore atteint recule, ce qui se prend avance */
+.gp-c { background: var(--brosse) 0 0 / 330px, linear-gradient(#5677cb, #4160b2) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(15, 11, 44, .28); } .gp-c.gym { background: var(--brosse) 0 0 / 330px, linear-gradient(#4a9450, #33763f) !important; }
+.gp-c.can { background: var(--brosse) 0 0 / 330px, radial-gradient(120% 150% at 50% 0, #ffcf63, #f0982b 70%, #dd7a1f) !important; }
+.gp-row:not(:nth-child(4)):not(:nth-child(8)):not(:nth-child(10)) .gp-c.shut { border-color: transparent !important; background: rgba(23, 17, 60, .42) !important; box-shadow: none; opacity: 1; filter: none; } .gp-c.shut .gp-r { opacity: .72; }
+.gd-end.win .gd-acts, .gd-end.lose .gd-acts { flex-direction: row; align-items: stretch; gap: 9px; } .gd-end.win .gd-acts .gd-go, .gd-end.lose .gd-acts .gd-go { flex: 1.7; margin: 0; } .gd-end.win .gd-acts .gd-sec, .gd-end.lose .gd-acts .gd-sec { flex: 1; margin: 0; padding: 4px 8px 8px; font-size: 14.5px; line-height: 1.1; }
+.gx-cons { padding: 7px 11px; background: linear-gradient(#3a72b8, #2d5a9c); } .gx-cons p { font-size: 14.5px; line-height: 1.25; }
+/* boutique, invocation, passe : la même peinture que les grands boutons */
+.gb-e:not(.sold) .gb-p:not(.no), .gb-c:not(.sold) .gb-p:not(.no), .gd-inv:not(.no), .gm-pass { background: var(--brosse) 0 0 / 260px, radial-gradient(120% 150% at 50% 0, #ffc95a, #f0982b 62%, #dd7a1f) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 226, 150, .35), inset 0 -4px 0 #b65a14, 0 3px 0 rgba(15, 11, 44, .45) !important; } .gb-c.gift:not(.sold) .gb-p { background: var(--brosse) 0 0 / 260px, radial-gradient(120% 150% at 50% 0, #79c653, #4a9c3c 70%) !important; box-shadow: inset 0 0 0 1.5px rgba(215, 255, 180, .3), inset 0 -4px 0 #2c6a29, 0 3px 0 rgba(15, 11, 44, .45) !important; }

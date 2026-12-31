@@ -14,6 +14,7 @@ css/compagnon/garde-fiche.css
 css/compagnon/garde-passe.css
 css/compagnon/garde-choix.css
 css/compagnon/garde-finition.css
+css/compagnon/garde-matiere.css
 css/musculation/menus-disques.css
 css/social/amis.css
 css/musculation/seance.css
