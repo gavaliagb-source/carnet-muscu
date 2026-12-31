@@ -350,6 +350,7 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 
 ### 57e passe (31 déc. 2026, 19 h) : la matière des menus
 - Gemini (nouvelle conversation) a dit la même chose que le propriétaire : les boutons jaunes à trait blanc font « plastique ». `garde-matiere.css` (toujours la dernière feuille de la Garde) : boutons ambre mats peints à la brosse (`assets/garde/ui/pinceau.webp`, tuile transparente, 25 Ko). Un nouveau bouton prend ces règles ; jamais de trait blanc en haut ni de reflet qui passe.
+- Puis les CADRES PEINTS (Gemini, `assets/garde/ui/` : `bois-ambre`, `bois-vert`, `ardoise`, `panneau`, `creux`, `ruban-v`, `ruban-d`, `choc`) posés par `border-image` (variables `--ambre`, `--vert`, `--ardoise`, `--panneau`, `--creux`). Bouton principal = ambre, deuxième chemin = vert, retour ou fermé = ardoise. Pièges : écrire `border:` après `border-image` l'efface (utiliser `border-width`) ; la feuille de fin a une bordure du bas de 18 px pour que rien ne défile sous le cadre. Les cases gardent la couleur de leur map (`relief`, assombri et brossé).
 - « Contre » : affiche plein écran (`vsMoitie`, `.gv`), un coup de pinceau au lieu d'une pilule qui ressemblait à un bouton. Victoire et défaite : ruban peint (`verdict`). Fiche de fin : deux boutons côte à côte, plus de ligne coupée. Coffre : cadre sombre bordé d'or. Passe : images et nombres au lieu de phrases, paliers fermés en retrait.
 - Piège : `:not(.no)` et `:not(.sold)` obligatoires sur les boutons peints, sinon un bouton fermé a l'air ouvert.
 

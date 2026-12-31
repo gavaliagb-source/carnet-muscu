@@ -40,15 +40,17 @@ const GardeMoments = (() => {
     cx.restore();
   }
   /* Le verdict, en travers de l'écran dès que le dernier cœur tombe : or et confettis, ou ardoise. t = secondes depuis la chute */
-  function verdict(cx, x, y, t, gagne, W, H, mot, s) {
+  function verdict(cx, x, y, t, gagne, W, H, mot, s, ruban) {
     if (t < 0.12) return; const q = t - 0.12, k = Math.min(1, q / 0.24), z = k < 1 ? 0.4 + 0.6 * (1 + 2.6 * Math.pow(k - 1, 3) + 1.6 * Math.pow(k - 1, 2)) : 1 + 0.012 * Math.sin(q * 5), h = 84 * z;
     cx.save(); cx.globalAlpha = (gagne ? 0.5 : 0.66) * k; cx.fillStyle = '#0d0a28'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
     if (gagne) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.translate(x, y); cx.rotate(q * 0.25); const R = H * 0.62 * k, g0 = cx.createRadialGradient(0, 0, W * 0.05, 0, 0, Math.max(1, R)); g0.addColorStop(0, 'rgba(255,226,140,.62)'); g0.addColorStop(0.45, 'rgba(255,214,190,.2)'); g0.addColorStop(1, 'rgba(120,110,255,0)'); cx.fillStyle = g0; for (let i = 0; i < 14; i++) { cx.rotate(Math.PI / 7); const l = 0.1 + 0.05 * Math.sin(i * 2.3 + q * 2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-R * l, -R); cx.lineTo(R * l, -R); cx.fill(); } cx.restore(); }   /* des rayons de lumière qui s'éteignent, plus des lames pleines au bout coupé */
+    if (ruban) { const w = Math.min(W * 1.06, 520) * z, rh = w * ruban.naturalHeight / ruban.naturalWidth * 1.18, im = mot(s, 44), f = Math.min(1, w * 0.5 / im.w) * z; cx.save(); cx.shadowColor = 'rgba(10,6,30,.7)'; cx.shadowBlur = 18; cx.shadowOffsetY = 8; cx.drawImage(ruban, x - w / 2, y - rh * 0.46, w, rh); cx.restore(); cx.drawImage(im, x - im.w * f / 2, y - im.h * f / 2 - rh * 0.05, im.w * f, im.h * f); } else {
     /* un grand coup de pinceau, plein au milieu et effilé aux bords (avant : une bande plate au trait blanc) */
     const bande = (m, st) => { cx.fillStyle = st; cx.beginPath(); const n = 26, larg = (u, c) => (h / 2 + m) * (0.5 + 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.45)) + 3.2 * Math.sin(u * 31 + c) * z; for (let i = 0; i <= n; i++) cx.lineTo(W * i / n, y - larg(i / n, 1)); for (let i = n; i >= 0; i--) cx.lineTo(W * i / n, y + larg(i / n, 4)); cx.closePath(); cx.fill(); };
     const cl = gagne ? ['#ffcf68', '#f2a132', '#c9651a'] : ['#7d84a8', '#5b6288', '#3f4566'], g = cx.createLinearGradient(0, y - h / 2, 0, y + h / 2); cl.forEach((c, i) => g.addColorStop(i / 2, c)); bande(5, '#17112e'); bande(0, g);
     cx.lineCap = 'round'; for (let i = 0; i < 12; i++) { const v = Math.abs(Math.sin(i * 91.7)), yy = y + (i / 11 - 0.5) * h * 0.72, x0 = W * (0.06 + 0.5 * v), L = W * (0.16 + 0.3 * Math.abs(Math.sin(i * 37.1))); cx.strokeStyle = i % 2 ? cl[0] : cl[2]; cx.globalAlpha = 0.34; cx.lineWidth = 2 + 4 * v; cx.beginPath(); cx.moveTo(x0, yy); cx.quadraticCurveTo(x0 + L / 2, yy - 3, Math.min(W * 0.95, x0 + L), yy + 1); cx.stroke(); } cx.globalAlpha = 1;
     const im = mot(s, 50), f = Math.min(1, (W - 40) / im.w) * z; cx.drawImage(im, x - im.w * f / 2, y - im.h * f / 2, im.w * f, im.h * f);
+    }
     if (gagne) for (let i = 0; i < 46; i++) { const r = j => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return v - Math.floor(v); }, a = -Math.PI * (0.05 + 0.9 * r(1)), v = 260 + 380 * r(2), px = x + (r(3) - 0.5) * W * 0.7 + Math.cos(a) * v * q * 0.55, py = y + Math.sin(a) * v * q + 420 * q * q, c = 5 + 6 * r(4); if (py > H + 20) continue; cx.save(); cx.translate(px, py); cx.rotate(q * (4 + 6 * r(5)) + i); cx.scale(1, Math.cos(q * 9 + i)); cx.fillStyle = ['#ffd23e', '#ff5a7a', '#4fc3ff', '#7be05a', '#c77bff'][i % 5]; cx.fillRect(-c / 2, -c / 3, c, c * 0.66); cx.restore(); }
     cx.restore();
   }
