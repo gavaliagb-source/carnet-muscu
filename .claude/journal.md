@@ -675,3 +675,4 @@
 | 2026-12-31 | 12.403.0 | Claude | Garde, 45e passe : DU.cs, DU.rm (rkMul), butin x1,4, vie des monstres, bot (mgv), vedettes recalées. |
 | 2026-12-31 | 12.404.0 | Claude | Garde, 46e passe : garde-fusion.js, événement « fus », tirs du rival allégés, critiques plus petits. |
 | 2026-12-31 | 12.405.0 | Claude | Garde, 47e passe : élan (DU.fou), barres de vie, butin du Reflet et des boss, bandeau court, onde du héros, couture du shader. |
+| 2026-12-31 | 12.406.0 | Claude | Garde, 48e passe : garde-sons.js, RogueMusic.fond, échelle des rivaux 5 à 9, DU.deb. |
