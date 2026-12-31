@@ -337,3 +337,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - `garde-finition.css` (dernière feuille de la Garde) : nom sur sa bande, cartes fermées lisibles, œuf dans un macaron, halo de rareté en boutique, ombres sous les pattes.
 - **Plus d'attente après le boss** : coureurs dorés (type `o`, `DU.orT`, butin `rew.o`), dès que mon boss est battu et jusqu'à la vague suivante ; ils ne coûtent jamais de vie et ne se touchent qu'après 20 % du chemin. Invocation : +5 jusqu'à la 32e, puis +2. Mesuré : 24/24 au rival 0, 14/24 au 8, 12/24 au 10, débutant 59/60.
 - Le nom d'un boss et sa barre de vie ne se croisent plus (la barre attend la fin du bandeau).
+
+### 54e passe (31 déc. 2026, soir) : les animations jugées au ralenti
+- Méthode : filmer à 30 images par seconde, rendre à 10 (`lent.mp4`), cadré sur mon plateau. Gemini regarde environ une image par seconde : en vitesse réelle il dit « aucune animation » pour des gestes qui existent. À vérifier soi-même sur une planche d'images qui se suivent avant de corriger.
+- Vrais défauts trouvés ainsi : une traînée sans objet finissait en rectangle (`f: 4` sans image : tête ronde maintenant) ; respiration de 2 pixels, invisible (doublée) ; gestes d'attaque grossis de moitié ; un monstre battu s'aplatissait sans force (il gonfle en blanc puis part dans le sens du coup, `ghostDraw`) ; rebond de marche plus fort ; éclair blanc des coups plus franc.
+- Arrivée du boss : secousse, portail qui explose, écran qui s'assombrit (`entree`). Mort : l'éclat façon autocollant est remplacé par une onde et de la fumée.
+- Portraits du Moine et du Rôdeur noir recadrés (le menton était coupé). « +3 du rival » passe à côté du portail, plus sur les monstres.

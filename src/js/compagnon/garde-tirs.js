@@ -14,7 +14,7 @@ const GardeTirs = (() => {
     fantome: {v: 'fouet', z: 0, d: 0.34, m: 'fouet', h: 'braise', q: 0.55},
     panthere: {v: 'tourne', z: 0.52, d: 0.44, m: 'lance', h: 'venin', w: 8, arc: 1},
     axolotl: {v: 'tourne', z: 0.54, d: 0.42, m: 'saut', h: 'spores', w: 7, arc: 0.9},
-    lion: {v: 'droit', z: 0.92, vire: 1, d: 0.44, m: 'souffle', h: 'vague', arc: 0.1},
+    lion: {v: 'droit', z: 0.7, vire: 1, d: 0.44, m: 'souffle', h: 'vague', arc: 0.1},
     tortue: {v: 'piece', z: 0.54, d: 0.36, m: 'lance', h: 'or', w: 4, arc: 0.6},
     pegase: {v: 'aile', z: 0.54, d: 0.46, m: 'saut', h: 'cendre'},
     sanglier: {v: 'tourne', z: 0.7, d: 0.32, m: 'lance', h: 'scie', w: 22, arc: 0.12},
@@ -66,14 +66,15 @@ const GardeTirs = (() => {
     if (e.g === 'cercle') { G({t: 'cercle', x: p.x, y: p.y + c * 0.2, w: z * 0.6, h: z * 0.6, k}); if (!im) return null; const u = Math.min(1, k / 0.4), y = c * 0.62, Y = p.y - c * (0.15 + 0.9 * (1 - u * u)), al = k > 0.75 ? (1 - k) * 4 : 1; return cx => { cx.save(); cx.globalAlpha = al; cx.translate(p.x, Y); cx.drawImage(im, -y / 2, -y * 0.75, y, y); cx.restore(); }; }   /* le sceau tombe au milieu du cercle */
     const a = at(t, s, p, k, c), b = at(t, s, p, Math.max(0, k - 0.05), c), r = k > 0.01 ? Math.atan2(a.y - b.y, a.x - b.x) : Math.atan2(p.y - s.y, p.x - s.x), gr = Math.min(1, k * 7);
     if (e.g === 'croissant') { for (let j = 1; j >= 0; j--) { const q = k - j * 0.13; if (q < 0) continue; const u = at(t, s, p, q, c); G({t: 'croissant', x: u.x, y: u.y, w: z * 0.3 * (0.6 + q * 0.5) * (1 - j * 0.16), h: z * 0.3 * (0.6 + q * 0.5) * (1 - j * 0.16), r, k: 0.1, a: 1 - j * 0.6, s: sd + j * 0.3}); } return null; }
-    const w = z * 0.56 * (0.45 + 0.55 * gr), h = z * 0.155, av = w - h; G({t: 'comete', f: e.f, a: 0.9, x: a.x - Math.cos(r) * av, y: a.y - Math.sin(r) * av, w, h, r}); if (!mini) G({t: 'lueur', x: a.x, y: a.y, w: z * 0.42, h: z * 0.42, a: 0.7});
+    const w = z * 0.56 * (0.45 + 0.55 * gr), h = z * 0.155, av = w - h; G({t: 'comete', f: e.f === 4 && (s.vide || !im) ? 0 : e.f, a: 0.9,   /* sans objet en tête, la traînée finissait en rectangle */ x: a.x - Math.cos(r) * av, y: a.y - Math.sin(r) * av, w, h, r}); if (!mini) G({t: 'lueur', x: a.x, y: a.y, w: z * 0.42, h: z * 0.42, a: 0.7});
     if (!e.o || !im || s.vide) return null; const y = c * t.z * 0.86 * (s.cr ? 1.3 : 1) * (0.45 + 0.55 * Math.min(1, k * 2.6)), q = t.v === 'tourne' ? (s.sd || 1) * (0.6 + k * t.w * 1.3) : t.v === 'chute' ? t.o : t.v === 'file' ? r - t.o : t.v === 'aile' ? Math.sin(k * 9) * 0.25 : 0, lg = t.v === 'piece' ? Math.cos(k * t.w * Math.PI) || 0.01 : t.v === 'aile' && !t.raide ? 0.6 + 0.4 * Math.cos(k * 40) : 1;
     return cx => { cx.save(); cx.translate(a.x, a.y); cx.rotate(q); cx.scale(lg, t.oiseau && Math.cos(r) < 0 ? -1 : 1); if (t.vire && Math.cos(r) < 0) cx.scale(-1, 1); cx.drawImage(im, -y / 2, -y / 2, y, y); cx.restore(); };
   }
   /* le geste : q = temps depuis le coup, de 0 à 1 ; rend {x, y : déplacement en part de case vers la cible, r : rotation, sx, sy : étirement} */
   const out = (a, b, q) => q <= a ? 0 : q >= b ? 1 : 1 - Math.pow(1 - (q - a) / (b - a), 3);
+  /* 31 déc. 2026 : gestes grossis de moitié ; à la taille d'une case, on ne les voyait pas */
   function move(m, q) {
-    const back = out(0, 0.22, q) * (1 - out(0.22, 0.42, q)), go = out(0.22, 0.42, q) * (1 - out(0.5, 1, q));
+    const back = out(0, 0.22, q) * (1 - out(0.22, 0.42, q)) * 1.5, go = out(0.22, 0.42, q) * (1 - out(0.5, 1, q)) * 1.55;
     if (m === 'frappe') return {x: go * 0.12 - back * 0.08, y: -back * 0.06, r: go * 0.42 - back * 0.4, sx: 1 + go * 0.06, sy: 1 - go * 0.08};
     if (m === 'saut') return {x: 0, y: -Math.sin(Math.min(1, q * 1.25) * Math.PI) * 0.2, r: 0, sx: 1 + back * 0.12 - go * 0.05, sy: 1 - back * 0.16 + go * 0.1};
     if (m === 'souffle') return {x: -go * 0.05, y: 0, r: -back * 0.1 + go * 0.12, sx: 1 + back * 0.17 - go * 0.1, sy: 1 + back * 0.08 - go * 0.04};
@@ -160,10 +161,10 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
   function hit(k, p, c, fx, cr) {
     if (fx.gl && GardeGL.ok()) {
       const e = E[k], g = cr ? 1.4 : e.l ? 1.12 : 0.88, n0 = performance.now(), D = Math.random, plein = n0 - fort < 170;   /* plusieurs coups au même endroit : un seul grand éclat, les autres ne lancent que des étincelles */
-      if (!plein || cr) { fort = n0; fx.gl({t: 'impact', f: e.i, x: p.x, y: p.y, w: c * 0.44 * g, h: c * 0.44 * g, c: e.c, d: e.d, s: D()}, 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
+      if (!plein || cr) { fort = n0; fx.gl({t: 'impact', f: e.i, x: p.x, y: p.y, w: c * 0.36 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D()}, 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
       if (k === 'phoque' && !plein) fx.gl({t: 'pics', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, d: e.d, s: D()}, 0.45);   /* la boule de neige laisse ses cristaux */
       if (!plein || cr) { fx.burst(p.x, p.y, e.c, cr ? 6 : 3, 150 * g, c * 0.075); fx.burst(p.x, p.y, e.d, 2, 120 * g, c * 0.06); }   /* des morceaux qui retombent */
-      fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.7, h: c * 0.7, c: e.c, a: 0.8}, 0.12); const b = D() * 6.28, n = cr ? 6 : plein ? 2 : 4; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
+      fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, a: 0.55}, 0.12); const b = D() * 6.28, n = cr ? 6 : plein ? 2 : 4; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
     const h = T[k].h, g = cr ? 1.5 : 1, H = HIT[h];
     if (H) { (H.a || []).forEach(a => fx.ring(p.x, p.y, c * a[0] * g, a[1], a[2])); (H.b || []).forEach(a => fx.burst(p.x, p.y, a[0], a[1], a[2] * g, a[3])); (H.e || []).forEach(a => fx.spark(p.x, p.y, a[0], a[1], a[2] * g, a[3], a[4])); if (H.t) fx.shake(H.t * g); return; }
     if (h === 'etoiles') { fx.ring(p.x, p.y, c * 0.38 * g, '#ffe07a', 3); fx.spark(p.x, p.y, '#ffe07a', 5, 190 * g, 4.5, 1); }
