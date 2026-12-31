@@ -139,3 +139,8 @@
 - Il veut une attaque différente pour chaque familier (dans le jeu modèle, un personnage lance des marteaux qu'on voit voler). Entendu : les cinq premiers montrés (Renuit, Follet, Globelin, Méduse, Rouillard), puis les 40.
 - « L'animation de venin est vraiment pas belle » : refaite.
 - **Règle générale (sa phrase)** : « Toutes les choses qu'on fait, il faut que ça soit dans l'optique d'être le plus beau possible pour un jeu vidéo. »
+
+## Rendu 3D (30 déc. 2026, 23 h 30) : essai montré, réponse du propriétaire attendue
+- Il trouve que le combat ressemble à « des formes collées les unes sur les autres » et veut le niveau des meilleurs jeux mobiles. Vraie cause : le combat est dessiné en 2D (canvas), chaque image garde sa propre lumière, sans ombre commune ni volume.
+- Essai : `.claude/essai-3d/scene.js` (Three.js, WebGL). Nos images peintes (`fam/*-2.webp`) sont gonflées en volumes (distance au bord), pliées par la carte graphique, éclairées par la même lumière, avec ombres, dalles en pierre, socles en métal et halo lumineux. La map peinte sert de sol, avec relief.
+- Rien n'est branché dans l'appli. S'il dit oui : remplacer seulement le DESSIN du combat, garder le moteur (`garde-engine.js`) et les menus ; garder le dessin 2D pour les téléphones sans WebGL ; mesurer sur son téléphone d'abord (page d'essai avec les images par seconde).
