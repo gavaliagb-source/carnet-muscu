@@ -175,4 +175,4 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - La piste d'entraînement ne paie rien elle-même : `psSync` (passe-saison.js) le fait. Seuls les œufs (`GPAS_E`) se prennent ici, et seulement après le premier familier (`bqOpen`).
 - Pas encore : le costume de héros au bout (dessin à lui montrer d'abord). Rien ne l'annonce dans l'appli.
 - `pg…` est déjà pris (`pgOpen`, programme-objectif.js) : ici, tout commence par `gpas`.
-- **Images de Runes** : la limite de Gemini est tombée après 16 familiers ; les 24 autres ont une image d'attente (vieille Rune pour les deux de départ, le familier lui-même pour les autres) jusqu'à la suite.
+- **Images de Runes** : Gemini a une limite d'environ 110 images par période. Faits : 27 familiers sur 40 (ordre de `Garde.KEYS`). Restent les 28e à 40e (Givrelin à Pigmente ; pour les 28e à 31e, il avait cessé de suivre la liste de sujets : la redonner dans chaque demande), `raton5a` (son sac portait un emblème trop proche de celui d'un jeu connu) et `ours15` (trop semblable à `ours10a`). En attendant : vieille Rune pour les deux de départ, le familier lui-même pour les autres.
