@@ -133,3 +133,9 @@
 - Constat du propriétaire : la fiche n'a que deux Runes et « rien d'écrit après ».
 - Proposé, maquette montrée sur le Globelin : niveaux 1, 5 et 10 = deux Runes au choix ; niveau 15 = une Rune finale unique. Toucher une Rune, même fermée, montre son effet avec ses chiffres. Soit cinq Runes de plus par familier, 200 en tout. **Fait à la 30e passe** pour les 40, avec l'avis de Gemini sur chaque arbre et toutes les images refaites (demandé).
 - Passe de saison absent de la Garde (remarqué le même jour) : bouton à droite du héros dans le menu Combat, deux pistes. **Fait à la 31e passe** ; reste le costume du mois, dessin à lui montrer.
+
+## Attaques de chaque familier (30 déc. 2026, 21 h 20, demandé en jouant)
+- Bogue vu par le propriétaire : « on dirait que nos personnages n'attaquent pas », surtout au début d'une manche, les monstres disparaissent. Cause : le monstre battu était effacé dès le départ du tir.
+- Il veut une attaque différente pour chaque familier (dans le jeu modèle, un personnage lance des marteaux qu'on voit voler). Entendu : les cinq premiers montrés (Renuit, Follet, Globelin, Méduse, Rouillard), puis les 40.
+- « L'animation de venin est vraiment pas belle » : refaite.
+- **Règle générale (sa phrase)** : « Toutes les choses qu'on fait, il faut que ça soit dans l'optique d'être le plus beau possible pour un jeu vidéo. »

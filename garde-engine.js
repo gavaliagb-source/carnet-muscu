@@ -561,14 +561,14 @@ const Garde = (() => {
      Le premier Refuge qui tombe perd ; s'ils tombent au même instant, gagne celui qui a le moins de vie de monstres sur son chemin, puis celui qui en a tué le plus.
      Le rival est joué par botAct ; son niveau (0 à 10) règle son butin (eco), sa vitesse et sa jugeote (iq). Chiffres réglés par simulation : voir .claude/audits/compagnon.md avant d'y toucher. */
   const SEND = {n: 1, f: 1, e: 2};
-  /* 30 déc. 2026 (propriétaire : le chemin était vide) : 36 monstres par vague au lieu de 18, chacun q fois moins costaud et moins payant (même total), et fill grossit la vie des premières vagues, qui mouraient toutes au portail.
-     Mesuré : chemin vide 2 à 3 % du temps (avant : 63 à 85 %), 5 à 6 monstres en vue dès la vague 1. */
+  /* 30 déc. 2026 (propriétaire : le chemin était vide) : 48 monstres par vague au lieu de 18, chacun q fois moins costaud et moins payant (même total), et fill grossit la vie des premières vagues, qui mouraient toutes au portail.
+     Mesuré : chemin vide 3 à 7 % du temps (avant : 63 à 85 %), 3 monstres en vue à la vague 1, 8 à la vague 5. */
   /* n : monstres du flot par vague (costauds et vifs, fs fois plus rapides qu'en jeu seul : on les voit avancer et s'user au lieu de mourir au portail) ;
      rew : Éclats par monstre battu en duel (le plateau doit être plein vers la vague 3), rg : hausse par vague ; h0, h1, t1, h2, t2, h3 : vie d'un monstre du flot (voir hpFlow) ; ek : un Élite du flot vaut ek monstres ;
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 3, out: 0.32, ref: 7, next: 3.5, n: 36, q: 0.4, fill: [1.2, 1.7, 1.8, 1.5, 1.2, 1], fs: 1.45, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 7, f: 5.5, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 48, q: 0.42, fill: [1.2, 1.7, 1.8, 1.5, 1.2, 1], fs: 1.45, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 5.3, f: 4.2, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.55, 0], [0.62, 0.1], [0.70, 0.2], [0.78, 0.3], [0.88, 0.4], [0.55, 0.5], [0.67, 0.6], [0.80, 0.7], [0.95, 0.8], [1.08, 0.9], [1.32, 1]]};

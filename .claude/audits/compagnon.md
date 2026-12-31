@@ -176,3 +176,11 @@ Le principe : une seule image fixe par âge (`fam/<nom>-<âge>.webp`), pliée pa
 - Pas encore : le costume de héros au bout (dessin à lui montrer d'abord). Rien ne l'annonce dans l'appli.
 - `pg…` est déjà pris (`pgOpen`, programme-objectif.js) : ici, tout commence par `gpas`.
 - **Images de Runes** : Gemini a une limite d'environ 110 images par période. Faits : 27 familiers sur 40 (ordre de `Garde.KEYS`). Restent les 28e à 40e (Givrelin à Pigmente ; pour les 28e à 31e, il avait cessé de suivre la liste de sujets : la redonner dans chaque demande), `raton5a` (son sac portait un emblème trop proche de celui d'un jeu connu) et `ours15` (trop semblable à `ours10a`). En attendant : vieille Rune pour les deux de départ, le familier lui-même pour les autres.
+
+## Attaques et monstres battus (32e passe, 30 déc. 2026)
+- **Bogue du propriétaire** (« nos personnages n'attaquent pas… les ennemis disparaissent », surtout au début d'une manche) : le moteur retire le monstre dès que le coup est compté, et le tir met 0,3 s à arriver. Maintenant `killWait` garde le monstre dans `ghosts` jusqu'à l'arrivée du tir (`ghostHit`), puis `killFx` joue la chute. `vus` / `vusB` : les monstres du dernier dessin (l'événement « kill » n'a que le numéro). Un boss n'attend pas. Jamais plus de 0,55 s.
+- `DU.out` baisse de 0,32 à 0,08 : les familiers visent dès la sortie du portail. Le chemin reste plein parce que les monstres sont plus nombreux (48) et plus fragiles ; 3 en vue à la vague 1, 8 à la vague 5.
+- **`garde-tirs.js`** : élan (`move`), vol (`fly`), impact (`hit`) par espèce. Fait : Renuit (étoile), Follet (comète), Rouillard (marteau), Globelin (glace qui tombe du ciel), Méduse (lanière de braise), Suiron (fiole). Les autres gardent l'ancien tir. Objets : `assets/garde/tirs/<espèce>.webp`, découpés des images de Runes avec `rembg` (modèle isnet-general-use).
+- États peints : venin (`fx-venin`, `fx-flaque`, bulles), encre (`fx-encre`), froid (brume), étourdi (étoiles).
+- Un familier se retourne d'un coup (`an.fs`) : la rotation progressive le faisait passer par une image mince comme une feuille.
+- `land` : au plus un effet d'impact par monstre toutes les 85 ms, sinon les coups groupés font une boule blanche.
