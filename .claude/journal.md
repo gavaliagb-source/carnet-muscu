@@ -661,3 +661,4 @@
 | 2026-12-30 | 12.390.1 | Claude | Garde : images de Runes des espèces 17 à 27 (assets/garde/runes). Restent 28 à 40, raton5a, ours15. |
 | 2026-12-30 | 12.390.2 | Claude | Garde, 32e passe : garde-tirs.js, ghosts/killWait dans garde-ui.js, DU.out 0.08, assets/garde/tirs. Voir .claude/audits/compagnon.md. |
 | 2026-12-30 | 12.391.0 | Claude | Garde, 33e passe : famMenu, choix, choixVole dans garde-ui.js, garde-choix.css. Voir .claude/audits/compagnon.md. |
+| 2026-12-30 | 12.392.0 | Claude | Garde, 34e passe : garde-tirs.js (T, AUTRE, HIT), 26 objets lancés. Voir .claude/audits/compagnon.md. |
