@@ -320,7 +320,7 @@ const Garde = (() => {
     f.hp -= dmg;
     if (f.hp <= 0) { killTree(st, f, src, who); st.kills++; const e = Math.round((st.hold ? DU.rew[f.type] * (1 + (f.type === 'e' || f.type === 'b' ? DU.rgb : DU.rg) * (st.wave - 1)) : KIND[f.type].e * (1 + st.wave * 0.04)) * (f.half ? 0.25 : 1) * (st.eco || 1) * lootMul(st, src, f));   /* eco : butin du rival en duel, selon son niveau */ st.shards += e; st.ev.push({t: 'kill', id: f.id, p: f.p, type: f.type, e, src, half: f.half || 0});
       if (f.psnT > 0 && st.ru.panthere === 'peste' && count(st, 'panthere') % 3 === 1) st.foes.forEach(g => { if (g !== f && g.hp > 0 && Math.abs(g.p - f.p) < SPLASH * 1.6) { g.psn = Math.max(g.psn, f.psn); g.psnK = f.psnK; g.psnT = 4; } });
-      if (f.pow === 'scission') { for (let j = 0; j < 2; j++) addFoe(st, 'b', Math.max(0, f.p - 0.02 * j), {half: 1, look: 'scission', hp: f.max * 0.3, spd: 0.75}); st.ev.push({t: 'split', p: f.p}); } }
+      if (f.pow === 'scission') { for (let j = 0; j < 2; j++) addFoe(st, 'b', Math.max(0.01, f.p + (j ? -0.05 : 0.03)), {half: 1, look: 'scission', hp: f.max * 0.3, spd: 0.75}); st.ev.push({t: 'split', p: f.p}); } }
     return dmg;
   }
   /* Crochelet : ce qu'il achève rapporte plus ; avec « Trousseau », ce que ses voisins achèvent aussi */

@@ -347,3 +347,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 ### 55e passe (31 déc. 2026, soir) : les écrans rejugés
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
+
+### 56e passe (31 déc. 2026, 18 h) : plus rien de « plastique », et huit boss qui ne se ressemblent plus
+- Propriétaire (17 h 46), devant les anneaux peints posés par les boss : « on dirait trop plastique ». Règle à garder : un EFFET est une matière vivante calculée (`GardeGL`), jamais un objet peint luisant à contour épais, ni un anneau plein.
+- `etat` (sorte 10 du shader) : 0 feu, 1 givre, 2 eau, 3 venin, 4 vent, 5 fissures ; appelé par `vif()`, l'ancienne image ne sert que sans carte graphique. `souffle` : onde de lumière effilochée. `fumee` : volutes douces.
+- Boss : couleurs `BC`, cri avant d'agir (`crie`, `_sa`), chacun sa mort (`mortBoss`), plus grands et jamais coupés par le bord (`foeAt`), coups répartis sur le corps. L'Archonte : ses deux moitiés se séparent sur le chemin. Le Léviathan passe du violet à l'eau.
+- Outils : `huit.js` (les huit boss, 6 s chacun), `etats.js` (tous les états à la fois, avant et après).
