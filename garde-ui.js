@@ -161,7 +161,7 @@ const GardeUI = (function () {
     vernis: {i: 'sparkles', n: ['Vernis', 'Varnish'], d: ['Chaque couleur est plus forte.', 'Every color is stronger.']},
     melange: {i: 'repeat', n: ['Mélange', 'Blend'], d: ['À chaque changement, la couleur d’avant reste 2 secondes de plus.', 'With each change, the previous color lingers 2 more seconds.']}};
   /* n : nom ; d : ce qu'il fait et le geste qui le contre (bandeau d'un boss seul) ; g : le geste en trois mots (bandeau à plusieurs boss) */
-  const BOSS = {dodo: {n: ['La Reine du givre', 'The Frost Queen'], d: ['Elle endort 2 familiers : touche-les pour les réveiller', 'She puts 2 familiars to sleep: tap them to wake them'], g: ['Touche les endormis', 'Tap the sleepers']},
+  const BOSS = {dodo: {n: ['La Reine du givre', 'The Frost Queen'], d: ['Elle endort tes familiers : touche-les vite pour les réveiller', 'She puts your familiars to sleep: tap them quickly to wake them'], g: ['Touche les endormis', 'Tap the sleepers']},
     meute: {n: ['Le Colosse', 'The Colossus'], d: ['Il appelle des sbires', 'It calls minions'], g: ['Il appelle des sbires', 'It calls minions']},
     meteore: {n: ['Le Seigneur de braise', 'The Ember Lord'], d: ['Il vise une case : vide-la avant l’impact', 'It aims at a tile: empty it before impact'], g: ['Vide la case visée', 'Empty the targeted tile']},
     chaos: {n: ['Le Léviathan', 'The Leviathan'], d: ['Il marque 3 familiers : fusionne-les avant qu’ils changent', 'It marks 3 familiars: merge them before they change'], g: ['Fusionne les marqués', 'Merge the marked ones']},
@@ -229,7 +229,8 @@ const GardeUI = (function () {
   const rivalNm = (sty, lv) => t(...RIVAL[sty].n) + ', ' + t('niveau', 'level') + ' ' + (lv + 1);
   let rival = null;
   /* Premiers pas : un conseil à la fois, tant que le geste n'a pas été fait une fois (gardé sur le téléphone dans tut). Personne ne doit avoir besoin qu'on lui explique le jeu. */
-  const TIPS = {s: ['Touche Invoquer : un familier arrive sur une case au hasard.', 'Tap Summon: a familiar lands on a random tile.'],
+  const TIPS = {w: ['À partir de la vague 3, une attaque de boss que tu ne contres pas coûte un rang.', 'From wave 3 on, a boss attack you don’t counter costs a rank.'],
+    s: ['Touche Invoquer : un familier arrive sur une case au hasard.', 'Tap Summon: a familiar lands on a random tile.'],
     m: ['Glisse un familier sur son jumeau : ils fusionnent en un plus fort.', 'Drag a familiar onto its twin: they merge into a stronger one.'],
     u: ['Tu as assez d’Éclats : renforce une espèce, tout en bas.', 'You have enough Shards: power up a species, at the bottom.'],
     h: ['Ton pouvoir de héros est prêt : touche le bouton rond.', 'Your hero power is ready: tap the round button.'],
@@ -247,6 +248,7 @@ const GardeUI = (function () {
     if (!T0.h && Garde.heroReady(st) && st.foes.length > 1) return 'h';
     if (!T0.i && T0.m && st.merges >= 2) return 'i';
     if (duel && !T0.r && duel.ph === 'ref') return 'r';
+    if (duel && !T0.w && duel.wave === 3 && duel.ph === 'run') return 'w';
     if (duel && !T0.d && duel.sent.a > 0 && duel.ph === 'run') return 'd';
     return '';
   }
@@ -678,7 +680,8 @@ const GardeUI = (function () {
     if (u.sick > 0) { cx.strokeStyle = `rgba(155,224,106,${0.6 + 0.35 * Math.sin(now / 140)})`; cx.lineWidth = 2.5; cx.setLineDash([5, 4]); rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); cx.setLineDash([]); cx.fillStyle = 'rgba(120,200,80,.13)'; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.fill(); if (!mini && Math.random() < 0.16) parts.push({x: a.x + (Math.random() - 0.5) * g.cell * 0.5, y: a.y, vx: 0, vy: -30, l: 0.6, m: 0.6, z: 2.6, c: '#9be06a', g: -15}); }
     if (u.bn > 0 && !mini && !lifted) { const b = 3 * Math.sin(now / 220); cx.fillStyle = '#7a4a1c'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.32, a.y - g.ch * 0.3 + b, 8, 6.4, 0, 0, 7); cx.fill(); cx.fillStyle = '#f2b35a'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.32, a.y - g.ch * 0.3 + b, 6.4, 4.9, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffe2a8'; cx.beginPath(); cx.ellipse(a.x - g.cell * 0.34, a.y - g.ch * 0.33 + b, 2.6, 1.6, 0, 0, 7); cx.fill(); }
     if (u.weak && !lifted && !mini) { cx.font = '400 ' + Math.max(9, Math.round(g.cell * 0.16)) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; const tx = '−' + Math.round((1 - Garde.WEAK) * 100) + ' %', tw = cx.measureText(tx).width + 8, bx = a.x - g.cell * 0.5 + tw / 2 + 3, by = a.y - g.ch * 0.5 + 9; cx.fillStyle = 'rgba(8,10,16,.82)'; rr(cx, bx - tw / 2, by - 8, tw, 15, 7); cx.fill(); cx.fillStyle = '#9aa7b8'; cx.fillText(tx, bx, by + 3.5); }
-    if (u.sleep > 0) { cx.strokeStyle = `rgba(207,233,255,${0.55 + 0.4 * Math.sin(now / 160)})`; cx.lineWidth = 2.5; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); }
+    if (st.hold && st.wave >= Garde.DU.dur && (u.sleep > 0 || u.sick > 0)) { const k = u.sleep > 0 ? u.sleep / Garde.DU.dodoT : u.sick / Garde.SICK_T, c = u.sleep > 0 ? '#9fd8ff' : '#9be06a'; cx.strokeStyle = '#120c33'; cx.lineWidth = 6; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.stroke(); cx.strokeStyle = k < 0.35 && Math.sin(now / 60) > 0 ? '#ff7a5a' : c; cx.lineWidth = 3.5; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, k)); cx.stroke(); }   /* le temps qu'il reste avant de perdre un rang */
+    if (u.sleep > 0 && !(st.hold && st.wave >= Garde.DU.dur)) { cx.strokeStyle = `rgba(207,233,255,${0.55 + 0.4 * Math.sin(now / 160)})`; cx.lineWidth = 2.5; rr(cx, a.x - g.cell / 2 + 4, a.y - g.ch / 2 + 4, g.cell - 8, g.ch - 8, 9); cx.stroke(); }
     if (asleep) { cx.fillStyle = '#cfe9ff'; cx.font = '700 ' + Math.round(g.cell * 0.26) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; const k = (now / 900) % 1; cx.globalAlpha = 1 - k; cx.fillText('z', a.x + g.cell * 0.22 + k * 6, a.y - g.cell * 0.3 - k * 14); cx.globalAlpha = 1; }
   }
   /* Ce que la règle du familier lui donne en ce moment, en clair (pastille du plateau et fiche) */
@@ -873,7 +876,7 @@ const GardeUI = (function () {
     const fini = () => duel ? duel.over : st.over;
     if (!fini() && (!pop || duel) && !vsT) { acc += dt * speed * (slowmo > 0 ? 0.25 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { if (duel) Garde.duelStep(duel, 1 / 60); else Garde.step(st, 1 / 60); acc -= 1 / 60; events(); if (fini()) break; } }
     if (!pop && (tipT -= dt) <= 0) { tipT = 0.35; const k = tipPick(); if (k !== tipK) { tipK = k; tipFor = 0; tipSync(); } else if (k === 'u') tipSync(); }
-    if ((tipK === 'i' || tipK === 'd' || tipK === 'r') && !pop && (tipFor += dt) > (tipK === 'r' ? 6 : 9)) tutDone(tipK);   /* ces trois-là s'effacent après quelques secondes de lecture */
+    if ((tipK === 'i' || tipK === 'd' || tipK === 'r' || tipK === 'w') && !pop && (tipFor += dt) > (tipK === 'r' ? 6 : 9)) tutDone(tipK);   /* ces trois-là s'effacent après quelques secondes de lecture */
     draw(now, dt); hudSync(); { const m = el.querySelector('.gw-mid'); if (m) m.classList.toggle('off', !!(banner && banner.kinds)); }
     if (fini() && scr === 'play') { const won = !!duel && duel.win === 'a'; st.over = true; scr = 'end'; clearTimeout(holdT); drag = null; popClose(); { const p = el.querySelector('.gx-emo'); if (p) p.remove(); } rvEmoAt = 0; rvEmo(won ? [1, 'pleure', 'pouce'] : [1, 'pouce'], 0.8, 1600); { fin = {t: now, c: !duel ? 'a' : won ? 'b' : 'a', nul: calme || (!!duel && duel.win === 'draw')}; banner = null; const vide = (S0, G) => { const G0 = geo; geo = G; S0.foes.forEach(f => { const p = pathAt(f.p); poussiere(p.x, p.y, geo.cell * 0.8, 3); }); S0.foes = []; geo = G0; }; vide(st, geo); if (duel && geoB) vide(duel.b, geoB); ghosts = []; shots = []; shotsB = []; el.classList.add('gw-fin'); if (won) sauts(90); finT = setTimeout(end, fin.nul ? 900 : GardeMoments.FIN); } sfx(won ? 'win' : 'lose'); music(won ? 'victory' : 'calm'); }
   }

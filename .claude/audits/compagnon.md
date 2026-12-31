@@ -237,3 +237,10 @@ Propriétaire : « j'ai beaucoup moins de fun », « mes choix changent pas gran
 - **Essai** (bouton « Essai : le Follet vedette », onglet Combat) : `star: 'renard'` dans `Garde.start`, règles `VD`, `starAt`, `feed` ; dessin `garde-vedette.js`. Sans récompense, sans effet sur le rang. `st.vd` vide = aucune différence pour les autres parties. Mesuré : bien jouer 63 %, au hasard 42 %.
 - **Pas réglé** : ignorer les pouvoirs des boss ne coûte toujours presque rien ; la vedette ne fait que 57 % des dégâts ; les réactions du joueur simulé aux boss sont grossières.
 - Piège : la couronne doit rester sur le même Follet à rang égal (`u.vd`), sinon elle saute à chaque fusion.
+
+## Boss qui font peur (40e passe, 31 déc. 2026, « je te donne le défi de rendre le jeu parfait »)
+- **Une seule règle** : dès la vague `DU.dur` (3) d'un duel, une attaque de boss non contrée coûte UN RANG (`perdRang`). Sommeil fini, venin fini, chaos, rangée poussée (celui qui tombe du bout). Les vagues 1 et 2 restent douces. Le boss abattu annule tout, sommeil compris. En solo, rien ne change.
+- Boss plus vifs : premier coup à 1,5 s (`p1`), `pw2` 1,2 au lieu de 1,7 ; 3 endormis pendant 5 s ; 5 sbires.
+- Essai vedette : aides à 35 %, vedette à 1,7.
+- **Mesuré** (160 duels, niveau 5, Follet vedette) : bien jouer 74 %, fusions au hasard 51 %, ignorer les boss 69 %, sans héros 69 %. Niveau 10, groupes ordinaires (90 duels) : 63 % contre 51 % en ignorant les boss. La vedette fait 65 % des dégâts.
+- **Pas encore** : contre un rival moyen, les boss et le héros comptent peu (5 points, dans la marge d'erreur).
