@@ -671,3 +671,4 @@
 | 2026-12-31 | 12.399.0 | Claude | Garde, 41e passe : DU.att, DU.rue, alerte, cases teintées, rival +2 sans perte. Voir .claude/audits/compagnon.md. |
 | 2026-12-31 | 12.400.0 | Claude | Garde, 42e passe : CASE, passe, images de Runes 28 à 40. Voir .claude/audits/compagnon.md. |
 | 2026-12-31 | 12.401.0 | Claude | Garde, 43e passe : VEDETTES, SUR, états de boss, lisibilité. Voir .claude/audits/compagnon.md. |
+| 2026-12-31 | 12.402.0 | Claude | Garde, 44e passe : garde-amis.js, feedFx, coffre, émotes en bande, bouton vers la Maison, textes de l’essai raccourcis. |
