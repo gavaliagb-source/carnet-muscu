@@ -328,3 +328,12 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Le coup se sent** : le monstre recule dans le sens du tir (`f._ri`, `_rx`, `_ry`, posés par `land`, dessinés par `GardeMap.monster`), s'écrase plus, des morceaux retombent.
 - Réparé : un carré gris sous le cercle du Parchelin (alpha gardé hors du cercle dans le shader).
 - Outil : `quarante.js` (hors dépôt) filme chaque familier avec le vrai moteur et le vrai WebGL.
+
+### 53e passe (31 déc. 2026, soir) : dessins comparés au jeu modèle, écran par écran
+- Demande du propriétaire (16 h 42) : « gemini te juge sur les animations, les dessins… aussi beau que [le jeu modèle] ». Cinq écrans jugés d'un coup, notés contre les siens (nous 4,5 à 5,5, lui 7,5 à 8,5).
+- **Cases** : `GardeMap.relief` peint par-dessus la map des pierres épaisses (tranche, lumière en haut à gauche, usures), couleur prise dans la map elle-même. Coût nul en jeu : peint une fois dans `back`.
+- **Barre du milieu et cœurs** : panneau indigo cerclé de bronze, au lieu d'un rectangle gris.
+- **Un seul visage par familier** : cartes, groupe, rival, fin de partie et menus montrent le dessin du plateau (`plSrc`). La grande peinture (`famSrc`) reste pour l'accueil, la fiche, la boutique et l'éclosion. Avant, le même Rouillard avait deux allures, et même un gant dans la barre du rival.
+- `garde-finition.css` (dernière feuille de la Garde) : nom sur sa bande, cartes fermées lisibles, œuf dans un macaron, halo de rareté en boutique, ombres sous les pattes.
+- **Plus d'attente après le boss** : coureurs dorés (type `o`, `DU.orT`, butin `rew.o`), dès que mon boss est battu et jusqu'à la vague suivante ; ils ne coûtent jamais de vie et ne se touchent qu'après 20 % du chemin. Invocation : +5 jusqu'à la 32e, puis +2. Mesuré : 24/24 au rival 0, 14/24 au 8, 12/24 au 10, débutant 59/60.
+- Le nom d'un boss et sa barre de vie ne se croisent plus (la barre attend la fin du bandeau).

@@ -286,7 +286,7 @@ const Garde = (() => {
      et sans cela leur chemin resterait vide (tout meurt au portail) pendant les deux tiers du duel. Chiffres calés sur les dégâts par seconde mesurés du joueur simulé, débutant et habitué. */
   const hpFlow = (tau, level) => Math.round((DU.h0 + DU.h1 * Math.min(tau, DU.t1) + DU.h2 * Math.max(0, Math.min(tau, DU.t2) - DU.t1) + DU.h3 * Math.max(0, tau - DU.t2)) * (1 + DU.hl * Math.max(0, (level || 0) - DU.hl0) * Math.max(0, Math.min(1, (tau - DU.t1) / DU.hlt))));
   const hpW = st => st.hold ? (st.hpNow || hpFlow(0)) : hpOf(Math.max(1, st.wave));
-  const KIND = {n: {hp: 1, spd: 1, e: 5, cost: 1}, f: {hp: 0.45, spd: 1.7, e: 4, cost: 1}, e: {hp: 7, spd: 0.7, e: 30, cost: 2}, b: {hp: 28, spd: 0.42, e: 120, cost: 2}, m: {hp: 0.5, spd: 1.5, e: 0, cost: 1}, x: {hp: 0.55, spd: 1.2, e: 2, cost: 1}, p: {hp: 1, spd: 1, e: 0, cost: 0}};
+  const KIND = {n: {hp: 1, spd: 1, e: 5, cost: 1}, f: {hp: 0.45, spd: 1.7, e: 4, cost: 1}, e: {hp: 7, spd: 0.7, e: 30, cost: 2}, b: {hp: 28, spd: 0.42, e: 120, cost: 2}, m: {hp: 0.5, spd: 1.5, e: 0, cost: 1}, x: {hp: 0.55, spd: 1.2, e: 2, cost: 1}, p: {hp: 1, spd: 1, e: 0, cost: 0}, o: {hp: 1.1, spd: 2.6, e: 0, cost: 0}};   /* o : coureur doré, pendant l'attente entre deux vagues d'un duel (DU.orT) ; il ne coûte jamais de vie */
   const big = f => f.type === 'b' || f.type === 'p';
   function newWave(st) {
     const w = ++st.wave; st.left = st.hold ? st.left.slice() : [];   /* en duel, ce qui n'est pas encore sorti du portail reste à sortir */
@@ -618,7 +618,7 @@ const Garde = (() => {
       if (FAM[u.k].gain) { u.gt = (u.gt || 0) + dq; if (u.gt >= 5) { u.gt = 0; const n = Math.round(FAM[u.k].gain * u.rk * (1 + 0.25 * lvp(st, u.k)) * (st.ru.tortue === 'tresor' ? 1.7 : 1) * (st.eco || 1)) + (on(st, 'tortue5a') ? Math.min(8, Math.floor(st.shards / 40)) : 0);   /* eco : le butin du rival en duel s'applique aussi à ses Reliquaires */ st.shards += n; st.ev.push({t: 'gain', i, n}); } }
       u.cd -= dt * speedMul(st, i) * (st.fury > 0 ? 2 : 1) * (u.sick > 0 ? SICK_K : 1);
       /* le retard pris sur un pas de calcul est rendu au coup suivant : la cadence reste exacte (base ÷ rang) que le jeu calcule 30 ou 60 fois par seconde */
-      if (u.cd <= 0) { const live = st.foes.filter(f => f.hp > 0 && !(st.hold && f.p < DU.out && FLOW[f.type])).sort((a, b) => b.p - a.p); if (live.length) u.cd = Math.max(u.cd, -dt) + attack(st, i, u, live); }
+      if (u.cd <= 0) { const live = st.foes.filter(f => f.hp > 0 && !(st.hold && (f.p < DU.out && FLOW[f.type] || f.type === 'o' && f.p < 0.2))).sort((a, b) => b.p - a.p); if (live.length) u.cd = Math.max(u.cd, -dt) + attack(st, i, u, live); }
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     return st;
@@ -640,7 +640,7 @@ const Garde = (() => {
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
   /* cs : ce que chaque invocation ajoute au prix de la suivante. rm : force de plus par rang. Avec rew × 1,4 : 9 fusions par minute au lieu de 3, rang 5 atteint au lieu de 3 (31 déc. 2026). */
-  const DU = {deb: 1.2, cs: 5, csn: 36, cs2: 3, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 6, next: 2.4, dix: 13, goutte: 9, avance: 40, dal: 2, dalK: 1, fou: 2, fouT: 2.5, fouV: 0.25, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 100, m: 0, x: 9.8, p: 0}, rg: 0.1,
+  const DU = {deb: 1.2, cs: 5, csn: 32, cs2: 2, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 6, next: 2.4, dix: 13, goutte: 9, avance: 40, dal: 2, dalK: 1, fou: 2, fouT: 2.5, fouV: 0.25, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, orT: 0.42, rew: {o: 4, n: 5.88, f: 4.62, e: 98, b: 100, m: 0, x: 9.8, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.86, 0.5], [0.92, 0.6], [0.98, 0.7], [1.07, 0.8], [1.2, 0.9], [1.42, 1]]};
@@ -710,6 +710,8 @@ const Garde = (() => {
       if (presse) both(st => st.foes.forEach(f => { if (f.type === 'b') f.firm = 1; }));
       if ((!bossUp(A) && !bossUp(B)) || presse) { d.seul = 0; d.ph = 'next'; d.pt = d.wt = DU.next; both(st => st.ev.push({t: 'next', w: d.wave + 1, kinds: d.nextK.slice()})); }
     }
+    /* Plus de temps mort (31 déc. 2026, trois testeurs : « 8 secondes de vide après le boss ») : dès que mon boss est battu, des coureurs dorés traversent mon chemin jusqu'à la vague suivante */
+    if (d.ph === 'boss' || d.ph === 'next') both(st => { if (bossUp(st) || (d.ph === 'boss' && !d.first)) return; if (st.orW !== d.wave) { st.orW = d.wave; st.orT = 0.35; st.ev.push({t: 'tresor'}); } if ((st.orT -= dt) <= 0) { st.orT += DU.orT; addFoe(st, 'o', 0, {spd: KIND.o.spd * DU.fs, hp: Math.max(1, Math.round((st.hpNow || 20) * KIND.o.hp))}); } });
     both(st => { st.bossIn = d.ph === 'run' ? d.pt : d.ph === 'ref' || d.ph === 'boss' ? 0 : 99; });   /* pour botAct : secondes avant le Reflet */
     step(A, dt); step(B, dt);
     /* Pendant le Reflet et le boss, on gagne en frappant : une goutte par seconde sur le Reflet, une poignée à chaque dixième de vie du boss. Avant, la réserve ne bougeait pas pendant 20 secondes sur 60 (relevé au film, 31 déc. 2026). */

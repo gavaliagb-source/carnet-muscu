@@ -1,0 +1,19 @@
+/* La Garde du Refuge : la finition (31 déc. 2026, écrans comparés un par un avec le jeu modèle). Chargé après les autres feuilles de la Garde.
+   Même visage partout : les cartes montrent le dessin du plateau (assets/garde/plateau), comme pendant le combat ; la grande peinture reste pour l'accueil, la fiche et l'éclosion. */
+.gm .gd-slot img, .gm .gd-fb img { width: 108%; margin: -5% -4% auto; filter: drop-shadow(0 3px 0 rgba(15, 11, 44, .35)); }
+/* le nom : sur sa bande, il ne mange plus le dessin */
+.gm .gd-slot b, .gm .gd-fb b { position: absolute; left: 0; right: 0; bottom: 11px; margin: 0; padding: 6px 0 2px; overflow-wrap: normal; word-break: normal; font-size: min(var(--fs, 12.6px), var(--fv, 3.3vw)); overflow: visible; display: block; max-height: none; line-height: 1; background: linear-gradient(rgba(23, 17, 46, 0), rgba(23, 17, 46, .8) 45%); }
+.gm .gd-fam.lock.seen .gd-fb img { filter: grayscale(.85) brightness(.78) contrast(.92); opacity: .8; } .gm .gd-fam.lock { background: radial-gradient(75% 55% at 50% 40%, color-mix(in srgb, var(--r) 30%, #6f6ad6), transparent), linear-gradient(#4d49ab, #2b2870) !important; }
+.gm .gd-fam.lock .gx-oeuf { display: grid; place-items: center; right: -9px; top: -10px; width: 29px; height: 29px; border-radius: 50%; background: linear-gradient(#6d68dc, #3a3790); border: 2.5px solid var(--cerne); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35); } .gm .gd-fam.lock .gx-oeuf img { width: 19px; height: 19px; margin: 0; filter: none; }
+/* boutique : l'œuf d'abord, sur un halo de sa rareté ; le même fond pour toutes les cartes */
+.gb-e::before { inset: 0 0 34%; background: radial-gradient(48% 52% at 50% 58%, color-mix(in srgb, var(--r) 78%, #fff), transparent 78%), linear-gradient(transparent 60%, #4a45ae), linear-gradient(rgba(58, 52, 150, .62), rgba(58, 52, 150, .62)), var(--bg) center 70% / cover; }
+.gb-e::after { content: ''; position: absolute; left: 27%; right: 27%; top: 53%; height: 9px; border-radius: 50%; background: rgba(23, 17, 46, .5); filter: blur(2px); } .gb-e img { width: 55%; z-index: 1; } .gb-c img { margin-bottom: 0 !important; }
+.gb-e i { color: #fff; font-size: 14.5px; text-shadow: var(--cn); background: linear-gradient(color-mix(in srgb, var(--r) 80%, #fff), color-mix(in srgb, var(--r) 78%, #1b1850)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5); }
+.gb-c { padding-top: 6px !important; background: radial-gradient(60% 46% at 50% 34%, #9b94ff, transparent), linear-gradient(#5d56cf, #37338f) !important; } .gb-c img { width: 70px !important; height: 70px; filter: drop-shadow(0 5px 3px rgba(15, 11, 44, .5)); } .gb-c .gb-p img { width: 19px !important; height: 19px; filter: none; }
+/* fiche : le familier a les pieds quelque part */
+.gf .gm-stage .gd-one::before { content: ''; position: absolute; left: 50%; bottom: 1%; width: min(62%, 210px); height: 34px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, .5) 58%, transparent), radial-gradient(closest-side, rgba(60, 44, 110, .5), transparent); } .gf .gm-stage .gd-one::after { content: ''; position: absolute; left: 50%; bottom: 3%; width: min(36%, 120px); height: 13px; transform: translateX(-50%); border-radius: 50%; background: rgba(36, 24, 74, .45); filter: blur(3px); } .gf .gm-stage .gd-one > * { position: relative; z-index: 1; }
+/* accueil : une ombre franche sous chaque familier */
+.gm-f::before { left: 14%; right: 14%; bottom: 9%; height: 14%; background: rgba(18, 12, 40, .62); filter: blur(2.5px); }
+/* combat : les cœurs et l'invocation en attente parlent la même langue que le reste */
+.gw-mid .gd-hearts { background: linear-gradient(#3b3a92, #1f1d55); border: 2px solid #c9822e; box-shadow: 0 0 0 3px var(--cerne), inset 0 2px 0 rgba(255, 255, 255, .22); }
+.gd-inv.no { background: linear-gradient(#6f6bb8, #45417f) !important; }

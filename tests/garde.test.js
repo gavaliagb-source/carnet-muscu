@@ -525,3 +525,9 @@ test('dalles : les mêmes des deux côtés, elles changent de place à chaque va
   const g = Array(15).fill(null), h = g.slice(), x = [0, 1, 2, 3].find(i => i !== D1.f && i !== D1.v); g[D1.f] = {k, rk: 3}; h[x] = {k, rk: 3}; assert.ok(G.boardVal(st, g) > 1.8 * G.boardVal(st, h), 'sur la dalle, il vaut deux fois plus');
   const solo = G.start({seed: 1}); assert.ok(!solo.dal);
 });
+
+test('duel : dès que mon boss est battu, des coureurs dorés passent, sans jamais coûter de vie', () => {
+  const d = G.duel({seed: 5, level: 3}); d.a.lives = 3; d.ph = 'boss'; d.wave = 2; d.a.wave = d.b.wave = 2; d.kinds = ['dodo']; d.nextK = ['meute']; d.a.grid.fill(null); d.a.hpNow = 100; d.b.hpNow = 100;
+  G._addFoe(d.b, 'b', 0, {pow: 'dodo', hp: 1e9}); d.a.foes = []; let vu = 0; for (let i = 0; i < 30 * 3; i++) { G.duelStep(d, 1 / 30); vu = Math.max(vu, d.a.foes.filter(f => f.type === 'o').length); }
+  assert.ok(vu >= 3, 'coureurs : ' + vu); const v = d.a.lives; d.a.foes.filter(f => f.type === 'o').forEach(f => { f.p = 0.999; }); G.duelStep(d, 1 / 30); G.duelStep(d, 1 / 30); assert.strictEqual(d.a.lives, v);
+});
