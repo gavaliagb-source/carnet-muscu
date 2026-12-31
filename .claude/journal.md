@@ -658,3 +658,4 @@
 | 2026-12-30 | 12.388.2 | Claude | garde-ui.js eggAsk, action popx inexistante remplacée par pop-x. Test statique : chaque data-g a son action. |
 | 2026-12-30 | 12.389.0 | Claude | Garde, 29e passe : assets/garde/plateau + GardeMap.socle, maps et héros redessinés, DU.n/q/fill/out/fs, fiche .gf (garde-fiche.css). Voir .claude/audits/compagnon.md. |
 | 2026-12-30 | 12.390.0 | Claude | Garde, 30e passe : garde-arbres.js (textes), on/dmgTree/speedTree/hitTree/killTree/clockTree (garde-engine.js), arbre .gt (garde-fiche.css), assets/garde/runes, runelift-garde.tr. Voir .claude/audits/compagnon.md. ; Garde, 31e passe : src/js/compagnon/passe-garde.js (S.gpas, gpasMerge dans firebase.js), garde-passe.css, passShow dans garde-ui.js. Voir .claude/audits/compagnon.md. |
+| 2026-12-30 | 12.390.1 | Claude | Garde : images de Runes des espèces 17 à 27 (assets/garde/runes). Restent 28 à 40, raton5a, ours15. |
