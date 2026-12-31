@@ -173,7 +173,7 @@ const Garde = (() => {
     let back = 0; [A, B].forEach(u => { if (FAM[u.k].refund) back += FAM[u.k].refund * u.rk * (st.ru[u.k] === 'relique' ? 2 : 1); });
     if (back) { back = Math.round(back * (st.eco || 1)); st.shards += back;   /* comme tout gain d'un rival de duel */ st.ev.push({t: 'gain', i: b, n: back}); }
     const graft = A.k !== B.k, up = graft && st.ru.axolotl === 'greffe' && rk < RK_MAX && st.R() < 0.2;   /* Greffe vive : deux rangs d'un coup */
-    st.grid[a] = null; st.grid[b] = {k, rk: rk + (up ? 1 : 0), cd: 0.4, n: 0}; if (up) st.ev.push({t: 'up', i: b});
+    st.grid[a] = null; st.grid[b] = {k, rk: rk + (up ? 1 : 0), cd: 0.4, n: 0}; st.ev.push({t: 'fus', a, b, k: A.k, rk: st.grid[b].rk}); if (up) st.ev.push({t: 'up', i: b});
     feed(st, b, sAt, sAt === a || sAt === b, k === st.vd);
     if (graft && st.ru.axolotl === 'bouture' && st.R() < 0.35) { st.grid[a] = {k: 'axolotl', rk: 1, cd: 0.4, n: 0}; st.ev.push({t: 'grow', i: a}); }   /* Bouture : un petit repousse sur la case laissée */
     if (graft && on(st, 'axolotl5a')) st.grid[b].dash = 6;

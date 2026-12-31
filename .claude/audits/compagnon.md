@@ -279,3 +279,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Le rival fusionne si le plateau garde 85 % de sa valeur (`DU.mgv`) : il ne reste plus figé.
 - Vedettes recalées avec `rm` : `VD.base` 1,05, `VK` {stot 0.78, chaine 0.08, cielD 0.5, cielT 8, pan 7, juste 1.9, faux 0.65}. Bien jouer / au hasard : Follet 79 / 50, Renuit 92 / 17, Suiron 88 / 25 %.
 - PIÈGE : toucher `cs`, `rm` ou `rew` oblige à refaire vedettes, échelle des rivaux, débutant et vie des monstres ensemble. Test : « on fusionne souvent… » dans `garde.test.js`.
+
+### 46e passe (31 déc. 2026) : le moment de la fusion
+- `garde-fusion.js` : l'un glisse dans l'autre (130 ms, sauf si le doigt l'a déjà posé), éclair en étoile, anneau de la couleur du rang (`RANG`), le nouveau jaillit (0,4 → 1,24 → 1). Rayons dès le rang 4, deuxième anneau au rang 5. Signal du moteur : événement `fus` {a, b, k, rk}, pour les deux camps. L'invocation garde son nuage : les deux ne se confondent plus.
+- Tirs du rival : 18 à la fois au plus et plus petits (Gemini : « soupe jaune » au-dessus de son plateau). Chiffres critiques plus petits et plus brefs.
+- Pour revoir la fusion image par image : film à horloge fausse (`requestAnimationFrame` remplacé), une image toutes les 40 ms.
+- Gemini a avoué ne pas pouvoir compter les fusions dans une vidéo du jeu modèle : ne pas citer de chiffre comparatif comme mesuré.

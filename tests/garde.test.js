@@ -489,3 +489,9 @@ test('duel : on fusionne souvent, et un haut rang vaut plus que deux petits', ()
   assert.ok(m / t >= 6, 'fusions par minute : ' + (m / t).toFixed(1)); assert.ok(rk >= 5, 'rang le plus haut : ' + rk);
   const st = G.duel({seed: 1, level: 5}).a, g = Array(15).fill(null), h = g.slice(); g[0] = {k: st.deck[0], rk: 2}; h[0] = {k: st.deck[0], rk: 1}; h[14] = {k: st.deck[0], rk: 1}; assert.ok(G.boardVal(st, g) > 1.1 * G.boardVal(st, h), 'un rang 2 bat deux rangs 1');
 });
+
+test('fusion : un signal par fusion, et le nouveau jaillit puis se pose', () => {
+  const F = require('../src/js/compagnon/garde-fusion.js'), st = G.start({seed: 3}); st.grid[0] = {k: st.deck[0], rk: 2, cd: 9, n: 0}; st.grid[7] = {k: st.deck[0], rk: 2, cd: 9, n: 0}; st.ev.length = 0; assert.ok(G.merge(st, 0, 7));
+  const e = st.ev.filter(x => x.t === 'fus'); assert.equal(e.length, 1); assert.deepEqual([e[0].a, e[0].b, e[0].k, e[0].rk], [0, 7, st.deck[0], 3]);
+  assert.equal(F.saut(0), 0); assert.ok(Math.max(...Array.from({length: 34}, (_, i) => F.saut(i / 100))) > 1.12, 'plus gros que nature un instant'); assert.equal(F.saut(1), 1);
+});

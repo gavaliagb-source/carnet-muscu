@@ -144,6 +144,7 @@ js/compagnon/garde-tirs.js
 js/compagnon/garde-moments.js
 js/compagnon/garde-vedette.js
 js/compagnon/garde-amis.js
+js/compagnon/garde-fusion.js
 js/compagnon/familier-noel.js
 js/compagnon/enclos.js
 js/compagnon/expedition.js
