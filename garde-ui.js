@@ -648,6 +648,14 @@ const GardeUI = (function () {
   }
   const g0d = () => geo && geo.d;
   const plSrc = k => `assets/garde/plateau/${def(k).p}.webp`;
+  /* Les losanges de rang, dessinés après tous les familiers : la tête de celui d'en dessous les cachait (31 déc. 2026) */
+  function rangDraw(u, a, now) {
+    const g = geo;
+    const n = u.rk, pz = Math.min(5.4, g.cell * 0.092), gap = Math.min(pz * 2.2, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.44;
+    if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
+    else { const w = (n - 1) * gap + pz * 3; cx.fillStyle = 'rgba(18,12,51,.8)'; rr(cx, a.x - w / 2, py - pz * 1.45, w, pz * 2.9, pz * 1.4); cx.fill(); } if (n < Garde.RK_MAX) for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
+  }
+  const rangsDraw = now => st.grid.forEach((u, i) => { const an = u && anim.get(u); if (!u || (!mini && drag && drag.on && drag.i === i) || (an && an.tombe && !an.sol) || (fin && !fin.nul && (mini ? 'b' : 'a') === fin.c)) return; rangDraw(u, slotXY(i), now); });
   /* couleur de la case, quand celle de la fiche se confond avec une autre (dix familiers sable ou orange, vus côte à côte le 31 déc. 2026) : franche, et différente du familier lui-même */
   const CASE = {tortue: '#e3a81c', lutin: '#7f8cc0', souris: '#e277b4', loutre: '#38a3d6', raton: '#6668ea', ourson: '#ffb347', taupe: '#8f5fd8', chauve: '#d8439c', rhino: '#4a86a8', carpe: '#2f7fe0', dragon: '#7a3fb0', pegase: '#a88cf5', cygne: '#4fbdf0', sanglier: '#3fae86', blaireau: '#e0463f', phoque: '#5a9df2', chevre: '#46b57a', herisson: '#4d6fd0', roux: '#58b8a0', lapin: '#e0566a', ecureuil: '#7fc04a', panthere: '#a9d61e'};
   function drawUnit(u, i, now, lifted) {
@@ -673,9 +681,7 @@ const GardeUI = (function () {
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
     if (ch && ch.h > 0) return;
     if (ved) { if (feu) GardeVedette.flammes(a.x, a.y + g.cell * 0.2, g.cell, now, lifted); if (!mini) GardeVedette.devant(cx, a.x, a.y, g.cell, st, Garde.VD.max, now, Garde.ready(st) ? t('Prêt!', 'Ready!') : ''); }
-    const n = u.rk, pz = Math.min(5.4, g.cell * 0.092), gap = Math.min(pz * 2.2, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.44;
-    if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
-    else { const w = (n - 1) * gap + pz * 3; cx.fillStyle = 'rgba(18,12,51,.8)'; rr(cx, a.x - w / 2, py - pz * 1.45, w, pz * 2.9, pz * 1.4); cx.fill(); } if (n < Garde.RK_MAX) for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
+    if (lifted) rangDraw(u, a, now);
     if (!lifted && !mini) { const tx = st.vd === u.k ? '' : ruleTx(u, i);
       if (tx && !asleep) { cx.font = '400 ' + Math.max(9, Math.round(g.cell * 0.21)) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; const tw = cx.measureText(tx).width + 8, bx = a.x + g.cell * 0.5 - tw / 2 - 3, by = a.y - g.ch * 0.5 + 4; cx.fillStyle = 'rgba(20,15,51,.9)'; rr(cx, bx - tw / 2, by - 8, tw, 14, 6); cx.fill(); cx.fillStyle = '#eafff2'; cx.fillText(tx, bx, by + 3.5); } }
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
@@ -746,7 +752,7 @@ const GardeUI = (function () {
     try { const g = geo; vusB = new Map(st.foes.map(f => [f.id, f])); ghostDraw(now, 1 / 60, true);
       st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
       if (st.push) drawPush(now);
-      for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u) drawUnit(u, i, now); }
+      for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (u) drawUnit(u, i, now); } rangsDraw(now);
       st.foes.filter(f => pathAt(f.p).y >= g.by + g.bh).sort((a, b) => a.p - b.p).forEach(f => drawFoe(f, now)); lifeAt.length = 0; st.foes.slice().sort((a, b) => b.p - a.p).filter((f, i) => i < 3 || f.type === 'e' || f.type === 'b' || f.type === 'p').forEach(foeLife);   /* chez le rival : les trois premiers et les gros, sinon un mur de chiffres */
       shotsB = shotsB.filter(q => { q.l += 1 / 60; return !drawShot(q); });
     } finally { st = S0; geo = G0; mini = false; }
@@ -797,6 +803,7 @@ const GardeUI = (function () {
     st.foes.filter(f => pathAt(f.p).y < g.by + g.bh).sort((a, b) => pathAt(a.p).y - pathAt(b.p).y).forEach(f => drawFoe(f, now));
     if (st.push) drawPush(now);
     for (let i = 0; i < 15; i++) { const u = st.grid[i]; if (!u || (drag && drag.on && drag.i === i)) continue; /* pendant qu'on en tient un, ceux qui ne vont pas avec lui s'effacent */ const pale = drag && drag.on && st.grid[drag.i] && !Garde.canMerge(st, drag.i, i) && !Garde.canEat(st, drag.i, i) && !Garde.canSwap(st, drag.i, i); drawUnit(u, i, now); if (pale) { const a = slotXY(i); cx.fillStyle = 'rgba(38,34,62,.6)'; rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, 9); cx.fill(); } }
+    rangsDraw(now);
     if (st.met) { const a = slotXY(st.met.i), k = Math.max(0, st.met.t / Garde.MET_T), R0 = g.cell * 0.46; cx.fillStyle = `rgba(255,90,60,${0.16 + 0.14 * Math.sin(now / 70)})`; rr(cx, a.x - g.cell / 2 + 2, a.y - g.ch / 2 + 2, g.cell - 4, g.ch - 4, 9); cx.fill();
       cx.strokeStyle = '#ff6a4a'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, R0 * (0.35 + 0.65 * k), 0, 7); cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(a.x - R0, a.y); cx.lineTo(a.x + R0, a.y); cx.moveTo(a.x, a.y - R0); cx.lineTo(a.x, a.y + R0); cx.stroke();
       cx.font = '400 ' + Math.round(g.cell * 0.3) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(20,6,4,.9)'; const tx = Math.ceil(st.met.t) + ''; cx.strokeText(tx, a.x, a.y - g.ch * 0.5 - 3); cx.fillStyle = '#ffd0b8'; cx.fillText(tx, a.x, a.y - g.ch * 0.5 - 3); }

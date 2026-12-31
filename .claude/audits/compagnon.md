@@ -251,3 +251,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Mesuré** (12 duels par niveau) : au niveau 10, monstre le plus avancé 23 % en moyenne (avant 15 %), au-delà de la moitié 13 % du temps (avant 6 %). **Un duel serré dure environ 6 min au lieu de 8 à 10** : à dire au propriétaire, qui avait choisi 8 à 10. Débutant contre le premier rival : 54 sur 60, aucun tombé avant la vague 3.
 - **Faux chez Gemini** : pas d'animation de fusion, d'invocation ni de coffre ; rien qui dise qui peut monter de niveau (la carte a déjà sa jauge et sa pastille).
 - **Reste** : teintes trop proches (Renuit et Suiron ; Rouillard, Mange-Rouille, Reliquaire, Racinier, Vitrelle, Tictac) ; gros paliers du passe plus visibles ; niveau gagné sur la fiche plus fêté ; mort d'un boss.
+
+## Couleurs, passe et dernières Runes (42e passe, 31 déc. 2026)
+- `CASE` (garde-ui.js) : couleur de la case pour 22 familiers dont la teinte se confondait (sable, orange) ; planche de contrôle : `/tmp/col.js` à refaire au besoin (les 40 côte à côte sur fond sable).
+- Passe : œufs (niveaux 4 et 8) et niveau 10 agrandis et colorés, boss du mois montré (`--bm`, `boss/bc<mois>.webp`), icône du passe = billet à patte.
+- `rangsDraw` : les losanges de rang se dessinent après tous les familiers (la rangée du dessous les cachait).
+- Runes : les 280 images sont faites (planche `p3.webp`, 28 à 40, plus `ours15`, `raton5a`), chacune regardée contre sa liste. Gemini peut rendre une série en retard : elle s'ajoute à la suivante (37 arrivée avec 38).
