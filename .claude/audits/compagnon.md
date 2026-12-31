@@ -272,3 +272,10 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Nourrir** : `feedFx` (la nourriture vole, il saute, « Niveau 6! »). Se pose après `tree(k)`, s'enlève seul.
 - **Coffre** : la boîte épouse son contenu et n'apparaît plus vide. **Remplacer** : dit ce que fait le nouveau. **Héros** : bouton vers la Maison (`data-g="maison"`). **Émotes** : bande basse, plateau visible. **Fin** : noms entiers. **Essai** : règles en deux phrases.
 - Refusé à Gemini : textes « sous 12 px » (mesuré : 11,5 à 13 px en réalité, 10 px seulement pour les noms de 9 lettres et plus), disposition de l'accueil (choix du propriétaire), une seule colonne au passe (deux chemins = sa décision).
+
+### 45e passe (31 déc. 2026) : on fusionnait 3 fois par minute dans un jeu de fusion
+- Mesuré : 3 fusions par minute, rang 3 au plus, jusqu'à 97 s sans rien changer sur le plateau. Cause : un rang 3 valait MOINS que deux rangs 2, et chaque invocation coûtait 10 de plus.
+- `DU.cs` 5 (prix de l'invocation, +5 au lieu de +10), butin × 1,4, `DU.rm` 1,4 (`rkMul` : force de plus par rang, EN DUEL seulement, `st.hold`), vie des monstres montée en conséquence (`h0` à `h3`), monstres plus rapides (`sp` 0,8). Résultat : 9 fusions par minute, rang 5, gestes par minute 13 → 22, durée 4,5 à 8,5 min, échelle des rivaux toujours en pente (24/24 au niveau 0, moitié-moitié au niveau 10), débutant 58/60.
+- Le rival fusionne si le plateau garde 85 % de sa valeur (`DU.mgv`) : il ne reste plus figé.
+- Vedettes recalées avec `rm` : `VD.base` 1,05, `VK` {stot 0.78, chaine 0.08, cielD 0.5, cielT 8, pan 7, juste 1.9, faux 0.65}. Bien jouer / au hasard : Follet 79 / 50, Renuit 92 / 17, Suiron 88 / 25 %.
+- PIÈGE : toucher `cs`, `rm` ou `rew` oblige à refaire vedettes, échelle des rivaux, débutant et vie des monstres ensemble. Test : « on fusionne souvent… » dans `garde.test.js`.

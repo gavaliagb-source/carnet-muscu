@@ -189,7 +189,7 @@ test('duel : une minuterie par vague (60, 55, 45, 35, 25 s), les mêmes monstres
 
 test('duel : la vie des monstres monte avec le temps de flot (douce pendant les deux premières vagues, puis raide) ; personne ne tombe avant la vague 3', () => {
   const h = (t, lv) => G.hpFlow(t, lv); assert.equal(G.DU.n, 90);
-  assert.ok(h(0, 0) <= 50 && h(60, 0) < 130 && h(115, 0) < 200, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
+  assert.ok(h(0, 0) <= 50 && h(60, 0) < 220 && h(115, 0) < 360, 'début doux : ' + [h(0, 0), h(60, 0), h(115, 0)]); assert.ok((h(250, 0) - h(115, 0)) / 135 > 3 * (h(115, 0) - h(0, 0)) / 115, 'puis la pente se redresse'); assert.ok((h(400, 0) - h(250, 0)) / 150 > 2 * (h(250, 0) - h(115, 0)) / 135, 'et encore après la 5e vague : c’est elle qui finit les duels');
   [0, 30, 60, 115].forEach(t => assert.equal(h(t, 10), h(t, 0), 'les deux premières vagues sont les mêmes à tous les niveaux')); assert.ok(h(250, 10) > h(250, 4) * 1.5 && h(250, 4) === h(250, 0), 'face aux meilleurs rivaux, des monstres plus costauds');
   /* les monstres du flot naissent avec la vie du moment, des deux côtés, et marchent plus vite qu'en jeu seul */
   const d = G.duel({seed: 5, level: 9}); d.botT = 1e9; ds(d, 9); const f = d.a.foes[d.a.foes.length - 1]; assert.equal(f.max, Math.round(G.hpPal(1, d.wt - d.pt, 0, 9) * G.DU.q * G.DU.fill[0])); assert.ok(Math.abs(f.spd / (0.052 * 1.01) - G.DU.fs) < 0.01);
@@ -422,9 +422,9 @@ test('arbre : quelques Runes, une par une', () => {
   /* Brèche : la cible subit plus de tout le monde */
   { const st = put({lion: 'a--'}, 'lion'), f = foe(st, 0.6); go(st, 1); assert.ok(f.vuT > 0 && f.vu === 0.2); const s0 = put({}, 'lion'), g = foe(s0, 0.6); go(s0, 1); assert.ok(!g.vuT); }
   /* Rabais et Pièce trouvée */
-  { const st = put({tortue: 'a--'}, 'tortue'), s2 = put({tortue: 'b--'}, 'tortue'); st.spawns = s2.spawns = 9; assert.equal(G.cost(st), 100); assert.equal(G.cost(s2), 95); }
+  { const st = put({tortue: 'a--'}, 'tortue'), s2 = put({tortue: 'b--'}, 'tortue'); st.spawns = s2.spawns = 9; assert.equal(G.cost(st), 10 + 9 * G.DU.cs); assert.equal(G.cost(s2), Math.round((10 + 9 * G.DU.cs) * 0.95)); }
   /* Roi des voleurs : une invocation offerte, une seule */
-  { const st = put({}, 'raton'); st.c.libre = 1; st.shards = 0; assert.equal(G.cost(st), 0); assert.ok(G.spawn(st) >= 0); assert.equal(G.cost(st), 20); }
+  { const st = put({}, 'raton'); st.c.libre = 1; st.shards = 0; assert.equal(G.cost(st), 0); assert.ok(G.spawn(st) >= 0); assert.equal(G.cost(st), 10 + G.DU.cs); }
   /* Grand phare : une horloge pour toute l'espèce, pas une par Globelin */
   { const st = put({globelin: '--1'}, 'globelin'); st.grid[2] = {k: 'globelin', rk: 1, cd: 0, n: 0}; foe(st, 0.6); let n = 0; for (let j = 0; j < 30 * 25; j++) { G.step(st, 1 / 30); n += st.ev.filter(e => e.t === 'arbre').length; st.ev.length = 0; } assert.equal(n, 2); }
   /* étourdir le même monstre encore et encore vaut de moins en moins */
@@ -470,7 +470,7 @@ test('vedettes : chaîne des Renuits, compte juste des Suirons ; déchaînement 
   const U2 = (k, rk) => ({k, rk, cd: 99, n: 0}), a = G.start({seed: 2, deck: G.VEDETTES.panda.deck, star: 'panda'}); a.hold = true; [0, 1, 2, 7, 8, 14].forEach(i => { a.grid[i] = U2('panda', 1); }); G.step(a, 0.01);
   assert.deepEqual(a.ch.slice().sort((x, y) => x - y), [0, 1, 2, 7, 8]); assert.ok(!a.ciel); assert.ok(G.starMul(a, 0, a.grid[0]) > G.starMul(a, 14, a.grid[14])); a.grid[13] = U2('panda', 1); G.step(a, 0.01); assert.equal(a.ch.length, 7); assert.ok(a.ciel);
   a.wave = 1; G._addFoe(a, 'e', 0.3); const h = a.foes[0].hp; a.cielT = 99; a.lives = 3; G.step(a, 0.01); assert.ok(!a.foes.length || a.foes[0].hp < h, 'la pluie d’étoiles frappe');
-  const b = G.start({seed: 2, deck: G.VEDETTES.panthere.deck, star: 'panthere'}); [0, 1, 2, 3].forEach(i => { b.grid[i] = U2('panthere', 1); }); G.step(b, 0.01); assert.ok(b.jus); const bon = G.starMul(b, 0, b.grid[0]); b.grid[4] = U2('panthere', 1); G.step(b, 0.01); assert.ok(!b.jus && G.starMul(b, 0, b.grid[0]) < bon / 3); assert.ok(b.ev.some(e => e.t === 'compte' && !e.ok));
+  const b = G.start({seed: 2, deck: G.VEDETTES.panthere.deck, star: 'panthere'}); [0, 1, 2, 3].forEach(i => { b.grid[i] = U2('panthere', 1); }); G.step(b, 0.01); assert.ok(b.jus); const bon = G.starMul(b, 0, b.grid[0]); b.grid[4] = U2('panthere', 1); G.step(b, 0.01); assert.ok(!b.jus && G.starMul(b, 0, b.grid[0]) < bon / 2.5); assert.ok(b.ev.some(e => e.t === 'compte' && !e.ok));
   const c = G.start({seed: 2}); c.shards = 5000; c.grid[0] = U2('panda', 1); assert.equal(G.surge(c, 'panda'), false, 'pas avant le maximum'); for (let i = 0; i < 4; i++) G.upgrade(c, 'panda'); const s0 = c.shards, p = G.surCost(c); assert.ok(G.surge(c, 'panda')); assert.equal(c.shards, s0 - p); assert.ok(G.surCost(c) > p); assert.equal(G.surge(c, 'panda'), false, 'déjà déchaîné'); for (let i = 0; i < 270; i++) { c.lives = 3; G.step(c, 1 / 30); } assert.ok(!(c.sur.panda > 0));
 });
 
@@ -480,4 +480,12 @@ test('« Va bien avec » : trois compagnons par familier, tous connus, jamais un
     const v = A.L[k]; assert.ok(v && v.length === 3 && new Set(v).size === 3 && !v.includes(k), k);
     for (const x of v) { assert.ok(Garde.KEYS.includes(x) && !secrets.includes(x), k + ' : ' + x); assert.ok(A.W[x] && A.W[x][0].length <= 28 && A.W[x][1], 'texte de ' + x); }
   }
+});
+
+test('duel : on fusionne souvent, et un haut rang vaut plus que deux petits', () => {
+  let m = 0, t = 0, rk = 0; const N = 6;
+  for (let s = 1; s <= N; s++) { const S = G.STYLES[G.STY[(s * 5 + 2) % 9]], d = G.duel({seed: s * 17 + 3, level: 8, me: {deck: S.deck, runes: S.ru, hero: S.hero}, bot: G.rivalOf(G.STY[s % 9], 8, s)}); d.a.sty = G.STY[(s * 5 + 2) % 9]; d.a.iq = 0.85; let a = 0;
+    for (let j = 0; j < 54000 && !d.over; j++) { G.duelStep(d, 1 / 30); d.a.ev.length = d.bev.length = 0; if ((a -= 1 / 30) <= 0) { a = 0.6; G.botAct(d.a); } rk = Math.max(rk, ...d.a.grid.map(u => u ? u.rk : 0)); } m += d.a.merges; t += d.t / 60; }
+  assert.ok(m / t >= 6, 'fusions par minute : ' + (m / t).toFixed(1)); assert.ok(rk >= 5, 'rang le plus haut : ' + rk);
+  const st = G.duel({seed: 1, level: 5}).a, g = Array(15).fill(null), h = g.slice(); g[0] = {k: st.deck[0], rk: 2}; h[0] = {k: st.deck[0], rk: 1}; h[14] = {k: st.deck[0], rk: 1}; assert.ok(G.boardVal(st, g) > 1.1 * G.boardVal(st, h), 'un rang 2 bat deux rangs 1');
 });

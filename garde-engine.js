@@ -69,12 +69,12 @@ const Garde = (() => {
   /* Vedette (31 déc. 2026, essai demandé par le propriétaire : « t'as une unité qui est là avec son pouvoir, puis les autres sont là en soutien ») : o.star = l'espèce vedette du groupe.
      La vedette est le plus haut Follet du plateau. Sa flamme (st.fl, 0 à VD.max) monte quand une fusion tombe sur une case collée à lui (autant que le nouveau rang) et baisse quand elle tombe ailleurs.
      Pleine, la fusion suivante à côté de lui l'EMBRASE (st.br secondes) : le joueur garde donc une paire pour le bon moment. Le fusionner lui-même contre un autre familier coûte la moitié de la flamme. */
-  const VD = {max: 8, far: 1, step: 0.12, T: 12, x: 4, back: 2, base: 1.7, aide: 0.35};   /* aide : les quatre autres frappent moitié moins fort, leur travail est d'aider */
+  const VD = {max: 8, far: 1, step: 0.12, T: 12, x: 4, back: 2, base: 1.05, aide: 0.35};   /* aide : les quatre autres frappent moitié moins fort, leur travail est d'aider */
   /* Héros (28 déc. 2026) : la classe du joueur dans Runelift donne un pouvoir à déclencher. Il se charge tout seul, plus vite avec plus de familiers posés (le « moral »). */
   /* Trois vedettes, trois façons de monter (31 déc. 2026) :
      renard : la flamme, en fusionnant à côté · panda : la chaîne, tous les Renuits collés les uns aux autres (6 = constellation : pluie d'étoiles) · panthere : le compte juste (1, 4, 7 ou 10), sinon ils s'éteignent. */
   const VEDETTES = {renard: {deck: ['renard', 'axolotl', 'tortue', 'pegase', 'rhino']}, panda: {deck: ['panda', 'rhino', 'axolotl', 'tortue', 'corbeau']}, panthere: {deck: ['panthere', 'sanglier', 'axolotl', 'tortue', 'phoque']}};   /* essayé puis retiré : Mange-Rouille (sanglier), qui gagne en mangeant ; il vide son propre plateau et perd 2 fois sur 3 */
-  const VK = {chaine: 0.16, ciel: 6, cielT: 6, juste: 2.3, faux: 0.5, sbase: 4.5, petit: 3, stot: 1.6, pan: 5, miam: 45};
+  const VK = {cielD: 0.5, chaine: 0.08, ciel: 6, cielT: 8, juste: 1.9, faux: 0.65, sbase: 4.5, petit: 3, stot: 0.78, pan: 7, miam: 45};
   /* la plus longue chaîne de l'espèce vedette (cases collées) */
   function chaine(st) { const v = {}, k = st.vd; let best = []; for (let a = 0; a < SLOTS; a++) { if (v[a] || !st.grid[a] || st.grid[a].k !== k) continue; const q = [a], L = []; v[a] = 1; while (q.length) { const x = q.pop(); L.push(x); around(x).forEach(y => { if (!v[y] && st.grid[y] && st.grid[y].k === k) { v[y] = 1; q.push(y); } }); } if (L.length > best.length) best = L; } return best; }
   const juste = st => [1, 4, 7, 10, 13].includes(count(st, st.vd));
@@ -134,7 +134,7 @@ const Garde = (() => {
   function okPw(p) { const o = {}; if (p && typeof p === 'object') KEYS.forEach(k => { const v = +p[k]; if (v > 0) o[k] = Math.max(1, Math.min(PW_MAX, v)); }); return o; }
   const power = st => { const L = st.deck.map(k => st.pw[k] || 1); return L.reduce((a, b) => a + b, 0) / L.length; };
   const has = (st, r) => st.deck.some(k => st.ru[k] === r);
-  const cost = st => { const n = 10 + 10 * st.spawns; if (st.c.libre) return 0; return !on(st, 'tortue5b') && !st.c.passe ? n : Math.round(n * (on(st, 'tortue5b') ? 1 - Math.min(0.2, 0.05 * count(st, 'tortue')) : 1) * (st.c.passe ? 0.7 : 1)); };
+  const cost = st => { const n = 10 + Math.round((st.hold ? DU.cs : 10) * st.spawns); if (st.c.libre) return 0; return !on(st, 'tortue5b') && !st.c.passe ? n : Math.round(n * (on(st, 'tortue5b') ? 1 - Math.min(0.2, 0.05 * count(st, 'tortue')) : 1) * (st.c.passe ? 0.7 : 1)); };
   const lvOf = (st, k) => st.lv[k] || 1;
   /* Renforcer une espèce (niveaux 2 à 5) : +50 % de dégâts par niveau pour tous, et pour les familiers de soutien ou de contrôle leur pouvoir propre monte aussi (lvp = niveaux au-dessus du premier).
      Sans cela, renforcer un familier qui ne frappe presque pas ne servait à rien. */
@@ -353,7 +353,9 @@ const Garde = (() => {
   const burn = (f, v, T, k) => { if (f.hp > 0) { f.psn = Math.max(f.psnT > 0 ? f.psn : 0, v); f.psnT = Math.max(f.psnT, T); f.psnK = k; } };
   const nextTo = (st, i, k) => around(i).filter(j => st.grid[j] && st.grid[j].k === k && !(st.grid[j].sleep > 0));
   const sameHue = (st, i) => { const u = st.grid[i]; return st.grid.filter((x, j) => x && j !== i && x.k === 'cameleon' && (x.hu || 1) === (u.hu || 1)).length; };
-  const baseD = (st, u) => FAM[u.k].d * (st.pw[u.k] || 1) * (1 + 0.5 * lvp(st, u.k)) * u.rk;
+  /* En duel, monter d'un rang vaut plus que deux petits : sinon personne ne fusionne (3 fusions par minute mesurées avant le 31 déc. 2026) */
+  const rkMul = (st, rk) => st.hold ? Math.pow(DU.rm, rk - 1) : 1;
+  const baseD = (st, u) => rkMul(st, u.rk) * FAM[u.k].d * (st.pw[u.k] || 1) * (1 + 0.5 * lvp(st, u.k)) * u.rk;
   /* au début de chaque vague, et à l'arrivée d'un boss */
   function waveTree(st) { if (on(st, 'tortue15') && count(st, 'tortue')) { const n = Math.min(100, Math.round(st.shards * 0.25)); if (n) { st.shards += n; st.ev.push({t: 'gain', i: st.grid.findIndex(u => u && u.k === 'tortue'), n}); } } }
   function bossTree(st) { if (on(st, 'pegase15')) st.grid.forEach((u, i) => { if (u && u.k !== 'pegase' && nextTo(st, i, 'pegase').length) u.dash = 6; }); }
@@ -462,7 +464,7 @@ const Garde = (() => {
     if (on(st, 'abeille10b')) every('abeille10b', 'abeille', 8, (i, u) => { const f = st.foes.filter(f => f.hp > 0 && f.inH > 0).sort((a, b) => b.p - a.p)[0]; if (f) { hurt(st, f, baseD(st, u) * 6, i); st.ev.push({t: 'hit', i, id: f.id, d: Math.round(baseD(st, u) * 6), cr: true, k: 'abeille'}); } else st.tm.abeille10b = 7; }, 2);
   }
   function attack(st, i, u, live) {
-    const C = FAM[u.k], ru = st.ru[u.k], mul = (1 + 0.5 * (lvOf(st, u.k) - 1)) * weakOf(st, u);   /* le rang ne change que la vitesse d'attaque (voir la fin de attack) */
+    const C = FAM[u.k], ru = st.ru[u.k], mul = (1 + 0.5 * (lvOf(st, u.k) - 1)) * weakOf(st, u) * rkMul(st, u.rk);   /* le rang change la vitesse d'attaque (voir la fin de attack) et, en duel, un peu la force : rkMul */
     let f = C.big ? live.reduce((a, b) => b.hp > a.hp ? b : a) : C.ink ? (live.find(g => !(g.inkT > 0)) || live[0]) : C.early ? live[live.length - 1] : u.k === 'raton' && on(st, 'raton10a') ? live.reduce((a, b) => b.hp < a.hp ? b : a) : u.k === 'araignee' && on(st, 'araignee10b') ? live.find(g => g.type === 'e') || live[0] : live[0];
     if (C.focus) { if (u.ft === f.id) u.fc = (u.fc || 0) + (st.ru.salamandre === 'meche' ? 2 : 1); else { u.fc = st.ru.salamandre === 'cire' ? Math.floor((u.fc || 0) / 2) : 0; u.ft = f.id; } }
     const rl = rule(st, i), was = f.slow, fed = u.bn > 0; let stunned = false;
@@ -574,7 +576,7 @@ const Garde = (() => {
     if (st.lives <= 0) { st.lives = 0; st.over = true; return st; }
     menace(st); if (st.sur) for (const k in st.sur) if (st.sur[k] > 0) st.sur[k] -= dt;
     if (st.br > 0 && (st.br -= dt) <= 0) { st.br = 0; st.fl = VD.back; st.ev.push({t: 'cendre', i: starAt(st)}); }
-    if (st.vd === 'panda') { st.ch = chaine(st); const plein6 = st.ch.length >= VK.ciel; if (plein6 && !st.ciel) st.ev.push({t: 'ciel', L: st.ch.slice(), on: 1}); st.ciel = plein6; if (plein6 && (st.cielT = (st.cielT || 0) + dt) >= VK.cielT && st.foes.some(f => f.hp > 0)) { st.cielT = 0; const D = st.ch.reduce((n, i) => n + baseD(st, st.grid[i]), 0) * 2; st.ev.push({t: 'ciel', L: st.ch.slice()}); st.foes.slice().forEach(f => { if (f.hp > 0) hurt(st, f, D * (big(f) ? 1.5 : 1), -1, 'panda'); }); } }
+    if (st.vd === 'panda') { st.ch = chaine(st); const plein6 = st.ch.length >= VK.ciel; if (plein6 && !st.ciel) st.ev.push({t: 'ciel', L: st.ch.slice(), on: 1}); st.ciel = plein6; if (plein6 && (st.cielT = (st.cielT || 0) + dt) >= VK.cielT && st.foes.some(f => f.hp > 0)) { st.cielT = 0; const D = st.ch.reduce((n, i) => n + baseD(st, st.grid[i]), 0) * VK.cielD; st.ev.push({t: 'ciel', L: st.ch.slice()}); st.foes.slice().forEach(f => { if (f.hp > 0) hurt(st, f, D * (big(f) ? 1.5 : 1), -1, 'panda'); }); } }
     else if (st.vd === 'panthere') { const j = juste(st) && count(st, 'panthere') > 0; if (j !== !!st.jus) { st.jus = j; st.ev.push({t: 'compte', ok: j ? 1 : 0, n: count(st, 'panthere')}); } }
     if (seul(st)) { const v = starAt(st); if (v >= 0 && !st.grid[v].vd) { st.grid.forEach(u => { if (u) delete u.vd; }); st.grid[v].vd = 1; } }   /* à rang égal, la couronne ne change pas de tête */
     if (st.fl > 0 && seul(st) && starAt(st) < 0) { st.fl = 0; st.br = 0; }
@@ -600,7 +602,7 @@ const Garde = (() => {
       if (FAM[u.k].root) { if (!u.ini) { u.ini = 1; } if (!u.age) u.br = 0; u.age = (u.age || 0) + dt * (st.ru.ours === 'seve' ? 2 : 1);
         if (on(st, 'ours10b') && (u.br = (u.br || 0) + dt) >= 10) { const f = st.foes.filter(f => f.hp > 0 && f.type !== 'p').sort((a, b) => b.p - a.p)[0]; if (f) { u.br = 0; stunF(f, 1, 0.3); st.ev.push({t: 'zone', p: f.p, k: 'ours'}); } } }
       const dq = on(st, 'ecureuil5b') && u.k !== 'ecureuil' && nextTo(st, i, 'ecureuil').length ? dt * 1.2 : dt;
-      if (FAM[u.k].pool) { u.pt = (u.pt || 0) + dq; const lead = st.foes.filter(f => f.hp > 0).sort((a, b) => b.p - a.p)[0]; if (u.pt >= FAM[u.k].pool && lead) { u.pt = 0; const m = (1 + 0.5 * (lvOf(st, u.k) - 1)) * u.rk; const w = on(st, 'herisson15') && bump(st, 'the') % 4 === 0 ? 2.6 : on(st, 'herisson5a') ? 1.6 : 1, T = st.ru.herisson === 'bouilloire' ? 6 : 4, sl = st.ru.herisson === 'tisane' ? 1 : 0; st.pools.push({p: Math.min(0.97, lead.p + 0.03), t: T, d: 14 * m, slow: sl, w}); if (on(st, 'herisson10a')) { const p2 = Math.min(0.97, lead.p + 0.15); st.pools.push({p: p2, t: T, d: 14 * m * 0.6, slow: sl, w: on(st, 'herisson5a') ? 1.6 : 1}); st.ev.push({t: 'pool', i, p: p2}); } st.ev.push({t: 'pool', i, p: Math.min(0.97, lead.p + 0.03)}); } }
+      if (FAM[u.k].pool) { u.pt = (u.pt || 0) + dq; const lead = st.foes.filter(f => f.hp > 0).sort((a, b) => b.p - a.p)[0]; if (u.pt >= FAM[u.k].pool && lead) { u.pt = 0; const m = (1 + 0.5 * (lvOf(st, u.k) - 1)) * u.rk * rkMul(st, u.rk); const w = on(st, 'herisson15') && bump(st, 'the') % 4 === 0 ? 2.6 : on(st, 'herisson5a') ? 1.6 : 1, T = st.ru.herisson === 'bouilloire' ? 6 : 4, sl = st.ru.herisson === 'tisane' ? 1 : 0; st.pools.push({p: Math.min(0.97, lead.p + 0.03), t: T, d: 14 * m, slow: sl, w}); if (on(st, 'herisson10a')) { const p2 = Math.min(0.97, lead.p + 0.15); st.pools.push({p: p2, t: T, d: 14 * m * 0.6, slow: sl, w: on(st, 'herisson5a') ? 1.6 : 1}); st.ev.push({t: 'pool', i, p: p2}); } st.ev.push({t: 'pool', i, p: Math.min(0.97, lead.p + 0.03)}); } }
       { const C = FAM[u.k], ru = st.ru[u.k], lm = 1 + 0.5 * lvp(st, u.k), pw = st.pw[u.k] || 1, up = st.foes.some(f => f.hp > 0);
         if (C.bun) { u.bt = (u.bt || 0) + dq; if (u.bt >= C.bun && up) { const fest = on(st, 'ourson15') && ((u.four || 0) + 1) % 4 === 0, L = (fest ? st.grid.map((_, j) => j) : on(st, 'ourson5b') ? [...new Set(around(i).flatMap(j => around(j)).concat(around(i)))].filter(j => j !== i) : around(i)).filter(j => st.grid[j] && st.grid[j].k !== 'ourson').sort((a, b) => st.grid[b].rk - st.grid[a].rk || force(st, b) - force(st, a)).slice(0, fest ? 15 : ru === 'fournee' ? 2 : 1); if (L.length) { u.bt = 0; u.four = (u.four || 0) + 1; L.forEach(j => { st.grid[j].bn = (ru === 'brioche' ? 7 : 4) + 2 * (u.rk - 1) + 2 * lvp(st, u.k); st.ev.push({t: 'bun', i: j}); }); } } }
         if (C.harp) { u.bt = (u.bt || 0) + dq; if (u.bt >= (ru === 'arpege' ? 4.5 : C.harp) && up) { u.bt = 0; const nt = bump(st, 'notes'); if (on(st, 'hippocampe10a')) st.foes.forEach(f => slowF(f, 0.2, 2)); if (on(st, 'hippocampe10b') && st.hc < 1) st.hc = Math.min(1, st.hc + 0.02); (on(st, 'hippocampe15') && nt % 3 === 0 ? st.grid.map((_, j) => j) : around(i).concat(ru === 'choeur' ? diags(i) : [])).forEach(j => { const w = st.grid[j]; if (w && w.k !== 'hippocampe' && !(w.sleep > 0) && !(w.nap > 0)) { w.cd = 0; w.note = (1.6 + 0.6 * (u.rk - 1) + 0.3 * lvp(st, u.k)); w.cl = on(st, 'hippocampe5b') ? 1 : 0; w.nb = on(st, 'hippocampe5a') ? 1 : 0; } }); st.ev.push({t: 'harp', i}); } }
@@ -633,7 +635,8 @@ const Garde = (() => {
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 2.2, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  /* cs : ce que chaque invocation ajoute au prix de la suivante. rm : force de plus par rang. Avec rew × 1,4 : 9 fusions par minute au lieu de 3, rang 5 atteint au lieu de 3 (31 déc. 2026). */
+  const DU = {cs: 5, rm: 1.4, mgs: 0.5, mgv: 0.85, pre: 2.2, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 46, h1: 2.6, t1: 115, h2: 11, t2: 250, h3: 38, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.8, hx: 1.25, hxw: 8, pal: 10, el: [13, 35], rgb: 1, bspd: 0.8, pw: 1.7, pw2: 1.2, dur: 3, p1: 1.5, dodoT: 5, depart: 150, xdoux: 0.5, att: 4, rue: 0.45, rueK: 4, rest: 0.06, restM: 6, rage: 40, first: 1.02, rew: {n: 5.88, f: 4.62, e: 98, b: 210, m: 0, x: 9.8, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.67, 0], [0.79, 0.1], [0.86, 0.2], [0.91, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
@@ -735,7 +738,7 @@ const Garde = (() => {
   function boardVal(st, g, more) {
     const S = STYLES[st.sty], cnt = {}; let R = 0, v = 0; g.forEach(u => { if (u) { cnt[u.k] = (cnt[u.k] || 0) + 1; R += u.rk; } });
     g.forEach((u, i) => {
-      if (!u) return; const C = FAM[u.k], N = around(i), near4 = N.filter(j => g[j] && g[j].k === u.k).length, same = near4 + (u.k === 'panda' && st.ru.panda === 'constellation' ? diags(i).filter(j => g[j] && g[j].k === 'panda').length : 0), lm = 1 + 0.5 * lvp(st, u.k); let d = C.d / C.i * u.rk * lm * (u.weak ? WEAK : 1), m = 1;
+      if (!u) return; const C = FAM[u.k], N = around(i), near4 = N.filter(j => g[j] && g[j].k === u.k).length, same = near4 + (u.k === 'panda' && st.ru.panda === 'constellation' ? diags(i).filter(j => g[j] && g[j].k === 'panda').length : 0), lm = 1 + 0.5 * lvp(st, u.k); let d = C.d / C.i * u.rk * rkMul(st, u.rk) * lm * (u.weak ? WEAK : 1), m = 1;
       N.forEach(j => { if (g[j] && g[j].k === 'pegase') m += FAM.pegase.aura + 0.05 * (g[j].rk - 1) + 0.04 * lvp(st, 'pegase'); }); d *= m;
       if (u.k === 'panda') d *= 1 + 0.75 * same;
       if (st.vd === u.k && !u.weak) d *= st.vd === 'panthere' ? ([1, 4, 7, 10].includes(cnt.panthere) ? 2.3 : 0.5) : st.vd === 'panda' ? 1 + 0.4 * same : 1.6; if (C.splash) d *= 1.5; if (C.solo && same <= (st.ru[u.k] === 'solitude' ? 1 : 0)) d /= C.solo; if (C.board) d *= 1 + C.board * R; if (C.eat) d *= 1 + C.eat * (u.fed || 0);
@@ -776,7 +779,8 @@ const Garde = (() => {
     if (iq < 0.5) { const q = st.R() < 0.6 ? pickMerge(st, fr < 3 ? RK_MAX : 2) : null; return q ? merge(st, q[0], q[1]) : null; }   /* le débutant fusionne aussi vite que d'habitude, mais il pense souvent à sa vedette */
     if (fr > 1) return null;
     if (S.eat && !fr) { let q = null, bv = 0; for (let a = 0; a < SLOTS; a++) for (let b = 0; b < SLOTS; b++) if (canEat(st, a, b) && st.grid[b].rk <= 2 && st.grid[b].k !== 'sanglier') { const v = (st.grid[a].fed || 0) + st.grid[a].rk * 3 - st.grid[b].rk; if (v > bv) { bv = v; q = [a, b]; } } if (q) return eat(st, q[0], q[1]); }
-    const c = cost(st); if (st.shards < c * 0.5) return null;
+    const c = cost(st); if (st.shards < c * DU.mgs) return null;
+    if (DU.rm > 1) { const z = pickMerge(st, RK_MAX, st.R() < 0.5 * miss); if (z && mergeVal(st, z[0], z[1]) >= boardVal(st, st.grid) * DU.mgv) return merge(st, z[0], z[1]); }
     const up = st.deck.some(k => lvCost(st, k) != null && count(st, k)), q = pickMerge(st, up ? 1 : RK_MAX, st.R() < 0.5 * miss);
     return q ? merge(st, q[0], q[1]) : null;
   }
