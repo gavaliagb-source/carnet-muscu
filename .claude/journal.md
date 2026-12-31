@@ -682,3 +682,4 @@
 | 2026-12-31 | 12.410.0 | Claude | Garde, 52e passe : objets peints pour 30 familiers (garde-tirs.js E/T, assets/garde/tirs), au plus 7 à la fois (s.vide), recul des monstres (_ri), Méduse en tentacule, carré du Parchelin. |
 | 2026-12-31 | 12.411.0 | Claude | Garde, 53e passe : relief des cases (GardeMap.relief), garde-finition.css, plSrc partout en petit, coureurs dorés (type o, DU.orT), prix d'invocation +2 après la 32e. |
 | 2026-12-31 | 12.412.0 | Claude | Garde, 54e passe : amplitude des gestes (GardeTirs.move, drawUnit), mort des monstres (ghostDraw), entrée et mort de boss, tête des traînées sans objet, portraits m et mr recadrés. |
+| 2026-12-31 | 12.413.0 | Claude | Garde, 55e passe : GardeMap.pave, socle de la fiche, silhouettes, disparition des petits textes. |
