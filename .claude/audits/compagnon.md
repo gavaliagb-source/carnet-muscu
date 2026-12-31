@@ -312,3 +312,10 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - `boardVal` et `mergeVal` connaissent les dalles : les rivaux s'en servent. Dessin : `garde-dalles.js` (`sol`, `coin`, `vol`). Conseil `c`.
 - Vedettes recalées (rivaux 5 et plus relevés) : `VD.base` 1,6 ; `VK` stot 1,4, pan 9,5, juste 2,4, faux 0,85.
 - Barre des boss : même dessin que le Reflet, bande claire qui suit ; l'Archonte compte d'avance ses deux moitiés. Pastilles de rang peintes une fois (`PAST`).
+
+### 51e passe (31 déc. 2026, soir) : la mort d'un boss, la lame du héros, moins de mots sur le plateau
+- **Boss battu** (`morts`, `GardeMoments.eclate`) : il gonfle, la lumière le perce, puis il éclate. Le corps vient de `vus` : le moteur l'a déjà retiré.
+- **Pouvoir du héros** : `GardeMoments.lame`, une comète le long du chemin (la file de cercles ressemblait à un ressort). PIÈGE : au départ la file n'a que trois points, ne jamais lire `T[3]` sans garde. Test dans `garde-browser.js`.
+- « Plus fort! » une seule fois par renfort (le plus haut rang), flèches sur les autres. Un pouvoir dont le chiffre bouge sans arrêt (`fil` : Cirelle, Loutre…) ne le montre que touché. « ×2 » au coin d'une dalle. Paroles en duel : 1 par 14 s, jamais à l'arrivée d'un boss.
+- La carte à renforcer qui rapporterait le plus bat doucement (`.gd-up.bon`). Invoquer : +5 par invocation jusqu'à la 36e (`DU.csn`), puis +3 (`DU.cs2`) : moins d'attente en milieu de partie. Mesuré : 24/24 au rival 0, 17/24 au 8, 13/24 au 10.
+- Outil : `humain.js` ne lançait jamais le héros (le bouton dit « Prêt », pas « 100 % ») : une critique « il n'utilise pas son héros » venait du film.

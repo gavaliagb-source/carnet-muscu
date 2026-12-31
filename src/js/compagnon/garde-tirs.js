@@ -66,7 +66,7 @@ const GardeTirs = (() => {
     if (e.g === 'cercle') { G({t: 'cercle', x: p.x, y: p.y + c * 0.2, w: z * 0.6, h: z * 0.6, k}); return null; }
     const a = at(t, s, p, k, c), b = at(t, s, p, Math.max(0, k - 0.05), c), r = k > 0.01 ? Math.atan2(a.y - b.y, a.x - b.x) : Math.atan2(p.y - s.y, p.x - s.x), gr = Math.min(1, k * 7);
     if (e.g === 'croissant') { for (let j = 1; j >= 0; j--) { const q = k - j * 0.13; if (q < 0) continue; const u = at(t, s, p, q, c); G({t: 'croissant', x: u.x, y: u.y, w: z * 0.3 * (0.6 + q * 0.5) * (1 - j * 0.16), h: z * 0.3 * (0.6 + q * 0.5) * (1 - j * 0.16), r, k: 0.1, a: 1 - j * 0.6, s: sd + j * 0.3}); } return null; }
-    const w = z * 0.6 * (0.45 + 0.55 * gr), h = z * 0.19, av = w - h; G({t: 'comete', f: e.f, x: a.x - Math.cos(r) * av, y: a.y - Math.sin(r) * av, w, h, r}); if (!mini) G({t: 'lueur', x: a.x, y: a.y, w: z * 0.42, h: z * 0.42, a: 0.7});
+    const w = z * 0.56 * (0.45 + 0.55 * gr), h = z * 0.155, av = w - h; G({t: 'comete', f: e.f, a: 0.9, x: a.x - Math.cos(r) * av, y: a.y - Math.sin(r) * av, w, h, r}); if (!mini) G({t: 'lueur', x: a.x, y: a.y, w: z * 0.42, h: z * 0.42, a: 0.7});
     if (!e.o || !im) return null; const y = c * t.z * 0.84 * (s.cr ? 1.3 : 1), q = t.v === 'tourne' ? (s.sd || 1) * (0.6 + k * t.w * 1.3) : t.v === 'chute' ? t.o : t.v === 'file' ? r - t.o : 0, lg = t.v === 'piece' ? Math.cos(k * t.w * Math.PI) || 0.01 : 1;
     return cx => { cx.save(); cx.translate(a.x, a.y); cx.rotate(q); cx.scale(lg, 1); cx.drawImage(im, -y / 2, -y / 2, y, y); cx.restore(); };
   }

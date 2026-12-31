@@ -11,7 +11,7 @@ const GardeDalles = (() => {
     cx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.4 * p) + ')'; cx.lineWidth = 2; rond(cx, x - W / 2 + 4, y - H / 2 + 4, W - 8, H - 8, w * 0.1); cx.stroke();
     if (!pris) icone(cx, k, x, y, w * (0.6 + 0.04 * p)); cx.restore();
   }
-  function coin(cx, k, x, y, w, h) { const r = w * 0.155, X = x - w / 2 + r + 2, Y = y - h / 2 + r + 1; cx.save(); cx.fillStyle = D; cx.beginPath(); cx.arc(X, Y, r + 2, 0, 7); cx.fill(); cx.fillStyle = C[k][0]; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.fill(); icone(cx, k, X, Y, r * 1.45, '#fff'); cx.restore(); }
+  function coin(cx, k, x, y, w, h, seul) { const r = w * 0.155, X = x - w / 2 + r + 2, Y = y - h / 2 + r + 1; cx.save(); cx.fillStyle = D; cx.beginPath(); cx.arc(X, Y, r + 2, 0, 7); cx.fill(); cx.fillStyle = C[k][0]; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.fill(); icone(cx, k, X, Y, r * 1.45, '#fff'); if (seul) { cx.restore(); return; } cx.font = '400 ' + (w * 0.24).toFixed(1) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.lineJoin = 'round'; cx.lineWidth = w * 0.09; cx.strokeStyle = D; cx.strokeText('×2', X + r + 2, Y + w * 0.085); cx.fillStyle = C[k][2]; cx.fillText('×2', X + r + 2, Y + w * 0.085); cx.restore(); }
   /* t : 0 à 1 */
   function vol(cx, k, a, b, t, w) { const e = t * t * (3 - 2 * t), x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e - Math.sin(t * Math.PI) * w * 0.9, z = w * (0.7 + 0.35 * Math.sin(t * Math.PI)); cx.save(); const q = GardeMap.glow(C[k][0]); cx.drawImage(q, x - z, y - z, z * 2, z * 2); icone(cx, k, x, y, z); cx.restore(); }
   return {sol, coin, vol, C};

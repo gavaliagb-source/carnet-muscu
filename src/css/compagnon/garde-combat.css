@@ -148,3 +148,5 @@
 @media (prefers-reduced-motion: reduce) { .gx-rv2, .gx-pb u { animation: none; } }
 .gd-end.lose .gd-gain div > span { min-height: 0; padding: 5px 12px; display: flex; flex-direction: row; align-items: center; gap: 6px; } .gd-end .gx-pb { position: relative; margin-bottom: 9px; }
 .gd-end .gx-pb + .gd-ch { margin-top: 15px; } .gd-end:not(.gx-cofre) .gd-sheet { padding-top: 14px !important; }
+.gd-up.bon:not(.tip) { animation: gd-bon 1.15s ease-in-out infinite; } @keyframes gd-bon { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) scale(1.05); filter: brightness(1.16); } }
+@media (prefers-reduced-motion: reduce) { .gd-up.bon { animation: none !important; outline: 2px solid #ffd23e; } }

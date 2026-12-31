@@ -18,7 +18,7 @@ const GardeMoments = (() => {
     const z = q < 0.18 ? 0.3 + q / 0.18 * 0.95 : q < 0.3 ? 1.25 - (q - 0.18) / 0.12 * 0.25 : 1, a = q > 0.75 ? (1 - q) * 4 : 1, yy = y - c * 0.1 - q * c * 0.22;
     cx.save(); cx.globalAlpha = Math.max(0, a); cx.lineJoin = 'round';
     for (let j = 0; j < 3; j++) { const m = (q * 2.2 + j / 3) % 1, w = c * (j === 1 ? 0.2 : 0.13), X = x + (j - 1) * c * 0.33, Y = yy - c * 0.12 - m * c * 0.42; cx.globalAlpha = Math.max(0, a) * (1 - m); cx.fillStyle = '#ffd23e'; cx.strokeStyle = '#7a3a06'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X, Y - w); cx.lineTo(X + w, Y); cx.lineTo(X + w * 0.45, Y); cx.lineTo(X + w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y); cx.lineTo(X - w, Y); cx.closePath(); cx.stroke(); cx.fill(); }
-    cx.globalAlpha = Math.max(0, a); const k = Math.min(1, c * 1.12 / im.w) * z; cx.drawImage(im, x - im.w * k / 2, yy - im.b * k + c * 0.14, im.w * k, im.h * k); cx.restore();
+    if (!im) { cx.restore(); return; } cx.globalAlpha = Math.max(0, a); const k = Math.min(1, c * 1.12 / im.w) * z; cx.drawImage(im, x - im.w * k / 2, yy - im.b * k + c * 0.14, im.w * k, im.h * k); cx.restore();
   }
   /* le familier i est avalé : t = secondes depuis la chute du Refuge */
   function aspire(t, i) { const k = Math.max(0, Math.min(1, (t - 0.75 - i * 0.045) / 0.4)); return {k: k * k, z: 1 - 0.85 * k * k, r: k * k * 5}; }
@@ -48,5 +48,23 @@ const GardeMoments = (() => {
     if (gagne) for (let i = 0; i < 46; i++) { const r = j => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return v - Math.floor(v); }, a = -Math.PI * (0.05 + 0.9 * r(1)), v = 260 + 380 * r(2), px = x + (r(3) - 0.5) * W * 0.7 + Math.cos(a) * v * q * 0.55, py = y + Math.sin(a) * v * q + 420 * q * q, c = 5 + 6 * r(4); if (py > H + 20) continue; cx.save(); cx.translate(px, py); cx.rotate(q * (4 + 6 * r(5)) + i); cx.scale(1, Math.cos(q * 9 + i)); cx.fillStyle = ['#ffd23e', '#ff5a7a', '#4fc3ff', '#7be05a', '#c77bff'][i % 5]; cx.fillRect(-c / 2, -c / 3, c, c * 0.66); cx.restore(); }
     cx.restore();
   }
-  return {pose, anneau, plus, verdict, aspire, portail, boule, TOMBE, FIN: 2300};
+  /* Le pouvoir du héros balaie le chemin : une lame de lumière, pleine à l'avant et effilée derrière (elle remplace des cercles qui ressemblaient à un ressort). k : 0 à 1 ; at(p) : le chemin */
+  function lame(cx, at, k, c, col) {
+    const tete = k * 1.35, L = 0.34, N = 34, T = [], larg = q => q < 0.13 ? Math.sqrt(1 - Math.pow(1 - q / 0.13, 2)) : Math.pow(1 - (q - 0.13) / 0.87, 1.25); for (let j = 0; j <= N; j++) { const u = tete - L * j / N; if (u >= 0 && u <= 1) { const p = at(u); T.push({x: p.x, y: p.y, w: larg(j / N)}); } } if (T.length < 3) return;
+    const trait = (z, st, a) => { const n = T.map((p, i) => { const q = T[Math.max(0, i - 1)], r = T[Math.min(T.length - 1, i + 1)], l = Math.hypot(r.x - q.x, r.y - q.y) || 1; return [(q.y - r.y) / l, (r.x - q.x) / l]; }); cx.globalAlpha = a; cx.fillStyle = st; cx.beginPath(); T.forEach((p, i) => cx.lineTo(p.x + n[i][0] * p.w * z, p.y + n[i][1] * p.w * z)); for (let i = T.length - 1; i >= 0; i--) cx.lineTo(T[i].x - n[i][0] * T[i].w * z, T[i].y - n[i][1] * T[i].w * z); cx.closePath(); cx.fill(); };
+    cx.save(); trait(c * 0.56, '#17112e', 0.85); trait(c * 0.47, col, 0.95); trait(c * 0.3, '#fff2c8', 0.85); trait(c * 0.15, '#fff', 1);
+    for (let j = 0; j < 9; j++) { const u = tete - L * (0.25 + j * 0.11), v = (k * 3.3 + j * 0.37) % 1; if (u < 0 || u > 1) continue; const p = at(u), a = j * 2.4, r = c * (0.2 + 0.5 * v), z = c * 0.09 * (1 - v); cx.globalAlpha = 1; cx.fillStyle = '#17112e'; cx.beginPath(); cx.arc(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, z + 1.5, 0, 7); cx.fill(); cx.fillStyle = j % 2 ? '#fff' : col; cx.beginPath(); cx.arc(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, z, 0, 7); cx.fill(); }
+    const h = T[Math.min(3, T.length - 1)]; if (tete <= 1) { const z = c * 2.6, q = GardeMap.glow(col); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.9; cx.drawImage(q, h.x - z / 2, h.y - z / 2, z, z); } cx.restore();
+  }
+  /* Un boss battu. t : secondes ; h : sa hauteur ; corps() le dessine ; bang() joue une fois, quand il éclate. Rend faux quand c'est fini */
+  const GONFLE = 0.42;
+  function eclate(cx, x, y, h, t, corps, bang, m) {
+    if (t < GONFLE) { const k = t / GONFLE, z = 1 + 0.28 * k * k, d = h * 0.035 * k; cx.save(); cx.translate(x + Math.sin(t * 95) * d, y + Math.cos(t * 83) * d); cx.scale(z, z); cx.translate(-x, -y); corps(); cx.restore();
+      cx.save(); cx.translate(x, y); cx.globalCompositeOperation = 'lighter'; const n = Math.ceil(k * 7); for (let j = 0; j < n; j++) { const a = j * 2.4 + 0.5, q = Math.min(1, (k * 7 - j)), L = h * (0.5 + 0.7 * k) * q; cx.save(); cx.rotate(a); cx.fillStyle = 'rgba(255,236,170,.75)'; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(L, -L * 0.13); cx.lineTo(L, L * 0.13); cx.closePath(); cx.fill(); cx.restore(); }
+      const g = GardeMap.glow('#fff0b8'), r = h * (0.5 + 1.3 * k * k); cx.globalAlpha = 0.3 + 0.7 * k; cx.drawImage(g, -r / 2, -r / 2, r, r); cx.restore(); return true; }
+    if (!m.bang) { m.bang = 1; bang(); } const q = (t - GONFLE) / 0.5; if (q >= 1) return false; const e = 1 - Math.pow(1 - q, 3);
+    cx.save(); cx.lineJoin = 'round'; cx.globalAlpha = 1 - q; cx.strokeStyle = '#17112e'; cx.lineWidth = h * 0.2 * (1 - q) + 4; cx.beginPath(); cx.arc(x, y, h * (0.3 + 1.1 * e), 0, 7); cx.stroke(); cx.strokeStyle = '#ffd23e'; cx.lineWidth = h * 0.2 * (1 - q); cx.stroke();
+    if (q < 0.3) { cx.globalAlpha = 1 - q / 0.3; cx.fillStyle = '#fff'; cx.beginPath(); for (let j = 0; j < 20; j++) { const R = h * (j % 2 ? 0.45 : 1.15) * (0.6 + e), a = j * Math.PI / 10; cx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } cx.closePath(); cx.fill(); } cx.restore(); return true;
+  }
+  return {lame, eclate, pose, anneau, plus, verdict, aspire, portail, boule, TOMBE, FIN: 2300};
 })();
