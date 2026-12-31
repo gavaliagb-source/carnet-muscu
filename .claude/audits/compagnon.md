@@ -221,3 +221,8 @@ Comparé à 15 et 30 images par seconde avec le même duel du jeu modèle (invoc
 - **`souple`** (garde-ui.js) : le bas du familier reste, le haut suit en courbe avec du retard (`an.pli`, `an.elan`) ; douze tranches seulement pendant un geste, sinon une simple inclinaison.
 - Coût mesuré (`/tmp/perf.js`) : 19 ms par image avec 73 monstres, comme avant.
 - Gemini pourra peindre de vraies planches d'effets (fumée, flammes, éclaboussures) si celles-ci ne suffisent pas.
+
+## Attaques par la carte graphique (38e passe, 31 déc. 2026) : sur la branche `travail/compagnon-attaques`, MONTRÉES au propriétaire, pas publiées
+- Il garde le style actuel (pas la 3D, pas Unity) ; il trouve que les attaques font amateur. `garde-gl.js` : une toile WebGL, un seul programme, dix formes à trois tons qui se déchirent avec du bruit. `garde-tirs.js` : `E` (énergie, couleurs, impact de chaque espèce), `vol`. Sans WebGL : l'ancien dessin.
+- Huit objets seulement restent des images (marteau, fiole, pièce, engrenage, aiguille, clé, enclume, potion), repassés en style dessin animé cerné.
+- Un seul grand éclat par 170 ms, sinon les coups groupés font une roue illisible.

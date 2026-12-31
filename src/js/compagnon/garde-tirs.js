@@ -46,6 +46,30 @@ const GardeTirs = (() => {
     paon: {v: 'rayon', z: 0.14, d: 0.3, m: 'souffle', h: 'miroir', q: 0.3, c: ['#2fb7b0', '#b9fff6', '#ffffff', '#b9fff6', '#2fb7b0']},
     cameleon: {v: 'jet', z: 0.135, d: 0.42, m: 'souffle', h: 'peinture', c: ['#ff5f8a', '#ffd23f', '#4fc3ff', '#7ee06a'], arc: 0.6, vif: 1}
   };
+  /* 31 déc. 2026 : l'énergie de chaque attaque (GardeGL). g : comete (f : tête 0 boule, 1 cristal, 2 étoile, 3 goutte, 4 sans tête, pour suivre un objet), croissant, rayon, pics, cercle.
+     c, d : couleur et ombre ; z : grosseur ; o : 1 = son objet peint reste en tête (marteau, enclume, fiole…) ; i : forme de l'impact ; l : 1 = coup lourd (souffle en plus). */
+  const E = {
+    panda: {g: 'comete', f: 2, c: '#ffc52e', d: '#7a3c06', z: 1, i: 0}, renard: {g: 'comete', f: 0, c: '#2fbcff', d: '#0b3a9c', z: 1.35, i: 3, l: 1}, rhino: {g: 'comete', f: 4, c: '#ff9340', d: '#7a2408', z: 1.25, o: 1, i: 0, l: 1}, globelin: {g: 'comete', f: 1, c: '#7fdcff', d: '#1d4fa8', z: 1.15, i: 1}, fantome: {g: 'rayon', f: 0, c: '#ff5a3c', d: '#6a0c1e', z: 0.75, i: 0},
+    panthere: {g: 'comete', f: 4, c: '#86e03c', d: '#1f5a14', z: 1, o: 1, i: 2}, axolotl: {g: 'comete', f: 3, c: '#8fdc4a', d: '#2a6418', z: 1, i: 2}, lion: {g: 'croissant', c: '#46b4f5', d: '#123c8c', z: 1.7, i: 1, l: 1}, tortue: {g: 'comete', f: 4, c: '#ffc93e', d: '#80440a', z: 0.8, o: 1, i: 0}, pegase: {g: 'croissant', c: '#f0e4cf', d: '#8d7c86', z: 1, i: 2}, sanglier: {g: 'comete', f: 4, c: '#ff8a4a', d: '#6e2a10', z: 0.95, o: 1, i: 3}, ours: {g: 'pics', c: '#7ed94a', d: '#2c6a26', z: 1.15, i: 2},
+    parasite: {g: 'comete', f: 3, c: '#b8ea3c', d: '#44660c', z: 1.05, i: 2}, lutin: {g: 'comete', f: 2, c: '#f5d47a', d: '#7d5520', z: 0.85, i: 0}, herisson: {g: 'comete', f: 3, c: '#f09a36', d: '#7c3208', z: 1.1, i: 2, l: 1}, chauve: {g: 'rayon', f: 1, c: '#ff8ad8', d: '#4a2a8c', z: 0.85, i: 3}, araignee: {g: 'comete', f: 3, c: '#ff86b4', d: '#8c2456', z: 1, i: 2}, salamandre: {g: 'comete', f: 0, c: '#ff9a24', d: '#a02406', z: 1.15, i: 0},
+    corbeau: {g: 'comete', f: 3, c: '#7a5ce0', d: '#1a0f3c', z: 1.1, i: 2}, souris: {g: 'comete', f: 4, c: '#ffe08a', d: '#7d5a1c', z: 0.8, o: 1, i: 1}, grenouille: {g: 'comete', f: 0, c: '#ffe04a', d: '#94700a', z: 1.05, i: 3}, lapin: {g: 'croissant', c: '#ff7a4a', d: '#8a1c1c', z: 1.15, i: 0, l: 1}, loutre: {g: 'comete', f: 3, c: '#f0c56a', d: '#80551c', z: 1.05, i: 2}, chevre: {g: 'croissant', c: '#8ff0dc', d: '#1f7a80', z: 1.35, i: 1}, raton: {g: 'comete', f: 4, c: '#ffd060', d: '#7a4a10', z: 0.8, o: 1, i: 1},
+    ecureuil: {g: 'comete', f: 3, c: '#4ab8ff', d: '#10489c', z: 1.15, i: 2}, ourson: {g: 'comete', f: 0, c: '#ffb04a', d: '#8c440c', z: 1.15, i: 0}, phoque: {g: 'pics', c: '#9fe4ff', d: '#2c6cc0', z: 1.25, i: 1}, roux: {g: 'croissant', c: '#ff9a5c', d: '#a03418', z: 1.1, i: 1}, serpent: {g: 'cercle', c: '#c07aff', d: '#4a1c94', z: 1.35, i: 3}, abeille: {g: 'comete', f: 1, c: '#ffc02a', d: '#7a3e04', z: 1, i: 1}, blaireau: {g: 'comete', f: 4, c: '#ff8a4e', d: '#6e2010', z: 1.5, o: 1, i: 0, l: 1},
+    hippocampe: {g: 'croissant', c: '#b4b8ff', d: '#4a48b8', z: 1.15, i: 1}, cygne: {g: 'comete', f: 1, c: '#dff0ff', d: '#6a86b8', z: 1, i: 1}, taupe: {g: 'rayon', f: 0, c: '#ffc83e', d: '#8c5408', z: 0.95, i: 3}, dragon: {g: 'comete', f: 4, c: '#c46aff', d: '#4c1690', z: 1, o: 1, i: 2, l: 1}, carpe: {g: 'croissant', c: '#a06af5', d: '#3c1a94', z: 1.6, i: 1, l: 1}, boussole: {g: 'comete', f: 1, c: '#ffd25a', d: '#7a4c10', z: 0.95, i: 1}, paon: {g: 'rayon', f: 0, c: '#3fe0cc', d: '#0c5c78', z: 0.65, i: 1}, cameleon: {g: 'comete', f: 3, c: '#ff5f8a', d: '#7a1440', z: 1.1, i: 2}
+  };
+  T.cygne = {v: 'file', z: 0.5, d: 0.3, m: 'lance', h: 'cristal', o: 0, arc: 0.25}; T.boussole = {v: 'file', z: 0.5, d: 0.28, m: 'lance', h: 'cristal', o: 0};
+  Object.values(T).forEach(t => { t.d *= 0.78; });   /* plus vif : un coup se lit mieux quand il claque */
+  /* le vol, version carte graphique ; rend l'objet peint à coller par-dessus (ou null) */
+  function vol(s, p, k, c, im, mini) {
+    const t = T[s.k], e = E[s.k], z = c * e.z * (s.cr ? 1.3 : 1), sd = ((s.x * 13 + s.y * 7) % 100) / 100, G = o => GardeGL.q({c: s.k === 'cameleon' ? ['#ff5f8a', '#ffd23f', '#4fc3ff'][Math.round(s.x + s.y) % 3] : e.c, d: s.k === 'cameleon' ? ['#7a1440', '#80500a', '#12509a'][Math.round(s.x + s.y) % 3] : e.d, s: sd, ...o});
+    if (e.g === 'rayon') { const dx = p.x - s.x, dy = p.y - s.y, l = Math.hypot(dx, dy) || 1; G({t: 'rayon', f: e.f, x: s.x + dx / 2, y: s.y + dy / 2, w: l / 2, h: z * 0.24, r: Math.atan2(dy, dx), k}); return null; }
+    if (e.g === 'pics') { G({t: 'pics', x: p.x, y: p.y - c * 0.05, w: z * 0.55, h: z * 0.55, k}); return null; }
+    if (e.g === 'cercle') { G({t: 'cercle', x: p.x, y: p.y + c * 0.2, w: z * 0.6, h: z * 0.6, k}); return null; }
+    const a = at(t, s, p, k, c), b = at(t, s, p, Math.max(0, k - 0.05), c), r = k > 0.01 ? Math.atan2(a.y - b.y, a.x - b.x) : Math.atan2(p.y - s.y, p.x - s.x), gr = Math.min(1, k * 7);
+    if (e.g === 'croissant') { for (let j = 1; j >= 0; j--) { const q = k - j * 0.13; if (q < 0) continue; const u = at(t, s, p, q, c); G({t: 'croissant', x: u.x, y: u.y, w: z * 0.42 * (0.6 + q * 0.5) * (1 - j * 0.16), h: z * 0.42 * (0.6 + q * 0.5) * (1 - j * 0.16), r, k: 0.1, a: 1 - j * 0.6, s: sd + j * 0.3}); } return null; }
+    const w = z * 0.6 * (0.45 + 0.55 * gr), h = z * 0.19, av = w - h; G({t: 'comete', f: e.f, x: a.x - Math.cos(r) * av, y: a.y - Math.sin(r) * av, w, h, r}); if (!mini) G({t: 'lueur', x: a.x, y: a.y, w: z * 0.42, h: z * 0.42, a: 0.7});
+    if (!e.o || !im) return null; const y = c * t.z * 0.84 * (s.cr ? 1.3 : 1), q = t.v === 'tourne' ? (s.sd || 1) * (0.6 + k * t.w * 1.3) : t.v === 'chute' ? t.o : t.v === 'file' ? r - t.o : 0, lg = t.v === 'piece' ? Math.cos(k * t.w * Math.PI) || 0.01 : 1;
+    return cx => { cx.save(); cx.translate(a.x, a.y); cx.rotate(q); cx.scale(lg, 1); cx.drawImage(im, -y / 2, -y / 2, y, y); cx.restore(); };
+  }
   /* le geste : q = temps depuis le coup, de 0 à 1 ; rend {x, y : déplacement en part de case vers la cible, r : rotation, sx, sy : étirement} */
   const out = (a, b, q) => q <= a ? 0 : q >= b ? 1 : 1 - Math.pow(1 - (q - a) / (b - a), 3);
   function move(m, q) {
@@ -128,10 +152,16 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
     sceau: {a: [[0.55, '#b07bff', 6]], b: [['#7a3fc0', 9, 150, 4.6]], e: [['#e8d2ff', 4, 180, 3.6, 1]]}, miel: {a: [[0.4, '#ffc93e', 4]], b: [['#ffb020', 9, 110, 5]]},
     enclume: {a: [[0.8, '#ffd08a', 7]], b: [['#8a93a8', 7, 200, 4]], e: [['#fff1dc', 8, 270, 4, 0]], t: 5}, harpe: {a: [[0.4, '#f3f0ff', 3], [0.65, '#a9b6ff', 4]], e: [['#dfe4ff', 5, 170, 4, 1]]},
     potion: {a: [[0.55, '#d07bff', 5]], b: [['#ff9a4a', 5, 160, 4.4], ['#a45aff', 6, 140, 4.4], ['#5fd0ff', 4, 170, 3.8]]}, miroir: {a: [[0.45, '#b9fff6', 4]], e: [['#ffffff', 6, 220, 3.8, 0]]},
+    cristal: {a: [[0.4, '#e8f4ff', 4]], e: [['#fff3c8', 6, 200, 3.6, 0]]},
     peinture: {b: [['#ff5f8a', 5, 160, 5], ['#ffd23f', 5, 140, 5], ['#4fc3ff', 5, 150, 5]]}
   };
+  let fort = -9e9;
   /* L'impact : liste d'éclats à ajouter ; fx = {burst, ring, spark} donnés par garde-ui.js */
   function hit(k, p, c, fx, cr) {
+    if (fx.gl && GardeGL.ok()) {
+      const e = E[k], g = cr ? 1.4 : e.l ? 1.12 : 0.88, n0 = performance.now(), D = Math.random, plein = n0 - fort < 170;   /* plusieurs coups au même endroit : un seul grand éclat, les autres ne lancent que des étincelles */
+      if (!plein || cr) { fort = n0; fx.gl({t: 'impact', f: e.i, x: p.x, y: p.y, w: c * 0.44 * g, h: c * 0.44 * g, c: e.c, d: e.d, s: D()}, 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
+      fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.7, h: c * 0.7, c: e.c, a: 0.8}, 0.12); const b = D() * 6.28, n = cr ? 6 : plein ? 2 : 4; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
     const h = T[k].h, g = cr ? 1.5 : 1, H = HIT[h];
     if (H) { (H.a || []).forEach(a => fx.ring(p.x, p.y, c * a[0] * g, a[1], a[2])); (H.b || []).forEach(a => fx.burst(p.x, p.y, a[0], a[1], a[2] * g, a[3])); (H.e || []).forEach(a => fx.spark(p.x, p.y, a[0], a[1], a[2] * g, a[3], a[4])); if (H.t) fx.shake(H.t * g); return; }
     if (h === 'etoiles') { fx.ring(p.x, p.y, c * 0.38 * g, '#ffe07a', 3); fx.spark(p.x, p.y, '#ffe07a', 5, 190 * g, 4.5, 1); }
@@ -142,6 +172,6 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
     else if (h === 'braise') { fx.burst(p.x, p.y, '#ff6a3a', 9, 150 * g, 3.4); fx.burst(p.x, p.y, '#ffd08a', 4, 90, 2.4); }
   }
   /* celles qui n'ont pas d'image */
-  const nu = k => /^(fouet|rayon|jet|onde)$/.test(T[k].v);
-  return {T, move, fly, hit, nu, src: k => `assets/garde/tirs/${k}.webp`};
+  const nu = k => /^(fouet|rayon|jet|onde)$/.test(T[k].v) || k === 'cygne' || k === 'boussole';
+  return {T, E, vol, move, fly, hit, nu, src: k => `assets/garde/tirs/${k}.webp`};
 })();
