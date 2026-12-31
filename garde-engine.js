@@ -473,8 +473,20 @@ const Garde = (() => {
     hitTree(st, i, u, f, live, rl, d, {hitAlso, zone, was, fed, stun: stunned});
     return C.i * (C.solo && rl ? C.solo : 1) * (C.parity ? (rl === 1 ? 1.5 : 0.6) : 1) * (C.parity && rl === 2 && ru === 'eclats' ? 0.8 : 1) / u.rk * (crush && ru === 'rebond' ? 0.4 : 1);
   }
+  /* Un boss abattu avant la fin de son attaque ne la termine pas (31 déc. 2026, propriétaire : « si tu le tues avant, ça s'annule ») : la case visée, la rangée poussée, le verdict et le chaos tombent.
+     Tant qu'un autre boss du même pouvoir marche encore, rien n'est annulé. (La fièvre se guérit déjà plus bas ; un familier endormi reste à réveiller.) */
+  function menace(st) {
+    if (!st.men) return; const L = [];
+    Object.keys(st.men).forEach(pow => {
+      if (st.foes.some(f => f.pow === pow && f.hp > 0)) return; delete st.men[pow];
+      if (pow === 'meteore' && st.met) { L.push(st.met.i); st.met = null; }
+      else if (pow === 'pousse' && st.push) { for (let c = 0; c < COLS; c++) if (st.grid[st.push.r * COLS + c]) L.push(st.push.r * COLS + c); st.push = null; }
+      else if (pow === 'verdict' || pow === 'chaos') { const q = pow === 'verdict' ? 'doom' : 'mark'; st.grid.forEach((u, i) => { if (u && u[q] > 0) { u[q] = 0; L.push(i); } }); }
+    });
+    if (L.length) st.ev.push({t: 'sauve', L});
+  }
   function bossPower(st, f) {
-    bossCast(st, f); if (st.hold) f.powT *= DU.pw;   /* en duel il y a un boss à chaque vague : leurs pouvoirs reviennent moins souvent */
+    (st.men = st.men || {})[f.pow] = 1; bossCast(st, f); if (st.hold) f.powT *= DU.pw;   /* en duel il y a un boss à chaque vague : leurs pouvoirs reviennent moins souvent */
   }
   function bossCast(st, f) {
     const idx = st.grid.map((u, i) => u ? i : -1).filter(i => i >= 0);
@@ -514,6 +526,7 @@ const Garde = (() => {
     });
     st.foes = st.foes.filter(f => f.hp > 0);
     if (st.lives <= 0) { st.lives = 0; st.over = true; return st; }
+    menace(st);
     if (st.met && (st.met.t -= dt) <= 0) { const i = st.met.i, u = st.grid[i]; st.met = null; if (u) st.grid[i] = null; st.ev.push({t: 'boom', i, hit: !!u}); }
     if (st.push && (st.push.t -= dt) <= 0) {   /* le vent pousse la rangée d'une case ; celui qui sort d'un côté rentre de l'autre */
       const r = st.push.r, dir = st.push.dir, row = []; st.push = null; for (let c = 0; c < COLS; c++) row.push(st.grid[r * COLS + c]);
@@ -568,7 +581,7 @@ const Garde = (() => {
      bb × bg par vague × bk[nombre de boss] : vie de base d'un boss ; sh0 + sh1 par vague : part des dégâts du Reflet qui passe aux boss d'en face ; bspd : vitesse d'un boss ; pw : espacement de ses pouvoirs ; rage : secondes avant qu'il s'emballe ; first : prime au premier camp qui bat ses boss */
   /* out : en duel, on ne vise un monstre du flot qu'une fois sorti du portail (sinon il meurt avant qu'on l'ait vu) */
   const FLOW = {n: 1, f: 1, e: 1, x: 1};
-  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
+  const DU = {pre: 3, out: 0.08, ref: 7, next: 3.5, n: 90, q: 0.34, fill: [0.7, 2, 2.2, 1.6, 1.1, 0.95], fs: 0.75, h0: 40, h1: 1.2, t1: 115, h2: 5.5, t2: 250, h3: 20, hl: 0.11, hl0: 4, hlt: 85, ek: 5, bb: 544, bg: 1.3, bk: [1, 1, 0.72, 0.56], sh0: 1, sh1: 0, pk0: 3, pk1: 8, sp: 0.6, hx: 1.25, hxw: 8, pal: 10, el: [17, 37], rgb: 1, bspd: 0.8, pw: 1.7, rest: 0.08, restM: 6, rage: 40, first: 1.02, rew: {n: 4.2, f: 3.3, e: 70, b: 150, m: 0, x: 7, p: 0}, rg: 0.1,
     /* les 11 rivaux : [butin, jugeote]. Le duel grossit le moindre écart (le Reflet nourrit les boss d'en face) : 0,04 de butin change tout, d'où cette échelle serrée.
        Rivaux 0 à 4 : ils jouent en débutants, de plus en plus riches. Dès le 5 ils remplissent leur plateau avant de fusionner (bien plus fort) : leur butin repart donc de plus bas. */
     lv: [[0.80, 0], [0.84, 0.1], [0.88, 0.2], [0.92, 0.3], [0.96, 0.4], [0.58, 0.5], [0.71, 0.6], [0.85, 0.7], [1.01, 0.8], [1.15, 0.9], [1.42, 1]]};
@@ -598,7 +611,7 @@ const Garde = (() => {
     const R = rng(seed + 104729), mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), x = L[i]; L[i] = L[j]; L[j] = x; } return L; };
     const L = ['meute'].concat(mix(['dodo', 'pousse', 'scission', 'fievre']).slice(0, 3), mix(BOSSES.slice()));   /* vagues 1 à 4 : les sbires puis trois boss doux ; ensuite les huit, mêlés */
     const d = {a, b, t: 0, over: false, win: '', level, botT: 2, botEvery: Math.round((2.1 - 0.13 * level) * 100) / 100, sent: {a: 0, b: 0}, bev: [],
-      wave: 0, ph: 'pre', pt: DU.pre, wt: DU.pre, tau: 0, P, order: L, bi: 0, kinds: [], nextK: [], ref: {a: 0, b: 0}, first: '', spN: 0, spT: 0};
+      wave: 0, ph: 'pre', pt: DU.pre, wt: DU.pre, tau: 0, P, order: L, bi: 0, kinds: [], nextK: [], ref: {a: 0, b: 0}, rest: {a: 0, b: 0}, first: '', spN: 0, spT: 0};
     d.P = P * (1 + 0.16 * (part(0, '-') + part(1, '-') + part(2, '-')));   /* la vie des monstres suit aussi l'arbre, sinon le duel ne finit plus */
     a.hpNow = b.hpNow = Math.round(hpPal(1, 0, 0, level) * pK(d, 1));
     d.nextK = pickBoss(d, 1); return d;
@@ -618,9 +631,11 @@ const Garde = (() => {
       d.tau += dt; A.hpNow = B.hpNow = Math.round(hpPal(d.wave, d.wt - d.pt, d.tau0 || 0, d.level) * pK(d, d.wave));
       if (d.spN < DU.n && (d.spT -= dt) <= 0) { const k = flowKind(d.wave, d.spN++, DU.n), fi = DU.fill[Math.min(d.wave, DU.fill.length) - 1], o = {spd: KIND[k].spd * DU.fs, hp: Math.max(1, Math.round(A.hpNow * fi * (k === 'e' ? DU.ek : KIND[k].hp * DU.q)))}; addFoe(A, k, 0, o); addFoe(B, k, 0, o); d.spT += (d.wt - 3) / DU.n; }
       if (d.pt <= 0) { d.ph = 'ref'; d.pt = d.wt = DU.ref;
+        /* ce qui reste sur un chemin quand la minuterie finit va aux boss de ce camp-là (31 déc. 2026, propriétaire) : le compteur du Reflet d'en face part de là */
+        const res = st => Math.round(Math.min(DU.rest * st.foes.reduce((n, f) => n + Math.max(0, f.hp), 0), DU.restM * bossHp(d.wave, 1) * pK(d, d.wave))); d.rest = {a: res(B), b: res(A)};
         both(st => { st.foes.forEach(f => { if (f.hp > 0) st.ev.push({t: 'gone', p: f.p, type: f.type}); }); st.foes = []; st.left = []; st.ref = 0; addFoe(st, 'p', 0, {hp: bossHp(d.wave, 1) * pK(d, d.wave), look: d.kinds[0]}); st.ev.push({t: 'reflet', kinds: d.kinds.slice()}); }); }
     } else if (d.ph === 'ref') {
-      d.ref.a = A.ref; d.ref.b = B.ref;
+      d.ref.a = A.ref + d.rest.a; d.ref.b = B.ref + d.rest.b;
       if (d.pt <= 0) { d.ph = 'boss'; d.pt = 0; d.raged = 0; const nb = d.kinds.length, sh = refShare(d.wave);
         both((st, who) => { const add = sh * (who === 'a' ? d.ref.b : d.ref.a) / nb; st.foes = st.foes.filter(f => f.type !== 'p'); st.bossLeak = 0;
           d.kinds.forEach((pow, j) => addFoe(st, 'b', -0.07 * j, {pow, hp: bossHp(d.wave, nb) * pK(d, d.wave) + add, spd: DU.bspd})); st.ev.push({t: 'boss', kinds: d.kinds.slice(), add: Math.round(add * nb)}); bossTree(st); }); }
