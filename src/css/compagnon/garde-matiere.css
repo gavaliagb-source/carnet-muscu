@@ -74,3 +74,12 @@
 .gd-end:not(.gx-cofre) .gd-acts { bottom: -6px; margin-bottom: -6px; padding-bottom: 9px; }
 .gd-end .gd-acts .gd-sec { font-size: 13.5px !important; padding-inline: 5px !important; }
 @media (max-height: 720px) { .gd { --panneau: url(assets/garde/ui/panneau.webp) 76 fill / 24px; --creux: url(assets/garde/ui/creux.webp) 40 fill / 9px; } .gf .gm-stage { min-height: 128px; } .gf .gm-in { padding: 9px 11px; } .gf .gm-tabs button { min-height: 34px; font-size: 16px; } .gt { padding: 7px 6px 5px; } .gt-d { min-height: 0; margin-bottom: 4px; font-size: 13.5px; } .gf .gd-add, .gf .gd-eat { min-height: 40px !important; margin-top: 4px; } .gf-act { margin-top: 4px; } }
+/* boutique : chaque rareté a sa lumière, plus la même montagne partout */
+.gb-e::before { inset: 0 0 34%; background: radial-gradient(60% 62% at 50% 58%, color-mix(in srgb, var(--r) 72%, #fff), color-mix(in srgb, var(--r) 62%, #2a2060) 52%, transparent 100%), linear-gradient(#2c2860, #37327a); } .gb-e:not(.sold) { box-shadow: 0 0 0 2px var(--cerne), 0 0 15px 1px color-mix(in srgb, var(--r) 75%, transparent) !important; }
+/* passe : le bronze éteint sur ce qui est fermé, la couleur de la rareté derrière les œufs */
+.gp-row .gp-c.shut { filter: brightness(.6) grayscale(.75); } .gp-row:nth-child(4) .gp-c.gym, .gp-row:nth-child(8) .gp-c.gym { border-image: var(--creux) !important; background: radial-gradient(circle at 28% 45%, color-mix(in srgb, var(--r) 65%, #fff), var(--r) 45%, color-mix(in srgb, var(--r) 45%, #17112e)) !important; border-image: url(assets/garde/ui/bois-ambre.webp) 30 / 11px !important; filter: none; box-shadow: 0 0 14px color-mix(in srgb, var(--r) 70%, transparent) !important; }
+.gx-cofre .gx-apres .gd-go { width: 68%; margin-inline: auto; display: block; }
+/* bandeau de la vague et cœurs */
+.gw-top .gd-wave, .gw-mid .gd-wave { border: 3px solid var(--cerne) !important; border-image: url(assets/garde/ui/ardoise.webp) 34 fill / 11px !important; background: none !important; box-shadow: 0 4px 8px -2px rgba(15, 11, 44, .6) !important; } .gw-mid .gd-hearts { border-radius: 0; padding: 7px 9px; border: 3px solid var(--cerne) !important; border-image: url(assets/garde/ui/creux.webp) 40 fill / 9px !important; background: none !important; box-shadow: 0 4px 8px -2px rgba(15, 11, 44, .6) !important; }
+/* « contre » : l'écusson ne touche plus la tête du héros */
+.gv.me .gv-h { top: 21%; } .gx-vs .gx-ec { top: 48.5%; }

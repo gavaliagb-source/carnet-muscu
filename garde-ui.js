@@ -875,8 +875,10 @@ let essai = '';
   function drawBar(now) {
     const g = geo, d = duel, A = d.a, B = d.b, q0 = g.bar / BAR, bw = Math.min(W - 158, 270) / q0, x = 0, y = 0, mid = BAR / 2; cx.save(); cx.translate((W - bw * q0) / 2, g.barY); cx.scale(q0, q0);
     /* un panneau épais cerclé de bronze, comme le reste de l'interface (avant : un rectangle gris et plat) */
+    const cad = img('assets/garde/ui/ardoise.webp'); if (cad) { cx.fillStyle = '#17112e'; rr(cx, x - 6, y - 6, bw + 12, BAR + 14, 7); cx.fill(); GardeMoments.cadre(cx, cad, x - 4, y - 4, bw + 8, BAR + 9, 34, 11); cx.fillStyle = 'rgba(23,17,46,.42)'; rr(cx, x + 4, y + 4, bw - 8, BAR - 7, 5); cx.fill(); } else {
     cx.fillStyle = '#17112e'; rr(cx, x - 4, y - 4, bw + 8, BAR + 11, 17); cx.fill(); { const q = cx.createLinearGradient(0, y - 2, 0, y + BAR + 3); q.addColorStop(0, '#ffe08a'); q.addColorStop(0.45, '#c9822e'); q.addColorStop(1, '#7a4416'); cx.fillStyle = q; } rr(cx, x - 1.5, y - 1.5, bw + 3, BAR + 3, 14.5); cx.fill();
     { const q = cx.createLinearGradient(0, y, 0, y + BAR); q.addColorStop(0, '#3b3a92'); q.addColorStop(1, '#1f1d55'); cx.fillStyle = q; } rr(cx, x + 1.5, y + 1.5, bw - 3, BAR - 3, 12); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.13)'; rr(cx, x + 5, y + 4, bw - 10, 7, 4); cx.fill();
+    }
     cx.textBaseline = 'middle';
     if (d.ph === 'ref') { const sh = Garde.refShare(d.wave);
       /* deux camps qui poussent : mes dégâts en bleu, les siens en rouge, et la limite qui bouge */

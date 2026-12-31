@@ -40,10 +40,12 @@ const GardeMoments = (() => {
     cx.restore();
   }
   /* Le verdict, en travers de l'écran dès que le dernier cœur tombe : or et confettis, ou ardoise. t = secondes depuis la chute */
+  /* Un cadre peint étiré, comme border-image : s = le coin dans l'image, b = sa taille à l'écran */
+  function cadre(cx, im, x, y, w, h, s, b) { const I = im.naturalWidth, J = im.naturalHeight, X = [0, s, I - s, I], Y = [0, s, J - s, J], P = [x, x + b, x + w - b, x + w], Q = [y, y + b, y + h - b, y + h]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) cx.drawImage(im, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], P[i], Q[j], P[i + 1] - P[i] + 0.3, Q[j + 1] - Q[j] + 0.3); }
   function verdict(cx, x, y, t, gagne, W, H, mot, s, ruban) {
     if (t < 0.12) return; const q = t - 0.12, k = Math.min(1, q / 0.24), z = k < 1 ? 0.4 + 0.6 * (1 + 2.6 * Math.pow(k - 1, 3) + 1.6 * Math.pow(k - 1, 2)) : 1 + 0.012 * Math.sin(q * 5), h = 84 * z;
-    cx.save(); cx.globalAlpha = (gagne ? 0.5 : 0.66) * k; cx.fillStyle = '#0d0a28'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
-    if (gagne) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.translate(x, y); cx.rotate(q * 0.25); const R = H * 0.62 * k, g0 = cx.createRadialGradient(0, 0, W * 0.05, 0, 0, Math.max(1, R)); g0.addColorStop(0, 'rgba(255,226,140,.62)'); g0.addColorStop(0.45, 'rgba(255,214,190,.2)'); g0.addColorStop(1, 'rgba(120,110,255,0)'); cx.fillStyle = g0; for (let i = 0; i < 14; i++) { cx.rotate(Math.PI / 7); const l = 0.1 + 0.05 * Math.sin(i * 2.3 + q * 2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-R * l, -R); cx.lineTo(R * l, -R); cx.fill(); } cx.restore(); }   /* des rayons de lumière qui s'éteignent, plus des lames pleines au bout coupé */
+    cx.save(); cx.globalAlpha = (gagne ? 0.6 : 0.66) * k; cx.fillStyle = '#0d0a28'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
+    if (gagne) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.translate(x, y); cx.rotate(q * 0.25); const R = Math.min(W * 0.62, H * 0.3) * k, g0 = cx.createRadialGradient(0, 0, W * 0.05, 0, 0, Math.max(1, R)); g0.addColorStop(0, 'rgba(255,226,140,.62)'); g0.addColorStop(0.45, 'rgba(255,214,190,.2)'); g0.addColorStop(1, 'rgba(120,110,255,0)'); cx.fillStyle = g0; for (let i = 0; i < 14; i++) { cx.rotate(Math.PI / 7); const l = 0.1 + 0.05 * Math.sin(i * 2.3 + q * 2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-R * l, -R); cx.lineTo(R * l, -R); cx.fill(); } cx.restore(); }   /* des rayons de lumière qui s'éteignent, plus des lames pleines au bout coupé */
     if (ruban) { const w = Math.min(W * 1.06, 520) * z, rh = w * ruban.naturalHeight / ruban.naturalWidth * 1.18, im = mot(s, 44), f = Math.min(1, w * 0.5 / im.w) * z; cx.save(); cx.shadowColor = 'rgba(10,6,30,.7)'; cx.shadowBlur = 18; cx.shadowOffsetY = 8; cx.drawImage(ruban, x - w / 2, y - rh * 0.46, w, rh); cx.restore(); cx.drawImage(im, x - im.w * f / 2, y - im.h * f / 2 - rh * 0.05, im.w * f, im.h * f); } else {
     /* un grand coup de pinceau, plein au milieu et effilé aux bords (avant : une bande plate au trait blanc) */
     const bande = (m, st) => { cx.fillStyle = st; cx.beginPath(); const n = 26, larg = (u, c) => (h / 2 + m) * (0.5 + 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.45)) + 3.2 * Math.sin(u * 31 + c) * z; for (let i = 0; i <= n; i++) cx.lineTo(W * i / n, y - larg(i / n, 1)); for (let i = n; i >= 0; i--) cx.lineTo(W * i / n, y + larg(i / n, 4)); cx.closePath(); cx.fill(); };
@@ -72,5 +74,5 @@ const GardeMoments = (() => {
     cx.save(); cx.globalCompositeOperation = 'lighter'; { const g = GardeMap.glow('#fff0b8'), r = h * (2.2 + 1.4 * e); cx.globalAlpha = Math.pow(1 - q, 2); cx.drawImage(g, x - r / 2, y - r / 2, r, r); } cx.globalCompositeOperation = 'source-over';
     if (q < 0.2) { cx.globalAlpha = 1 - q / 0.2; cx.fillStyle = '#fff'; cx.beginPath(); for (let j = 0; j < 20; j++) { const R = h * (j % 2 ? 0.45 : 1.15) * (0.6 + e), a = j * Math.PI / 10; cx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } cx.closePath(); cx.fill(); } cx.restore(); return true;
   }
-  return {lame, eclate, pose, anneau, plus, verdict, aspire, portail, boule, TOMBE, FIN: 2300};
+  return {cadre, lame, eclate, pose, anneau, plus, verdict, aspire, portail, boule, TOMBE, FIN: 2300};
 })();
