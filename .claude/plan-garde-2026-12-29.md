@@ -155,3 +155,4 @@
 ## Défi du propriétaire (31 déc. 2026, 1 h 49) : « Je te donne le défi de rendre le jeu parfait »
 Méthode à chaque passe : comparer avec le jeu modèle, mesurer par simulation, regarder à l'écran, publier, noter ici. Ordre :
 1. Choix qui comptent : vedette Follet (12.397.0, à l'essai), boss dangereux (40e passe). 2. Avis du propriétaire sur l'essai, PUIS d'autres vedettes, chacune sa façon de monter. 3. Comparaison vidéo par Gemini (combat et menus). 4. Silhouettes et couleurs trop proches. 5. Vitesse sur un vrai téléphone. 6. Images de Runes 28 à 41.
+5 bis. Menus revus écran par écran avec Gemini (44e passe) : fait. Reste : refilmer un duel complet et recommencer, sons, téléphone réel.

@@ -266,3 +266,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - **Boss** : états peints (`assets/garde/etats`), tir du boss vers sa victime (`lance`), bouclier quand l'attaque est annulée, onde de mort plus petite.
 - **Vedettes à l'essai** : Follet (flamme), Renuit (chaîne, `chaine`, pluie d'étoiles à 6), Suiron (compte juste 1, 4, 7, 10). Mesuré sur 30 duels, bien jouer / au hasard : 70 / 40, 77 / 13, 67 / 20 %. Mange-Rouille essayé et retiré (33 %).
 - Refusé à Gemini : assombrir la carte (choix du propriétaire), recycler un familier, remplacer des attaques qu'il n'a pas reconnues.
+
+### 44e passe (31 déc. 2026) : les menus, écran par écran, critiqués par Gemini
+- **Fiche** : « Va bien avec » remplit l'onglet Pouvoir (`garde-amis.js`, `amisBox`) : trois compagnons et ce qu'ils apportent. PIÈGE : `fantome` est la Méduse, `parasite` la larve : familiers SECRETS, jamais proposés (test dans `garde.test.js`). Un nouveau familier = une ligne dans `L`.
+- **Nourrir** : `feedFx` (la nourriture vole, il saute, « Niveau 6! »). Se pose après `tree(k)`, s'enlève seul.
+- **Coffre** : la boîte épouse son contenu et n'apparaît plus vide. **Remplacer** : dit ce que fait le nouveau. **Héros** : bouton vers la Maison (`data-g="maison"`). **Émotes** : bande basse, plateau visible. **Fin** : noms entiers. **Essai** : règles en deux phrases.
+- Refusé à Gemini : textes « sous 12 px » (mesuré : 11,5 à 13 px en réalité, 10 px seulement pour les noms de 9 lettres et plus), disposition de l'accueil (choix du propriétaire), une seule colonne au passe (deux chemins = sa décision).

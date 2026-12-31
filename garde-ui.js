@@ -326,17 +326,17 @@ const GardeUI = (function () {
   }
   /* Essai de la vedette : ce que chacun fait, avant de jouer */
   const VDT = () => ({
-    renard: {n: t('Le Follet : la flamme', 'Wisp: the flame'), p: [t('Fusionne à côté du Follet couronné : sa flamme monte. Fusionne ailleurs : elle baisse.', 'Merge next to the crowned Wisp and its flame grows. Merge elsewhere and it drops.'), t('Quand elle est pleine, la fusion suivante à côté de lui l’embrase : 12 secondes à frapper quatre fois plus fort. Garde-la pour le bon moment.', 'Once it is full, the next merge beside it sets it ablaze: 12 seconds hitting four times harder. Save it for the right moment.')],
+    renard: {n: t('Le Follet : la flamme', 'Wisp: the flame'), p: [t('Fusionne à côté du Follet couronné pour remplir sa flamme.', 'Merge next to the crowned Wisp to fill its flame.'), t('Une fois pleine, ta prochaine fusion l’embrase, et il frappe 4 fois plus fort pendant 12 secondes.', 'Once full, your next merge sets it ablaze: 4 times stronger for 12 seconds.')],
       l: [t('La vedette. C’est lui qui frappe.', 'The star. This one does the damage.'), t('Fusionne avec lui pour le monter d’un rang, sans hasard.', 'Merges with it to raise its rank, no luck involved.'), t('Rapporte des Éclats, surtout quand tu le fusionnes.', 'Earns Shards, most of all when merged.'), t('Posé à côté, il le fait frapper plus fort.', 'Placed beside it, makes it hit harder.'), t('Change de place avec lui.', 'Swaps places with it.')]},
-    panda: {n: t('Le Renuit : la chaîne', 'Duskfox: the chain'), p: [t('Colle tes Renuits les uns aux autres. Plus la chaîne est longue, plus chacun frappe fort.', 'Put your Duskfoxes side by side. The longer the chain, the harder each one hits.'), t('À six, une pluie d’étoiles tombe sur tout le chemin toutes les 6 secondes. Fusionner un maillon du milieu coupe la chaîne : choisis bien.', 'At six, a rain of stars falls on the whole path every 6 seconds. Merging a middle link breaks the chain, so choose well.')],
+    panda: {n: t('Le Renuit : la chaîne', 'Duskfox: the chain'), p: [t('Colle tes Renuits. Plus la chaîne est longue, plus ils frappent fort.', 'Put Duskfoxes side by side: a longer chain hits harder.'), t('À 6, des étoiles tombent sur tout le chemin toutes les 6 secondes.', 'At 6, stars rain on the whole path every 6 seconds.')],
       l: [t('La vedette. Il lui faut des voisins de son espèce.', 'The star. It needs neighbors of its own kind.'), t('Change de place avec un autre pour compléter la chaîne.', 'Swaps places with another to complete the chain.'), t('Fusionne avec un Renuit pour le monter d’un rang, sans hasard.', 'Merges with a Duskfox to raise its rank, no luck involved.'), t('Rapporte des Éclats, surtout quand tu le fusionnes.', 'Earns Shards, most of all when merged.'), t('Tache un monstre, qui subit plus de dégâts.', 'Stains a monster, which takes more damage.')]},
-    panthere: {n: t('Le Suiron : le compte juste', 'Sootling: the exact count'), p: [t('Garde exactement 1, 4, 7 ou 10 Suirons sur le plateau. Le compte est bon : ils brillent et leur venin éclabousse.', 'Keep exactly 1, 4, 7 or 10 Sootlings on the board. When the count is right, they glow and their venom splashes.'), t('Un de trop ou un de moins, et ils s’éteignent. Fusionne ou fais-en manger un, vite.', 'One too many or one too few, and they go dark. Merge one or feed one away, quickly.')],
+    panthere: {n: t('Le Suiron : le compte juste', 'Sootling: the exact count'), p: [t('Garde exactement 1, 4, 7 ou 10 Suirons. Le compte est bon, ils brillent et leur venin éclabousse.', 'Keep exactly 1, 4, 7 or 10 Sootlings: they glow and their venom splashes.'), t('Un de trop ou un de moins, et ils s’éteignent.', 'One too many or too few, and they go dark.')],
       l: [t('La vedette. Compte-les sans arrêt.', 'The star. Keep counting them.'), t('Mange un Suiron de trop pour retomber sur le compte.', 'Eats an extra Sootling to get back to the right count.'), t('Fusionne avec un Suiron pour le monter d’un rang, sans hasard.', 'Merges with a Sootling to raise its rank, no luck involved.'), t('Rapporte des Éclats, surtout quand tu le fusionnes.', 'Earns Shards, most of all when merged.'), t('Ralentit les monstres le temps de te corriger.', 'Slows monsters while you fix the count.')]}});
   /* Essai des vedettes : on choisit, on lit ce que chacun fait, on joue */
   function essaiShow(k) {
     popClose(); sfx('card'); const V = VDT(); if (!V[k]) k = essai || 'renard'; const D = Garde.VEDETTES[k].deck, v = V[k];
     el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop ge-pop" data-g="pop-x"><div class="gd-sheet gx-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${t('Les vedettes', 'The stars')}</h3>
-      <div class="ge-t">${Object.keys(V).map(x => `<button data-g="essai" data-k="${x}" class="${x === k ? 'on' : ''}" aria-pressed="${x === k}" aria-label="${E(V[x].n)}" style="--c:${col(x)}"><img src="${plSrc(x)}" alt=""></button>`).join('')}</div><h4 class="ge-n">${E(v.n)}</h4>${v.p.map(x => `<p class="gd-role">${E(x)}</p>`).join('')}
+      <div class="ge-t">${Object.keys(V).map(x => `<button data-g="essai" data-k="${x}" class="${x === k ? 'on' : ''}" aria-pressed="${x === k}" aria-label="${E(V[x].n)}" style="--c:${col(x)}"><img src="${plSrc(x)}" alt=""></button>`).join('')}</div><h4 class="ge-n">${E(v.n)}</h4>${v.p.map(x => `<p class="gd-role">${E(x).replace(/(\d+(?:,| ou| or| fois| times| secondes?| seconds?)?)/g, '<b>$1</b>')}</p>`).join('')}
       <div class="ge-l">${D.map((f, i) => `<div${i ? '' : ' class="v"'}><img src="${plSrc(f)}" alt=""><span><b>${E(nm(f))}</b>${E(v.l[i])}</span></div>`).join('')}</div><button class="gd-go" data-g="essai-go" data-k="${k}">${t('Essayer', 'Try it')}</button></div></div>`); pop = 1;
   }
   /* Onglet Combat */
@@ -361,7 +361,7 @@ const GardeUI = (function () {
   /* Choisir un familier (demande du propriétaire, 30 déc. 2026) : toucher sa carte ouvre un petit menu dessous ; « Sélectionner » fait trembler le groupe du haut, et on touche celui qu'il remplace. */
   function choixVue() {
     const k = choix, R = RAR[Garde.RAR[k]];
-    return `<div class="gm-choix"><h4>${t('Touche celui qu’il remplace', 'Tap the one it replaces')}</h4><div class="gc-v" style="--r:${R.c}"><span class="gx-ray"></span><i class="gc-up" aria-hidden="true">${icon('chevr', 38)}${icon('chevr', 38)}</i><div class="gd-slot gc-c">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></div></div><button class="gc-non" data-g="choix-non">${t('Annuler', 'Cancel')}</button></div>`;
+    return `<div class="gm-choix"><h4>${t('Touche celui qu’il remplace', 'Tap the one it replaces')}</h4><div class="gc-v" style="--r:${R.c}"><span class="gx-ray"></span><i class="gc-up" aria-hidden="true">${icon('chevr', 38)}${icon('chevr', 38)}</i><div class="gd-slot gc-c">${lvTag(k)}<img src="${famSrc(k, 2)}" alt=""><b${fs(nm(k))}>${E(nm(k))}</b></div></div><p class="gc-r">${E(t(...ROLE[k]))}.</p><button class="gc-non" data-g="choix-non">${t('Annuler', 'Cancel')}</button></div>`;
   }
   function famMenu(b, garde) {
     const box = b.closest('.gd-fam'), was = box.classList.contains('menu'); famMenuX(); if (was && !garde) return sfx('tick'); const k = b.dataset.k, i = gfInfo(k), f = gfOf(k), miss = i.need - i.cur, on = pickSet.includes(k);
@@ -409,7 +409,7 @@ const GardeUI = (function () {
     return `<div class="gm-court solo"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt=""><h2>${hk ? E(pclName(hk)) : t('Sans classe', 'No class yet')}<small>${t('Niveau', 'Level')} ${heroLvl()}</small></h2></div>
       <div class="gm-low gd-hs me"><div class="gm-pow"><span>${heroIc(hk, 28)}</span><div><small>${t('Son pouvoir au combat', 'Its power in battle')}</small><b>${t(...H.n)}</b><p>${t(...H.d)}</p></div></div>
       <ul class="gm-list">${row('timer', t('Pouvoir rechargé plus vite', 'Power recharges faster'), hp + t('\u00a0%', '%'))}${row('swords', t('Équipement porté : dégâts de tous', 'Worn gear: damage for all'), '+' + g + t('\u00a0%', '%'))}</ul>
-      <p class="gd-note">${hk ? t('Ton héros monte de niveau quand tu t’entraînes. Ton équipement se change à la Maison, dans le Village.', 'Your hero levels up when you work out. Change your gear at the House, in the Village.') : t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</p></div>`;
+      ${hk && S.village ? `<button class="gd-sec gm-mais" data-g="maison">${t('Changer d’équipement', 'Change gear')}</button>` : ''}<p class="gd-note">${hk ? t('Ton héros monte de niveau quand tu t’entraînes.', 'Your hero levels up when you work out.') : t('Choisis ta classe dans Runelift pour changer de pouvoir.', 'Pick your class in Runelift to change this power.')}</p></div>`;
   }
   /* Changer d'onglet : l'ancien écran sort d'un côté, le nouveau entre de l'autre, et la barre du bas ne bouge pas (seule la case choisie grandit) */
   function tabGo(d) {
@@ -427,6 +427,22 @@ const GardeUI = (function () {
   /* Fiche d'un familier : lui, sur la scène de sa famille ; dessous, « Pouvoir » (sa règle, ses chiffres, le nourrir) ou « Runes » (un palier par ligne, deux Runes au choix).
      live = {i} pendant une partie (appui long sur une carte du bas ; i = son plus haut rang sur le plateau, ou -1) : on lit, on ne change rien, et la partie attend. */
   let liveAt = null, runeV = '';
+  /* « Va bien avec » : trois compagnons et ce qu'ils lui apportent (src/js/compagnon/garde-amis.js) */
+  function amisBox(k, live) {
+    const A = (typeof GardeAmis === 'object' && GardeAmis.L[k] || []).filter(x => !hid(x)); if (!A.length) return '';
+    return `<div class="gf-am"><h4>${t('Va bien avec', 'Works well with')}</h4><div>${A.map(x => { const i = `<img src="${plSrc(x)}" alt="" style="--c:${col(x)}"><b>${E(nm(x))}</b><small>${E(t(...GardeAmis.W[x]))}</small>`; return live ? `<span>${i}</span>` : `<button data-g="tree" data-k="${x}">${i}</button>`; }).join('')}</div></div>`;
+  }
+  /* Nourrir : la nourriture vole vers lui, il la croque ; au niveau suivant, il saute dans une gerbe d'étoiles */
+  function feedFx(k, up) {
+    const q = el.querySelector('.gd-pop .gm-stage'), a = el.querySelector('.gd-pop .gd-eat, .gd-pop .gd-feed'), one = q && q.querySelector('.gd-one'); if (!one || !a || calme) return;
+    const A = a.getBoundingClientRect(), B = one.getBoundingClientRect(), Q = q.getBoundingClientRect(), bx = document.createElement('div'); bx.className = 'gf-up'; bx.setAttribute('aria-hidden', 'true'); q.appendChild(bx);
+    const x1 = B.left + B.width / 2 - Q.left, y1 = B.top + B.height * 0.55 - Q.top, T0 = 420;
+    for (let i = 0; i < 6; i++) { const m = document.createElement('img'), x0 = A.left + A.width * (0.3 + 0.08 * i) - Q.left, y0 = A.top + 20 - Q.top; m.src = `fam/food/${GF_FAM[gfOf(k)].i}.webp`; bx.appendChild(m);
+      m.animate([{transform: `translate(${x0}px, ${y0}px) scale(.6)`, opacity: 0}, {transform: `translate(${(x0 + x1) / 2 + (i % 2 ? 50 : -50)}px, ${(y0 + y1) / 2 - 40}px) scale(1.15) rotate(${i * 40}deg)`, opacity: 1, offset: 0.55}, {transform: `translate(${x1}px, ${y1}px) scale(.3) rotate(${i * 80}deg)`, opacity: 0}], {duration: T0, delay: i * 45, easing: 'ease-in', fill: 'both'}); }
+    one.animate([{transform: 'translateX(-50%)'}, {transform: 'translateX(-50%) scale(1.12, .86)', offset: 0.25}, {transform: `translateX(-50%) translateY(${up ? -26 : -6}px) scale(.94, 1.1)`, offset: 0.55}, {transform: 'translateX(-50%) scale(1.06, .95)', offset: 0.8}, {transform: 'translateX(-50%)'}], {duration: up ? 620 : 380, delay: T0 + 120, easing: 'ease-out'});
+    if (up) setTimeout(() => { if (!bx.isConnected) return; bx.insertAdjacentHTML('beforeend', `<span class="gf-ec" style="left:${x1}px;top:${y1}px">${Array.from({length: 14}, (_, i) => `<i style="--a:${i * 360 / 14}deg;--l:${i % 2 ? 118 : 84}px">${icon('star', i % 2 ? 20 : 14)}</i>`).join('')}</span><b class="gf-nv">${t('Niveau', 'Level')} ${famLvl(k)}!</b>`); const e = el.querySelector('.gd-pop .gd-stats span b'); if (e) e.animate([{transform: 'scale(1)'}, {transform: 'scale(1.4)', color: '#22a62a'}, {transform: 'scale(1)'}], {duration: 520, easing: 'ease-out'}); buzz([20, 30, 40]); }, T0 + 260);
+    setTimeout(() => bx.remove(), up ? 2300 : 1100);
+  }
   function tree(k, live) {
     liveAt = live || null; const old = el.querySelector('.gd-pop'); if (old) old.remove();
     const ru = live ? st.ru : runes(), cur = ru[k], R = Garde.RUNES[k], F = Garde.FAM[k], rar = RAR[Garde.RAR[k]], kd = KINDS[k], u = live ? st.grid[live.i] : null, num = x => t(String(x).replace('.', ','), String(x)), fam = gfOf(k), lk = locked(k), on = (pickSet || []).includes(k);
@@ -451,7 +467,7 @@ const GardeUI = (function () {
       <div class="gm-in"><div class="gf-p"${stab === 'pow' ? '' : ' inert aria-hidden="true"'}>
         <p class="gd-role">${nb((x => /[.!?…]$/.test(x) ? x : x + '.')(t(...ROLE[k])))}</p>${tx ? `<p class="gd-now">${t('En ce moment', 'Right now')} : <b>${E(tx)}</b></p>` : ''}
         <div class="gd-stats"><span>${uiIm('degats', 44)}<small>${t('Dégâts', 'Damage')}</small><b>${fmt(dg)}${up ? ` <em>+${fmt(up)}</em>` : ''}</b></span><span>${uiIm('cadence', 44)}<small>${t('Cadence', 'Rate')}</small><b>${num(F.i)} s</b></span><span>${uiIm('vise', 44)}<small>${t('Vise', 'Targets')}</small><b>${t(...AIMS[kd[1]])}</b></span></div>
-        <p class="gd-up1"><small>${t('Renforcer pendant la partie', 'Power up during a game')}</small> <b>${E(upg(k))}</b></p></div>
+        <p class="gd-up1"><small>${t('En partie :', 'In a game:')}</small> <b>${E(upg(k))}</b></p>${amisBox(k, live)}</div>
       <div class="gf-p"${stab === 'rune' ? '' : ' inert aria-hidden="true"'}>${treeH}</div>
       ${live ? '' : `<div class="gf-act">${lk ? `<div class="gd-feed lock">${icon('lock', 18)} ${t('Pas encore éclos. Son œuf passe dans la Boutique du jour, et l’œuf mystère du Couvoir peut le donner.', 'Not hatched yet. Its egg shows up in the Daily shop, and the Hatchery’s mystery egg may hold it.')}</div>` : feedBox(k)}
         ${scr === 'home' && !lk ? `<button class="gd-add${on ? ' out' : ''}" data-g="pick" data-k="${k}">${on ? icon('check', 18) + ' ' : ''}${on ? t('Dans le groupe', 'In your party') : t('Prendre dans le groupe', 'Add to party')}</button>` : ''}</div>`}</div></div></div>`);
@@ -993,12 +1009,13 @@ let essai = '';
     if (a === 'mute') { const o = ls(); o.mute = o.mute ? 0 : 1; lsPut(o); emoPanel(); emoPanel(); return; }
     if (a === 'emo') { const p = el.querySelector('.gx-emo'); if (p) p.remove(); const n = performance.now(); if (n - emoAt < 2500) return; emoAt = n; const k = b.dataset.e || '', m = +b.dataset.m || 0; emoSay('me', k, m); rvEmo(k === 'pouce' || k === 'coeur' ? ['pouce', 'coeur', 2] : k === 'rire' ? ['fache', 'rire'] : k === 'fache' ? ['rire', 'surpris'] : k ? ['rire', 'pouce', 'coeur'] : [m, 'pouce'], 0.65, 1300); return; }
     if (a === 'close') return close();
+    if (a === 'maison') { close(); setRoot('village'); render(); Village.open('house'); hSync(); return; }
     if (a === 'quit' || a === 'home') return home();
     if (a === 'essai') return essaiShow(b.dataset.k);
     if (a === 'essai-go') { popClose(); return play(true, b.dataset.k || 'renard'); }
     if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel', a === 'duel' && !!st && essai); }
     if (a === 'fam') return famMenu(b);
-    if (a === 'feedq') { const k = b.dataset.k, r = gfFeed(k); if (!r) return sfx('tick'); save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const c = el.querySelector(`.gd-fam [data-g="fam"][data-k="${k}"]`); famMenu(c, true); if (r.up) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${t('Niv.', 'Lv.')} ${r.lv}</strong>`); return; }
+    if (a === 'feedq') { const k = b.dataset.k, r = gfFeed(k); if (!r) return sfx('tick'); save(); sfx(r.up ? 'levelup' : 'coin'); keepList(home); const c = el.querySelector(`.gd-fam [data-g="fam"][data-k="${k}"]`); famMenu(c, true); if (r.up) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${t('Niv.', 'Lv.')} ${r.lv}</strong>`); return; }
     if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k), inPop = !!b.closest('.gd-pop'); if (i < 0 && pickSet.length > 4) return choixGo(k);
       if (i >= 0) pickSet.splice(i, 1); else pickSet.push(k);
       if (pickSet.length === 5) deckSave(); sfx('lock'); popClose(); keepList(home); if (inPop) tree(k); return; }
@@ -1017,7 +1034,7 @@ let essai = '';
     if (a === 'bqad') { bqRefresh().then(ok => { if (ok && el && tab === 'shop') { sfx('reroll'); home(); } }); return; }
     if (a === 'food') { sfx('card'); return foodPop(b.dataset.f); }
     if (a === 'swapf') { if (gfSwap(b.dataset.f)) { sfx('coin'); save(); keepList(home); foodPop(b.dataset.f); } else sfx('tick'); return; }
-    if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } return; }
+    if (a === 'feed') { const k = b.dataset.k, r = gfFeed(k); if (!r) { sfx('tick'); return; } save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0; popClose(); tree(k); const s2 = el.querySelector('.gd-pop .gd-sheet'); if (s2) { s2.scrollTop = y; if (r.up) s2.querySelector('.gd-feed').classList.add('gd-lvup'); } feedFx(k, r.up); return; }
     if (a === 'deck') { const o = ls(); o.di = +b.dataset.i || 0; lsPut(o); pickSet = null; sfx('card'); if (choix && deck().includes(choix)) return choixFin(); return home(); }
     /* toucher une Rune montre son effet ; si son étage est ouvert, elle est aussi gravée */
     if (a === 'rune') { const k = b.dataset.k, x = b.dataset.r, sh = el.querySelector('.gd-pop .gd-sheet'), y = sh ? sh.scrollTop : 0, back = () => { const z = el.querySelector('.gd-pop .gd-sheet'); if (z) z.scrollTop = y; }; runeV = x; if (scr === 'play' || liveAt || locked(k)) { sfx('card'); tree(k, liveAt); return back(); }

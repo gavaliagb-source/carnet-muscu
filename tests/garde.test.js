@@ -473,3 +473,11 @@ test('vedettes : chaîne des Renuits, compte juste des Suirons ; déchaînement 
   const b = G.start({seed: 2, deck: G.VEDETTES.panthere.deck, star: 'panthere'}); [0, 1, 2, 3].forEach(i => { b.grid[i] = U2('panthere', 1); }); G.step(b, 0.01); assert.ok(b.jus); const bon = G.starMul(b, 0, b.grid[0]); b.grid[4] = U2('panthere', 1); G.step(b, 0.01); assert.ok(!b.jus && G.starMul(b, 0, b.grid[0]) < bon / 3); assert.ok(b.ev.some(e => e.t === 'compte' && !e.ok));
   const c = G.start({seed: 2}); c.shards = 5000; c.grid[0] = U2('panda', 1); assert.equal(G.surge(c, 'panda'), false, 'pas avant le maximum'); for (let i = 0; i < 4; i++) G.upgrade(c, 'panda'); const s0 = c.shards, p = G.surCost(c); assert.ok(G.surge(c, 'panda')); assert.equal(c.shards, s0 - p); assert.ok(G.surCost(c) > p); assert.equal(G.surge(c, 'panda'), false, 'déjà déchaîné'); for (let i = 0; i < 270; i++) { c.lives = 3; G.step(c, 1 / 30); } assert.ok(!(c.sur.panda > 0));
 });
+
+test('« Va bien avec » : trois compagnons par familier, tous connus, jamais un secret', () => {
+  const A = require('../src/js/compagnon/garde-amis.js'), secrets = ['lutin', 'globelin', 'fantome', 'parasite'], Garde = G;
+  for (const k of Garde.KEYS) {
+    const v = A.L[k]; assert.ok(v && v.length === 3 && new Set(v).size === 3 && !v.includes(k), k);
+    for (const x of v) { assert.ok(Garde.KEYS.includes(x) && !secrets.includes(x), k + ' : ' + x); assert.ok(A.W[x] && A.W[x][0].length <= 28 && A.W[x][1], 'texte de ' + x); }
+  }
+});

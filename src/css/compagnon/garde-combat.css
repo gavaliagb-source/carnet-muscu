@@ -131,3 +131,11 @@
 @media (prefers-reduced-motion: reduce) { .gw-vie i, .gw-vie i::before { animation: none !important; } .mv-om, .mv-ri, .mv-lu, .mv-ec, .mv-br, .mv-ne, .mv-fe, .mv-nu, .mv-fu { display: none; } }
 /* Refuge tombé : les commandes se retirent, on regarde (GardeMoments.portail) ; toucher l'écran passe */
 .gw-top, .gd-bar, .gw-act, .gw-mid { transition: transform .35s ease-in, opacity .35s; } .gw-fin .gw-top { transform: translateY(-120%); } .gw-fin .gd-bar { transform: translateY(110%); } .gw-fin .gw-act, .gw-fin .gw-mid { opacity: 0; }
+/* Coffre : la boîte épouse ce qu'elle contient et ne se montre pas vide */
+.gx-cofre .gd-gain { width: fit-content; min-width: 116px; margin-inline: auto; } .gx-cofre.ouv .gd-gain { animation: gx-p .3s .12s cubic-bezier(.2, 1.7, .4, 1) both; } .gx-cofre.ouv .gd-gain div > span { animation-delay: calc(.2s + .11s * var(--i, 0)); }
+@media (prefers-reduced-motion: reduce) { .gx-cofre.ouv .gd-gain { animation: none; } }
+/* Émotes : une bande basse, le plateau reste visible et jouable */
+.gx-emo .gx-eg img { max-width: 46px; }
+.gx-emo { right: 8px; left: 8px; width: auto; max-width: 420px; margin-inline: auto; padding: 8px; } .gx-eg { grid-template-columns: repeat(6, 1fr) !important; gap: 5px !important; } .gx-em { grid-template-columns: repeat(4, 1fr) !important; gap: 5px !important; margin-top: 6px !important; } .gx-em button { padding-inline: 2px !important; font-size: 12.5px !important; min-height: 36px; } .gx-mu { min-height: 24px !important; padding: 3px 0 0 !important; margin: 0 auto !important; }
+/* Fin de duel : tout tient sans défiler, noms entiers */
+.gd-end .gx-camp { min-height: 76px; } .gd-end .gd-acts .gd-sec { min-height: 44px; } .gd-end .gd-acts .gd-go { min-height: 56px; } .gd-end .gd-role { margin: 13px 0 8px; } .gd-end .gd-dl { grid-template-columns: 22px minmax(0, 42%) 1fr auto; } .gd-end .gd-dl b { font-size: 12.5px; }

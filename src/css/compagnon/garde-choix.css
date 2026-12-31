@@ -23,3 +23,8 @@
 .gd-up.max:not(.no) { box-shadow: inset 0 0 0 2px #ffe27a, 0 0 12px rgba(255, 190, 60, .85), 0 3px 0 rgba(15, 11, 44, .5) !important; } .gd-up.max i { background: linear-gradient(#ffd45e, #e58a1c); color: #2a1600; } .gd-up.feu { animation: gdfeu .35s ease-in-out infinite alternate; background: linear-gradient(#ffdf7a, #ff8a1e) !important; } .gd-up.feu b { visibility: hidden; } @keyframes gdfeu { to { transform: translateY(-3px) scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .gd-up.feu { animation: none; } }
 .ge-t { display: flex; justify-content: center; gap: 12px; margin: 10px 0 4px; } .ge-t button { width: 74px; height: 74px; padding: 4px; border-radius: 18px; border: 3px solid #17112e !important; background: color-mix(in srgb, var(--c) 45%, #4a46a8) !important; opacity: .7; } .ge-t button.on { opacity: 1; box-shadow: 0 0 0 3px #ffd45e, 0 0 16px rgba(255, 200, 80, .7); } .ge-t img { width: 100%; height: 100%; object-fit: contain; } .ge-n { margin: 8px 0 2px; text-align: center; font: 400 20px/1.15 Lilita, system-ui, sans-serif; color: #ffe27a; }
+/* ce que fait le nouveau, pendant qu'on choisit qui il remplace */
+.gc-r { max-width: 320px; margin: 0 auto; padding: 10px 14px; border-radius: 14px; background: rgba(18, 12, 51, .45); color: #fff; font-size: 15.5px; line-height: 1.35; text-align: center; }
+.ge-pop .gd-role { text-align: center; font-size: 15.5px; line-height: 1.35; margin: 5px 0 !important; } .ge-pop .gd-role b { color: #ffe28a; }
+.gm-mais { width: 100%; min-height: 50px; margin: 10px 0 0; font-size: 18px !important; }
+.gm .gm-mais { font-family: 'Lilita', system-ui, sans-serif !important; font-weight: 400 !important; }
