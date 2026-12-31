@@ -227,3 +227,13 @@ Comparé à 15 et 30 images par seconde avec le même duel du jeu modèle (invoc
 - Huit objets seulement restent des images (marteau, fiole, pièce, engrenage, aiguille, clé, enclume, potion), repassés en style dessin animé cerné.
 - Un seul grand éclat par 170 ms, sinon les coups groupés font une roue illisible.
 - Si la partie saccade encore à la finesse la plus basse, `GardeGL.stop()` revient au dessin simple. Pas encore mesuré sur un vrai téléphone.
+
+## Choix qui comptent, et la vedette (39e passe, 31 déc. 2026)
+Propriétaire : « j'ai beaucoup moins de fun », « mes choix changent pas grand-chose », « nos unités ont aucun rapport ».
+- **Mesuré** (joueur simulé, un choix changé à la fois, 24 à 48 duels, donc ± 10 points) : au niveau 5, fusionner au hasard, ignorer les boss ou ne pas lancer le héros gagne autant que bien jouer (94 à 98 %). Seuls comptent : remplir avant de fusionner, et renforcer. Au niveau 10 : bien jouer 69 %, fusions au hasard 52 %, sans héros 48 %, ignorer les boss 67 %.
+- **Cause trouvée** : à la fin de la minuterie, les monstres restants disparaissaient sans conséquence (vague 5 : plus de dix fois la vie du boss).
+- **Trois tutos de joueurs lus (transcriptions) et Gemini (4 vidéos ; ses minutes recoupées en partie seulement)** : une vedette fait environ 80 % des dégâts, quatre aides la servent.
+- **Fait, pour tous les duels** : `DU.rest` (6 % de la vie restante, plafond `restM` × la vie du boss) s'ajoute aux boss de ce camp ; `menace(st)` : un boss abattu avant la fin de son attaque ne la termine pas (événement `sauve`) ; monstres du rival : lueur rouge et « +N du rival ».
+- **Essai** (bouton « Essai : le Follet vedette », onglet Combat) : `star: 'renard'` dans `Garde.start`, règles `VD`, `starAt`, `feed` ; dessin `garde-vedette.js`. Sans récompense, sans effet sur le rang. `st.vd` vide = aucune différence pour les autres parties. Mesuré : bien jouer 63 %, au hasard 42 %.
+- **Pas réglé** : ignorer les pouvoirs des boss ne coûte toujours presque rien ; la vedette ne fait que 57 % des dégâts ; les réactions du joueur simulé aux boss sont grossières.
+- Piège : la couronne doit rester sur le même Follet à rang égal (`u.vd`), sinon elle saute à chaque fusion.

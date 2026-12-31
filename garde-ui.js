@@ -322,13 +322,20 @@ const GardeUI = (function () {
       <div class="gp-l">${Array.from({length: GPAS_N}, (_, i) => row(i + 1)).join('')}<p class="gp-note">${t('Les récompenses de l’entraînement arrivent automatiquement ; seuls les œufs se prennent ici.', 'Training rewards arrive on their own; only the eggs are claimed here.')}</p></div></div></div>`);
     const L = el.querySelector('.gp-l'), c = L.querySelector('.can') || L.children[Math.min(GPAS_N - 1, l)]; L.scrollTop = top != null ? top : Math.max(0, c.closest('.gp-row').offsetTop - L.offsetTop - 70);
   }
+  /* Essai de la vedette : ce que chacun fait, avant de jouer */
+  function essaiShow() {
+    popClose(); sfx('card'); const L = [['renard', t('La vedette. C’est lui qui frappe.', 'The star. This one does the damage.')], ['axolotl', t('Fusionne avec lui pour le monter d’un rang, sans hasard.', 'Merges with it to raise its rank, no luck involved.')], ['tortue', t('Rapporte des Éclats, surtout quand tu le fusionnes.', 'Earns Shards, most of all when merged.')], ['pegase', t('Posé à côté, il le fait frapper plus fort.', 'Placed beside it, makes it hit harder.')], ['rhino', t('Change de place avec lui.', 'Swaps places with it.')]];
+    el.insertAdjacentHTML('beforeend', `<div class="gd-pop gx-pop ge-pop" data-g="pop-x"><div class="gd-sheet gx-sheet"><button class="gd-ib gd-px" data-g="pop-x" aria-label="${E(t('Fermer', 'Close'))}">${icon('x', 20)}</button><h3>${t('Le Follet vedette', 'The star Wisp')}</h3>
+      <p class="gd-role">${t('Fusionne à côté du Follet couronné : sa flamme monte. Fusionne ailleurs : elle baisse.', 'Merge next to the crowned Wisp and its flame grows. Merge elsewhere and it drops.')}</p><p class="gd-role">${t('Quand elle est pleine, la fusion suivante à côté de lui l’embrase : 12 secondes à frapper quatre fois plus fort. Garde-la pour le bon moment.', 'Once it is full, the next merge beside it sets it ablaze: 12 seconds hitting four times harder. Save it for the right moment.')}</p>
+      <div class="ge-l">${L.map(([k, x], i) => `<div${i ? '' : ' class="v"'}><img src="${plSrc(k)}" alt=""><span><b>${E(nm(k))}</b>${E(x)}</span></div>`).join('')}</div><button class="gd-go" data-g="essai-go">${t('Essayer', 'Try it')}</button></div></div>`); pop = 1;
+  }
   /* Onglet Combat */
   function combatTab(dr, b) {
     const n = pickSet.length, hk = heroK(), P = [[14.5, 74], [32, 86], [50, 90], [68, 86], [85.5, 74]];
     const fam = (k, i) => `<button class="gm-f" data-g="tree" data-k="${k}" style="left:${P[i][0]}%;top:${P[i][1]}%;--d:${(-i * 0.7).toFixed(1)}s" aria-label="${E(nm(k) + ', ' + t('niveau', 'level') + ' ' + famLvl(k))}"><img src="${famSrc(k, 2)}" alt=""><span>${famLvl(k)}</span></button>`;
     return `<div class="gm-court"><span class="gx-ray"></span><img class="gm-hero${hk ? '' : ' no'}" src="${heroPic(hk || 'g')}" alt="${hk ? E(pclName(hk)) : ''}">${pickSet.map(fam).join('')}${deckTabs(di())}${gfOn() ? passBtn() : ''}</div>
       <div class="gm-low">${rivalCard(dr)}<div class="gm-line">${chestBar(dr.w)}${dr.w + dr.l ? `<span class="gd-rec"><img src="emb/cup.webp" alt="">${dr.w}<u> ${dr.w > 1 ? t('victoires', 'wins') : t('victoire', 'win')}, ${dr.l} ${dr.l > 1 ? t('défaites', 'losses') : t('défaite', 'loss')}</u></span>` : ''}</div>
-      ${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b><img src="emb/swords.webp" alt="">${t('Combattre', 'Battle')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b><img src="emb/tower.webp" alt="">${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>`
+      ${n === 5 ? `<div class="gd-modes"><button class="gd-go" data-g="duel"><b><img src="emb/swords.webp" alt="">${t('Combattre', 'Battle')}</b><small>${E(rivalNm(rivalSty(dr.w), dr.lv))}</small></button><button class="gd-sec gd-solo" data-g="play"><b><img src="emb/tower.webp" alt="">${t('Défendre seul', 'Defend alone')}</b><small>${b ? t('Record : vague', 'Best: wave') + ' ' + b : t('Sans rival', 'No rival')}</small></button></div>${gfOn() ? `<button class="gm-essai" data-g="essai"><img src="${plSrc('renard')}" alt=""><b>${t('Essai : le Follet vedette', 'Trial: the star Wisp')}</b></button>` : ''}`
       : `<button class="gd-go no" data-g="tab" data-t="fam">${t('Choisis encore', 'Choose') + ' ' + (5 - n) + ' ' + (5 - n > 1 ? t('familiers', 'more familiars') : t('familier', 'more familiar'))}</button>`}</div>`;
   }
   /* Onglet Familiers : le groupe, le garde-manger, la collection par rareté */
@@ -473,9 +480,12 @@ const GardeUI = (function () {
   function emoClear() { emoT.forEach(clearTimeout); emoT = []; clearTimeout(vsT); vsT = 0; emoAt = 0; rvEmoAt = 0; }
 
   /* ---------- Partie ---------- */
-  function play(vs) {
-    if (!Garde.okDeck(pickSet || deck())) return; cancelAnimationFrame(raf); scr = 'play'; popClose(); emoClear();
-    const seed = (Date.now() % 2147483647) || 1, me = {runes: runes(), tree: trees(pickSet || deck()), deck: pickSet || deck(), hero: heroK(), ...force(pickSet || deck())};
+  /* Essai « une vedette et quatre aides » (31 déc. 2026) : un groupe tout fait, sans récompense et sans effet sur le classement */
+  const ESSAI = ['renard', 'axolotl', 'tortue', 'pegase', 'rhino']; let essai = false;
+  function play(vs, ess) {
+    essai = !!ess; const G5 = essai ? ESSAI : pickSet || deck();
+    if (!Garde.okDeck(G5)) return; cancelAnimationFrame(raf); scr = 'play'; popClose(); emoClear();
+    const seed = (Date.now() % 2147483647) || 1, me = {runes: essai ? {} : runes(), tree: essai ? {} : trees(G5), deck: G5, hero: heroK(), star: essai ? 'renard' : '', ...force(G5)};
     if (vs) { const R0 = duelRec(), lv = R0.lv; rival = {...Garde.rivalOf(rivalSty(R0.w), lv, seed), lv}; duel = Garde.duel({seed, level: lv, me, bot: rival}); st = duel.a; } else { duel = null; rival = null; st = Garde.start({seed, ...me}); }
     geoB = null; slowmo = 0; white = 0; music('fight');
     parts = []; shots = []; texts = []; bub = null; banner = null; fin = null; clearTimeout(finT); fus = {}; forts = []; shake = 0; redFlash = 0; drag = null; sel = -1; hud = {}; seen = {}; acc = 0; speed = 1; tm = 0; tipK = ''; tipT = 0.8; tipFor = 0; tipPair = null;
@@ -486,7 +496,7 @@ const GardeUI = (function () {
       ${duel ? `<div class="gw-mid"><span class="gd-hearts me" aria-label="${E(t('Tes vies', 'Your lives'))}"></span><span class="gd-hearts rv" aria-label="${E(t('Vies du rival', 'Rival’s lives'))}"></span></div>` : ''}
       <div class="gw-act"><span class="gd-sh">${uiIm('eclat', 30)}<b></b></span><button class="gd-inv" data-g="spawn">${uiIm('invoquer', 56, 'gw-em')}<span>${t('Invoquer', 'Summon')}</span><b></b></button>${duel ? `<button class="gx-eb" data-g="emo-p" aria-label="${E(t('Émotes', 'Emotes'))}"><i></i><i></i><i></i></button>` : ''}</div>
       <div class="gd-bar gw-bar"><div class="gd-deck">${st.deck.map(k => `<button class="gd-up" data-g="up" data-k="${k}" style="--c:${col(k)}" aria-label="${E(t('Renforcer', 'Power up') + ' ' + nm(k))}"><img src="${plSrc(k)}" alt=""><i></i><b></b></button>`).join('')}</div><button class="gd-hb" data-g="hero" aria-label="${E(t(...HERO[st.hero].n))}"><span>${face(st.hero)}</span><em></em></button></div>`;
-    cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d');
+    cv = el.querySelector('.gd-cv'); cx = cv.getContext('2d'); recu = 0;
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { clearTimeout(holdT); drag = null; });
     st.deck.concat(duel ? duel.b.deck : []).forEach(k => img(plSrc(k)));
     Garde.BOSSES.forEach(k => { img(GardeMap.boss(k)); img(GardeMap.foe({type: 'b', pow: k})); }); ['n', 'f', 'e', 'x', 'p'].forEach(k => img(GardeMap.foe({type: k}))); img('assets/garde/boss/reflet-2.webp'); shotsB = []; cut0 = null; bt = {a: 0, b: 0}; refAt = 0;
@@ -548,25 +558,31 @@ const GardeUI = (function () {
   function killFx(e) { const g = geo; const p = pathAt(e.p), big = e.type === 'b' || e.type === 'e'; burst(p.x, p.y, 'rgba(40,30,50,.9)', big ? 26 : 9, big ? 190 : 110, big ? 6 : 4); burst(p.x, p.y, '#ffe9a8', big ? 14 : 4, 150, 2.5); for (let j = 0; j < (big ? 6 : 3); j++) { const a = j * 2.1 + p.x, r = g.cell * (big ? 0.2 : 0.1); parts.push({puf: 1, x: p.x + Math.cos(a) * r, y: p.y - r + Math.sin(a) * r * 0.7, r: r * 1.5, l: 0.42, m: 0.42}); }
         if (e.e) { for (let j = 0; j < (big ? 8 : 2); j++) parts.push({shard: 1, x: p.x, y: p.y, sx: p.x + (Math.random() - 0.5) * 50, sy: p.y - 20 - Math.random() * 30, l: 0.7 + Math.random() * 0.25, m: 0.95}); if (big || e.e > 25) float('+' + e.e, p.x, p.y - 16, '#8fe3ff', 14); }   /* un monstre ordinaire : les éclats volent vers la réserve, sans chiffre (il y en a deux par seconde) */
         sfx(big ? 'slam' : 'coin'); if (e.type === 'b') { const full = !e.half; shake = full ? 16 : 8; if (full) { sauts(60); slowmo = duel ? 0.3 : 0.7; white = duel ? 0.35 : 0.6; buzz([30, 40, 60]); sfx('win'); const i = anyUnit(); if (i >= 0) say(i, 'win'); } ringFx(p.x, p.y, g.cell * (full ? 2.4 : 1.3), '#ffe9a8', 6); } }
+  let recu = 0, recuT = 0;   /* monstres arrivés de chez le rival depuis le dernier « +N » */
   function events() {
     let gone = 0;
     if (duel && geoB) { const mine = pathOf(geo, 0), theirs = pathOf(geoB, 0);
       for (const e of st.ev) { if (e.t === 'kill' && !e.orb && (e.type === 'n' || e.type === 'f' || e.type === 'e')) { e.orb = 1; const a = pathAt(e.p); parts.push({orb: 1, x: a.x, y: a.y, x1: theirs.x, y1: theirs.y, l: 0.55, m: 0.55, c: '#8fe3ff'}); }
-        else if (e.t === 'sent') { ringFx(mine.x, mine.y, geo.pw * 0.45, '#ff8a8a', 2); } }
+        else if (e.t === 'sent') { ringFx(mine.x, mine.y, geo.pw * 0.45, '#ff8a8a', 2); recu += e.n; } }
       for (const e of duel.bev) { if (e.t === 'hit') { const u = duel.b.grid[e.i], an = u && anim.get(u), tf = duel.b.foes.find(x => x.id === e.id) || vusB.get(e.id); if (an) { an.punch = 1; const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) tf._h = 1; if (tf && !e.x && shotsB.length < 40) { const G0 = geo; geo = geoB; const a = slotXY(e.i); geo = G0; shotsB.push({x: a.x, y: a.y - g0b(), id: e.id, k: e.k, d: e.d, l: 0, sd: Math.random() < 0.5 ? -1 : 1, dur: 0.17}); } }
         else if (e.t === 'kill' && (e.type === 'n' || e.type === 'f' || e.type === 'e')) { const a = pathOf(geoB, e.p); parts.push({orb: 1, x: a.x, y: a.y, x1: mine.x, y1: mine.y, l: 0.55, m: 0.55, c: '#ff8a8a'}); killWait(e, 1); }
         else if (e.t === 'leak') { const a = pathOf(geoB, 1); ringFx(a.x, a.y, geoB.pw * 1.4, '#ff8a8a', 4); float(t('Touché', 'Hit'), a.x - geoB.pw, a.y - geoB.pw * 0.6, '#ffb4a8', 13); sfx('coin'); }
         else if (e.t === 'hero') cutShow(rival.hero, 1); }
+      { const n = performance.now(); if (recu >= 3 && n - recuT > 1600) { float('+' + recu + ' ' + t('du rival', 'from rival'), Math.min(W - 60, Math.max(60, mine.x)), mine.y - geo.cell * 0.55, '#ff8f7f', 14); recu = 0; recuT = n; } }
       duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
-      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id) || vus.get(e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; { const n = performance.now(), v = an.dx > 0.3 ? 1 : an.dx < -0.3 ? -1 : 0; if (v && v !== an.fl && !(n - an.ft < 600) && !Garde.FAM[u.k].crowd) { an.fl = v; an.ft = n; } } } } if (tf && an && an.dx != null && !mini && parts.length < 340) parts.push({x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.16, m: 0.16, z: g.cell * 0.17, c: SHOT[e.k], sp: 2}, {x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.12, m: 0.12, z: g.cell * 0.09, c: '#ffffff', sp: 2}); shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, sd: Math.random() < 0.5 ? -1 : 1, tp: tf && pathAt(tf.p), dur: e.k === 'lion' ? 0.24 : 0.15, big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
+      if (e.t === 'hit') { const a = slotXY(e.i), u = st.grid[e.i], an = u && anim.get(u), tf = st.foes.find(x => x.id === e.id) || vus.get(e.id); if (an) { an.punch = 1; { const n = performance.now(); if (!(n - an.at < 260)) an.at = n; } if (tf) { const q = pathAt(tf.p), l = Math.hypot(q.x - a.x, q.y - a.y) || 1; an.dx = (q.x - a.x) / l; an.dy = (q.y - a.y) / l; { const n = performance.now(), v = an.dx > 0.3 ? 1 : an.dx < -0.3 ? -1 : 0; if (v && v !== an.fl && !(n - an.ft < 600) && !Garde.FAM[u.k].crowd) { an.fl = v; an.ft = n; } } } } if (tf && an && an.dx != null && !mini && parts.length < 340) parts.push({x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.16, m: 0.16, z: g.cell * 0.17, c: SHOT[e.k], sp: 2}, {x: a.x + an.dx * g.cell * 0.42, y: a.y - g.cell * 0.05 + an.dy * g.cell * 0.36, vx: 0, vy: 0, l: 0.12, m: 0.12, z: g.cell * 0.09, c: '#ffffff', sp: 2}); shots.push({x: a.x, y: a.y - g.cell * 0.2, id: e.id, k: e.k, d: e.d, cr: e.cr, l: 0, sd: Math.random() < 0.5 ? -1 : 1, tp: tf && pathAt(tf.p), dur: e.k === 'lion' ? 0.24 : 0.15, feu: st.br > 0 && e.k === st.vd && e.i === Garde.starAt(st), big: e.k === 'renard' && st.ru.renard === 'flambee'}); if (e.cr) sfx('crit'); }
       else if (e.t === 'kill') { if (!killWait(e)) killFx(e); }
       else if (e.t === 'leak') { shake = 12; redFlash = 0.5; sfx('hurt'); buzz(70); const i = anyUnit(); if (i >= 0) say(i, 'leak'); }
       else if (e.t === 'wave') { music(e.boss ? 'boss' : 'fight'); if (e.boss) { banner = {boss: e.boss, l: 3.4, m: 3.4}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 0) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); } else { if (!duel) banner = {s: t('Vague', 'Wave') + ' ' + e.w, l: 1.5, m: 1.5}; if (e.w > 1) sfx('card'); } }
       else if (e.t === 'boss') { music('boss'); banner = {kinds: e.kinds, add: e.add, l: 2.7 + 0.5 * e.kinds.length, m: 2.7 + 0.5 * e.kinds.length}; sfx('doom'); buzz([20, 60, 20]); const i = anyUnit(); if (i >= 5) setTimeout(() => { if (st && st.grid[i]) say(i, 'boss'); }, 900); }
-      else if (e.t === 'reflet') { sfx('glass'); banner = {s: t('Le Reflet', 'The Reflection'), l: 1.3, m: 1.3}; }
-      else if (e.t === 'gone') { if (gone++ < 14) { const a = pathAt(e.p); burst(a.x, a.y, 'rgba(190,225,255,.8)', 5, 70, 2.5); } }
+      else if (e.t === 'reflet') { if (duel && duel.rest.b > 0) { const a = pathAt(0); float(t('Tes boss', 'Your bosses') + ' +' + pui(duel.rest.b), Math.min(W - 90, Math.max(90, a.x)), a.y - g.cell * 0.9, '#ff9a8a', 17); } sfx('glass'); banner = {s: t('Le Reflet', 'The Reflection'), l: 1.3, m: 1.3}; }
+      else if (e.t === 'gone') { if (gone++ < 24) { const a = pathAt(e.p), b = pathAt(0); burst(a.x, a.y, 'rgba(255,170,150,.8)', 4, 70, 2.5); if (duel) parts.push({orb: 1, x: a.x, y: a.y, x1: b.x, y1: b.y, l: 0.45 + gone * 0.012, m: 0.45 + gone * 0.012, c: '#ff9a8a'}); } }
+      else if (e.t === 'flam') { const a = slotXY(e.i); if (e.n > 0) { const b = slotXY(e.a); for (let j = 0; j < Math.min(5, e.n + 1); j++) parts.push({orb: 1, x: b.x + (j - 2) * 6, y: b.y - j * 4, x1: a.x, y1: a.y, l: 0.3 + j * 0.05, m: 0.3 + j * 0.05, c: GardeVedette.C}); if (e.full) { ringFx(a.x, a.y, g.cell * 1.5, '#ffd45e', 6); sfx('levelup'); buzz([15, 30, 15]); sauts(25); } else { float('+' + e.n, a.x, a.y - g.ch * 0.6, '#9fe6ff', 16); sfx('coin'); } } else { float(e.n === -1 && e.i !== Garde.starAt(st) ? t('Flamme perdue', 'Flame lost') : '−' + -e.n, a.x, a.y - g.ch * 0.6, '#ff9a8a', 15); GardeGL.q({t: 'fumee', x: a.x, y: a.y, w: g.cell, h: g.cell, k: 0.2, c: '#d8d2ea', d: '#8d84b0', s: 0.3}); sfx('tick'); } }
+      else if (e.t === 'brasier') { const a = slotXY(e.i); white = 0.3; shake = Math.max(shake, 12); slowmo = 0.25; TIR_FX.gl({t: 'impact', f: 0, x: a.x, y: a.y, w: g.cell * 3.4, h: g.cell * 3.4, c: GardeVedette.C, d: GardeVedette.D, s: 0.2}, 0.5); TIR_FX.gl({t: 'souffle', x: a.x, y: a.y, w: g.cell * 4, h: g.cell * 4, c: GardeVedette.C, d: GardeVedette.D, s: 0.6}, 0.6); float(t('Brasier!', 'Blaze!'), a.x, a.y - g.ch * 0.8, '#9fe6ff', 26); sfx('xmult', 3); sfx('slam'); buzz([30, 30, 60]); sauts(30); }
+      else if (e.t === 'cendre') { if (e.i >= 0) { const a = slotXY(e.i); TIR_FX.gl({t: 'fumee', x: a.x, y: a.y - 6, w: g.cell * 1.4, h: g.cell * 1.4, c: '#d8d2ea', d: '#8d84b0', s: 0.5}, 0.6); } }
+      else if (e.t === 'sauve') { e.L.forEach(i => { const a = slotXY(i); ringFx(a.x, a.y, g.cell * 0.9, '#9be8a8', 5); burst(a.x, a.y, '#c8ffd0', 10, 130, 3); }); const a = slotXY(e.L[e.L.length >> 1]); float(t('Sauvé!', 'Saved!'), a.x, a.y - g.ch * 0.5, '#b8f0a0', 20); sfx('levelup'); buzz(20); sauts(30); }
       else if (e.t === 'next') { music('fight'); sfx('card'); }
       else if (e.t === 'first') { float(t('Boss battus en premier : +2 % d’Éclats', 'Bosses beaten first: +2% Shards'), W / 2, g.barY + g.bar + 24, '#8fe3ff', 13); sfx('levelup'); }
       else if (e.t === 'rage') { float(t('Les boss s’emballent!', 'The bosses are raging!'), W / 2, g.barY + g.bar + 24, '#ff9a8a', 14); sfx('doom'); shake = Math.max(shake, 6); }
@@ -612,7 +628,7 @@ const GardeUI = (function () {
   const TIR_FX = {gl: (o, l) => { if (parts.length < 380) parts.push({gl: o, x: o.x, y: o.y, l, m: l}); }, trait: (x, y, a, v, z, c) => { if (parts.length < 380) parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.3, m: 0.3, z, c, g: 0, sp: 3, a}); }, ring: (...a) => ringFx(...a), burst: (...a) => burst(...a), shake: n => { shake = Math.max(shake, n); }, spark: (x, y, c, n, v, z, star5) => { if (parts.length > 320) return; const a0 = Math.random() * 6.28; for (let j = 0; j < n; j++) { const a = a0 + j * 6.283 / n; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.34, m: 0.34, z, c, g: 0, sp: star5 ? 2 : 1, a}); } }};
   function land(s, f, p) {
     const g = geo, c = SHOT[s.k];
-    if (f) f._h = 1; if (mini) return; if (f) dmg(s, f, p);
+    if (f) f._h = 1; if (mini) return; if (f) dmg(s, f, p); if (s.feu) GardeVedette.coup(p, g.cell, TIR_FX);
     if (GardeTirs.T[s.k]) { const n = performance.now(), q = f || s; if (!s.cr && n - (q._ex || 0) < 120) return; q._ex = n; if (!GardeGL.ok() && parts.length < 330) parts.push({imp: 1, x: p.x, y: p.y, r: g.cell * (s.cr ? 0.66 : 0.4), c, a: (s.sd || 1) * (n % 6), l: 0.24, m: 0.24});   /* dix coups au même instant ne font pas une boule blanche */ GardeTirs.hit(s.k, p, g.cell, TIR_FX, s.cr); if (s.k === 'rhino' || s.k === 'blaireau') sfx('impact'); return; }
     if (s.k === 'renard') { ringFx(p.x, p.y, g.cell * (s.big ? 0.95 : 0.6), c, 4); burst(p.x, p.y, c, 7, 130, 3); }
     else if (s.k === 'lion') { ringFx(p.x, p.y, g.cell * 0.5, c, 5); burst(p.x, p.y, c, 10, 150, 4); shake = Math.max(shake, 3); sfx('impact'); }
@@ -640,9 +656,10 @@ const GardeUI = (function () {
     const im = img(plSrc(u.k));
     const born = ch ? 1 : an.sol ? 1 : age < 0.32 ? 0.35 + 0.65 * (1 - Math.pow(1 - age / 0.32, 3)) * (1 + 0.25 * Math.sin(age / 0.32 * Math.PI)) : 1;
     an.punch = Math.max(0, an.punch - 0.09);
-    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.96 + 0.03 * u.rk) * born * (lifted ? 1.12 : 1) * (ch ? ch.z : 1), base = a.y + g.cell * 0.2 - (ch ? ch.h * g.cell : 0) - hop * g.cell * 0.3;
+    const br = asleep ? 1 + Math.sin(now / 900 + an.ph) * 0.03 : 1 + Math.sin(now / 420 + an.ph) * 0.028, z = g.cell * (0.96 + 0.03 * u.rk) * (st.vd && Garde.starAt(st) === i ? st.br > 0 ? 1.32 + 0.03 * Math.sin(now / 90) : 1.1 : 1) * born * (lifted ? 1.12 : 1) * (ch ? ch.z : 1), base = a.y + g.cell * 0.2 - (ch ? ch.h * g.cell : 0) - hop * g.cell * 0.3;
     /* le socle : sa forme et son métal disent le rang (GardeMap.badge) ; il saute quand le rang change */
     if (an.rk !== u.rk) { if (an.rk) an.up = now; an.rk = u.rk; } { const q = now - (an.up || -9e9), pu = q < 420 ? 1 + 0.28 * Math.sin(q / 420 * Math.PI) : 1, bd = GardeMap.socle(u.rk, col(u.k), g.cell * 0.455, g.d || (duel ? mapL.a.d : 2)), w = bd.z * born * pu * (lifted ? 1.1 : 1); cx.save(); if (ch && ch.h > 0) cx.globalAlpha = 0; if (asleep) cx.globalAlpha = 0.55; if (an.punch > 0.05 || u.rk >= 5) { const gl = GardeMap.glow(col(u.k)), gw = g.cell * 1.5; cx.globalAlpha = (asleep ? 0.55 : 1) * Math.min(1, 0.4 + an.punch * 0.6); cx.drawImage(gl, a.x - gw / 2, a.y - gw / 2, gw, gw); cx.globalAlpha = asleep ? 0.55 : 1; } if (!(ch && ch.h > 0)) cx.drawImage(bd, a.x - w / 2, a.y - w * 0.3 + g.cell * 0.2, w, w * bd.q); cx.restore(); }
+    const ved = !!st.vd && Garde.starAt(st) === i, feu = ved && st.br > 0; if (ved && !lifted) GardeVedette.socle(cx, a.x, a.y + g.cell * 0.04, g.cell, st, Garde.VD.max, now);
     if (u.hu && !lifted) { const r = g.cell * (0.62 + 0.03 * Math.sin(now / 300)); cx.globalAlpha = 0.9; cx.drawImage(GardeFx.onde(HUE[u.hu].c), a.x - r, a.y - r + g.ch * 0.04, r * 2, r * 2); cx.globalAlpha = 0.5; cx.drawImage(GardeFx.grain(HUE[u.hu].c), a.x - r, a.y - r + g.ch * 0.04, r * 2, r * 2); cx.globalAlpha = 1; }   /* sa couleur du moment : un halo derrière lui, pas un cercle par-dessus */
     if (im) { const TI = GardeTirs.T[u.k], mq = TI && !calme ? (now - (an.at || -9e9)) / 340 : 9, mv = mq < 1 ? GardeTirs.move(TI.m, mq) : null, pn = TI ? 0 : an.punch, sy = br * (1 - pn * 0.1) * (mv ? mv.sy : 1) * (ch ? ch.sy : 1), sx = (2 - br) * (1 + pn * 0.12) * (mv ? mv.sx : 1) * (ch ? ch.sx : 1), dy = lifted ? -8 : 0, side = (an.dx || 0) < 0 ? -1 : 1; cx.save(); cx.translate(a.x + (an.dx || 0) * (pn * 7 + (mv ? mv.x * g.cell : 0)), base + z * 0.08 + dy + (an.dy || 0) * (pn * 7 + (mv ? mv.x * g.cell : 0)) + (mv ? mv.y * g.cell : 0)); an.pli = (an.pli || 0) + ((mv ? mv.r * side * 0.95 : 0) - (an.pli || 0)) * 0.34; an.elan = (an.elan || 0) * 0.84 + (an.pli - (an.p0 || 0)) * 0.55; an.p0 = an.pli; const pli = calme ? 0 : an.pli - an.elan * 1.6 + (asleep ? 0 : Math.sin(now / 760 + an.ph) * 0.028) + (hop ? Math.sin((now - an.hop) / 60) * 0.03 : 0); /* il se retourne vers sa cible (une image de face ne se retourne pas), puis s'élance d'un bloc : le verre et le métal ne se tordent pas */
       const to = an.fl || 1; an.fs = to;   /* il se retourne d'un coup : passer par une image mince comme une feuille avait l'air d'un bogue */
@@ -650,10 +667,11 @@ const GardeUI = (function () {
       souple(im, z, pli * (an.fs < 0 ? -1 : 1), mini); cx.restore(); }
     else { cx.fillStyle = col(u.k); cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.28, 0, 7); cx.fill(); }
     if (ch && ch.h > 0) return;
+    if (ved) { if (feu) GardeVedette.flammes(a.x, a.y + g.cell * 0.2, g.cell, now, lifted); if (!mini) GardeVedette.devant(cx, a.x, a.y, g.cell, st, Garde.VD.max, now, Garde.ready(st) ? t('Prêt!', 'Ready!') : ''); }
     const n = u.rk, pz = Math.min(4.2, g.cell * 0.075), gap = Math.min(pz * 2.5, (g.cell - 10) / n), x0 = a.x - (n - 1) * gap / 2, py = a.y + g.ch * 0.44;
     if (n >= Garde.RK_MAX) { const r = pz * 2.5, k = 0.5 + 0.5 * Math.sin(now / 240); cx.fillStyle = `rgba(255,214,90,${0.22 + 0.18 * k})`; cx.beginPath(); cx.arc(a.x, py - 1, r * 1.5, 0, 7); cx.fill(); cx.fillStyle = 'rgba(10,12,18,.9)'; star(a.x, py - 1, r + 2); cx.fillStyle = '#ffd24a'; star(a.x, py - 1, r); cx.fillStyle = '#fff3c4'; star(a.x, py - 1.6, r * 0.42); }   /* rang le plus haut : une étoile dorée à la place des sept losanges */
     else for (let j = 0; j < n; j++) { cx.fillStyle = 'rgba(10,12,18,.85)'; diamond(x0 + j * gap, py, pz + 1.6); cx.fillStyle = u.rk >= 5 ? '#ffb347' : '#ffe9a8'; diamond(x0 + j * gap, py, pz); }
-    if (!lifted && !mini) { const tx = ruleTx(u, i);
+    if (!lifted && !mini) { const tx = st.vd === u.k ? '' : ruleTx(u, i);
       if (tx && !asleep) { cx.font = '400 ' + Math.max(9, Math.round(g.cell * 0.21)) + 'px Lilita,system-ui,sans-serif'; cx.textAlign = 'center'; const tw = cx.measureText(tx).width + 8, bx = a.x + g.cell * 0.5 - tw / 2 - 3, by = a.y - g.ch * 0.5 + 4; cx.fillStyle = 'rgba(20,15,51,.9)'; rr(cx, bx - tw / 2, by - 8, tw, 14, 6); cx.fill(); cx.fillStyle = '#eafff2'; cx.fillText(tx, bx, by + 3.5); } }
     if (u.mark > 0) { const k = u.mark / Garde.MARK_T; cx.strokeStyle = '#b98cff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(185,140,255,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
     if (u.doom > 0) { const k = u.doom / Garde.DOOM_T; cx.strokeStyle = '#ff9d3c'; cx.lineWidth = 3; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); cx.stroke(); cx.fillStyle = `rgba(255,157,60,${0.14 + 0.1 * Math.sin(now / 90)})`; cx.beginPath(); cx.arc(a.x, a.y, g.cell * 0.44, 0, 7); cx.fill(); }
@@ -674,6 +692,7 @@ const GardeUI = (function () {
   let tideT = 0;   /* vague de Nacrelle en cours (1 à 0) */
   function drawFoe(f, now) {
     if (f.hp <= 0) return; const g = geo, k = g.k, p = pathAt(f.p), im = img(GardeMap.foe(f)), h = GardeMap.size(f) * k, sol = p.y + 20 * k, w = h * 0.42;
+    if (f.type === 'x' && !mini) { const q = GardeMap.glow('#ff4a3a'), z = w * 3; cx.save(); cx.globalAlpha *= 0.7; cx.drawImage(q, p.x - z / 2, sol - z * 0.22, z, z * 0.44); cx.restore(); }   /* envoyé par le rival : une lueur rouge sous lui */
     /* au sol, sous le monstre : la flaque de venin, la tache d'encre, la brume du froid (peintes, écrasées pour être posées à plat) */
     const plat = (n, z, a, r) => { const q = img('assets/garde/tirs/' + n + '.webp'); if (!q) return; cx.save(); cx.globalAlpha *= a; cx.translate(p.x, sol); cx.scale(1, 0.42); if (r) cx.rotate(r); cx.drawImage(q, -z / 2, -z / 2, z, z); cx.restore(); };
     if (f.psnT > 0) { const q = img('assets/garde/tirs/fx-flaque.webp'), z = w * 2.7; if (q) { cx.save(); cx.globalAlpha *= Math.min(1, f.psnT * 2) * 0.92; cx.drawImage(q, p.x - z / 2, sol - z * 0.5, z, z); cx.restore(); } }
@@ -738,7 +757,7 @@ const GardeUI = (function () {
     cx.textBaseline = 'middle';
     if (d.ph === 'ref') { const sh = Garde.refShare(d.wave);
       cx.textAlign = 'left'; cx.font = '400 13px Lilita,system-ui,sans-serif'; cx.fillStyle = '#bfe6ff'; cx.fillText(t('Le Reflet', 'The Reflection'), x + 12, y + 14); cx.textAlign = 'right'; cx.font = '700 12px system-ui,sans-serif'; cx.fillStyle = '#9fb0c8'; cx.fillText(Math.max(0, Math.ceil(d.pt)) + ' s', x + bw - 12, y + 14);
-      cx.font = '400 12.5px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#8fe3ff'; cx.fillText(t('Envoyé', 'Sent') + ' +' + pui(A.ref * sh), x + 12, y + 32); cx.textAlign = 'right'; cx.fillStyle = '#ff9a8a'; cx.fillText(t('Reçu', 'Received') + ' +' + pui(B.ref * sh), x + bw - 12, y + 32); }
+      cx.font = '400 12.5px Lilita,system-ui,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#8fe3ff'; cx.fillText(t('Envoyé', 'Sent') + ' +' + pui((A.ref + d.rest.a) * sh), x + 12, y + 32); cx.textAlign = 'right'; cx.fillStyle = '#ff9a8a'; cx.fillText(t('Reçu', 'Received') + ' +' + pui((B.ref + d.rest.b) * sh), x + bw - 12, y + 32); }
     else if (d.ph === 'boss') { const sum = S0 => S0.foes.reduce((n, f) => n + (f.type === 'b' ? Math.max(0, f.hp) : 0), 0), hw = (bw - 34) / 2, sa = sum(A), sb = sum(B); bt.a = Math.max(bt.a, sa); bt.b = Math.max(bt.b, sb);
       const side = (S0, v, tot, x0, lab, right) => { const done = v <= 0, tx = done ? (S0.bossLeak ? t('Passés', 'Escaped') : t('Battus', 'Beaten')) : pui(v), k = tot > 0 ? Math.min(1, v / tot) : 0;
         cx.font = '700 ' + (bw < 330 ? 10.5 : 11.5) + 'px system-ui,sans-serif'; cx.fillStyle = '#ffb4a8'; cx.textAlign = right ? 'right' : 'left'; cx.fillText(lab, right ? x0 + hw : x0, y + 13);
@@ -779,6 +798,7 @@ const GardeUI = (function () {
     /* les chiffres de vie : d'abord les boss et ceux qui sont le plus avancés ; un chiffre qui tomberait sur un autre n'est pas dessiné */
     lifeAt.length = 0; st.foes.slice().sort((a, b) => (b.type === 'b') - (a.type === 'b') || b.p - a.p).forEach(foeLife);
     shots = shots.filter(s => { s.l += dt; return !drawShot(s); });
+    if (st.vd && from >= 0 && st.grid[from] && !(st.br > 0)) { const v = Garde.starAt(st); if (v >= 0 && v !== from) for (let i = 0; i < 15; i++) if (i !== v && Garde.canMerge(st, from, i)) { const a = slotXY(i), pres = Garde.around(v).includes(i), rdy = Garde.ready(st); GardeVedette.aide(cx, a.x, a.y - g.ch * 0.42, g.cell, pres ? (rdy ? t('Embrase', 'Ignite') : '+' + Math.min(Garde.VD.max - st.fl, st.grid[i].rk + 1)) : '−' + Garde.VD.far, pres); } }
     if (drag && drag.on && st.grid[drag.i]) drawUnit(st.grid[drag.i], drag.i, now, {x: drag.x, y: drag.y - g.ch * 0.3});
     /* mélange normal : en lumière ajoutée, tout devenait blanc sur le sable clair */
     const CG = GardeGL.ok();
@@ -864,17 +884,17 @@ const GardeUI = (function () {
   }
   function end() {
     clearTimeout(finT); if (!st || !el || el.querySelector('.gd-end')) return; el.classList.remove('gw-fin');
-    if (duel) { const o = ls(), R = duelRec(), win = duel.win === 'a', nul = duel.win === 'draw', lv2 = Math.max(0, Math.min(10, R.lv + (win ? 1 : nul ? 0 : -1))), w = Math.max(1, st.wave), A = duel.a, B = duel.b;
-      o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
-      const gain = gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}), pts = gpasPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w}); if (gain || pts) save();
+    if (duel) { const o = ls(), R = duelRec(), win = duel.win === 'a', nul = duel.win === 'draw', lv2 = essai ? R.lv : Math.max(0, Math.min(10, R.lv + (win ? 1 : nul ? 0 : -1))), w = Math.max(1, st.wave), A = duel.a, B = duel.b;
+      if (essai) o.duel = {...R}; else o.duel = {lv: lv2, w: R.w + (win ? 1 : 0), l: R.l + (win || nul ? 0 : 1)}; lsPut(o);
+      const gain = essai ? null : gfPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w, deck: A.deck, wins: o.duel.w}), pts = essai ? 0 : gpasPlay({res: win ? 'win' : nul ? 'draw' : 'loss', wave: w}); if (gain || pts) save();
       const line = (lab, x, y) => `<div class="gd-vsl"><b>${x}</b><span>${lab}</span><b>${y}</b></div>`;
       el.insertAdjacentHTML('beforeend', `<div class="gd-pop gd-end${win ? ' win' : nul ? '' : ' lose'}"><div class="gd-sheet">${campRv(k => Garde.lvOf(B, k))}<div class="gx-rib"><span><img src="emb/${win ? 'cup' : 'tower'}.webp" alt=""></span><h3>${win ? t('Victoire!', 'Victory!') : nul ? t('Égalité', 'Draw') : t('Défaite', 'Defeat')}</h3></div>${campMe(k => Garde.lvOf(A, k))}
         <p class="gd-role">${win ? t('Le Refuge de ton rival est tombé à la vague', 'Your rival’s Refuge fell on wave') : nul ? t('Les deux Refuges sont tombés à la vague', 'Both Refuges fell on wave') : t('Ton Refuge est tombé à la vague', 'Your Refuge fell on wave')} ${w}.</p>
-        ${gainBox(gain, pts, win ? o.duel.w : 0)}
+        ${essai ? `<p class="gd-role">${t('Partie d’essai : pas de récompense, et ton rang ne bouge pas.', 'Trial battle: no reward, and your rank stays the same.')}</p>` : gainBox(gain, pts, win ? o.duel.w : 0)}
         <div class="gd-vs"><div class="gd-vsh"><b>${t('Toi', 'You')}</b><span></span><b>${E(t(...RIVAL[rival.sty].n))}</b></div>${line(t('Monstres battus', 'Monsters beaten'), A.kills, B.kills)}${line(t('Monstres envoyés', 'Monsters sent'), duel.sent.a, duel.sent.b)}${line(t('Vies restantes', 'Lives left'), Math.max(0, A.lives), Math.max(0, B.lives))}</div>
         ${dmgTable(A)}
         <p class="gd-next"><small>${lv2 > R.lv ? t('Ton prochain rival est plus fort', 'Your next rival is stronger') : lv2 < R.lv ? t('Ton prochain rival est plus facile', 'Your next rival is easier') : t('Ton prochain rival', 'Your next rival')}</small><b>${E(rivalNm(rivalSty(o.duel.w), lv2))}</b></p>
-        <div class="gd-acts"><button class="gd-go" data-g="duel">${win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`); if (gain && gain.chest) chestShow(gain);
+        <div class="gd-acts"><button class="gd-go" data-g="duel">${essai ? t('Réessayer', 'Try again') : win ? t('Rival suivant', 'Next rival') : t('Revanche', 'Rematch')}</button><button class="gd-sec" data-g="home">${t('Revenir à mon groupe', 'Back to my party')}</button></div></div></div>`); if (gain && gain.chest) chestShow(gain);
       return; }
     const w = Math.max(0, st.wave - 1), o = ls(), rec = w > (+o.best || 0); if (rec) { o.best = w; lsPut(o); }
     const gain = gfPlay({res: 'solo', wave: w, deck: st.deck}), pts = gpasPlay({res: 'solo', wave: w}); if (gain || pts) save();
@@ -928,7 +948,9 @@ const GardeUI = (function () {
     if (a === 'emo') { const p = el.querySelector('.gx-emo'); if (p) p.remove(); const n = performance.now(); if (n - emoAt < 2500) return; emoAt = n; const k = b.dataset.e || '', m = +b.dataset.m || 0; emoSay('me', k, m); rvEmo(k === 'pouce' || k === 'coeur' ? ['pouce', 'coeur', 2] : k === 'rire' ? ['fache', 'rire'] : k === 'fache' ? ['rire', 'surpris'] : k ? ['rire', 'pouce', 'coeur'] : [m, 'pouce'], 0.65, 1300); return; }
     if (a === 'close') return close();
     if (a === 'quit' || a === 'home') return home();
-    if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel'); }
+    if (a === 'essai') return essaiShow();
+    if (a === 'essai-go') { popClose(); return play(true, true); }
+    if (a === 'play' || a === 'duel') { if (!st && (pickSet || []).length !== 5) { sfx('tick'); return; } return play(a === 'duel', a === 'duel' && !!st && essai); }
     if (a === 'fam') return famMenu(b);
     if (a === 'feedq') { const k = b.dataset.k, r = gfFeed(k); if (!r) return sfx('tick'); save(); sfx(r.up ? 'levelup' : 'coin'); if (r.up) buzz([20, 30, 40]); keepList(home); const c = el.querySelector(`.gd-fam [data-g="fam"][data-k="${k}"]`); famMenu(c, true); if (r.up) c.insertAdjacentHTML('beforeend', `<strong class="gb-plus">${t('Niv.', 'Lv.')} ${r.lv}</strong>`); return; }
     if (a === 'pick') { const k = b.dataset.k, i = pickSet.indexOf(k), inPop = !!b.closest('.gd-pop'); if (i < 0 && pickSet.length > 4) return choixGo(k);

@@ -145,3 +145,9 @@
 - Essai : `.claude/essai-3d/scene.js` (Three.js, WebGL). Nos images peintes (`fam/*-2.webp`) sont gonflées en volumes (distance au bord), pliées par la carte graphique, éclairées par la même lumière, avec ombres, dalles en pierre, socles en métal et halo lumineux. La map peinte sert de sol, avec relief.
 - Rien n'est branché dans l'appli. S'il dit oui : remplacer seulement le DESSIN du combat, garder le moteur (`garde-engine.js`) et les menus ; garder le dessin 2D pour les téléphones sans WebGL ; mesurer sur son téléphone d'abord (page d'essai avec les images par seconde).
 - **Réponse (31 déc., 0 h 05) : non à la 3D, on garde les graphiques d'avant** ; seules les attaques étaient à refaire. Unity écarté aussi. Attaques par la carte graphique approuvées à 0 h 20 (« c'est bcp mieux »).
+
+## Une vedette et quatre aides (31 déc. 2026, « Ok » du propriétaire à 1 h 19 pour UN premier groupe)
+- Le propriétaire essaie le Follet d'abord ; ne pas toucher aux autres familiers avant son avis.
+- Ses règles : l'unité principale a son pouvoir, les autres l'améliorent ou aident à placer le plateau ; monstres battus envoyés chez l'autre ; monstres non battus ajoutés au boss ; tuer le boss annule son attaque ; chaque unité doit se distinguer au premier regard.
+- Si ça lui plaît : même recette pour les autres vedettes, chacune avec SA façon de monter (jamais dix fois la même jauge), puis les pouvoirs des boss plus dangereux.
+- À faire encore : silhouettes et couleurs trop proches entre certains familiers (sa remarque de 1 h 06).

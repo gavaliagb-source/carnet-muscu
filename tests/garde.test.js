@@ -214,7 +214,7 @@ test('duel : à zéro les monstres restants disparaissent et le Reflet arrive ; 
   p.rootT = 9; p.slow = 0.6; p.slowT = 9; const p0 = p.p; G.duelStep(d, 0.5); assert.ok(p.p - p0 > 0.02, 'rien ne l’arrête');
   past(d, 'ref');
   const boss = st => st.foes.filter(f => f.type === 'b'), ba = boss(d.a), bb = boss(d.b); assert.equal(d.ph, 'boss'); assert.deepEqual([ba.length, bb.length, ba[0].pow, bb[0].pow], [1, 1, 'meute', 'meute']); assert.ok(!d.a.foes.some(f => f.type === 'p'));
-  assert.equal(ba[0].max, G.bossHp(1, 1), 'mon boss : le rival n’a rien fait à son Reflet'); assert.ok(Math.abs(bb[0].max - (G.bossHp(1, 1) + G.refShare(1) * d.ref.a)) <= 1, 'son boss : sa vie de base plus ma part du Reflet'); assert.deepEqual([G.refShare(1), G.refShare(9)], [1, 1], 'tout ce que le Reflet encaisse passe aux boss d’en face, dès la vague 1');
+  assert.equal(ba[0].max, G.bossHp(1, 1) + d.rest.b, 'mon boss : le rival n’a rien fait à son Reflet, mais mes monstres restants comptent'); assert.ok(Math.abs(bb[0].max - (G.bossHp(1, 1) + G.refShare(1) * d.ref.a)) <= 1, 'son boss : sa vie de base plus ma part du Reflet'); assert.ok(d.rest.a > 0 && Math.abs(d.ref.a - d.a.ref - d.rest.a) < 1e-6, 'ses monstres restants vont à son boss'); assert.deepEqual([G.refShare(1), G.refShare(9)], [1, 1], 'tout ce que le Reflet encaisse passe aux boss d’en face, dès la vague 1');
   /* j'ai des familiers, lui non : je bats mon boss, le sien passe (2 vies, et ses sbires une chacun) ; je suis payé d'être le premier */
   d.a.grid[6] = U('panda', 7, 0); d.a.grid[8] = U('panda', 7, 0); d.b.lives = 30; past(d, 'boss');
   assert.deepEqual([d.first, d.a.lives, d.b.bossLeak], ['a', 3, 1]); assert.ok(d.b.lives <= 28, 'le boss du rival est passé : ' + d.b.lives); assert.ok(Math.abs(d.a.eco - G.DU.first) < 1e-9 && d.b.eco < 1); assert.equal(d.ph, 'next');
@@ -433,3 +433,22 @@ test('duel : le rival a un arbre aussi ouvert que le mien', () => {
   const n = t => Object.keys(G.duel({seed: 5, level: 5, me: {deck: G.DECK, tree: t}}).b.rx).length; assert.equal(n({}), 0); assert.equal(n(Object.fromEntries(G.DECK.map(k => [k, 'ab1']))), 15); assert.equal(n(Object.fromEntries(G.DECK.map(k => [k, 'a--']))), 5);
 });
 
+
+test('boss abattu avant la fin de son attaque : l’attaque est annulée, sauf si un autre boss du même pouvoir marche encore', () => {
+  const st = G.start({seed: 4}); st.wave = 5; st.hold = true; for (let i = 0; i < 15; i++) st.grid[i] = {k: 'panda', rk: 2, cd: 99, n: 0};
+  const go = (pow, n) => { st.foes = []; for (let j = 0; j < (n || 1); j++) { st.foes.push({id: 900 + j, type: 'b', pow, hp: 1e9, max: 1e9, p: 0.2, spd: 0, slow: 0, slowT: 0, rootT: 0, psn: 0, psnT: 0, powT: j ? 99 : 0.01}); } st.ev.length = 0; G.step(st, 0.02); };
+  go('meteore'); assert.ok(st.met); st.foes = []; G.step(st, 0.02); assert.equal(st.met, null); assert.ok(st.ev.some(e => e.t === 'sauve')); for (let i = 0; i < 150; i++) G.step(st, 1 / 30); assert.ok(st.grid.every(Boolean), 'rien de détruit');
+  go('verdict'); assert.ok(st.grid.some(u => u.doom > 0)); st.foes = []; G.step(st, 0.02); assert.ok(!st.grid.some(u => u.doom > 0));
+  go('pousse'); assert.ok(st.push); st.foes = []; G.step(st, 0.02); assert.equal(st.push, null);
+  go('meteore', 2); assert.ok(st.met); st.foes.shift(); G.step(st, 0.02); assert.ok(st.met, 'l’autre boss vise encore');
+});
+
+test('vedette (essai) : la flamme monte à côté, baisse ailleurs, la fusion suivante embrase ; la couronne ne saute pas ; sans vedette, rien ne change', () => {
+  const D = ['renard', 'axolotl', 'tortue', 'pegase', 'rhino'], U1 = (k, rk) => ({k, rk, cd: 99, n: 0}), st = G.start({seed: 2, deck: D, star: 'renard'}), g = st.grid; assert.equal(st.vd, 'renard'); assert.equal(G.starAt(st), -1);
+  g[7] = U1('renard', 2); g[0] = U1('tortue', 1); g[6] = U1('tortue', 1); G.step(st, 0.01); assert.equal(G.starAt(st), 7);
+  G.merge(st, 0, 6); assert.equal(st.fl, 2, 'autant que le nouveau rang'); g[0] = U1('pegase', 1); g[4] = U1('pegase', 1); G.merge(st, 0, 4); assert.equal(st.fl, 1);
+  g[1] = U1('renard', 2); G.step(st, 0.01); assert.equal(G.starAt(st), 7, 'à rang égal, la même'); g[1] = null;
+  st.fl = G.VD.max; g[0] = U1('tortue', 1); g[8] = U1('tortue', 1); assert.ok(G.ready(st)); G.merge(st, 0, 8); assert.ok(st.br > 0 && st.ev.some(e => e.t === 'brasier')); for (let i = 0; i < 30 * 13; i++) { st.lives = 3; G.step(st, 1 / 30); } assert.equal(st.br, 0); assert.equal(st.fl, G.VD.back);
+  st.fl = 6; g[2] = U1('axolotl', 2); g[7].rk = 2; G.merge(st, 2, 7); assert.deepEqual([g[7].k, g[7].rk, st.fl, G.starAt(st)], ['renard', 3, 6, 7], 'le Mousselin le monte sans perdre la flamme');
+  g.fill(null); G.step(st, 0.01); assert.equal(st.fl, 0); assert.equal(G.start({seed: 1}).vd, '');
+});
