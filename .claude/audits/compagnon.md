@@ -343,3 +343,7 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Vrais défauts trouvés ainsi : une traînée sans objet finissait en rectangle (`f: 4` sans image : tête ronde maintenant) ; respiration de 2 pixels, invisible (doublée) ; gestes d'attaque grossis de moitié ; un monstre battu s'aplatissait sans force (il gonfle en blanc puis part dans le sens du coup, `ghostDraw`) ; rebond de marche plus fort ; éclair blanc des coups plus franc.
 - Arrivée du boss : secousse, portail qui explose, écran qui s'assombrit (`entree`). Mort : l'éclat façon autocollant est remplacé par une onde et de la fumée.
 - Portraits du Moine et du Rôdeur noir recadrés (le menton était coupé). « +3 du rival » passe à côté du portail, plus sur les monstres.
+
+### 55e passe (31 déc. 2026, soir) : les écrans rejugés
+- Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
+- Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).

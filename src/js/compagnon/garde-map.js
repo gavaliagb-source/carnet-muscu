@@ -2,8 +2,8 @@
    Toutes les maps (assets/garde/maps, 756 × 1344, images Gemini) ont la même mise en page : deux plateaux de même taille, chemin en U en haut, en U renversé en bas, une bande au milieu.
    Les mesures ci-dessous sont en pixels de la map ; garde-ui.js les met à l'échelle de l'écran (k) et les décale (ox, oy). */
 const GardeMap = (() => {
-  const LIST = [{f: 'jardin', n: ['Le jardin du Refuge', 'The Refuge garden'], c: '#16281c'}, {f: 'ruines', n: ['Les ruines runiques', 'The runic ruins'], c: '#1c2616'}, {f: 'forge', n: ['La grande forge', 'The great forge'], c: '#2a120a'},
-    {f: 'sommet', n: ['Le sommet gelé', 'The frozen summit'], c: '#2b4560'}, {f: 'ciel', n: ['Les îles du ciel', 'The sky islands'], c: '#c98a8a'}, {f: 'grotte', n: ['La grotte de cristal', 'The crystal cave'], c: '#171335'}];
+  const LIST = [{f: 'jardin', n: ['Le jardin du Refuge', 'The Refuge garden'], c: '#16281c'}, {f: 'ruines', pav: 1, n: ['Les ruines runiques', 'The runic ruins'], c: '#1c2616'}, {f: 'forge', n: ['La grande forge', 'The great forge'], c: '#2a120a'},
+    {f: 'sommet', n: ['Le sommet gelé', 'The frozen summit'], c: '#2b4560'}, {f: 'ciel', n: ['Les îles du ciel', 'The sky islands'], c: '#c98a8a'}, {f: 'grotte', pav: 1, n: ['La grotte de cristal', 'The crystal cave'], c: '#171335'}];
   /* ---------- La vie d'une map : des éléments posés par-dessus l'image, bougés par le téléphone seul (transform, opacity), donc presque sans coût ----------
      po : couleur des portails ; la : lanternes et feux [x, y, rayon] ; pa : particules [sorte, nombre, couleur] ; ri : reflet qui glisse sur la bande du milieu. Mesures en pixels de la map. */
   const VIE = {
@@ -43,13 +43,21 @@ const GardeMap = (() => {
       /* une ou deux usures, jamais les mêmes */
       if (i % 3 !== 1) { const s = j => { const z = Math.sin(i * 91.7 + j * 47.3) * 43758.5; return z - Math.floor(z); }, cx = x + w * (0.25 + 0.5 * s(1)), cy = y + h * (0.2 + 0.45 * s(2)); b.strokeStyle = co(-0.3, 0.45); b.lineWidth = Math.max(1, g.cell * 0.016); b.beginPath(); b.moveTo(cx, cy); b.lineTo(cx + w * 0.09 * (s(3) - 0.3), cy + h * 0.08); b.lineTo(cx + w * 0.16 * (s(4) - 0.2), cy + h * 0.13); b.stroke(); } }
   }
+  /* Les maps dont le chemin est un aplat (pav) : des pavés usés posés de travers, entre le portail et la porte. Peint une fois, sous les monstres. */
+  function pave(b, g) {
+    let C; const d = b.getTransform ? b.getTransform().a : 1, q0 = at(g, 0.5); try { const q = b.getImageData(Math.round(q0.x * d), Math.round(q0.y * d), 4, 4).data; C = [q[0], q[1], q[2]]; } catch (e) { return; }
+    const co = (f, a) => `rgba(${C.map(x => Math.round(f < 0 ? x * (1 + f) : x + (255 - x) * f)).join()},${a})`, R = n => { const z = Math.sin(n * 127.1 + 11.7) * 43758.5453; return z - Math.floor(z); }, lg = g.path[1][g.path[1].length - 1] * g.k, w = g.pw * 0.8; b.save();
+    const pas = g.pw * 0.27; let n = 0; for (let s = lg * 0.1; s < lg * 0.9; s += pas) { const p = at(g, s / lg), q = at(g, Math.min(1, s / lg + 0.004)), a = Math.atan2(q.y - p.y, q.x - p.x); for (let j = -1; j <= 1; j++) { n++; if (R(n) < 0.2) continue; const o = (j + (R(n + 0.3) - 0.5) * 0.34) * w * 0.31, e = (R(n + 0.6) - 0.5) * pas * 0.5, x = p.x - Math.sin(a) * o + Math.cos(a) * e, y = p.y + Math.cos(a) * o + Math.sin(a) * e, r = g.pw * (0.085 + 0.05 * R(n + 0.9));
+      const forme = (dx, dy, k) => { b.beginPath(); for (let v = 0; v < 6; v++) { const t = a + v * 1.047 + R(n) * 6, z = r * k * (0.82 + 0.3 * R(n + v * 0.17)); b.lineTo(x + dx + Math.cos(t) * z * 1.12, y + dy + Math.sin(t) * z * 0.9); } b.closePath(); }; forme(0, r * 0.2, 1.06); b.fillStyle = co(-0.3, 0.5); b.fill(); forme(0, 0, 1); b.fillStyle = co(R(n + 0.2) * 0.3 - 0.1, 0.95); b.fill(); forme(-r * 0.1, -r * 0.14, 0.68); b.fillStyle = co(0.34, 0.35); b.fill(); } }
+    b.restore();
+  }
   function paint(b, im, L, W, H, m, solo) {
     b.fillStyle = m.c; b.fillRect(0, 0, W, H); if (!im) return; const w = MW * L.k, h = MH * L.k;
     /* écran plus large que la map : la même image, agrandie et sombre, remplit les côtés */
     if (L.ox > 0.5 || L.oy > 0.5 || L.oy + h < H - 0.5) { const s = Math.max(W / MW, H / MH) * 1.15; b.drawImage(im, (W - MW * s) / 2, (H - MH * s) / 2, MW * s, MH * s); b.fillStyle = 'rgba(8,7,26,.55)'; b.fillRect(0, 0, W, H); }
     b.drawImage(im, L.ox, L.oy, w, h);
     if (L.ox > 0.5) { [[L.ox, 1], [L.ox + w, -1]].forEach(([x, d]) => { const g = b.createLinearGradient(x, 0, x + d * 26, 0); g.addColorStop(0, 'rgba(8,7,26,.75)'); g.addColorStop(1, 'rgba(8,7,26,0)'); b.fillStyle = g; b.fillRect(d > 0 ? x : x - 26, 0, 26, H); }); }
-    [L.a, L.b].forEach(g => { if (g) relief(b, g); });
+    [L.a, L.b].forEach(g => { if (g) { if (m.pav) pave(b, g); relief(b, g); } });
     if (solo) { const y = L.oy + 662 * L.k, g = b.createLinearGradient(0, y - 190 * L.k, 0, y + 30 * L.k); g.addColorStop(0, 'rgba(12,10,38,.9)'); g.addColorStop(1, 'rgba(12,10,38,0)'); b.fillStyle = 'rgba(12,10,38,.9)'; b.fillRect(0, 0, W, Math.max(0, y - 190 * L.k)); b.fillStyle = g; b.fillRect(0, y - 190 * L.k, W, 220 * L.k); }
   }
 
