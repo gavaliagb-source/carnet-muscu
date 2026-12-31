@@ -679,3 +679,4 @@
 | 2026-12-31 | 12.407.0 | Claude | Garde, 49e passe : jauge du Reflet, verdict, garde-bilan.js, passBar, ruse du rival, cercle des Élites. |
 | 2026-12-31 | 12.408.0 | Claude | Garde, 50e passe : dalles, barre des boss, vedettes recalées, pastilles de rang en cache. |
 | 2026-12-31 | 12.409.0 | Claude | Garde, 51e passe : mort de boss (eclate), lame du héros, prix d'invocation adouci après la 36e, carte conseillée, moins de textes sur le plateau. |
+| 2026-12-31 | 12.410.0 | Claude | Garde, 52e passe : objets peints pour 30 familiers (garde-tirs.js E/T, assets/garde/tirs), au plus 7 à la fois (s.vide), recul des monstres (_ri), Méduse en tentacule, carré du Parchelin. |
