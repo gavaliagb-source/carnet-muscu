@@ -138,6 +138,7 @@ js/compagnon/compagnon.js
 js/compagnon/marionnette.js
 js/compagnon/mouvement.js
 js/compagnon/garde-map.js
+js/compagnon/garde-fx.js
 js/compagnon/garde-tirs.js
 js/compagnon/garde-moments.js
 js/compagnon/familier-noel.js

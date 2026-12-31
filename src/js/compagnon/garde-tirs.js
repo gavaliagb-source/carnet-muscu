@@ -72,7 +72,8 @@ const GardeTirs = (() => {
     if (t.v === 'chute') { cx.globalAlpha = 0.35 * k; cx.fillStyle = '#14112f'; cx.beginPath(); cx.ellipse(p.x, p.y + c * 0.2, c * 0.24 * k, c * 0.09 * k, 0, 0, 7); cx.fill(); cx.globalAlpha = 1; }
     /* la traînée : l'objet laisse des reflets de lui-même */
     const b = at(t, s, p, Math.max(0, k - 0.04), c), dir = Math.atan2(a.y - b.y, a.x - b.x), sens = p.x < s.x ? -1 : 1, spin = q => t.v === 'tourne' ? (s.sd || 1) * (0.6 + q * t.w) : t.v === 'chute' ? t.o : t.v === 'file' ? dir - t.o : t.v === 'droit' ? Math.sin(q * 9) * 0.12 : t.v === 'aile' ? Math.sin(q * 8) * 0.2 : 0, larg = q => t.v === 'piece' ? Math.cos(q * t.w * Math.PI) : t.v === 'droit' ? sens : t.v === 'aile' && !t.raide ? 0.55 + 0.45 * Math.cos(q * 34) : 1;
-    if (im) for (let j = 3; j >= 0; j--) { const q = Math.max(0, k - j * 0.07); if (j && !q) continue; const u = at(t, s, p, q, c), y = z * (1 - j * 0.14); cx.save(); cx.globalAlpha = j ? 0.4 - j * 0.1 : 1; cx.translate(u.x, u.y); cx.rotate(spin(q)); if (larg(q) !== 1) cx.scale(larg(q) || 0.01, 1); cx.drawImage(im, -y / 2, -y / 2, y, y); cx.restore(); }
+GardeFx.ruban(cx, q => at(t, s, p, q, c), k, t.v === 'droit' || t.v === 'aile' ? 0.22 : 0.34, z * (t.v === 'droit' ? 0.4 : 0.27), col);
+    if (im) { const u = a, y = z, q = k, g = c * t.z * 1.5; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.5; cx.drawImage(GardeFx.grain(col), a.x - g * 0.6, a.y - g * 0.6, g * 1.2, g * 1.2); cx.restore(); cx.save(); cx.translate(u.x, u.y); cx.rotate(spin(q)); const e = larg(q) || 0.01; /* il s'étire dans le sens de sa course */ cx.scale(e, 1); cx.drawImage(im, -y / 2, -y / 2, y, y); cx.restore(); }
     else { cx.fillStyle = col; cx.beginPath(); cx.arc(a.x, a.y, z * 0.3, 0, 7); cx.fill(); }
   }
   /* Filament de braise : part du familier, claque sur le monstre, revient */
@@ -94,21 +95,23 @@ const GardeTirs = (() => {
     rayon(cx, s, p, k, c, im, t, z) {
       const g = Math.min(1, k / 0.3), w = z * (k < 0.3 ? 1 : 1 - Math.pow((k - 0.3) / 0.7, 1.6)), n = t.c.length, dx = p.x - s.x, dy = p.y - s.y, l = (Math.hypot(dx, dy) || 1) * g; if (w < 0.5) return; cx.translate(s.x, s.y); cx.rotate(Math.atan2(dy, dx));
       const lame = (a, b, f) => { cx.fillStyle = f; cx.beginPath(); cx.moveTo(0, a * w * 0.2); cx.lineTo(l, a * w * 0.58); cx.lineTo(l, b * w * 0.58); cx.lineTo(0, b * w * 0.2); cx.fill(); };
-      cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.16; for (const h of [2.6, 1.9, 1.4]) lame(-h, h, t.c[n >> 1]); cx.restore();
+      cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.8; cx.drawImage(GardeFx.halo(t.v === 'rayon' && n > 5 ? '#ffd8a8' : t.c[n >> 1]), 0, -w * 2, l, w * 4); cx.restore();
       for (let j = 0; j < n; j++) lame(j / n * 2 - 1, (j + 1) / n * 2 - 1, t.c[j]); lame(-0.14, 0.14, '#fff');
       /* reflets qui courent dans la lumière, puis l'éclat au bout */
       cx.fillStyle = '#fff'; for (let j = 0; j < 4; j++) { const x = ((j / 4 + k * 1.7) % 1) * l, y = Math.sin(j * 5 + k * 9) * w * 0.7, r = w * 0.16; cx.beginPath(); cx.moveTo(x - r * 2.4, y); cx.lineTo(x, y - r * 0.6); cx.lineTo(x + r * 2.4, y); cx.lineTo(x, y + r * 0.6); cx.fill(); }
       const q = cx.createRadialGradient(l, 0, 0, l, 0, w * 1.5); q.addColorStop(0, '#fff'); q.addColorStop(0.3, t.c[n >> 1]); q.addColorStop(1, 'rgba(255,255,255,0)'); cx.globalCompositeOperation = 'lighter'; cx.fillStyle = q; cx.beginPath(); cx.arc(l, 0, w * 1.5, 0, 7); cx.fill();
     },
-    /* giclée : des gouttes qui se tiennent, cernées d'un seul trait, avec des éclaboussures autour */
+    /* giclée : une langue de liquide au bord ondulé, plus épaisse devant, foncée dessous et claire dessus, avec quelques gouttes qui s'en détachent */
     jet(cx, s, p, k, c, im, t, z) {
-      const D = []; for (let j = 13; j >= 0; j--) { const q = k * 1.3 - j * 0.03; if (q <= 0 || q > 1) continue; const u = at(t, s, p, q, c), w = Math.sin(j * 2.4) * c * 0.035; D.push([u.x + w, u.y - w, z * (1 - j * 0.055) * (s.cr ? 1.3 : 1), j]); }
-      const E = []; for (let j = 0; j < 5; j++) { const q = k * 1.2 - 0.05 - j * 0.07; if (q <= 0 || q > 1) continue; const u = at(t, s, p, q, c), a = j * 2.3 + k * 5; E.push([u.x + Math.cos(a) * c * 0.17, u.y + Math.sin(a) * c * 0.17, z * 0.28, j]); }
-      const L = D.concat(E), R = (f, g) => L.forEach(d => { cx.fillStyle = f(d); cx.beginPath(); cx.arc(d[0], d[1], g(d[2]), 0, 7); cx.fill(); });
-      R(() => '#17112e', r => r + 1.1); const co = t.vif ? t.c[Math.abs(Math.round(s.x + s.y)) % t.c.length] : t.c[0]; /* une couleur par jet */ R(() => co, r => r); cx.globalAlpha = 0.8; cx.fillStyle = t.vif ? '#fff' : t.c[1]; D.forEach(d => { cx.beginPath(); cx.arc(d[0] - d[2] * 0.25, d[1] - d[2] * 0.35, d[2] * (t.vif ? 0.26 : 0.42), 0, 7); cx.fill(); }); cx.globalAlpha = 1;
+      const co = t.vif ? t.c[Math.abs(Math.round(s.x + s.y)) % t.c.length] : t.c[0], n = 14, kt = Math.min(1, k * 1.25), kq = Math.max(0, k * 1.25 - 0.42), P = []; if (kq >= 1) return; for (let j = 0; j <= n; j++) P.push(at(t, s, p, kq + (kt - kq) * j / n, c));
+      const g = z * (s.cr ? 1.3 : 1), larg = j => g * (0.12 + 1.05 * Math.pow(j / n, 1.5)) * (1 + 0.24 * Math.sin(j * 1.5 - k * 26)) * (j === n ? 0.75 : 1);
+      const lame = (f, e, dy) => { const L = [], R = []; P.forEach((q, j) => { const A = P[Math.max(0, j - 1)], B = P[Math.min(n, j + 1)], h = Math.hypot(B.x - A.x, B.y - A.y) || 1, w = larg(j) * e, nx = -(B.y - A.y) / h, ny = (B.x - A.x) / h; L.push([q.x + nx * w, q.y + ny * w + dy]); R.push([q.x - nx * w, q.y - ny * w + dy]); }); const F = L.concat(R.reverse()), m = F.length; cx.fillStyle = f; cx.beginPath(); cx.moveTo((F[0][0] + F[m - 1][0]) / 2, (F[0][1] + F[m - 1][1]) / 2); for (let j = 0; j < m; j++) { const a = F[j], b = F[(j + 1) % m]; cx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } cx.fill(); };
+      const [r, v, b] = GardeFx.rvb(co), ton = f => `rgb(${[r, v, b].map(x => Math.round(f < 1 ? x * f : x + (255 - x) * (f - 1))).join()})`;
+      lame(ton(0.45), 1.18, 1.5); lame(ton(0.8), 1, 0.6); lame(ton(1.12), 0.72, -g * 0.12); cx.globalAlpha = 0.85; lame(ton(1.75), 0.2, -g * 0.42); cx.globalAlpha = 1;
+      for (let j = 0; j < 5; j++) { const q = kt - 0.05 - j * 0.09; if (q <= 0) continue; const u = at(t, s, p, q, c), a = j * 2.3 + (s.sd || 1), e = c * (0.13 + 0.1 * k), y = g * (0.42 - j * 0.045); cx.drawImage(GardeFx.goutte(co), u.x + Math.cos(a) * e - y, u.y + Math.sin(a) * e - y, y * 2, y * 2); }
     },
     /* arcs de son qui grandissent en avançant */
-    onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x); for (let j = 0; j < 3; j++) { const q = k - j * 0.13; if (q <= 0) continue; const x = s.x + (p.x - s.x) * q, y = s.y + (p.y - s.y) * q, r = z * (0.35 + q * 0.65); cx.globalAlpha = 1 - j * 0.28; cx.lineCap = 'round'; for (const [w, f] of [[0.13, '#1d1a4a'], [0.085, t.c[0]], [0.03, t.c[1]]]) { cx.strokeStyle = f; cx.lineWidth = c * w; cx.beginPath(); cx.arc(x - Math.cos(d) * r, y - Math.sin(d) * r, r, d - 0.75, d + 0.75); cx.stroke(); } } cx.globalAlpha = 1; }
+onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I = GardeFx.croissant(t.c[0]); for (let j = 2; j >= 0; j--) { const q = k - j * 0.13; if (q <= 0) continue; const r = z * (0.75 + q * 0.9); cx.save(); cx.globalAlpha = 1 - j * 0.3; cx.translate(s.x + (p.x - s.x) * q, s.y + (p.y - s.y) * q); cx.rotate(d + Math.sin(q * 12) * 0.06); cx.drawImage(I, -r * 0.8, -r / 2, r, r); cx.restore(); } }
   };
   /* Impacts décrits par des nombres : a anneaux [grosseur, couleur, trait], b poussières [couleur, combien, vitesse, grosseur], e éclats droits [couleur, combien, vitesse, grosseur, étoile], t secousse */
   const HIT = {

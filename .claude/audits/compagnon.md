@@ -213,3 +213,11 @@ Comparé à 15 et 30 images par seconde avec le même duel du jeu modèle (invoc
 - **Avant chaque manche** : loterie des boss au milieu, puis le nom (`boule`), dessinée après `drawBar`.
 - **Fin** : monstres en fumée, commandes qui se retirent (`gw-fin`), un portail avale les familiers du perdant, puis l'écran de fin (2,3 s ; toucher pour passer ; égalité ou mouvement réduit : 0,9 s comme avant).
 - Film pour vérifier : `/tmp/mom.js` (temps truqué). Reste à comparer : musique et sons, écrans de menu, ouverture d'arène avec les nuages.
+
+## Effets peints et corps souples (37e passe, 30 déc. 2026)
+- Propriétaire : « on dirait des animations d'un vieux jeu… les graphismes des animations sont comme en plastique ». Causes : effets en ronds pleins et cercles au trait, tout en « lumière ajoutée » (donc blanc sur le sable clair), et familiers qui pivotaient d'un bloc.
+- **`garde-fx.js`** : textures fabriquées une fois en mémoire (`onde`, `grain`, `trait`, `etoile`, `nuage` 9 images, `choc` 6 images, `goutte`, `flaque`, `trou`) et `ruban` (traînée fuselée). Ne jamais tracer un effet au trait ou en rond plein : ajouter une texture ici.
+- Les particules se dessinent en mélange normal, pas en `lighter`. Seuls les rubans et la lueur des objets lancés sont en `lighter`.
+- **`souple`** (garde-ui.js) : le bas du familier reste, le haut suit en courbe avec du retard (`an.pli`, `an.elan`) ; douze tranches seulement pendant un geste, sinon une simple inclinaison.
+- Coût mesuré (`/tmp/perf.js`) : 19 ms par image avec 73 monstres, comme avant.
+- Gemini pourra peindre de vraies planches d'effets (fumée, flammes, éclaboussures) si celles-ci ne suffisent pas.
