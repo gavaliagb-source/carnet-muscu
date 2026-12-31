@@ -609,7 +609,7 @@ const GardeUI = (function () {
   function land(s, f, p) {
     const g = geo, c = SHOT[s.k];
     if (f) f._h = 1; if (mini) return; if (f) dmg(s, f, p);
-    if (GardeTirs.T[s.k]) { const n = performance.now(), q = f || s; if (!s.cr && n - (q._ex || 0) < 85) return; q._ex = n;   /* dix coups au même instant ne font pas une boule blanche */ GardeTirs.hit(s.k, p, g.cell, TIR_FX, s.cr); if (s.k === 'rhino') sfx('impact'); return; }
+    if (GardeTirs.T[s.k]) { const n = performance.now(), q = f || s; if (!s.cr && n - (q._ex || 0) < 85) return; q._ex = n;   /* dix coups au même instant ne font pas une boule blanche */ GardeTirs.hit(s.k, p, g.cell, TIR_FX, s.cr); if (s.k === 'rhino' || s.k === 'blaireau') sfx('impact'); return; }
     if (s.k === 'renard') { ringFx(p.x, p.y, g.cell * (s.big ? 0.95 : 0.6), c, 4); burst(p.x, p.y, c, 7, 130, 3); }
     else if (s.k === 'lion') { ringFx(p.x, p.y, g.cell * 0.5, c, 5); burst(p.x, p.y, c, 10, 150, 4); shake = Math.max(shake, 3); sfx('impact'); }
     else if (s.k === 'rhino') { ringFx(p.x, p.y, g.cell * 0.4, c, 4); burst(p.x, p.y, c, 8, 140, 3.5); shake = Math.max(shake, 2); }
@@ -677,7 +677,7 @@ const GardeUI = (function () {
     const x = Math.max(18, Math.min(W - 18, p.x)), y = ref ? p.y - GardeMap.size(f) * k - 4 : p.y + 27 * k, im = GardeMap.text(pui(f._v), z0, ref ? '#bfe9ff' : f._h > 0.35 ? '#ffd0b0' : '#fff', '#17112e', 'Lilita,system-ui,sans-serif', '', mapL.a.d), q = z / z0, hw = im.w * q / 2; if (f.type !== 'b' && !ref) { if (lifeAt.some(o => Math.abs(o.x - x) < (o.w + hw) * 0.72 && Math.abs(o.y - y) < z0 * 0.8)) return; } lifeAt.push({x, y, w: hw}); cx.drawImage(im, x - im.w * q / 2, y - im.h * q / 2, im.w * q, im.h * q); }
   function drawShot(s) {
     const g = geo, gh = ghostOf(s.id), f = st.foes.find(x => x.id === s.id) || (gh && gh.f), p = f ? pathAt(f.p) : s.tp; if (!p) return true; s.tp = p;
-    const TI = GardeTirs.T[s.k]; if (TI) { const k = Math.min(1, s.l / TI.d), q = {x: p.x, y: p.y - (f ? GardeMap.size(f) * g.k * 0.35 : 0)}; cx.save(); GardeTirs.fly(cx, s, q, calme ? 1 : k, g.cell * (mini ? 1.15 : 1), img(GardeTirs.src(s.k)), SHOT[s.k]); cx.restore(); if (k >= 1 || (TI.v === 'fouet' && k > 0.55 && !s.ok)) { if (!s.ok) { s.ok = 1; land(s, f, q); if (gh) ghostHit(gh); } } return k >= 1; }
+    const TI = GardeTirs.T[s.k]; if (TI) { const k = Math.min(1, s.l / TI.d), q = {x: p.x, y: p.y - (f ? GardeMap.size(f) * g.k * 0.35 : 0)}; cx.save(); GardeTirs.fly(cx, s, q, calme ? 1 : k, g.cell * (mini ? 1.15 : 1), GardeTirs.nu(s.k) ? null : img(GardeTirs.src(s.k)), SHOT[s.k]); cx.restore(); if (k >= 1 || (TI.q && k > TI.q && !s.ok)) { if (!s.ok) { s.ok = 1; land(s, f, q); if (gh) ghostHit(gh); } } return k >= 1; }
     /* la traînée : sept points, de la couleur du familier (rien de flou, donc rien de lent) */
     s.dur = Math.max(s.dur, 0.3); if (!mini) { const k0 = Math.min(1, s.l / s.dur), arc = s.k === 'lion' ? 26 : 8; cx.fillStyle = SHOT[s.k]; for (let j = 7; j > 0; j--) { const q = Math.max(0, k0 - j * 0.035); cx.globalAlpha = (1 - j / 8) * 0.75; cx.beginPath(); cx.arc(s.x + (p.x - s.x) * q, s.y + (p.y - s.y) * q - Math.sin(q * Math.PI) * arc, (1 - j / 9) * 5.5, 0, 7); cx.fill(); } cx.globalAlpha = 1; }
     const k = Math.min(1, s.l / s.dur), x = s.x + (p.x - s.x) * k, y = s.y + (p.y - s.y) * k - Math.sin(k * Math.PI) * (s.k === 'lion' ? 26 : 8);
