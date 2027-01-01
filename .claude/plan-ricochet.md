@@ -10,9 +10,18 @@ On tire un familier rond comme un élastique. Il rebondit ; chaque ami touché l
 - Série cochée = un super tir + chrono de repos ; à zéro, « Va faire ta série! », la partie est gardée.
 - Objectifs du jour, défi du jour (même graine pour tous), raid de guilde à paliers.
 
+## Ajouté au petit matin (versions 9 à 33)
+- Repos entre deux séries dans la partie, aide, infos au toucher, carnet des 20 monstres, règle du jour dans le défi.
+- Chaque région a son terrain : la glace glisse, les murs de la forge chauffent la bille, les cristaux grossissent le point faible, les nuages relancent.
+- 7 cadeaux qui changent la façon de jouer (`un: 1` dans `CADEAUX`, `run.don`). 4 cœurs de plus après chaque défaite de suite (16 au plus).
+- Zone rouge : chaque familier affiche ce qu'il va coûter (`menace`, `parts`), verte si vide ; elle reste allumée pendant le coup.
+- Bouton « Freiner » pendant que la bille roule. Super tir : onde de choc sur tous les monstres.
+- Sons : vrais enregistrements CC0 (`son/bruits.mp3`, table `bruits.js`, fabriqués par `vraisons.py`), plus notes calculées (`timbres.js`).
+- Jugements de Gemini (nouvelle conversation à chaque fois, film avec le son) : moyenne 4,5 puis 5,4 puis entre 5,5 et 6,2 ; toujours « oui pour un petit groupe de testeurs, pas encore pour tous ». Ses notes bougent d'un demi-point d'une fois à l'autre : la suite se décide avec de vrais joueurs.
+
 ## Fichiers
-`moteur.js` : règles et physique, sans image, l'état `g` se copie en JSON (sauvegarde, simulations). `donnees.js` : textes FR/EN. `dessin.js` : toile. `effets.js` : effets peints. `sons.js` : bruitages synthétisés + boucles. `jeu.js` : écrans et mise en scène.
-Simulations (`node`) : `simule.js` (réussite par niveau), `simprog.js` (aventure complète avec l'économie), `simfrein.js` (les zones servent-elles ?), `simnuit.js` (nuit + chaque familier).
+`moteur.js` : règles et physique, sans image, l'état `g` se copie en JSON. `donnees.js` : textes FR/EN. `dessin.js` : toile. `effets.js` : effets peints. `sons.js`, `timbres.js`, `bruits.js` : sons. `jeu.js` : écrans et mise en scène.
+Vérifications (`node`) : `simtest.js` (règles), `simule.js` (réussite par niveau), `simprog.js` (aventure complète), `simnuit.js`, `simdons.js` (force des cadeaux).
 
 ## Pour le mettre dans Runelift (après un oui clair du propriétaire)
 1. Mode test d'abord. Nouveau domaine ou domaine `donjon`, fichier à la racine + `src/domaines.json`, `sw.js`, `scripts/check_syntax.py`, `src/page/corps.html`.
