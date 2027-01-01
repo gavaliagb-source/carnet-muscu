@@ -348,6 +348,11 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 59e passe (31 déc. 2026, 20 h) : comparé au jeu modèle À CHAQUE FOIS (demande du propriétaire, 19 h 40)
+- Méthode : nouvelle conversation Gemini, mon film ralenti trois fois en pièce jointe + un vrai duel du jeu modèle par son lien vidéo, même tableau de sept notes pour les deux jeux. Première comparaison : beauté du plateau 8 contre 7,5 ; lisibilité 5 contre 9 ; encombrement 4,5 contre 8.
+- Lisibilité : familiers plus petits (0,85 case), pastille de rang en forme (rond, losange, écusson, hexagone, fleur, étoile, soleil), bord de la case à la couleur du rang et de plus en plus épais, couleur de l'espèce plus franche. Le chiffre de la règle (« +72 % ») seulement quand on touche le familier.
+- Chemin : chiffres de dégâts seulement sur les boss et les critiques (deux au plus), petits monstres qui rebondissent, boss qui soulèvent la poussière, recul des familiers à chaque tir.
+
 ### 58e passe (31 déc. 2026, 19 h 30) : on voit les familiers pendant les coups
 - Gemini, deux conversations neuves de suite : « impact 3, encombrement 3 ». Traînées raccourcies et qui s'effacent (`comete`), coup qui part du bord de la case, éclat de départ au plus trois fois par seconde, impact en `gerbe` (sorte 11 du shader, étincelles dans le sens du coup) au lieu d'une étoile, éclats radiaux seulement sur un critique. Terrain entier assombri d'un cran (`paint`, multiplication, `m.nuit` pour une map qui voudrait sa propre teinte) : sol sombre, familiers clairs, coups vifs. Chiffres de dégâts plus petits. Butin du coffre qui retombe à côté.
 - À garder : un effet de plus sur un impact ne se juge que sur un duel filmé à la vague 4 ou plus, jamais sur un seul tir.
