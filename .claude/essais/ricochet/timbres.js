@@ -27,7 +27,12 @@ const Timbres = (() => {
   const debris = (x, t0, n, etal, f0, obj, g) => { for (let i = 0; i < n; i++) met(x, frappe(.16, objets[obj](f0 * (.7 + al() * 1.4)), .25, .4), t0 + Math.pow(al(), 1.5) * etal, g * (.3 + al() * .7)); return x; };
   const boum = (s, g) => { const x = vide(s); met(x, peau(52, s * .8, 0), 0, 1); met(x, souffle(s, 900, 90, .7, .002, s * .8, 'l'), 0, 1.5); met(x, souffle(s * .5, 3200, 500, .6, .001, s * .3), 0, .9); met(x, souffle(s, 240, 60, .7, .03, s, 'l'), .02, 1); return debris(x, .05, g, s * .6, 500, 'pierre', .25); };
   const C = (x, f, k) => met(x, corps(f), 0, k);
+  /* coup de poing : un grave qui plonge, un claquement d'air, un peu de saturation */
+  const punch = (f0, f1, s, air) => { const x = vide(s); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / SR, f = f1 + (f0 - f1) * Math.exp(-t * 34); p += TAU * f / SR; x[i] = Math.tanh(2.6 * Math.sin(p) * Math.exp(-t * 6.9 / s) * Math.min(1, t * 900)); } met(x, souffle(.09, 3400, 500, .6, .001, .06, 'l'), 0, air); return met(x, souffle(.03, 5200, 2400, .7, .0005, .02), 0, air * .6); };
+  /* note électrique : deux ondes qui se modulent, brillante à l'attaque puis ronde */
+  const elec = (f, d) => { const x = vide(d); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { const t = i / SR, e = Math.exp(-t * 6.9 / d); p += TAU * f / SR; q += TAU * f * 2.003 / SR; x[i] = (Math.sin(p + 2.4 * e * e * Math.sin(q)) * .7 + Math.sin(p / 2) * .45) * e * Math.min(1, t * 1200); } return x; };
   const R = {
+    punch: () => punch(200 * ecart(.05), 54, .2, 1.1), elec: () => elec(587.33, .42),
     'choc-bois': () => C(met(vide(.34), frappe(.3, objets.bois(330 * ecart(.07)), .5, .3)), 108, .55), 'choc-pierre': () => debris(C(met(vide(.42), frappe(.25, objets.pierre(300 * ecart(.07)), .35, .5)), 88, .7), .03, 4, .16, 900, 'pierre', .14), 'choc-metal': () => C(met(vide(.8), frappe(.75, objets.metal(420 * ecart(.05)), .35, .2), 0, .75), 98, .6), 'choc-poil': () => met(met(vide(.34), peau(132 * ecart(.06), .3, .2)), souffle(.14, 1500, 500, .7, .002, .09), 0, .6), 'choc-glace': () => debris(C(met(vide(.5), frappe(.45, objets.verre(980 * ecart(.06)), .3, .3), 0, .6), 120, .6), .02, 5, .18, 2400, 'verre', .12),
     'mur-n': () => met(C(met(vide(.3), frappe(.2, objets.pierre(210 * ecart(.06)), 1, .5)), 92, .5), souffle(.12, 1100, 600, .8, .002, .07), 0, .35), 'mur-g': () => C(met(vide(.45), frappe(.4, objets.verre(620 * ecart(.06)), .6, .3), 0, .6), 100, .5), 'mur-f': () => C(met(vide(.7), frappe(.65, objets.metal(250 * ecart(.05)), .6, .2), 0, .7), 86, .5), 'mur-o': () => C(met(vide(.7), frappe(.65, objets.clochette(740 * ecart(.05), .6), .7, .1), 0, .6), 100, .5), 'mur-c': () => C(met(vide(.35), frappe(.3, objets.pierre(390 * ecart(.06)), .5, .4)), 104, .45),
     lame: () => note(587.33, .7), crit: () => debris(met(met(vide(.9), frappe(.85, objets.metal(880), .25, .2), 0, .55), peau(74, .45, .7)), .03, 5, .2, 1800, 'verre', .14),
@@ -44,7 +49,7 @@ const Timbres = (() => {
     grogne: () => { const x = vide(.65), y = souffle(.6, 380, 210, 2.2, .07, .45); for (let i = 0; i < y.length; i++) x[i] = y[i] * (.35 + .65 * Math.pow(Math.abs(Math.sin(i / SR * 34 * Math.PI)), .6)); return met(x, peau(66, .4, .1), .03, .35); }, saut: () => souffle(.25, 500, 1700, 1, .05, .14), pose: () => C(frappe(.3, objets.bois(392), .8, .2), 130, .4), retire: () => frappe(.25, objets.bois(262), 1, .2), clic: () => frappe(.16, objets.bois(523), .5, .25)
   };
   /* même force pour tous : pointe à 1, et corps à peu près égal */
-  const NB = {'choc-bois': 3, 'choc-pierre': 3, 'choc-metal': 3, 'choc-poil': 3, 'choc-glace': 3, 'mur-n': 3, 'mur-g': 2, 'mur-f': 2, 'mur-o': 2, 'mur-c': 2};
+  const NB = {punch: 3, 'choc-bois': 3, 'choc-pierre': 3, 'choc-metal': 3, 'choc-poil': 3, 'choc-glace': 3, 'mur-n': 3, 'mur-g': 2, 'mur-f': 2, 'mur-o': 2, 'mur-c': 2};
   function rend(n, sr = 44100, k = 0) { SR = sr; gr = 7 + k * 977 + n.length * 131 + n.charCodeAt(0) * 17; const x = R[n](); let p = 0; for (const v of x) if (Math.abs(v) > p) p = Math.abs(v); const q = Math.min(x.length, Math.floor(sr * .01)), z = .9 / (p || 1); for (let i = 0; i < x.length; i++) x[i] *= z; for (let i = 0; i < q; i++) x[x.length - 1 - i] *= i / q; return x; }
   return {rend, noms: Object.keys(R), NB};
 })();
