@@ -102,11 +102,11 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #heros .bande{left:-10%;right:-10%;top:41%;height:24%;background:linear-gradient(#ffe9b8,#c98b2b 7%,#2a1710 9%,#1c2530 30% 70%,#2a1710 91%,#c98b2b 93%,#ffe9b8)!important;border:0!important;transform:rotate(-7deg)}
 #heros .bande{z-index:1}#heros .star,#heros>b,#heros .flash{z-index:2}
 #heros .grand{left:auto;right:-9%;top:auto;bottom:52%;width:58%;height:auto;margin:0;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 10px 8px #000b)}
-#heros .star{left:-5%;right:auto;top:17%;width:74%;border-radius:50%;background:radial-gradient(#fff8,transparent 68%)}
+#heros .star{left:8%;right:auto;top:12%;width:84%;border-radius:50%;background:radial-gradient(#fff8,transparent 68%)}
 #heros .star .ar{width:52%;height:52%;inset:auto 24% -6% auto}
-#heros>b{right:5%;top:52%;font:400 44px/1 Lil;color:#fff3c8;-webkit-text-stroke:9px #1a0f1c;paint-order:stroke fill;text-align:right}
-#heros>b:last-child{top:52%}
+#heros>b{left:0;right:0;top:51%;font:400 44px/1 Lil;color:#fff3c8;-webkit-text-stroke:9px #1a0f1c;paint-order:stroke fill;text-align:center}
 #heros>b small{display:block;font-size:22px;color:#ffc94d;margin-top:4px}
 #heros .flash{inset:0;background:#fff}
 @media (prefers-reduced-motion:reduce){#heros .flash,#heros .rayons{display:none}}
 .titre1{left:50%;font-size:27px;-webkit-text-stroke-width:7px}
+#heros>b{left:0;right:0;text-align:center}#heros>b small{font-size:25px}
