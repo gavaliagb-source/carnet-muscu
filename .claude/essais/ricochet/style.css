@@ -57,3 +57,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 .terrain{background:#2f2858;border-radius:12px;padding:7px 10px;font-size:15px;color:#cfe6ff}
 @media (max-height:700px){#voile{padding:8px 10px}.panneau{gap:6px;padding:11px 12px}.panneau .grand{width:96px;height:96px}.panneau h2{font-size:24px}.panneau p,.terrain,.buts{font-size:14px}.panneau .lots{gap:4px 8px;font-size:15px;padding:5px}.panneau .lots img{width:22px;height:22px}#astuce{font-size:14px;padding:4px 11px}}
 #heros .star{position:absolute;left:4%;top:31%;width:46%;aspect-ratio:1;filter:drop-shadow(0 6px 0 #1a0f1c88)}#heros .star img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#heros .star .ar{width:46%;height:46%;inset:auto -8% 2% auto}
+#sup span{display:grid;line-height:1.05;text-align:center}#sup small{font-size:13px;color:#ffe9a8}
