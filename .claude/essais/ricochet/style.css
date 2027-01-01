@@ -64,3 +64,5 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 
 #bas{min-height:72px;box-sizing:border-box}#sup{height:52px;min-height:0}@media (max-height:690px){#bas{min-height:62px}}
 .bilan{margin:-2px auto!important;width:max-content;max-width:100%;text-align:left}.bilan img{width:20px;filter:grayscale(1) brightness(.5)}.bilan .oui img{filter:none}
+
+.conseil{font-size:15px;color:#b9f08a}.conseil.bas{color:#ff9a8a}

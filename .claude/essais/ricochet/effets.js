@@ -1,6 +1,6 @@
 /* Éclats, fumée, traînées et poussière d'ambiance, dessinés sur une toile au-dessus du jeu */
 const Fx = (() => {
-  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = document.getElementById('fx'), x = cv.getContext('2d'); let P = [], der = 0, stop = 0; const IMG = {}, lis = n => IMG[n] || (IMG[n] = Object.assign(new Image(), {src: `img/${n}.webp`})); const R = Math.random;
+  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = document.getElementById('fx'), x = cv.getContext('2d'); let suivi = null, P = [], der = 0, stop = 0; const IMG = {}, lis = n => IMG[n] || (IMG[n] = Object.assign(new Image(), {src: `img/${n}.webp`})); const R = Math.random;
   const pousse = p => { P.push({l: 1, v: 1.6, vx: 0, vy: 0, g: 0, r: 5, a: R() * 6.28, ...p}); if (!der) { der = performance.now(); requestAnimationFrame(peint); } };
   function peint(t) {
     const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round(b.width * d), H = Math.round(b.height * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -17,6 +17,8 @@ const Fx = (() => {
       else if (p.k === 'eclair') { x.lineJoin = 'miter'; x.globalAlpha = p.l > .75 || (p.l < .55 && p.l > .25) ? 1 : .35; for (const [w, c] of [[16, '#1a1440'], [10, '#ffe14d'], [4, '#fff']]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); p.pts.forEach((m, i) => x[i ? 'lineTo' : 'moveTo'](m[0], m[1])); x.stroke(); } }
       else if (p.k === 'fente') { x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = '#1a0f0a'; for (let w = 0; w < 2; w++) { p.pts.forEach(L => { x.beginPath(); L.forEach((m, i) => x[i ? 'lineTo' : 'moveTo'](p.x + m[0] * Math.min(1, q * 7), p.y + m[1] * Math.min(1, q * 7))); x.stroke(); }); x.lineWidth = 3; x.strokeStyle = '#ffb04a'; } }
       else { x.beginPath(); x.arc(p.x, p.y, Math.max(.5, p.r * (p.k === 'bulle' ? 1 : p.l)), 0, 7); if (p.k === 'bulle') { x.fill(); x.fillStyle = '#ffffffaa'; x.beginPath(); x.arc(p.x - p.r * .3, p.y - p.r * .3, p.r * .28, 0, 7); } x.fill(); } }
+    /* la bille reste visible par-dessus les éclats */
+    const s = suivi && suivi(); if (s) { x.globalAlpha = .95; for (const [w, c] of [[7, '#1a0f1c'], [3.5, s[3]]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.arc(s[0], s[1], s[2], 0, 7); x.stroke(); } }
     x.globalAlpha = 1; P = P.filter(p => p.l > 0); if (P.length) requestAnimationFrame(peint); else { der = 0; x.clearRect(0, 0, b.width, b.height); } }
   const gerbe = (X, Y, n, c, v, o = {}) => { for (let i = 0; i < n; i++) { const a = o.dir === undefined ? R() * 6.28 : o.dir + (R() - .5) * (o.ouv || 1.4), s = v * (.35 + R() * .8); pousse({k: 'trait', x: X, y: Y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, c: Array.isArray(c) ? c[i % c.length] : c, r: 4 + R() * 4, v: 2 + R(), g: 260, ...o}); } };
   const pic = (X, Y, r, c, n = 9) => pousse({k: 'pic', x: X, y: Y, r: r * .62, c, n, v: 9, op: 3}), anneau = (X, Y, r, c, ep = 12, v = 2.6) => pousse({k: 'anneau', x: X, y: Y, r, c, ep, v, op: 1.4});
@@ -50,5 +52,5 @@ const Fx = (() => {
   ['feu', 'poison', 'poussiere', 'glace', 'choc', 'racine', 'magie', 'soin'].forEach(n => lis('v-' + n));
   /* une image peinte qui jaillit puis s'efface */
   const image = (n, X, Y, z, o = {}) => { if (!calme) pousse({k: 'img', n, x: X, y: Y, r: z, a: R() * 6.28, to: o.tourne ?? (R() - .5) * .5, v: o.v || 2.6}); };
-  return {fais, image, ambiance, calme, pause: ms => { stop = performance.now() + ms; }};
+  return {suit: f => suivi = f, fais, image, ambiance, calme, pause: ms => { stop = performance.now() + ms; }};
 })();
