@@ -86,3 +86,10 @@
 /* le butin saute au-dessus du coffre et retombe à côté, avec son ombre : plus rien de collé sur le coffre */
 .gx-fly img { filter: drop-shadow(0 5px 3px rgba(15, 11, 44, .6)) drop-shadow(0 0 5px rgba(255, 214, 120, .55)); } .gx-cofre.ouv .gx-fly i { animation-name: gx-vol2; animation-duration: 1.3s; } @keyframes gx-vol2 { 0% { transform: scale(.25); opacity: 0; } 8% { opacity: 1; } 45% { transform: translate(var(--x), calc(var(--y) - 34px)) rotate(var(--r)) scale(1.18); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(calc(var(--x) * 1.5), 150px) rotate(calc(var(--r) * 1.8)) scale(.9); opacity: 0; } }
 .gd-end:not(.gx-cofre) .gd-gain { background: none !important; border: 0; box-shadow: none; padding: 2px 0 !important; overflow: visible; }
+/* collection (31 déc. 2026, comparée au jeu modèle : « des cartes plates ») : le même bronze que la boutique, et la couleur de la rareté en liseré */
+.gm .gd-slot:not(.no), .gm .gd-fam { border-radius: 7px !important; box-shadow: 0 0 0 2px var(--cerne), 0 0 0 3.5px color-mix(in srgb, var(--r, #888) 80%, #17112e), 0 5px 7px 1px rgba(15, 11, 44, .55) !important; }
+.gm .gd-slot:not(.no), .gm .gd-fam { border: 3px solid var(--cerne) !important; border-image: url(assets/garde/ui/bois-ambre.webp) 26 / 6px !important; } .gm .gd-fam.lock { border-image: url(assets/garde/ui/ardoise.webp) 26 / 6px !important; filter: saturate(.55) brightness(.86); } /* sur la carte elle-même, pas en pseudo-élément : le niveau, la tête et le nom passent devant le cadre */
+.gm .gd-fam.on { box-shadow: 0 0 0 2px var(--cerne), 0 0 0 5px #6fe85a, 0 5px 7px 2px rgba(15, 11, 44, .55) !important; }
+/* fiche : nourrir est vert quand on peut, les trois chiffres sur une pierre plus claire */
+.gm-in .gd-eat:not(.no) { border-image: var(--vert) !important; } .gm-in .gd-stats span { border-image: var(--ardoise); }
+.gp-row:nth-child(4) .gp-c.gym, .gp-row:nth-child(8) .gp-c.gym { background: var(--brosse) 0 0 / 260px, radial-gradient(60% 90% at 26% 46%, color-mix(in srgb, var(--r) 45%, #fff), color-mix(in srgb, var(--r) 78%, #17112e) 55%, color-mix(in srgb, var(--r) 38%, #17112e)) !important; }

@@ -1026,7 +1026,7 @@ let essai = '';
   /* Écran de fin : ce que chaque familier du groupe a infligé pendant la partie (et le héros, s'il a frappé) */
   function dmgTable(S0) {
     const L = S0.deck.map(k => [k, S0.dm[k] || 0]); if (S0.dm.hero > 0) L.push(['hero', S0.dm.hero]); L.sort((a, b) => b[1] - a[1]); const mx = Math.max(1, L[0][1]);
-    return `<div class="gd-dmg"><small>${t('Dégâts de tes familiers', 'Your familiars’ damage')}</small>${L.map(([k, v]) => `<div class="gd-dl"><span class="gd-di">${k === 'hero' ? heroIc(S0.hero, 16) : `<img src="${plSrc(k)}" alt="">`}</span><b>${E(k === 'hero' ? t('Héros', 'Hero') : nm(k))}</b><i><u style="width:${Math.max(2, Math.round(100 * v / mx))}%;background:${k === 'hero' ? '#ffd98a' : col(k)}"></u></i><em>${fmt(v)}</em></div>`).join('')}</div>`;
+    return `<div class="gd-dmg"><small>${t('Dégâts de tes familiers', 'Your familiars’ damage')}</small>${L.map(([k, v]) => `<div class="gd-dl"><span class="gd-di">${k === 'hero' ? heroIc(S0.hero, 16) : `<img src="${plSrc(k)}" alt="">`}</span><b>${E(k === 'hero' ? t('Héros', 'Hero') : nm(k))}</b><i><u style="width:${v > 0 ? Math.max(4, Math.round(100 * v / mx)) : 0}%;background:${k === 'hero' ? '#ffd98a' : col(k)}"></u></i><em>${fmt(v)}</em></div>`).join('')}</div>`;
   }
   function end() {
     clearTimeout(finT); if (!st || !el || el.querySelector('.gd-end')) return; el.classList.remove('gw-fin');
