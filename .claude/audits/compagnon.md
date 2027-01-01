@@ -348,6 +348,10 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 61e passe (31 déc. 2026, 21 h) : l'éclair essayé et retiré
+- Essai : Renuit, taupe, grenouille et boussole en éclair ou en rayon (`rayon` f 3 du shader, encore là). Sixième comparaison : attaques 4 (contre 5), encombrement 4,5. Un trait qui traverse le plateau cache les familiers : NE PAS refaire sur un familier qui tire souvent. Retour aux étoiles.
+- Gardé : le jeton pousse et s'allume quand son familier tire, élan puis recul plus longs (`move`), monstre battu qui éclate (`gerbe` f 1 et `souffle`).
+
 ### 60e passe (31 déc. 2026, 20 h 30) : la forme de la case dit le rang
 - Quatre comparaisons de suite avec le jeu modèle donnaient 5 contre 9 en lisibilité, toujours pour la même raison. `GardeMap.jeton` : un jeton à plat aussi grand que la case (forme = rang, bord = couleur du rang, milieu = couleur de l'espèce). Il remplace la case colorée et le socle couché (le socle ne sert plus qu'à celui qu'on tient).
 - `files()` : trois files et un écart dans chaque file, seulement à l'écran (`f._dp`, `f._f`) ; le moteur garde `f.p`, donc les portées et l'équilibre ne changent pas.
