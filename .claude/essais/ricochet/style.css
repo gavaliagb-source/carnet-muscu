@@ -92,3 +92,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #sup:not(.g):not(:disabled){animation:pret 1.5s infinite}
 @keyframes pret{50%{filter:brightness(1.18) drop-shadow(0 0 9px #ffb43c)}}
 @media (prefers-reduced-motion:reduce){#sup{animation:none!important}}
+.nb{-webkit-text-stroke:6px #1a0f1c;paint-order:stroke fill;text-shadow:0 3px 4px #000a}
