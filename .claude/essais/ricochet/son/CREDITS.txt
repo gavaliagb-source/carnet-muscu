@@ -1,0 +1,2 @@
+bruits.mp3 : sons du domaine public (CC0 1.0), de Kenney (kenney.nl) et d'auteurs d'OpenGameArt, pris dans le paquet npm game-sound-effects 0.2.6, découpés et mélangés.
+m-*.mp3 : musiques instrumentales faites avec Gemini pour ce jeu.
