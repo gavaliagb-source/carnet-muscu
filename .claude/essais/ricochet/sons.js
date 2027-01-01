@@ -22,7 +22,7 @@ const Son = (() => {
     /* gros coup : un grave qui pousse, du métal, puis l'écho */
     fort: k => { emet('punch', {r: .78 - k * .06, g: 1.1 + k * .16}); emet('choc-metal', {r: .72, g: .45 + k * .1, t: .015}); if (k > 2) emet('enclume', {r: .8, g: .5, t: .02}); grave(.7 + k * .12, 120 - k * 9, .26 + k * .07); },
     choc: o => { const {n = 1, mat = 'poil', crit, x} = typeof o === 'object' ? o : {n: o}, k = n < 16 ? n - 1 : 10 + (n % 5), q = c.currentTime, vif = q - (DERN.corps || -1) < .16, no = Math.pow(2, (GAMME[k % 5] + 12 * Math.floor(k / 5) + (n < 16 ? 0 : Math.min(9, Math.floor((n - 16) / 7) * 2))) / 12); DERN.corps = q;
-      emet('punch', {x, r: 1.05 + Math.min(.1, n * .006), g: (vif ? .62 : .95) + Math.min(.25, n * .01) + (crit ? .35 : 0)}); if (!vif) emet('choc-' + mat, {x, g: crit ? .7 : .45});
+      emet('punch', {x, r: 1.05 + Math.min(.1, n * .006), g: (vif ? n > 28 ? .44 : .6 : .95) + Math.min(.25, n * .01) + (crit ? .35 : 0)}); if (!vif) emet('choc-' + mat, {x, g: crit ? .7 : .45});
       emet('elec', {g: (crit ? .95 : .5) + Math.min(.25, n * .015), r: no * .6, juste: 1, x, t: .008, court: vif ? .075 : 0}); if (crit) { emet('crit', {x, g: .95}); emet('choc-metal', {x, g: .7, r: 1.2}); emet('elec', {g: .7, r: no * .9, juste: 1, x, t: .05}); emet('elec', {g: .6, r: no * 1.2, juste: 1, x, t: .1}); grave(1, 130, .34); } },
     mur: (o = {}) => { const v = c.currentTime - (DERN.corps || -1) < .2 || c.currentTime - (DERN.murs || -1) < .2; DERN.murs = c.currentTime; emet('mur-' + (o.lieu || 'n'), {x: o.x, g: (v ? .3 : .68) * (.5 + Math.min(1, (o.v || 400) / 900) * .7)}); },
     /* rafale d'un pouvoir : de petits coups qui montent */

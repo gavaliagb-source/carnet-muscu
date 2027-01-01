@@ -110,3 +110,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 @media (prefers-reduced-motion:reduce){#heros .flash,#heros .rayons{display:none}}
 .titre1{left:50%;font-size:27px;-webkit-text-stroke-width:7px}
 #heros>b{left:0;right:0;text-align:center}#heros>b small{font-size:25px}
+#heros .star .ar{width:34%;height:34%;inset:auto 2% 2% auto}
