@@ -1055,7 +1055,7 @@ let essai = '';
     clearTimeout(holdT); }
   function move(e) { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (!drag.on && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 9) { drag.on = true; clearTimeout(holdT); } }
   function doMerge(a, b) {
-    if (!Garde.canMerge(st, a, b)) return false; const r0 = st.grid[b].rk, two = !!st.grid[a]; Garde.merge(st, a, b); if (st.grid[a] && st.grid[b] && two && st.grid[b].rk === r0) { sfx('reroll'); buzz(14); sel = -1; return true; } const p = slotXY(b), u = st.grid[b]; fus['a' + b] = performance.now(); if (calme) ringFx(p.x, p.y, geo.cell * 1.1, '#ffe9a8', 5); if (u.rk >= 4 || calme) float(t('Rang', 'Rank') + ' ' + u.rk + (u.rk >= 5 ? '!' : ''), p.x, p.y - geo.ch * 0.62, '#ffe9a8', u.rk >= 5 ? 20 : 16); buzz(u.rk >= 5 ? [15, 30, 25] : 14); if (u.rk >= 3) shake = Math.max(shake, u.rk >= 5 ? 5 : 2);
+    if (!Garde.canMerge(st, a, b)) return false; const r0 = st.grid[b].rk, two = !!st.grid[a]; Garde.merge(st, a, b); if (st.grid[a] && st.grid[b] && two && st.grid[b].rk === r0) { sfx('reroll'); buzz(14); sel = -1; return true; } const p = slotXY(b), u = st.grid[b]; fus['a' + b] = performance.now(); if (calme) ringFx(p.x, p.y, geo.cell * 1.1, '#ffe9a8', 5); if (u.rk >= 4 || calme) float(t('Rang', 'Rank') + ' ' + u.rk + (u.rk >= 5 ? '!' : ''), p.x, p.y - geo.ch * 0.82, '#ffe9a8', u.rk >= 5 ? 18 : 15); buzz(u.rk >= 5 ? [15, 30, 25] : 14); if (u.rk >= 3) shake = Math.max(shake, u.rk >= 5 ? 5 : 2);
     sel = -1; tutDone('m'); if (u.rk >= 4 && Math.random() < 0.4) say(b, 'merge'); return true;
   }
   function doSwap(a, b) {

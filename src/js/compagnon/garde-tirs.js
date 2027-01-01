@@ -73,7 +73,9 @@ const GardeTirs = (() => {
   /* le geste : q = temps depuis le coup, de 0 à 1 ; rend {x, y : déplacement en part de case vers la cible, r : rotation, sx, sy : étirement} */
   const out = (a, b, q) => q <= a ? 0 : q >= b ? 1 : 1 - Math.pow(1 - (q - a) / (b - a), 3);
   /* 31 déc. 2026 : gestes grossis de moitié ; à la taille d'une case, on ne les voyait pas */
-  function move(m, q) {
+  /* 31 déc. 2026 : chaque geste finit par un recul net, à l'opposé du tir (on voyait le coup partir d'un corps immobile) */
+  function move(m, q) { const r = geste(m, q), rec = out(0.3, 0.4, q) * (1 - out(0.44, 0.9, q)), arm = out(0, 0.16, q) * (1 - out(0.2, 0.34, q)); r.x -= rec * 0.17; r.sx *= 1 + arm * 0.13 + rec * 0.1; r.sy *= 1 - arm * 0.15 - rec * 0.09 + out(0.24, 0.32, q) * (1 - out(0.33, 0.42, q)) * 0.14; r.r -= rec * 0.1; return r; }
+  function geste(m, q) {
     const back = out(0, 0.22, q) * (1 - out(0.22, 0.42, q)) * 1.5, go = out(0.22, 0.42, q) * (1 - out(0.5, 1, q)) * 1.55;
     if (m === 'frappe') return {x: go * 0.12 - back * 0.08, y: -back * 0.06, r: go * 0.42 - back * 0.4, sx: 1 + go * 0.06, sy: 1 - go * 0.08};
     if (m === 'saut') return {x: 0, y: -Math.sin(Math.min(1, q * 1.25) * Math.PI) * 0.2, r: 0, sx: 1 + back * 0.12 - go * 0.05, sy: 1 - back * 0.16 + go * 0.1};

@@ -15,10 +15,10 @@ const GardeMoments = (() => {
   function anneau(cx, x, y, c, q) { if (q < 0 || q > TOMBE + 0.05) return; const k = Math.min(1, q / 0.16); cx.save(); cx.globalAlpha = Math.min(1, (TOMBE + 0.05 - q) * 8); cx.lineWidth = c * 0.075; cx.strokeStyle = '#7a5a10'; cx.beginPath(); cx.ellipse(x, y + 1.5, c * 0.34 * k, c * 0.25 * k, 0, 0, 7); cx.stroke(); cx.strokeStyle = '#ffe75a'; cx.beginPath(); cx.ellipse(x, y, c * 0.34 * k, c * 0.25 * k, 0, 0, 7); cx.stroke(); cx.restore(); }
   /* q de 0 à 1 ; im = le mot déjà peint (GardeMap.text) */
   function plus(cx, x, y, c, q, im) {
-    const z = q < 0.18 ? 0.3 + q / 0.18 * 0.95 : q < 0.3 ? 1.25 - (q - 0.18) / 0.12 * 0.25 : 1, a = q > 0.75 ? (1 - q) * 4 : 1, yy = y - c * 0.1 - q * c * 0.22;
+    const z = q < 0.18 ? 0.3 + q / 0.18 * 0.95 : q < 0.3 ? 1.25 - (q - 0.18) / 0.12 * 0.25 : 1, a = q > 0.75 ? (1 - q) * 4 : 1, yy = y - c * 0.5 - q * c * 0.14;   /* au-dessus du familier, jamais sur son visage */
     cx.save(); cx.globalAlpha = Math.max(0, a); cx.lineJoin = 'round';
     for (let j = 0; j < 3; j++) { const m = (q * 2.2 + j / 3) % 1, w = c * (j === 1 ? 0.2 : 0.13), X = x + (j - 1) * c * 0.33, Y = yy - c * 0.12 - m * c * 0.42; cx.globalAlpha = Math.max(0, a) * (1 - m); cx.fillStyle = '#ffd23e'; cx.strokeStyle = '#7a3a06'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X, Y - w); cx.lineTo(X + w, Y); cx.lineTo(X + w * 0.45, Y); cx.lineTo(X + w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y + w * 0.9); cx.lineTo(X - w * 0.45, Y); cx.lineTo(X - w, Y); cx.closePath(); cx.stroke(); cx.fill(); }
-    if (!im) { cx.restore(); return; } cx.globalAlpha = Math.max(0, a); const k = Math.min(1, c * 1.12 / im.w) * z; cx.drawImage(im, x - im.w * k / 2, yy - im.b * k + c * 0.14, im.w * k, im.h * k); cx.restore();
+    if (!im) { cx.restore(); return; } cx.globalAlpha = Math.max(0, a); const k = Math.min(1, c * 0.98 / im.w) * z; cx.drawImage(im, x - im.w * k / 2, yy - im.b * k + c * 0.14, im.w * k, im.h * k); cx.restore();
   }
   /* le familier i est avalé : t = secondes depuis la chute du Refuge */
   function aspire(t, i) { const k = Math.max(0, Math.min(1, (t - 0.75 - i * 0.045) / 0.4)); return {k: k * k, z: 1 - 0.85 * k * k, r: k * k * 5}; }
