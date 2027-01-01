@@ -1,7 +1,9 @@
-# Idée à approuver : l'Expédition (31 déc. 2026, brainstorm avec le propriétaire et Gemini)
-Rien n'est décidé ni codé. Le propriétaire se demande si la Garde est le meilleur jeu (trop longue à rendre aussi belle que le jeu modèle).
-- 3 familiers, un pouvoir évident chacun. Le monstre annonce son coup. Le joueur choisit l'ordre des 3 ; l'ordre fait les enchaînements (poison puis bombe). 3 à 5 tours, moins de 90 secondes.
-- Entre les combats : 1 amélioration parmi 3 et un chemin sur la carte. Une série cochée ouvre un choix de plus. Ne pas s'entraîner n'enlève rien ; jamais de punition (fatigue, calories).
-- Objections de Gemini : toujours le même ordre gagnant (le monstre doit forcer à changer : carapace, riposte) ; 6 ordres, c'est peu (effet selon la place 1, 2, 3) ; la série doit ouvrir un vrai choix, pas une case vide.
-- Essai : 5 familiers, 3 monstres, 3 combats. Signe d'arrêt : le même ordre gagne dans plus de 70 % des tours.
-- Réutilisable : familiers du style 1 et leur animation (`.claude/essais/style1/`), monstres, boss, cartes, effets.
+# L'Expédition : essai jouable, à approuver (1er janv. 2027)
+Le propriétaire a demandé un exemple, puis une version « comme si ça serait prêt à déployer » pour dire si c'est bon ou pas. **Rien n'est dans l'appli, rien n'est publié.** Code de l'essai : `.claude/essais/expedition/` (les images viennent de `assets/garde/` et de `.claude/essais/style1/`).
+- Trois familiers parmi cinq, dans l'ordre voulu. Le monstre annonce son coup. Règles seules dans `moteur.js` ; `simule.js` les essaie sur des milliers de parties.
+- Trois régions, dix monstres (dont deux élites et trois boss qui se fâchent à la moitié), six étapes avec deux chemins au plus, 14 reliques, 5 forces, camp, marchand, coffre, étoiles, apport au raid affiché.
+- Une série cochée = une 4e place pour un tour. Ne pas s'entraîner n'enlève rien.
+- Équilibre mesuré : bon joueur 100 / 96 / 71 % de réussite, joueur moyen 100 / 49 / 31 %, toujours le même ordre : 13 / 0 / 1 %. La même suite revient environ une fois sur cinq. Tictac ne peut pas annuler deux tours de suite : sans cette règle, tout était gagné.
+- Gemini, quatre tours : beauté 5 → 7, envie de rejouer 4 → 7, coups 5 → 6 ; à égalité ou devant le jeu modèle, sauf « compris sans lire » (5 contre 6), corrigé ensuite avec des images sous les places (pas rejugé).
+- Reste à faire s'il dit oui : lier les vraies séries cochées et le vrai raid, sauvegarde dans `S` (petite, `migrate()`, fusion), textes anglais, 35 autres familiers du style 1, tests, les trois plateformes, place dans le village, ce que devient la Garde.
+- Piège trouvé : toucher deux fois le coffre ou un point de la carte lançait l'action deux fois (`passe`).

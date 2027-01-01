@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>L'Expédition</title>
+<meta name="claude:search" content="Jeu de combat tour par tour pour téléphone : trois familiers, un monstre qui annonce son coup, et tout se joue dans l'ordre où ils agissent. Carte avec chemins, reliques, camp, marchand, boss, musique. Style dessin animé peint, aventure à parties courtes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&display=swap"><link rel="stylesheet" href="style.css"></head>
+<body><main id="jeu">
+<section class="ecran" id="accueil"><div class="fond" style="background-image:url(img/refuge.webp)"></div><div class="haut"><div class="dr" data-outils></div></div><div class="corps"><h1>L'Expédition</h1><p class="ct">L'ordre de tes familiers change tout.</p><div id="regions" style="display:contents"></div></div></section>
+<section class="ecran" id="carte"><div class="fond"></div><div class="haut"></div><div class="rel"></div><div class="piste"></div></section>
+<section class="ecran" id="combat"><div class="sc"><div id="zoom"><div id="decor"></div><canvas id="amb"></canvas><div id="bete"><div class="ombre"></div><img alt=""></div></div><div id="dedans"><div class="haut"></div><div class="rel"></div><div id="annonce"></div></div><div id="vie"><div id="etats"></div><div class="b"><i class="p"></i><i class="v"></i><i class="s"></i><span></span></div></div><div id="places"></div></div>
+<div id="bas"><div id="prevu" aria-live="polite"></div><div id="main"></div><div id="act"><button class="bois v" id="serie"></button><button class="bois" id="go">Attaquer</button></div></div></section>
+<canvas id="fx"></canvas><div id="rouge"></div><div id="ruban"></div><div id="voile"></div>
+</main><script src="moteur.js"></script><script src="sons.js"></script><script src="effets.js"></script><script src="jeu.js"></script></body></html>
