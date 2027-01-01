@@ -1,0 +1,60 @@
+/* Le Ricochet : physique et règles, sans image. Terrain logique 390 x 588. Un pas = 1/240 s. */
+const Rico = (() => {
+  const W = 390, H = 588, MUR = 31, DT = 1 / 240, RB = 27, VMAX = 1380;
+  const BASE = ['enclumot', 'suiron', 'follet', 'tambourin'];
+  const TOUS = ['suiron', 'follet', 'tictac', 'enclumot', 'renuit', 'givrelin', 'fournelot', 'tambourin', 'rouillard', 'racinier', 'miroitin', 'crochelet', 'taupelune', 'phalene', 'epavine'];
+  const B = {ombrin: {r: 42, vie: 34, n: 5, c: 3}, rocailleux: {r: 50, vie: 52, n: 6, c: 4}, grognenuage: {r: 48, vie: 46, n: 6, c: 3}, miragin: {r: 46, vie: 42, n: 5, c: 3}, lanternon: {r: 48, vie: 46, n: 5, c: 3}, mammouflon: {r: 50, vie: 50, n: 6, c: 4}, braisard: {r: 49, vie: 48, n: 6, c: 3}, girocoq: {r: 50, vie: 44, n: 5, c: 2}, foudrelaine: {r: 52, vie: 54, n: 7, c: 4}, ferrail: {r: 62, vie: 110, n: 8, c: 3}, nocturnal: {r: 60, vie: 105, n: 8, c: 3}, morsegel: {r: 64, vie: 115, n: 8, c: 3}, fournatre: {r: 64, vie: 112, n: 9, c: 3}, astrolourd: {r: 66, vie: 120, n: 9, c: 4}, hulotronc: {r: 78, vie: 190, n: 9, c: 3}, serpentine: {r: 74, vie: 190, n: 9, c: 3}, givrepeluche: {r: 76, vie: 200, n: 9, c: 3}, barbebraise: {r: 76, vie: 210, n: 10, c: 3}, griffonroi: {r: 82, vie: 215, n: 10, c: 3}};
+  /* chaque combat a plusieurs formes possibles : la partie change d'une fois à l'autre */
+  const REGIONS = [
+    {id: 'bois', scene: 'n', f: 1.7, d: .9, L: [[[['ombrin', 130, 160], ['ombrin', 262, 225]], [['girocoq', 195, 175]]], [[['rocailleux', 200, 175], ['ombrin', 92, 275]], [['lanternon', 115, 170], ['ombrin', 285, 240]]], [[['ferrail', 195, 190]], [['nocturnal', 195, 185]]], [[['lanternon', 110, 160], ['miragin', 280, 160], ['ombrin', 195, 280]], [['girocoq', 110, 175], ['rocailleux', 275, 200]]], [[['hulotronc', 195, 185]], [['serpentine', 195, 185]]]]},
+    {id: 'glace', scene: 'g', f: 2.2, d: 1, L: [[[['grognenuage', 195, 170], ['ombrin', 92, 265]], [['mammouflon', 195, 180]]], [[['miragin', 110, 170], ['mammouflon', 280, 200]], [['grognenuage', 115, 190], ['miragin', 275, 170]]], [[['morsegel', 195, 190]]], [[['mammouflon', 105, 160], ['grognenuage', 285, 160], ['ombrin', 195, 285]], [['foudrelaine', 120, 180], ['mammouflon', 275, 205]]], [[['givrepeluche', 195, 180]]]]},
+    {id: 'forge', scene: 'f', f: 2.8, d: 1.1, L: [[[['rocailleux', 120, 165], ['braisard', 275, 215]], [['girocoq', 120, 170], ['lanternon', 275, 210]]], [[['ombrin', 92, 155], ['ombrin', 298, 155], ['braisard', 195, 240]], [['foudrelaine', 120, 170], ['braisard', 280, 200]]], [[['fournatre', 195, 190]], [['ferrail', 195, 190]]], [[['astrolourd', 195, 175], ['ombrin', 84, 295], ['ombrin', 306, 295]], [['nocturnal', 195, 170], ['braisard', 90, 290]]], [[['barbebraise', 195, 180]], [['griffonroi', 195, 185]]]]}];
+  const PLACES = [[95, 495], [162, 438], [228, 495], [295, 438]];
+  /* classes : ce que fait le super tir (une série cochée) */
+  const CLASSES = {g: 'perce', r: 'long', m: 'vif', s: 'soin', gm: 'mur', gs: 'beni', gr: 'fort', mr: 'ombres', rs: 'venin', ms: 'echo'};
+  const ARMES = {heavy: 1, daggers: 1, spear: 1, bow: 1, staff: 1, sword: 1};
+  function neuf(region, eq = BASE, cl = 'g', arme = 'heavy', armure = 0) { const me = [22, 26, 30][armure]; return {region, eq: [...eq], cl, arme, armure, me, max: me, etape: 0, supers: 2, or: 0, tirs: 0, degats: 0, mieux: 0, pv: {atk: 4, pow: 1}}; }
+  function combat(run) { const R = REGIONS[run.region], F = R.L[run.etape], L = F[Math.floor(Math.random() * F.length)]; return {run, M: L.map(([k, x, y], i) => { const b = B[k], v = Math.round(b.vie * R.f); return {k, i, x, y, r: b.r, hp: v, max: v, n: Math.round(b.n * R.d), c0: b.c, c: b.c + (i % 2), po: 0, gel: 0, pi: 0, fi: 0, faible: -1.57 + i, boss: b.vie > 150, elite: b.vie > 100 && b.vie < 150}; }), A: run.eq.map((k, i) => ({k, i, x: PLACES[i][0], y: PLACES[i][1], r: RB, gr: 0})), act: 0, boules: [], mur: 0, vis: 0, E: []}; }
+  const vivants = g => g.M.filter(m => m.hp > 0), pres = (g, o) => vivants(g).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+  function blesse(g, m, n, src, o = {}) { if (!m || m.hp <= 0) return; n = Math.round(n + (o.touche ? 0 : m.fi)); const v = Math.min(m.hp, n); m.hp -= n; g.run.degats += v; g.tot += v; g.E.push({t: 'mal', m: m.i, n, src, x: o.x ?? m.x, y: o.y ?? m.y, crit: o.crit, tue: m.hp <= 0}); }
+  /* pouvoir d'un familier touché : une fois par tir */
+  function pouvoir(g, a, b) { if (g.fait[a.i]) return; g.fait[a.i] = 1; g.nbp++; const m = pres(g, a), p = g.run.pv.pow, k = a.k; g.E.push({t: 'pouvoir', k, a: a.i, m: m ? m.i : -1}); if (!m) return;
+    if (k === 'suiron') m.po += 4 * p;
+    if (k === 'follet') vivants(g).forEach(q => { if (Math.hypot(q.x - a.x, q.y - a.y) < 400) { const d = 7 * p + q.po * 2; q.po = 0; blesse(g, q, d, 'follet'); } });
+    if (k === 'enclumot') { blesse(g, m, 11 * p, 'enclumot'); m.fi += 2; }
+    if (k === 'tictac') vivants(g).forEach(q => q.c++);
+    if (k === 'renuit') { const V = vivants(g); for (let j = 0; j < 4; j++) blesse(g, V[j % V.length], 3 * p, 'renuit'); }
+    if (k === 'givrelin') { m.gel += 4; blesse(g, m, 4 * p, 'givrelin'); }
+    if (k === 'fournelot') { const s = Math.min(3, g.run.max - g.run.me); g.run.me += s; g.E.push({t: 'soin', n: s}); }
+    if (k === 'tambourin') { vivants(g).forEach(q => blesse(g, q, 4 * p, 'tambourin')); g.boules.forEach(o => { const v = Math.hypot(o.vx, o.vy) || 1, c = Math.min(VMAX, v + 420) / v; o.vx *= c; o.vy *= c; }); }
+    if (k === 'rouillard') { g.mur += 5; g.E.push({t: 'mur', n: 5}); }
+    if (k === 'racinier') { blesse(g, m, (5 + a.gr) * p, 'racinier'); a.gr += 3; }
+    if (k === 'miroitin' && b && g.boules.length < 5) g.boules.push({...b, vx: -b.vx, vy: b.vy, dbl: 1, x: a.x, y: a.y - a.r - RB - 2, vu: {}});
+    if (k === 'crochelet') { blesse(g, m, 6 * p, 'crochelet'); g.run.or += 2; }
+    if (k === 'taupelune') m.pi += 14 * p;
+    if (k === 'phalene') g.boules.forEach(o => o.plus += 3);
+    if (k === 'epavine') blesse(g, m, 15 * p, 'epavine'); }
+  function tire(g, ang, force, sup) { const a = g.A[g.act], v = VMAX * (.5 + .5 * force), r = g.run; g.fait = {[a.i]: 1}; g.touches = 0; g.nbp = 0; g.tot = 0; g.fin = 0; g.sup = sup ? CLASSES[r.cl] : ''; if (sup) r.supers--; r.tirs++;
+    const s = g.sup, b = {x: a.x, y: a.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: s === 'fort' || s === 'perce' ? RB + 7 : RB, k: a.k, a: a.i, t: 0, plus: r.arme === 'heavy' ? 2 : 0, perce: s === 'perce', vu: {}, fr: (r.arme === 'bow' ? .36 : .5) * (s === 'long' ? .45 : 1), mult: s === 'fort' ? 2 : 1};
+    g.boules = [b]; if (s === 'ombres') [-.32, .32].forEach(d => g.boules.push({...b, vx: Math.cos(ang + d) * v, vy: Math.sin(ang + d) * v, dbl: 1, vu: {}})); if (s === 'mur') { g.mur += 8; g.E.push({t: 'mur', n: 8}); } if (s === 'beni') { const q = Math.min(4, r.max - r.me); r.me += q; g.mur += 4; g.E.push({t: 'soin', n: q}, {t: 'mur', n: 4}); } if (s === 'echo') g.A.forEach(q => q.i !== a.i && pouvoir(g, q, null)); }
+  function rebond(b, nx, ny, e = 1) { const d = b.vx * nx + b.vy * ny; if (d < 0) { b.vx -= (1 + e) * d * nx; b.vy -= (1 + e) * d * ny; return -d; } return 0; }
+  function pas(g) { const r = g.run; for (const b of g.boules) { if (b.mort) continue; b.t += DT; b.x += b.vx * DT; b.y += b.vy * DT; const f = Math.exp(-b.fr * DT); b.vx *= f; b.vy *= f; const v0 = Math.hypot(b.vx, b.vy); const dv = 70 * DT; if (v0 > dv) { b.vx *= (v0 - dv) / v0; b.vy *= (v0 - dv) / v0; }
+      let m = 0; if (b.x < MUR + b.r) { b.x = MUR + b.r; m = rebond(b, 1, 0, .96) || m; } if (b.x > W - MUR - b.r) { b.x = W - MUR - b.r; m = rebond(b, -1, 0, .96) || m; } if (b.y < MUR + b.r) { b.y = MUR + b.r; m = rebond(b, 0, 1, .96) || m; } if (b.y > H - MUR - b.r) { b.y = H - MUR - b.r; m = rebond(b, 0, -1, .96) || m; }
+      if (m > 60) { g.E.push({t: 'mur0', x: b.x, y: b.y, v: m}); if (g.sup === 'vif') { const c = Math.min(VMAX, v0 * 1.12) / v0; b.vx *= c; b.vy *= c; } b.vu = {}; }
+      for (const q of g.M) { if (q.hp <= 0) continue; const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy), R = b.r + q.r * .9; if (d >= R) { if (b.perce && d > R + 6) b.vu['m' + q.i] = 0; continue; } const nx = dx / (d || 1), ny = dy / (d || 1);
+        if (b.perce) { if (b.vu['m' + q.i]) continue; b.vu['m' + q.i] = 1; } else { b.x = q.x + nx * R; b.y = q.y + ny * R; if (rebond(b, nx, ny, 1) < 30) continue; }
+        g.touches++; const crit = Math.cos(Math.atan2(dy, dx) - q.faible) > .8, base = (r.pv.atk + b.plus + Math.min(8, g.touches - 1)) * b.mult * (b.dbl ? .6 : 1) + q.fi; blesse(g, q, base * (crit ? 2 : 1), 'boule', {touche: 1, crit, x: b.x - nx * b.r, y: b.y - ny * b.r}); g.E.push({t: 'choc', x: b.x - nx * b.r, y: b.y - ny * b.r, n: g.touches, crit, m: q.i, nx, ny});
+        if (r.arme === 'daggers') blesse(g, q, 2, 'dague'); if (r.arme === 'staff' || g.sup === 'venin') q.po += g.sup === 'venin' ? 2 : 1; if (g.sup === 'soin' && r.me < r.max) { r.me++; g.E.push({t: 'soin', n: 1}); } if (r.arme === 'sword' && g.touches % 2) { g.mur++; } }
+      for (const a of g.A) { if (a.i === b.a) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), R = b.r + a.r; if (d >= R) continue; const nx = dx / (d || 1), ny = dy / (d || 1); b.x = a.x + nx * R; b.y = a.y + ny * R; const c = rebond(b, nx, ny, 1.05); if (c > 20) { g.E.push({t: 'ami', a: a.i, x: a.x, y: a.y, nx, ny}); pouvoir(g, a, b); } }
+      if (Math.hypot(b.vx, b.vy) < 62 || b.t > 6.5) b.mort = 1; }
+    if (!vivants(g).length || g.boules.every(b => b.mort)) g.fin = 1; return g.fin; }
+  /* fin du tir : le lanceur se pose, le poison agit, les compteurs descendent, les monstres à zéro frappent */
+  function finTir(g) { const b = g.boules[0], a = g.A[g.act]; a.x = Math.max(MUR + RB, Math.min(W - MUR - RB, b.x)); a.y = Math.max(MUR + RB, Math.min(H - MUR - RB, b.y)); g.boules = []; for (let t = 0; t < 30; t++) { let bouge = 0; for (const q of [...vivants(g), ...g.A.filter(z => z !== a)]) { const d = Math.hypot(a.x - q.x, a.y - q.y), R = a.r + q.r + 3; if (d < R) { const nx = (a.x - q.x) / (d || 1) || .5, ny = (a.y - q.y) / (d || 1) || .8; a.x = Math.max(MUR + RB, Math.min(W - MUR - RB, q.x + nx * R)); a.y = Math.max(MUR + RB, Math.min(H - MUR - RB, q.y + ny * R + (t > 15 ? 6 : 0))); bouge = 1; } } if (!bouge) break; }
+    g.run.mieux = Math.max(g.run.mieux, g.tot); const S = []; for (const m of vivants(g)) { if (m.po) { const p = m.po; m.hp -= p; g.run.degats += p; m.po = Math.max(0, m.po - 2); S.push({t: 'poison', m: m.i, n: p}); } m.fi = 0; }
+    for (const m of vivants(g)) { m.c--; if (m.c <= 0) { m.c = m.c0; let n = Math.max(0, m.n - m.gel), p = 0; m.gel = 0; if (g.run.armure === 2) n = Math.max(0, n - 1); p = Math.min(g.mur, n); g.mur -= p; n -= p; g.run.me -= n; S.push({t: 'frappe', m: m.i, n, pare: p}); if (m.pi) { m.hp -= m.pi; g.run.degats += m.pi; S.push({t: 'piege', m: m.i, n: m.pi}); m.pi = 0; } } m.faible += 1.9; }
+    g.act = (g.act + 1) % g.A.length; return S; }
+  /* trajet prévu, sans rien toucher à la partie */
+  function prevoit(g, ang, force, L = 430) { const a = g.A[g.act], b = {x: a.x, y: a.y, r: RB, vx: Math.cos(ang), vy: Math.sin(ang)}, P = [[a.x, a.y]]; let d = 0, touche = null, n = 0; const pasL = 3; while (d < L * (.55 + .45 * force) && n < 3) { b.x += b.vx * pasL; b.y += b.vy * pasL; d += pasL; let c = 0; if (b.x < MUR + RB || b.x > W - MUR - RB) { b.vx *= -1; c = 1; } if (b.y < MUR + RB || b.y > H - MUR - RB) { b.vy *= -1; c = 1; } for (const q of [...vivants(g), ...g.A.filter(z => z !== a)]) { const dx = b.x - q.x, dy = b.y - q.y, e = Math.hypot(dx, dy), R = RB + (q.k in B ? q.r * .9 : q.r); if (e < R) { const nx = dx / e, ny = dy / e, v = b.vx * nx + b.vy * ny; if (v < 0) { b.vx -= 2 * v * nx; b.vy -= 2 * v * ny; c = 1; if (!touche) touche = {x: b.x, y: b.y}; } } } if (c) { P.push([b.x, b.y]); n++; } else if (Math.round(d / pasL) % 4 === 0) P.push([b.x, b.y]); } return {P, touche}; }
+  return {W, H, MUR, RB, DT, BASE, TOUS, B, REGIONS, CLASSES, ARMES, neuf, combat, tire, pas, finTir, prevoit, vivants};
+})();
+if (typeof module !== 'undefined') module.exports = Rico;
