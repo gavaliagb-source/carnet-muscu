@@ -19,6 +19,8 @@ const Son = (() => {
   function grave(g = 1, f = 105, d = .32, t0 = 0) { const t = c.currentTime + t0, o = c.createOscillator(), v = c.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .4, t + d * .7); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.62 * g, t + .006); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v); v.connect(fin); o.start(t); o.stop(t + d + .02); }
   const GRAVE = {bombe: [.7, 95, .34], canon: [1.1, 120, .5], final: [1, 110, .6], enclume: [.9, 90, .4], mal: [.8, 85, .35], super: [.9, 70, .7, .3], rupture: [.7, 100, .35], boss: [.8, 70, .7]};
   const SP = {
+    /* gros coup : un grave qui pousse, du métal, puis l'écho */
+    fort: k => { emet('punch', {r: .78 - k * .06, g: 1.1 + k * .16}); emet('choc-metal', {r: .72, g: .45 + k * .1, t: .015}); if (k > 2) emet('enclume', {r: .8, g: .5, t: .02}); grave(.7 + k * .12, 120 - k * 9, .26 + k * .07); },
     choc: o => { const {n = 1, mat = 'poil', crit, x} = typeof o === 'object' ? o : {n: o}, k = n < 16 ? n - 1 : 10 + (n % 5), q = c.currentTime, vif = q - (DERN.corps || -1) < .16, no = Math.pow(2, (GAMME[k % 5] + 12 * Math.floor(k / 5)) / 12); DERN.corps = q;
       emet('punch', {x, r: 1.05 + Math.min(.1, n * .006), g: (vif ? .62 : .95) + Math.min(.25, n * .01) + (crit ? .35 : 0)}); if (!vif) emet('choc-' + mat, {x, g: crit ? .7 : .45});
       emet('elec', {g: (crit ? .95 : .5) + Math.min(.25, n * .015), r: no * .6, juste: 1, x, t: .008, court: vif ? .075 : 0}); if (crit) { emet('crit', {x, g: .95}); emet('choc-metal', {x, g: .7, r: 1.2}); emet('elec', {g: .7, r: no * .9, juste: 1, x, t: .05}); emet('elec', {g: .6, r: no * 1.2, juste: 1, x, t: .1}); grave(1, 130, .34); } },
