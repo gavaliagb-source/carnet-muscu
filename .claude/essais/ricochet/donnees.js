@@ -58,12 +58,12 @@ const CADEAUX = {
   sup: {n: ['Souffle', 'Second wind'], d: ['Un super tir de plus.', 'One more super shot.'], i: 'panda10b', f: r => r.supers++, n2: r => [r.supers, r.supers + 1]}
 };
 /* objectifs du jour : compteur, but, texte */
-const OBJ = {chocs: [80, ['Fais 80 chocs', 'Make 80 hits']], etoiles: [10, ['Touche 10 étoiles bleues', 'Hit 10 blue stars']], pouvoirs: [25, ['Déclenche 25 pouvoirs', 'Trigger 25 powers']], gagnes: [2, ['Réussis 2 niveaux', 'Clear 2 levels']], esquives: [5, ['Fais rater 5 coups aux monstres', 'Make monsters miss 5 times']], series: [3, ['Utilise 3 super tirs', 'Use 3 super shots']], combo: [1, ['Fais 12 chocs en un seul tir', 'Make 12 hits in one shot']], tues: [15, ['Bats 15 monstres', 'Beat 15 monsters']]}, PALIERS = [1500, 4000, 8000, 15000];
+const OBJ = {chocs: [80, ['Fais 80 chocs', 'Make 80 hits']], etoiles: [10, ['Touche 10 points faibles (x2)', 'Hit 10 weak spots (x2)']], pouvoirs: [25, ['Déclenche 25 pouvoirs', 'Trigger 25 powers']], gagnes: [2, ['Réussis 2 niveaux', 'Clear 2 levels']], esquives: [5, ['Fais rater 5 coups aux monstres', 'Make monsters miss 5 times']], series: [3, ['Utilise 3 super tirs', 'Use 3 super shots']], combo: [1, ['Fais 12 chocs en un seul tir', 'Make 12 hits in one shot']], tues: [15, ['Bats 15 monstres', 'Beat 15 monsters']]}, PALIERS = [1500, 4000, 8000, 15000];
 /* le village : zone du bâtiment sur l'image de 1080 x 1920, repère, matières, effet par niveau */
 const VILLAGE = {
   monument: {n: ['Monument', 'Monument'], b: [290, 62, 610, 702], p: [55, 30], m: ['minerai', 'bois', 'herbes'], e: n => T(`+${n * 10} % d'or dans les coffres`, `+${n * 10}% gold in chests`)},
   sanctuary: {n: ['Sanctuaire', 'Sanctuary'], b: [0, 350, 540, 606], p: [22, 43], m: ['herbes', 'bois'], e: n => T(`Tu commences chaque salle avec ${n * 2} de bouclier`, `You start every room with ${n * 2} shield`)},
-  runes: {n: ['Gemmes', 'Gems'], b: [614, 292, 466, 684], p: [82, 44], m: ['minerai', 'herbes'], e: n => T(`L'étoile bleue multiplie par ${(2 + n * .1).toFixed(1).replace('.', ',')}`, `The blue star multiplies by ${(2 + n * .1).toFixed(1)}`)},
+  runes: {n: ['Gemmes', 'Gems'], b: [614, 292, 466, 684], p: [82, 44], m: ['minerai', 'herbes'], e: n => T(`Le point faible multiplie par ${(2 + n * .1).toFixed(1).replace('.', ',')}`, `The weak spot multiplies by ${(2 + n * .1).toFixed(1)}`)},
   forge: {n: ['Forge', 'Forge'], b: [0, 848, 574, 474], p: [24, 63], m: ['minerai'], e: n => T(`Chaque choc fait ${(n * .6).toFixed(1).replace('.', ',')} de plus`, `Every hit deals ${(n * .6).toFixed(1)} more`)},
   alchemy: {n: ['Alchimiste', 'Alchemist'], b: [560, 868, 520, 492], p: [79, 65], m: ['herbes'], e: n => T(`Reprends ${3 + n} cœurs entre deux salles`, `Get ${3 + n} hearts back between rooms`)},
   house: {n: ['Maison', 'House'], b: [0, 1270, 530, 532], p: [23, 87], m: ['bois'], e: n => T(`${n * 2} cœurs de plus`, `${n * 2} more hearts`)},
