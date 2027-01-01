@@ -66,6 +66,9 @@ const CADEAUX = {
   cible: {n: ['Œil de lynx', 'Eagle eye'], d: ['Le point faible est bien plus large.', 'The weak spot is much wider.'], i: 'panda10a', un: 1, f: r => r.don.push('cible'), n2: () => []},
   double: {n: ['Reflet', 'Reflection'], d: ['Une deuxième bille part avec la tienne.', 'A second ball leaves with yours.'], i: 'paon1b', un: 1, f: r => r.don.push('double'), n2: () => []},
   echo: {n: ['Écho', 'Echo'], d: ['Chaque ami peut agir deux fois par tir.', 'Every friend can act twice per shot.'], i: 'lapin10b', un: 1, f: r => r.don.push('echo'), n2: () => []},
+  bande: {n: ['Par la bande', 'Bank shot'], d: ['Après 2 murs de suite, le prochain choc fait 2,5 fois plus.', 'After 2 walls in a row, the next hit deals 2.5 times more.'], i: 'renard5a', un: 1, f: r => r.don.push('bande'), n2: () => []},
+  eclat: {n: ['Éclat', 'Split'], d: ['Au 6e choc, la bille se sépare en deux.', 'On the 6th hit, the ball splits in two.'], i: 'souris10a', un: 1, f: r => r.don.push('eclat'), n2: () => []},
+  echappee: {n: ['Échappée', 'Breakout'], d: ['Un ami poussé hors du rouge explose autour de lui.', 'A friend pushed out of the red explodes.'], i: 'raton5a', un: 1, f: r => r.don.push('echappee'), n2: () => []},
   ailes: {n: ['Ailes', 'Wings'], d: ['La bille part 15 % plus vite et roule 30 % de plus.', 'The ball starts 15% faster and rolls 30% longer.'], i: 'ourson5b', un: 1, f: r => r.don.push('ailes'), n2: () => []}
 };
 /* objectifs du jour : compteur, but, texte */
