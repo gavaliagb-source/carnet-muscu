@@ -351,6 +351,7 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 ### 59e passe (31 déc. 2026, 20 h) : comparé au jeu modèle À CHAQUE FOIS (demande du propriétaire, 19 h 40)
 - Méthode : nouvelle conversation Gemini, mon film ralenti trois fois en pièce jointe + un vrai duel du jeu modèle par son lien vidéo, même tableau de sept notes pour les deux jeux. Première comparaison : beauté du plateau 8 contre 7,5 ; lisibilité 5 contre 9 ; encombrement 4,5 contre 8.
 - Lisibilité : familiers plus petits (0,85 case), pastille de rang en forme (rond, losange, écusson, hexagone, fleur, étoile, soleil), bord de la case à la couleur du rang et de plus en plus épais, couleur de l'espèce plus franche. Le chiffre de la règle (« +72 % ») seulement quand on touche le familier.
+- Trois comparaisons de suite (jeu modèle entre parenthèses) : plateau 8, 8, 8,5 (7 à 7,5) ; impact 6,5, 5, 6 (8) ; monstres 6, 4, 5,5 (7,5 à 8) ; lisibilité 5, 5, 4,5 (9) ; encombrement 4,5, 4, 4,5 (8). Après la troisième : un seul éclat par endroit toutes les 170 ms.
 - Chemin : chiffres de dégâts seulement sur les boss et les critiques (deux au plus), petits monstres qui rebondissent, boss qui soulèvent la poussière, recul des familiers à chaque tir.
 
 ### 58e passe (31 déc. 2026, 19 h 30) : on voit les familiers pendant les coups

@@ -158,11 +158,12 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
     cristal: {a: [[0.4, '#e8f4ff', 4]], e: [['#fff3c8', 6, 200, 3.6, 0]]},
     peinture: {b: [['#ff5f8a', 5, 160, 5], ['#ffd23f', 5, 140, 5], ['#4fc3ff', 5, 150, 5]]}
   };
-  let fort = -9e9;
+  let fort = -9e9, fortC = -9e9;
   /* L'impact : liste d'éclats à ajouter ; fx = {burst, ring, spark} donnés par garde-ui.js */
   function hit(k, p, c, fx, cr, dir) {
     if (fx.gl && GardeGL.ok()) {
       const e = E[k], g = cr ? 1.4 : e.l ? 1.12 : 0.88, n0 = performance.now(), D = Math.random, plein = n0 - fort < 170;   /* plusieurs coups au même endroit : un seul grand éclat, les autres ne lancent que des étincelles */
+      if (cr ? n0 - fortC < 140 : plein) { if (!cr) return; } if (cr) fortC = n0;   /* dix coups au même endroit : un seul éclat net, pas une boule blanche */
       if (!plein || cr) { fort = n0; fx.gl({t: 'gerbe', x: p.x, y: p.y, w: c * 0.48 * g, h: c * 0.48 * g, r: dir || 0, c: e.c, d: e.d, s: D()}, cr ? 0.34 : 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
       if (k === 'phoque' && !plein) fx.gl({t: 'pics', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, d: e.d, s: D()}, 0.45);   /* la boule de neige laisse ses cristaux */
       if (!plein || cr) fx.burst(p.x, p.y, e.c, cr ? 5 : 2, 140 * g, c * 0.06);   /* des morceaux qui retombent */
