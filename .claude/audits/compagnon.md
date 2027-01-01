@@ -348,6 +348,11 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 60e passe (31 déc. 2026, 20 h 30) : la forme de la case dit le rang
+- Quatre comparaisons de suite avec le jeu modèle donnaient 5 contre 9 en lisibilité, toujours pour la même raison. `GardeMap.jeton` : un jeton à plat aussi grand que la case (forme = rang, bord = couleur du rang, milieu = couleur de l'espèce). Il remplace la case colorée et le socle couché (le socle ne sert plus qu'à celui qu'on tient).
+- `files()` : trois files et un écart dans chaque file, seulement à l'écran (`f._dp`, `f._f`) ; le moteur garde `f.p`, donc les portées et l'équilibre ne changent pas.
+- Impacts selon la matière (`gerbe`, f : 0 étincelles, 2 glace, 3 feu, 4 venin ou éclaboussure), table `E`, champ `i`.
+
 ### 59e passe (31 déc. 2026, 20 h) : comparé au jeu modèle À CHAQUE FOIS (demande du propriétaire, 19 h 40)
 - Méthode : nouvelle conversation Gemini, mon film ralenti trois fois en pièce jointe + un vrai duel du jeu modèle par son lien vidéo, même tableau de sept notes pour les deux jeux. Première comparaison : beauté du plateau 8 contre 7,5 ; lisibilité 5 contre 9 ; encombrement 4,5 contre 8.
 - Lisibilité : familiers plus petits (0,85 case), pastille de rang en forme (rond, losange, écusson, hexagone, fleur, étoile, soleil), bord de la case à la couleur du rang et de plus en plus épais, couleur de l'espèce plus franche. Le chiffre de la règle (« +72 % ») seulement quand on touche le familier.
