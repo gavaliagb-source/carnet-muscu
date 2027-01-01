@@ -16,9 +16,10 @@ vec4 ton(float d,float e,float g,float w){float px=fwidthd(d);vec3 col=mix(D.rgb
 void main(){float k=A.y,s=A.z,f=A.w,asp=D.a,al=C.a;vec2 p=v;vec4 o=vec4(0);int t=int(A.x+.5);
 if(t==0){ /* comete : tete a droite, x de -asp a 1 ; la queue ondule et se dechire */
  float x=p.x*asp,y=p.y,q=clamp((asp-1.-x)/(2.*asp-1.),0.,1.);float nz=b(vec2(x*1.5+T*9.+s*9.,y*2.2+s*5.))-.5;y+=nz*q*.95+sin(x*2.4+T*22.+s*6.)*q*.16;
- float w=.56*pow(1.-q,.75);float dq=abs(y)-w;dq=max(dq,(x-(asp-1.)));vec2 hp=vec2(x-(asp-1.),p.y);float dh;
+ float w=.52*pow(1.-q,1.15);float dq=abs(y)-w;dq=max(dq,(x-(asp-1.)));vec2 hp=vec2(x-(asp-1.),p.y);float dh;
  if(f<.5)dh=length(hp)-.6;else if(f<1.5){vec2 z=abs(hp);dh=max(z.x*.62+z.y*1.25-.62,z.x-.95);}else if(f<2.5){float r=T*16.+s*6.;hp=mat2(cos(r),-sin(r),sin(r),cos(r))*hp;dh=st(hp,.84,2.9)-.04;}else if(f<3.5){dh=length(vec2(hp.x*.8,hp.y))-.52;}else{dh=9.;}
- float dt=min(dq+q*.12+max(0.,q-.35)*nz*1.7,dh);if(f>1.5&&f<2.5){o=ton(dq+q*.18+max(0.,q-.3)*nz*1.8,.13,4.5,.7)*.9;vec4 e=ton(dh,.13,4.5,1.);o=mix(o,e,clamp(e.a,0.,1.));}else o=ton(dt,.13,4.2,1.);}
+ float dt=min(dq+q*.12+max(0.,q-.35)*nz*1.7,dh);if(f>1.5&&f<2.5){o=ton(dq+q*.18+max(0.,q-.3)*nz*1.8,.13,4.5,.7)*.9;vec4 e=ton(dh,.13,4.5,1.);o=mix(o,e,clamp(e.a,0.,1.));}else o=ton(dt,.13,4.2,1.);
+ o*=1.-smoothstep(.18,.95,q)*.85;/* la queue s'efface : elle laisse voir les familiers dessous */}
 else if(t==1){ /* impact : pointes inegales qui jaillissent puis se vident par le centre */
  float r=length(p),an=fract(atan(p.y,p.x)/6.28318+s)*6.28318;float m=f<.5?9.:f<1.5?6.:f<2.5?5.:12.;float g=k<.25?k/.25:1.;float sp=abs(fract(an/6.28318*m+n(vec2(floor(an/6.28318*m),s*9.))*.35)-.5)*2.;float l=mix(.34,.95,pow(sp,f>2.5?1.3:2.4))*(.72+.5*h(vec2(floor(an/6.28318*m),s)));float R=l*(.35+.65*sqrt(g));float nz=b(vec2(cos(an),sin(an))*1.9+vec2(s*7.,r*2.-T*2.+s*7.))-.5;float d=r-R+nz*.16;float cr=smoothstep(.22,1.,k);d=max(d,(cr*1.02-r+nz*.55*cr)*step(.001,cr)-(1.-step(.001,cr)));o=ton(d,.085*(1.-k*.4),6.,1.)*(1.-smoothstep(.8,1.,k));float fl=smoothstep(.3,0.,k);o+=vec4(mix(C.rgb,vec3(1),.5)*exp(-r*r*7.)*fl*.9,fl*exp(-r*r*7.)*.3);}
 else if(t==2){ /* souffle : onde de lumiere fine et effilochee ; plus d'anneau plein a contour (31 dec. 2026, proprietaire : « trop plastique ») */
