@@ -4,7 +4,7 @@ const Fx = (() => {
   const pousse = p => { P.push({l: 1, v: 1.6, vx: 0, vy: 0, g: 0, r: 5, a: R() * 6.28, ...p}); if (!der) { der = performance.now(); requestAnimationFrame(peint); } };
   function peint(t) {
     const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round(b.width * d), H = Math.round(b.height * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const dt = t < stop ? 0 : Math.min(.04, (t - der) / 1000); der = t; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, b.width, b.height);
+    const dt = t < stop ? 0 : Math.max(0, Math.min(.04, (t - der) / 1000)); der = t; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, b.width, b.height);
     for (const p of P) if (p.k === 'fumee' && !(p.att > 0) && p.l > 0) { const q = 1 - p.l; x.globalAlpha = Math.min(1, p.l * 2.5); x.fillStyle = '#2a1710'; x.beginPath(); x.arc(p.x, p.y, p.r * (.5 + q * .8) * Math.min(1, p.l * 2.4) + 3, 0, 7); x.fill(); }
     for (const p of P) { if (p.att > 0) { p.att -= dt; continue; } p.l -= dt * p.v; if (p.l <= 0) continue; p.vy += p.g * dt; p.vx *= 1 - dt * (p.frein || 0); p.vy *= 1 - dt * (p.frein || 0); p.x += p.vx * dt; p.y += p.vy * dt; const q = 1 - p.l; x.globalAlpha = Math.min(1, p.l * (p.op || 2)); x.fillStyle = x.strokeStyle = p.c;
       if (p.k === 'img') { const i = lis(p.n); if (!i.complete || !i.naturalWidth) continue; const e = q < .22 ? .35 + .8 * (q / .22) : 1.15 - .1 * Math.min(1, (q - .22) * 2), z = p.r * e; x.globalAlpha = Math.min(1, p.l * 2.6); x.save(); x.translate(p.x, p.y); x.rotate(p.a + q * p.to); x.drawImage(i, -z / 2, -z / 2, z, z); x.restore(); continue; }
