@@ -164,7 +164,7 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
       if (!plein || cr) { fort = n0; fx.gl({t: 'gerbe', x: p.x, y: p.y, w: c * 0.62 * g, h: c * 0.62 * g, r: dir || 0, c: e.c, d: e.d, s: D()}, cr ? 0.34 : 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
       if (k === 'phoque' && !plein) fx.gl({t: 'pics', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, d: e.d, s: D()}, 0.45);   /* la boule de neige laisse ses cristaux */
       if (!plein || cr) fx.burst(p.x, p.y, e.c, cr ? 5 : 2, 140 * g, c * 0.06);   /* des morceaux qui retombent */
-      fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, a: 0.55}, 0.12); const b = D() * 6.28, n = cr ? 5 : 0; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
+      fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.5, h: c * 0.5, c: e.c, a: plein ? 0.2 : 0.45}, 0.12); const b = D() * 6.28, n = cr ? 5 : 0; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
     const h = T[k].h, g = cr ? 1.5 : 1, H = HIT[h];
     if (H) { (H.a || []).forEach(a => fx.ring(p.x, p.y, c * a[0] * g, a[1], a[2])); (H.b || []).forEach(a => fx.burst(p.x, p.y, a[0], a[1], a[2] * g, a[3])); (H.e || []).forEach(a => fx.spark(p.x, p.y, a[0], a[1], a[2] * g, a[3], a[4])); if (H.t) fx.shake(H.t * g); return; }
     if (h === 'etoiles') { fx.ring(p.x, p.y, c * 0.38 * g, '#ffe07a', 3); fx.spark(p.x, p.y, '#ffe07a', 5, 190 * g, 4.5, 1); }

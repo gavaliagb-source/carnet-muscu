@@ -637,7 +637,7 @@ let essai = '';
         else if (e.t === 'kill' && (e.type === 'n' || e.type === 'f' || e.type === 'e')) { const a = pathOf(geoB, e.p); parts.push({orb: 1, x: a.x, y: a.y, x1: mine.x, y1: mine.y, l: 0.55, m: 0.55, c: '#ff8a8a'}); killWait(e, 1); }
         else if (e.t === 'leak') { const a = pathOf(geoB, 1); ringFx(a.x, a.y, geoB.pw * 1.4, '#ff8a8a', 4); float(t('Touché', 'Hit'), a.x - geoB.pw, a.y - geoB.pw * 0.6, '#ffb4a8', 13); GardeSons.vie(false); }
         else if (e.t === 'hero') cutShow(rival.hero, 1); }
-      { const n = performance.now(); if (recu >= 3 && n - recuT > 1600) { float('+' + recu + ' ' + t('du rival', 'from rival'), mine.x + geo.pw * 0.75 + 48, mine.y + geo.cell * 0.1, '#fff', 13); if (texts.length) texts[texts.length - 1].pil = '#c93a34'; recu = 0; recuT = n; } }
+      { const n = performance.now(); if (recu >= 3 && n - recuT > 1600) { float('+' + recu + ' ' + t('du rival', 'from rival'), mine.x + geo.pw * 0.75 + 48, mine.y - geo.cell * 0.3, '#ffd9cf', 12); if (texts.length) texts[texts.length - 1].pil = '#5c2430'; recu = 0; recuT = n; } }
       duel.bev.length = 0; }
     const g = geo;
     for (const e of st.ev) {
@@ -697,9 +697,9 @@ let essai = '';
   }
   /* Mes coups : un seul chiffre par monstre à la fois, les coups rapprochés s'y ajoutent ; un coup critique a le sien, en or */
   function dmg(s, f, p) { const g = geo, h = GardeMap.size(f) * g.k, v = s.d * gros(), n = performance.now();
-    if (s.cr) { texts = texts.filter(q => !(q.cr && Math.abs(q.x - p.x) < 46 && Math.abs(q.y - (p.y - h - 18)) < 24)); texts.push({s: fmt(v), x: p.x, y: p.y - h - 18, c: '#ffd23e', z: Math.max(17, 37 * g.k), l: 0.7, m: 0.7, cr: 1, dm: 1}); return; }
+    if (s.cr) { texts = texts.filter(q => !(q.cr && Math.abs(q.x - p.x) < 46 && Math.abs(q.y - (p.y - h - 18)) < 24)); texts.push({s: fmt(v), x: p.x, y: p.y - h - 18, c: '#ffd23e', z: Math.max(15, 30 * g.k), l: 0.7, m: 0.7, cr: 1, dm: 1}); return; }
     if (f.type === 'n' || f.type === 'f' || f.type === 'x' || f.type === 'o') return;   /* leur barre suffit : ces chiffres-là cachaient les monstres eux-mêmes */
-    let q = f._n; if (!q || q.l <= 0 || n - q.n > 260) { q = f._n = {v: 0, n, x: p.x, y: p.y - h, c: '#fff', z: Math.max(12, 25 * g.k), l: 0.6, m: 0.6, dm: 1, up: 0}; q.l = q.m = 0.45; { const W6 = texts.filter(o => o.dm && !o.cr); if (W6.length >= 3) texts.splice(texts.indexOf(W6[0]), 1); } while (q.up < 3 && texts.some(o => o.dm && !o.cr && Math.abs(o.x - q.x) < 48 && Math.abs(o.y - (q.y - q.up * 13)) < 11)) q.up++; if (texts.length < 60) texts.push(q); } q.v += v; q.s = fmt(q.v); q.l = q.m; q.x = p.x; q.y = p.y - h - q.up * 13; }
+    let q = f._n; if (!q || q.l <= 0 || n - q.n > 260) { q = f._n = {v: 0, n, x: p.x, y: p.y - h, c: '#fff', z: Math.max(11, 20 * g.k), l: 0.6, m: 0.6, dm: 1, up: 0}; q.l = q.m = 0.45; { const W6 = texts.filter(o => o.dm && !o.cr); if (W6.length >= 3) texts.splice(texts.indexOf(W6[0]), 1); } while (q.up < 3 && texts.some(o => o.dm && !o.cr && Math.abs(o.x - q.x) < 48 && Math.abs(o.y - (q.y - q.up * 13)) < 11)) q.up++; if (texts.length < 60) texts.push(q); } q.v += v; q.s = fmt(q.v); q.l = q.m; q.x = p.x; q.y = p.y - h - q.up * 13; }
   /* ce que GardeTirs peut ajouter à l'écran ; spark : éclats qui filent droit (st = en étoile) */
   const TIR_FX = {gl: (o, l) => { if (parts.length < 380) parts.push({gl: o, x: o.x, y: o.y, l, m: l}); }, trait: (x, y, a, v, z, c) => { if (parts.length < 380) parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.3, m: 0.3, z, c, g: 0, sp: 3, a}); }, ring: (...a) => ringFx(...a), burst: (...a) => burst(...a), shake: n => { shake = Math.max(shake, n); }, spark: (x, y, c, n, v, z, star5) => { if (parts.length > 320) return; const a0 = Math.random() * 6.28; for (let j = 0; j < n; j++) { const a = a0 + j * 6.283 / n; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.34, m: 0.34, z, c, g: 0, sp: star5 ? 2 : 1, a}); } }};
   function land(s, f, p) {

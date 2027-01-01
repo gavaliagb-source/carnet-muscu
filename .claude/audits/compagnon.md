@@ -349,7 +349,7 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
 ### 58e passe (31 déc. 2026, 19 h 30) : on voit les familiers pendant les coups
-- Gemini, deux conversations neuves de suite : « impact 3, encombrement 3 ». Traînées raccourcies et qui s'effacent (`comete`), coup qui part du bord de la case, éclat de départ au plus trois fois par seconde, impact en `gerbe` (sorte 11 du shader, étincelles dans le sens du coup) au lieu d'une étoile, éclats radiaux seulement sur un critique. Cases un cran plus sombres. Butin du coffre qui retombe à côté.
+- Gemini, deux conversations neuves de suite : « impact 3, encombrement 3 ». Traînées raccourcies et qui s'effacent (`comete`), coup qui part du bord de la case, éclat de départ au plus trois fois par seconde, impact en `gerbe` (sorte 11 du shader, étincelles dans le sens du coup) au lieu d'une étoile, éclats radiaux seulement sur un critique. Terrain entier assombri d'un cran (`paint`, multiplication, `m.nuit` pour une map qui voudrait sa propre teinte) : sol sombre, familiers clairs, coups vifs. Chiffres de dégâts plus petits. Butin du coffre qui retombe à côté.
 - À garder : un effet de plus sur un impact ne se juge que sur un duel filmé à la vague 4 ou plus, jamais sur un seul tir.
 
 ### 57e passe (31 déc. 2026, 19 h) : la matière des menus

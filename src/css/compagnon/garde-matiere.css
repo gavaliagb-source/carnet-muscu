@@ -85,3 +85,4 @@
 .gv.me .gv-h { top: 21%; } .gx-vs .gx-ec { top: 48.5%; }
 /* le butin saute au-dessus du coffre et retombe à côté, avec son ombre : plus rien de collé sur le coffre */
 .gx-fly img { filter: drop-shadow(0 5px 3px rgba(15, 11, 44, .6)) drop-shadow(0 0 5px rgba(255, 214, 120, .55)); } .gx-cofre.ouv .gx-fly i { animation-name: gx-vol2; animation-duration: 1.3s; } @keyframes gx-vol2 { 0% { transform: scale(.25); opacity: 0; } 8% { opacity: 1; } 45% { transform: translate(var(--x), calc(var(--y) - 34px)) rotate(var(--r)) scale(1.18); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(calc(var(--x) * 1.5), 150px) rotate(calc(var(--r) * 1.8)) scale(.9); opacity: 0; } }
+.gd-end:not(.gx-cofre) .gd-gain { background: none !important; border: 0; box-shadow: none; padding: 2px 0 !important; overflow: visible; }
