@@ -60,3 +60,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #sup span{display:grid;line-height:1.05;text-align:center}#sup small{font-size:13px;color:#ffe9a8}
 #heros .bande{background:url(img/bois-ambre.webp) center/100% 100%!important;border:0!important}
 #haut{position:relative}#haut .coeur{position:absolute;left:62px;top:50%;width:34px;height:34px;transform:translateY(-50%);fill:#ff4b4b;stroke:#1a0f14;stroke-width:2.2;stroke-linejoin:round}#haut .hp{margin-left:14px}
+#heros .tout{position:absolute;inset:0}#heros .bande{transform:rotate(-4deg)}#heros .tout b{position:absolute;right:7%;top:42%;font:400 36px Lil;color:#fff;-webkit-text-stroke:8px #1a0f1c;paint-order:stroke fill;transform:rotate(-4deg)}#sup.stop{color:#fff}
