@@ -13,15 +13,17 @@ s=s[:a]+'''  function rangDraw(u, a, now) {
   const os = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   function pantin(u, a, now, D, an, asleep, lifted) {
     const P = PART[u.k], B = img('assets/essai/' + u.k + '-c.webp'), O = img('assets/essai/' + u.k + '-o.webp'); if (!P || !B || !O) return false;
-    const q = (now - (an.at || -9e9)) / 460, on = q >= 0 && q < 1, W = now / 1000 + (an.ph || 0), l = asleep ? 0 : 1, dx = an.dx || 0, dy = an.dy || 0;
-    let bx = 0, by = Math.sin(W * 3.1) * 0.006 * l, br = Math.sin(W * 1.7) * 0.03 * l, sx = 1 - Math.sin(W * 3.1) * 0.012, sy = 1 + Math.sin(W * 3.1) * 0.018, ox = 0, oy = Math.sin(W * 3.1 - 0.9) * 0.012 * l, or = Math.sin(W * 1.7 - 0.8) * 0.06 * l, oz = 1;
-    if (on) { const arme = os(0, 0.3, q) * (1 - os(0.34, 0.5, q)), coup = os(0.34, 0.46, q) * (1 - os(0.52, 1, q)), rb = q > 0.5 ? Math.sin((q - 0.5) * 22) * (1 - q) * 0.12 : 0;
-      if (u.k === 'panthere') { oy -= arme * 0.2; or -= arme * 0.5 - coup * 0.9; oz += arme * 0.1; ox += dx * coup * 0.16; oy += dy * coup * 0.12; br -= arme * 0.12 - coup * 0.14; }
-      else if (u.k === 'souris') { oz += arme * 0.12 + coup * 0.34; oy -= arme * 0.06 + coup * 0.1; or += Math.sin(q * 40) * 0.1 * coup; sx += coup * 0.06; sy -= coup * 0.08; by += coup * 0.03; }
-      else if (u.k === 'blaireau') { oy -= arme * 0.56 - coup * 0.06; oz += arme * 0.08; sy += arme * 0.1 - coup * 0.16; sx -= arme * 0.06 - coup * 0.13; by -= arme * 0.03 - coup * 0.04; }
-      else if (u.k === 'panda') { oy += arme * 0.07 - coup * 0.13; oz += coup * 0.08 - arme * 0.06; or += dx * (arme * -0.12 + coup * 0.22); br += dx * (coup * 0.12 - arme * 0.1); by += arme * 0.025 - coup * 0.03; }
-      else { const v = os(0, 0.55, q) * (1 - os(0.55, 1, q)); const lance = os(0.3, 0.5, q) * (1 - os(0.5, 0.56, q)), rev = os(0.62, 1, q); oy += v * 0.05 - lance * 0.16; ox += dx * lance * 0.3; or += Math.sin(q * 34) * 0.16 * v; oz = q > 0.5 && q < 0.62 ? 0.01 : q >= 0.62 ? rev * (1 + Math.sin(rev * Math.PI) * 0.25) : 1 + v * 0.16; sy += v * 0.07; sx -= v * 0.04; br += Math.sin(q * 30) * 0.05 * (1 - q); }
-      bx += dx * (coup * 0.07 - arme * 0.05); by += dy * (coup * 0.05 - arme * 0.03); sy += rb; sx -= rb * 0.7; }
+    const q = (now - (an.at || -9e9)) / 440, on = q >= 0 && q < 1, W = now / 1000 + (an.ph || 0), l = asleep ? 0 : 1, dx = an.dx || 0, dy = an.dy == null ? -1 : an.dy;
+    let bx = 0, by = Math.sin(W * 3.1) * 0.01 * l, br = Math.sin(W * 1.7) * 0.035 * l, sx = 1 - Math.sin(W * 3.1) * 0.016, sy = 1 + Math.sin(W * 3.1) * 0.024, ox = 0, oy = Math.sin(W * 3.1 - 0.9) * 0.016 * l, or = Math.sin(W * 1.7 - 0.8) * 0.07 * l, oz = 1;
+    /* trois temps francs : élan (130 ms), coup (45 ms), retour qui rebondit (260 ms) */
+    if (on) { const E = os(0, 0.3, q) * (1 - os(0.3, 0.4, q)), C = os(0.3, 0.4, q) * (1 - os(0.48, 0.8, q)), R = q > 0.48 ? Math.sin((q - 0.48) * 20) * (1 - q) * 0.22 : 0, part = q > 0.4 && q < 0.66 ? 0 : q >= 0.66 ? os(0.66, 0.9, q) * (1 + Math.sin(os(0.66, 1, q) * Math.PI) * 0.3) : 1;
+      bx += dx * (C * 0.13 - E * 0.07); by += dy * (C * 0.11 - E * 0.06); sx += E * 0.1 - C * 0.1 - R * 0.6; sy += -E * 0.13 + C * 0.15 + R; br += dx * (C * 0.16 - E * 0.12);
+      if (u.k === 'panthere') { ox += -dx * E * 0.12 + dx * C * 0.34; oy += -E * 0.2 + dy * C * 0.3; or += -E * 0.7 * (dx < 0 ? -1 : 1) + C * 1.2 * (dx < 0 ? -1 : 1); oz = part * (1 + E * 0.3 + C * 0.25); }
+      else if (u.k === 'souris') { oy -= E * -0.03 + C * 0.13; oz = 1 - E * 0.18 + C * 0.75; or += Math.sin(q * 46) * 0.16 * C; }
+      else if (u.k === 'blaireau') { oy += -E * 0.5 + C * 0.1 + dy * C * 0.12; ox += dx * C * 0.16; oz = part * (1 + E * 0.16 + C * 0.3); sy -= C * 0.24; sx += C * 0.22; }
+      else if (u.k === 'panda') { ox += dx * (C * 0.16 - E * 0.1); oy += dy * (C * 0.16 - E * 0.1) - C * 0.03; oz = 1 - E * 0.14 + C * 0.3; or += dx * (C * 0.35 - E * 0.25); }
+      else { ox += -dx * E * 0.1 + dx * C * 0.36; oy += E * 0.05 + dy * C * 0.32; or += Math.sin(q * 50) * 0.2 * E + C * 0.8; oz = part * (1 + E * 0.35 + C * 0.2); } }
+    if (oz < 0.02) oz = 0.02;
     cx.save(); if (asleep) cx.globalAlpha = 0.8; cx.translate(a.x, a.y + (lifted ? -8 : 0)); const pose = (im, h, x, y, r, kx, ky, pv) => { const H = D * h, w = H * im.width / im.height; cx.save(); cx.translate(x * D, (y + h * pv) * D); cx.rotate(r); cx.scale(kx, ky); cx.drawImage(im, -w / 2, -H * (0.5 + pv), w, H); cx.restore(); };
     pose(B, P[0], bx, P[1] + by, br, sx, sy, 0.42); pose(O, P[2], ox + bx * 0.6, P[3] + oy + by, or, oz, oz, 0); cx.restore(); return true; }
 '''+s[b:]
@@ -32,4 +34,23 @@ s=s[:a]+"bd = rond(u.k, Math.min(g.cell, g.ch * 1.06) * 0.47, g.d || (duel ? map
 t="    if (im) { const TI = GardeTirs.T[u.k], mq"
 assert s.count(t)==1
 s=s.replace(t,"    if (PART[u.k] && pantin(u, {x: a.x, y: a.y - hop * g.cell * 0.3 - (ch ? ch.h * g.cell : 0)}, now, Math.min(g.cell, g.ch * 1.06) * 0.94 * Math.min(1.15, born) * (lifted ? 1.12 : 1), an, asleep, lifted)) ;\n"+t.replace('if (im)','else if (im)'))
+
+# le halo blanc du jeton, moins fort
+s=s.replace("cx.globalAlpha *= (tir - 0.35) * 0.9;","cx.globalAlpha *= (tir - 0.35) * 0.3;")
+s=s.replace("n - an.at < 260","n - an.at < 420")
+# le tir part au moment du coup, et rien ne passe par-dessus un familier
+s=s.replace("shots = shots.filter(s => { s.l += dt; return !drawShot(s); });","horsJetons(() => { shots = shots.filter(s => { if (!s._r) { s._r = 1; s.l -= 0.14; } s.l += dt; return s.l < 0 || !drawShot(s); }); });")
+t="GardeGL.pose(cx, W, H, now, Math.min(1.5, qual)); ondeDraw(now);"; assert t in s
+s=s.replace(t,"horsJetons(() => { GardeGL.pose(cx, W, H, now, Math.min(1.5, qual)); ondeDraw(now); });")
+t="objs.forEach(o => o(cx)); objs.length = 0; parts = parts.filter"; assert t in s
+s=s.replace(t,"horsJetons(() => objs.forEach(o => o(cx))); objs.length = 0; parts = parts.filter")
+t="  function draw(now, dt) {"; assert s.count(t)==1
+s=s.replace(t,"""  function horsJetons(f) { cx.save(); cx.beginPath(); cx.rect(-50, -50, W + 100, H + 100); const G0 = geo, tour = (G, L) => { if (!G || !L) return; geo = G; const r = Math.min(G.cell, G.ch * 1.06) * 0.47; L.forEach((u, i) => { if (!u || (drag && drag.on && drag.i === i && G === G0)) return; const a = slotXY(i); cx.moveTo(a.x + r, a.y); cx.arc(a.x, a.y, r, 0, 7); }); geo = G0; }; tour(geo, st.grid); if (duel && geoB) tour(geoB, duel.b.grid); cx.clip('evenodd'); try { f(); } finally { cx.restore(); } }
+"""+t)
+# l'anneau de Tictac : fin, pale, derriere les familiers
+t="if (p.cer) { const e = 1 - a * a * a, r = p.r * e, w = 4 + 11 * a;"; i=s.index(t); j=s.index("}",i)+1
+s=s[:i]+"if (p.cer) horsJetons(() => { const e = 1 - a * a * a, r = p.r * e; cx.globalAlpha = Math.min(0.55, a * 1.1); cx.strokeStyle = p.c; cx.lineWidth = 2 + 6 * a; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 7); cx.stroke(); cx.globalAlpha *= 0.3; cx.lineWidth = 8 + 16 * a; cx.stroke(); });"+s[j:]
+# pastilles de dalle : petit symbole seul, dans le coin
+t="mini || sel === d[k] || now - ((anim.get(u) || {}).txT || 0) < 1300)"; assert t in s
+s=s.replace(t,"true)").replace("GardeDalles.coin(cx, k, a.x, a.y, g.cell, g.ch,","GardeDalles.coin(cx, k, a.x - g.cell * 0.09, a.y - g.ch * 0.1, g.cell * 0.9, g.ch * 0.9,")
 open(p,'w').write(s)
