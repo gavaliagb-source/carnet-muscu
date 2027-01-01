@@ -93,3 +93,19 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 @keyframes pret{50%{filter:brightness(1.18) drop-shadow(0 0 9px #ffb43c)}}
 @media (prefers-reduced-motion:reduce){#sup{animation:none!important}}
 .nb{-webkit-text-stroke:6px #1a0f1c;paint-order:stroke fill;text-shadow:0 3px 4px #000a}
+#haut .hp u{position:absolute;inset:0 auto 0 0;background:#ffe2b0;transition:width .7s .45s ease-in}
+/* super tir : le héros et son familier prennent tout l'écran */
+#heros>*{position:absolute}
+#heros .nuit{inset:0;background:radial-gradient(circle at 60% 46%,#0b0814aa,#0b0814f2 75%)}
+#heros .rayons{left:-60%;top:-20%;width:220%;aspect-ratio:1;background:repeating-conic-gradient(color-mix(in srgb,var(--c) 75%,transparent) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000a 6%,#0006 35%,transparent 62%);mask:radial-gradient(circle,#000a 6%,#0006 35%,transparent 62%)}
+#heros .lignes{inset:0;background:repeating-linear-gradient(83deg,transparent 0 34px,#fff3 34px 36px,transparent 36px 71px,#fff2 71px 74px)}
+#heros .bande{left:-10%;right:-10%;top:41%;height:24%;background:linear-gradient(#ffe9b8,#c98b2b 7%,#2a1710 9%,#1c2530 30% 70%,#2a1710 91%,#c98b2b 93%,#ffe9b8)!important;border:0!important;transform:rotate(-7deg)}
+#heros .bande{z-index:1}#heros .star,#heros>b,#heros .flash{z-index:2}
+#heros .grand{left:-8%;top:auto;bottom:51%;width:86%;height:auto;margin:0;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 10px 8px #000b)}
+#heros .star{left:auto;right:3%;top:30%;width:36%;border-radius:50%;background:radial-gradient(#fff8,transparent 68%)}
+#heros .star .ar{width:52%;height:52%;inset:auto 24% -6% auto}
+#heros>b{right:5%;top:52%;font:400 44px/1 Lil;color:#fff3c8;-webkit-text-stroke:9px #1a0f1c;paint-order:stroke fill;text-align:right}
+#heros>b:last-child{top:52%}
+#heros>b small{display:block;font-size:22px;color:#ffc94d;margin-top:4px}
+#heros .flash{inset:0;background:#fff}
+@media (prefers-reduced-motion:reduce){#heros .flash,#heros .rayons{display:none}}

@@ -26,7 +26,7 @@ const Son = (() => {
       emet('elec', {g: (crit ? .95 : .5) + Math.min(.25, n * .015), r: no * .6, juste: 1, x, t: .008, court: vif ? .075 : 0}); if (crit) { emet('crit', {x, g: .95}); emet('choc-metal', {x, g: .7, r: 1.2}); emet('elec', {g: .7, r: no * .9, juste: 1, x, t: .05}); emet('elec', {g: .6, r: no * 1.2, juste: 1, x, t: .1}); grave(1, 130, .34); } },
     mur: (o = {}) => { const v = c.currentTime - (DERN.corps || -1) < .2 || c.currentTime - (DERN.murs || -1) < .2; DERN.murs = c.currentTime; emet('mur-' + (o.lieu || 'n'), {x: o.x, g: (v ? .3 : .68) * (.5 + Math.min(1, (o.v || 400) / 900) * .7)}); },
     /* rafale d'un pouvoir : de petits coups qui montent */
-    frappe: i => { emet('choc-poil', {g: .55, r: 1.1 + (i || 0) * .09}); emet('lame', {g: .2, r: .9 * Math.pow(2, GAMME[(i || 0) % 5] / 12), juste: 1}); },
+    frappe: i => { const k = i || 0; emet('punch', {g: .42, r: 1.25 + k * .05}); emet('elec', {g: .3, r: .6 * Math.pow(2, (GAMME[k % 5] + 12 * Math.floor(k / 5)) / 12), juste: 1, court: .06}); },
     tambour: n => emet('tambour', {r: 1 - (n || 0) * .05}), palier: n => emet('palier', {r: Math.pow(2, GAMME[Math.floor(Math.min(n || 5, 24) / 5)] / 12) * .89, juste: 1}), lance: f => emet('lance', {r: .85 + .3 * (f === undefined ? 1 : f)}), pose: n => emet('pose', {r: Math.pow(2, (n || 0) * 3 / 12)}), fleche: n => emet('fleche', {r: 1 + Math.min(n || 0, 8) * .03})
   };
   /* le vrai bruit donne le corps, la note calculée donne la joie */
