@@ -59,7 +59,14 @@ const CADEAUX = {
   pow: {n: ['Complicité', 'Teamwork'], d: ['Les pouvoirs de tes familiers font 25 % de plus.', 'Your familiars\' powers deal 25% more.'], i: 'rhino10b', f: r => r.pv.pow += .25, n2: r => [Math.round(r.pv.pow * 100) + ' %', Math.round(r.pv.pow * 100 + 25) + ' %']},
   me: {n: ['Tisane', 'Herbal tea'], d: ['Reprends 8 cœurs.', 'Get 8 hearts back.'], i: 'herisson1b', f: r => r.me = Math.min(r.max, r.me + 8), n2: r => [r.me, Math.min(r.max, r.me + 8)]},
   max: {n: ['Gros bras', 'Big arms'], d: ['5 cœurs de plus jusqu\'à la fin.', '5 more hearts until the end.'], i: 'blaireau5b', f: r => { r.max += 5; r.me += 5; }, n2: r => [r.max, r.max + 5]},
-  sup: {n: ['Souffle', 'Second wind'], d: ['Un super tir de plus.', 'One more super shot.'], i: 'panda10b', f: r => r.supers++, n2: r => [r.supers, r.supers + 1]}
+  sup: {n: ['Souffle', 'Second wind'], d: ['Un super tir de plus.', 'One more super shot.'], i: 'panda10b', f: r => r.supers++, n2: r => [r.supers, r.supers + 1]},
+  orage: {n: ['Orage', 'Storm'], d: ['Tous les 5 chocs, la foudre frappe tous les monstres.', 'Every 5 hits, lightning strikes every monster.'], i: 'globelin1a', un: 1, f: r => r.don.push('orage'), n2: () => []},
+  braise: {n: ['Braise', 'Ember'], d: ['Chaque mur touché renforce la bille.', 'Every wall you hit makes the ball stronger.'], i: 'blaireau10a', un: 1, f: r => r.don.push('braise'), n2: () => []},
+  rosee: {n: ['Rosée', 'Dew'], d: ['Toucher un point faible rend 1 cœur, 3 fois par tir.', 'Hitting a weak spot gives 1 heart, 3 times a shot.'], i: 'ecureuil15', un: 1, f: r => r.don.push('rosee'), n2: () => []},
+  cible: {n: ['Œil de lynx', 'Eagle eye'], d: ['Le point faible est bien plus large.', 'The weak spot is much wider.'], i: 'panda10a', un: 1, f: r => r.don.push('cible'), n2: () => []},
+  double: {n: ['Reflet', 'Reflection'], d: ['Une deuxième bille part avec la tienne.', 'A second ball leaves with yours.'], i: 'paon1b', un: 1, f: r => r.don.push('double'), n2: () => []},
+  echo: {n: ['Écho', 'Echo'], d: ['Chaque ami peut agir deux fois par tir.', 'Every friend can act twice per shot.'], i: 'lapin10b', un: 1, f: r => r.don.push('echo'), n2: () => []},
+  ailes: {n: ['Ailes', 'Wings'], d: ['La bille part plus vite et roule plus longtemps.', 'The ball starts faster and rolls longer.'], i: 'ourson5b', un: 1, f: r => r.don.push('ailes'), n2: () => []}
 };
 /* objectifs du jour : compteur, but, texte */
 const OBJ = {chocs: [80, ['Fais 80 chocs', 'Make 80 hits']], etoiles: [10, ['Touche 10 points faibles (x2)', 'Hit 10 weak spots (x2)']], pouvoirs: [25, ['Déclenche 25 pouvoirs', 'Trigger 25 powers']], gagnes: [2, ['Réussis 2 niveaux', 'Clear 2 levels']], esquives: [5, ['Fais rater 5 coups aux monstres', 'Make monsters miss 5 times']], series: [3, ['Utilise 3 super tirs', 'Use 3 super shots']], combo: [1, ['Fais 12 chocs en un seul tir', 'Make 12 hits in one shot']], tues: [15, ['Bats 15 monstres', 'Beat 15 monsters']]}, PALIERS = [1500, 4000, 8000, 15000];
