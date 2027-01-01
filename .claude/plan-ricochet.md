@@ -30,3 +30,4 @@ Vérifications (`node`) : `simtest.js` (règles), `simule.js` (réussite par niv
 4. `S.rico` petit : étoiles, niveaux et éclats des familiers, partie en cours. Migration et fusion entre appareils (audit `synchro`).
 5. Textes par `T()`, tests, trois plateformes, images et musiques en cache à la demande (8 Mo).
 Musiques et images : faites avec Gemini cette nuit pour ce jeu.
+- 1er janvier, version 42 : le plateau ne disparaît plus une image quand le bouton change de taille (`taille` redessine aussitôt), les effets ne peuvent plus figer (temps négatif), frein net, perte par coup plafonnée à 40 %, flèche exacte de l'ami poussé (`pousse` joue le tir sur une copie), super tir en feu, musiques forêt et glace plus nerveuses. Contrôle d'un film : chercher une image isolée différente de ses deux voisines.
