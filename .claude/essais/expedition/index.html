@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&display=swap"><link rel="stylesheet" href="style.css"></head>
 <body><main id="jeu">
-<section class="ecran" id="accueil"><div class="fond" style="background-image:url(img/refuge.webp)"></div><div class="haut"><div class="dr" data-outils></div></div><div class="corps"><h1>L'Expédition</h1><p class="ct">L'ordre de tes familiers change tout.</p><div id="regions" style="display:contents"></div></div></section>
+<section class="ecran" id="accueil"><div class="fond" style="background-image:url(img/refuge.webp)"></div><div class="haut"><div class="dr" data-outils></div></div><div class="corps"><h1 id="titre">L'Expédition</h1><p class="ct" id="sous"></p><div id="regions" style="display:contents"></div></div></section>
+<section class="ecran" id="equipe"><div class="fond"></div><div class="haut"></div><div id="eqc"></div></section>
 <section class="ecran" id="carte"><div class="fond"></div><div class="haut"></div><div class="rel"></div><div class="piste"></div></section>
 <section class="ecran" id="combat"><div class="sc"><div id="zoom"><div id="decor"></div><canvas id="amb"></canvas><div id="bete"><div class="ombre"></div><img alt=""></div></div><div id="dedans"><div class="haut"></div><div class="rel"></div><div id="annonce"></div></div><div id="vie"><div id="etats"></div><div class="b"><i class="p"></i><i class="v"></i><i class="s"></i><span></span></div></div><div id="places"></div></div>
 <div id="bas"><div id="prevu" aria-live="polite"></div><div id="main"></div><div id="act"><button class="bois v" id="serie"></button><button class="bois" id="go">Attaquer</button></div></div></section>
