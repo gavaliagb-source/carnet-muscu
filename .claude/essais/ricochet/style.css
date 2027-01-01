@@ -52,3 +52,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #astuce b{font-family:Lil;font-weight:400;color:var(--or)}
 .bete{display:block;font:400 15px Lil;color:#ffd98a}.bete img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#2f2858}.bete.non img{background:none;filter:brightness(0) invert(.28)}.inconnu .grand{filter:brightness(0) invert(.32)}.panneau .bois img{width:34px;height:34px}.bete.non{color:#8a83a8}
 .x2{justify-self:center;width:42px;height:46px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(#d8fbff,#62d6f5 48%,#35b4e0 50%,#1b78b4);font:400 20px/46px Lil;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000}
+.loi{background:#2f2858;border:2px solid var(--or);border-radius:14px;padding:8px 10px;font-size:15px}.loi b{display:block;color:var(--or);font:400 19px Lil}
