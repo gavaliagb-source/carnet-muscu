@@ -33,3 +33,19 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - 1er janvier, version 42 : le plateau ne disparaît plus une image quand le bouton change de taille (`taille` redessine aussitôt), les effets ne peuvent plus figer (temps négatif), frein net, perte par coup plafonnée à 40 %, flèche exacte de l'ami poussé (`pousse` joue le tir sur une copie), super tir en feu, musiques forêt et glace plus nerveuses. Contrôle d'un film : chercher une image isolée différente de ses deux voisines.
 - 1er janvier, 15 h 30, version 53. Le propriétaire a joué : « c'est le fun », mais trop facile (dernier boss battu sans améliorations). Courbe refaite et calibrée avec `expert.js` (joueur très fort) et `simprog.js 3 12` (joueur moyen) : régler `DUR` dans `moteur.js`. Boucliers (`bou`), petit qui garde le gros (`garde`), jumeaux qui se relèvent (`jum`), descente sans fin (`etage`), familiers conseillés (`conseil`), nouveaux portraits de héros.
 - Leçons du jeu modèle (étudié sur vidéos) : 20 à 250 coups par tir, pouvoirs d'amis = la moitié des dégâts, point faible x3, niveaux durs = casse-têtes, parties à plusieurs côte à côte, rejouer un boss pour l'obtenir, parties de 1 à 7 minutes. Reste à faire : jouer à deux, point faible plus payant, pouvoirs d'amis plus gros, montée des notes.
+
+## v55 à v58 (1er janv. 2027, 16 h 30)
+- Menus en bois peint (cadre, tente, icônes), sentier sur la carte, écran de défaite au feu de camp.
+- Zones rouges hachurées, sol adouci, murs qui s'allument, anneaux de jetons par rôle, bille visible à travers les effets.
+- Règles : chaîne complète (tous les amis en un tir, dernier pouvoir x2), salle éclair (3 tirs ou moins, butin +25 %), poison + baril x2, cadeaux « Par la bande », « Éclat », « Échappée ».
+- Musique de combat du Bois refaite, musique de danger sous le tiers des cœurs.
+- Gemini v57 : chocs 5,5, lisibilité 5, beauté 7, sons 4,5, musique 6, rejouer 6,5 ; menus 8,5 (v55). Corrigé en v58 : « x3 » collé aux dégâts, compteur qui disparaissait, bandeau sur « Salle 2 », rebonds trop secs.
+- Reste : sons des chocs, mise en scène du super tir, variété des règles par salle.
+
+## v59 à v66 (1er janv. 2027, 17 h 35)
+- Sons : Gemini a choisi la version C sur trois (punch + note « elec »), `fort` selon le poids du coup, musique qui monte avec les chocs (`fievre`).
+- Salles surprises (`g.tour`) : murs élastiques, monstres aimants, pilleur d'or, coffre grognon.
+- Super tir : familier seul plein écran, explosion finale (`boum`), ne se perd plus entre deux murs.
+- Arènes repeintes (glace, grotte, temple), musiques m-n2, m-o2, m-c2, m-danger.
+- Au premier tir, un seul monstre frappe. Attaques : coulée du monstre vers la zone.
+- Notes v65 : chocs 6, lisibilité 4,5, beauté 6, super tir 3,5, sons 5, musique 6,5, rejouer 6,5 (elles bougent d'environ un point d'un juge à l'autre). v66 répond à la lisibilité.
