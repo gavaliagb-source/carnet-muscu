@@ -89,3 +89,6 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #voile{background:radial-gradient(ellipse at 50% 30%,#2c3947ee,#10161df2)}
 #voile.don>h2{align-self:center;display:grid;place-items:center;width:330px;max-width:96%;height:82px;padding-bottom:8px;background:url(img/ruban-v.webp) center/100% 100%;font-size:25px;color:#fff6df}
 .choix{border-image:url(img/cadre.webp) 200 fill/40px/4px;border-width:14px;filter:drop-shadow(0 4px 5px #0007)}
+#sup:not(.g):not(:disabled){animation:pret 1.5s infinite}
+@keyframes pret{50%{filter:brightness(1.18) drop-shadow(0 0 9px #ffb43c)}}
+@media (prefers-reduced-motion:reduce){#sup{animation:none!important}}
