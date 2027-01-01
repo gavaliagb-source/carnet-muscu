@@ -348,6 +348,12 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 63e passe (31 déc. 2026, 23 h 45) : nouveau style des familiers, essais seulement (rien dans le jeu)
+- Le propriétaire trouvait nos familiers sans personnalité et leur pouvoir impossible à deviner. Rejetés : réaliste debout, costumé détaillé, bête sauvage (illisibles en petit). Il a choisi, parmi 20 styles, le **style 1 : vu d'en haut**, gros couvre-chef, petit outil devant, visage calme ; il le préfère à la version « gros outils, grosses faces ».
+- Case : jeton rond pâle, un anneau de la couleur de l'espèce, rien ne dépasse, et le rang en petits points sur le bord (1 à 3 blancs, 4 à 6 = 1 à 3 dorés, 7 = une étoile) au lieu du gros chiffre.
+- Animation : deux images par familier (corps sans outil, outil seul), posées comme une marionnette ; l'outil prend son élan, frappe, revient. Il ne doit jamais cacher le visage plus d'un instant.
+- Gemini (modèle allégé, quota atteint), à côté du jeu modèle : beauté 6,5 / 7,5, personnalité 6 / 8, pouvoir deviné 4 / 6, lisibilité 5 / 7,5, animation 3,5 / 7, encombrement 4,5 / 7. À faire : contour plus épais, moins de petits traits, geste plus net, effets posés sur la grille moins opaques.
+
 ### 62e passe (31 déc. 2026, 21 h 15) : des chiffres, demandés à Gemini (demande du propriétaire, 21 h : lui demander des conseils à chaque fois)
 - Il ne regarde les vidéos qu'à une image par seconde : ses durées du jeu modèle sont en partie estimées, toujours vérifier sur notre film. Repris : impact 0,72 case au plus et 160 ms, éclair blanc à 50 % pendant 55 ms, critique 27 % de la case pendant 360 ms, plus de « +6 » au-dessus du Reliquaire.
 
