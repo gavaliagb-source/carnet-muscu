@@ -348,6 +348,9 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 - Chemin des ruines et de la grotte : pavés peints (`GardeMap.pave`, `pav: 1`), seulement entre le portail et la porte (sinon ils recouvrent les deux). Fiche : un vrai socle de pierre. Silhouettes secrètes en violet nuit, plus en noir pur. Les petits textes du combat rapetissent au lieu de laisser un fantôme gris.
 - Pas suivi : redessiner la grande peinture de la fiche et de l'accueil (elle bouge, `FamMove`, choix du propriétaire) ni les portraits de rivaux. Reste ouvert : quatre styles de rendu cohabitent (familiers cernés, peintures, icônes de nourriture, boutons plats).
 
+### 62e passe (31 déc. 2026, 21 h 15) : des chiffres, demandés à Gemini (demande du propriétaire, 21 h : lui demander des conseils à chaque fois)
+- Il ne regarde les vidéos qu'à une image par seconde : ses durées du jeu modèle sont en partie estimées, toujours vérifier sur notre film. Repris : impact 0,72 case au plus et 160 ms, éclair blanc à 50 % pendant 55 ms, critique 27 % de la case pendant 360 ms, plus de « +6 » au-dessus du Reliquaire.
+
 ### 61e passe (31 déc. 2026, 21 h) : l'éclair essayé et retiré
 - Essai : Renuit, taupe, grenouille et boussole en éclair ou en rayon (`rayon` f 3 du shader, encore là). Sixième comparaison : attaques 4 (contre 5), encombrement 4,5. Un trait qui traverse le plateau cache les familiers : NE PAS refaire sur un familier qui tire souvent. Retour aux étoiles.
 - Gardé : le jeton pousse et s'allume quand son familier tire, élan puis recul plus longs (`move`), monstre battu qui éclate (`gerbe` f 1 et `souffle`).
