@@ -95,7 +95,7 @@ function traite() { const E = g.E; g.E = []; for (const e of E) {
   if (e.t === 'baril') { Son.joue('bombe', 1); image('v-feu', e.x, e.y, 215); secoue(15); fige(80); vibre(40); }
   if (e.t === 'reaction') { const m = g.M[e.m]; image('v-poison', m.x, m.y, 190); titre1(T('Poison en feu! x2', 'Burning poison! x2'), '#c6f25a'); }
   if (e.t === 'boum') { image('v-final', e.x, e.y, 340, {v: 1.9}); fx('onde3', e.x, e.y, '#ffc94d'); Son.joue('final'); Son.joue('fort', 4); secoue(26); fige(160); vibre([40, 30, 110]); if (!calme) { V.zx = e.x; V.zy = e.y; V.punch = .1; V.eclair = .35; } }
-  if (e.t === 'chaine') { titre1(T('Chaîne complète! x2', 'Full chain! x2'), '#ffd24a'); Son.joue('super'); fx('onde3', e.x, e.y, '#ffd24a'); fige(110); secoue(14); vibre([20, 20, 50]); lent = performance.now() + 260; inc('chaines'); }
+  if (e.t === 'chaine') { nombre((run.vil.refuge || 0) > 2 ? 'x3!' : 'x2!', e.x, e.y - 34, '#ffd24a', 1.5, 1100); titre1((run.vil.refuge || 0) > 2 ? T('Chaîne complète! x3', 'Full chain! x3') : T('Chaîne complète! x2', 'Full chain! x2'), '#ffd24a'); Son.joue('super'); fx('onde3', e.x, e.y, '#ffd24a'); fige(110); secoue(14); vibre([20, 20, 50]); lent = performance.now() + 260; inc('chaines'); }
   if (e.t === 'libre') { fx('onde', e.x, e.y, '#a8ec7c'); Son.joue('palier', 9); }
   if (e.t === 'echappee') { Son.joue('bombe', 1); image('v-feu', e.x, e.y, 250); secoue(14); fige(70); vibre(36); }
   if (e.t === 'bande') { Son.joue('canon'); image('v-choc', e.x, e.y, 120); fx('onde3', e.x, e.y, '#ffc94d'); fige(70); }
