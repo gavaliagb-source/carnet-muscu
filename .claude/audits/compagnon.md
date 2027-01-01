@@ -351,6 +351,7 @@ Gemini a ouvert nos deux vidéos et deux du jeu modèle (minutes données ; rega
 ### 60e passe (31 déc. 2026, 20 h 30) : la forme de la case dit le rang
 - Quatre comparaisons de suite avec le jeu modèle donnaient 5 contre 9 en lisibilité, toujours pour la même raison. `GardeMap.jeton` : un jeton à plat aussi grand que la case (forme = rang, bord = couleur du rang, milieu = couleur de l'espèce). Il remplace la case colorée et le socle couché (le socle ne sert plus qu'à celui qu'on tient).
 - `files()` : trois files et un écart dans chaque file, seulement à l'écran (`f._dp`, `f._f`) ; le moteur garde `f.p`, donc les portées et l'équilibre ne changent pas.
+- Cinquième comparaison (jeu modèle entre parenthèses) : lisibilité 6 (9), couleurs 8 (7,5), plateau 8 (7,5), encombrement 5,5 (8), monstres 5,5 (8), attaques 5 (8), impact 5 (8,5). Ensuite : monstres gelés bleus, empoisonnés verts (`teinte`), « Plus fort! » sans le mot, un chevron par côté.
 - Impacts selon la matière (`gerbe`, f : 0 étincelles, 2 glace, 3 feu, 4 venin ou éclaboussure), table `E`, champ `i`.
 
 ### 59e passe (31 déc. 2026, 20 h) : comparé au jeu modèle À CHAQUE FOIS (demande du propriétaire, 19 h 40)

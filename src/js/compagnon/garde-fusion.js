@@ -23,7 +23,7 @@ const GardeFusion = (() => {
   function chevron(cx, x, y, w, c) { cx.beginPath(); cx.moveTo(x - w, y + w * 0.62); cx.lineTo(x, y - w * 0.32); cx.lineTo(x + w, y + w * 0.62); cx.strokeStyle = D; cx.lineWidth = w * 1.1; cx.stroke(); cx.strokeStyle = c; cx.lineWidth = w * 0.55; cx.stroke(); }
   function elan(cx, x, y, z, now, reste, i, petit) {
     if (reste < 0.8 && Math.sin(now / 45) > 0.2) return; cx.save(); cx.lineJoin = cx.lineCap = 'round';
-    for (let s = -1; s <= 1; s += 2) for (let j = 0; j < 2; j++) { const k = (now / 620 + j / 2 + i * 0.13 + (s > 0 ? 0.25 : 0)) % 1; cx.globalAlpha = Math.min(1, k * 5, (1 - k) * 4); chevron(cx, x + s * z * 0.39, y + z * (0.26 - 0.62 * k), z * (petit ? 0.07 : 0.085), '#ffd23e'); }
+    for (let s = -1; s <= 1; s += 2) for (let j = 0; j < 1; j++) { const k = (now / 620 + j / 2 + i * 0.13 + (s > 0 ? 0.25 : 0)) % 1; cx.globalAlpha = Math.min(1, k * 5, (1 - k) * 4); chevron(cx, x + s * z * 0.39, y + z * (0.26 - 0.62 * k), z * (petit ? 0.07 : 0.085), '#ffd23e'); }
     cx.restore();
   }
   /* pendant qu'on tient : trait et chevron vers chaque voisin qui en profitera */
