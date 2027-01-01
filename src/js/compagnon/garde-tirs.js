@@ -14,7 +14,7 @@ const GardeTirs = (() => {
     fantome: {v: 'fouet', z: 0, d: 0.34, m: 'fouet', h: 'braise', q: 0.55},
     panthere: {v: 'tourne', z: 0.52, d: 0.44, m: 'lance', h: 'venin', w: 8, arc: 1},
     axolotl: {v: 'tourne', z: 0.54, d: 0.42, m: 'saut', h: 'spores', w: 7, arc: 0.9},
-    lion: {v: 'droit', z: 0.7, vire: 1, d: 0.44, m: 'souffle', h: 'vague', arc: 0.1},
+    lion: {v: 'droit', z: 0.5, vire: 1, d: 0.44, m: 'souffle', h: 'vague', arc: 0.1},
     tortue: {v: 'piece', z: 0.54, d: 0.36, m: 'lance', h: 'or', w: 4, arc: 0.6},
     pegase: {v: 'aile', z: 0.54, d: 0.46, m: 'saut', h: 'cendre'},
     sanglier: {v: 'tourne', z: 0.7, d: 0.32, m: 'lance', h: 'scie', w: 22, arc: 0.12},
@@ -49,8 +49,8 @@ const GardeTirs = (() => {
   /* 31 déc. 2026 : l'énergie de chaque attaque (GardeGL). g : comete (f : tête 0 boule, 1 cristal, 2 étoile, 3 goutte, 4 sans tête, pour suivre un objet), croissant, rayon, pics, cercle.
      c, d : couleur et ombre ; z : grosseur ; o : 1 = son objet peint reste en tête (marteau, enclume, fiole…) ; i : forme de l'impact ; l : 1 = coup lourd (souffle en plus). */
   const E = {
-    panda: {g: 'comete', f: 2, c: '#ffc52e', d: '#7a3c06', z: 1, i: 0}, renard: {g: 'comete', f: 0, c: '#2fbcff', d: '#0b3a9c', z: 1.35, i: 3, l: 1}, rhino: {g: 'comete', f: 4, c: '#ff9340', d: '#7a2408', z: 1.25, o: 1, i: 0, l: 1}, globelin: {g: 'comete', f: 1, c: '#7fdcff', d: '#1d4fa8', z: 1.15, i: 1}, fantome: {g: 'rayon', f: 2, c: '#ff5a3c', d: '#6a0c1e', z: 1.3, i: 0},
-    panthere: {g: 'comete', f: 4, c: '#86e03c', d: '#1f5a14', z: 1, o: 1, i: 2}, axolotl: {g: 'comete', f: 4, c: '#8fdc4a', d: '#2a6418', z: 1, o: 1, i: 2}, lion: {g: 'comete', f: 4, c: '#46b4f5', d: '#123c8c', z: 1.45, o: 1, i: 1, l: 1}, tortue: {g: 'comete', f: 4, c: '#ffc93e', d: '#80440a', z: 1, o: 1, i: 0}, pegase: {g: 'comete', f: 4, c: '#cfc6e6', d: '#5a4a78', z: 0.9, o: 1, i: 2}, sanglier: {g: 'comete', f: 4, c: '#ff8a4a', d: '#6e2a10', z: 0.95, o: 1, i: 3}, ours: {g: 'pics', c: '#7ed94a', d: '#2c6a26', z: 1.15, i: 2},
+    panda: {g: 'comete', f: 2, c: '#ffc52e', d: '#7a3c06', z: 1, i: 0}, renard: {g: 'comete', f: 0, c: '#2fbcff', d: '#0b3a9c', z: 1.08, i: 3, l: 1}, rhino: {g: 'comete', f: 4, c: '#ff9340', d: '#7a2408', z: 1.25, o: 1, i: 0, l: 1}, globelin: {g: 'comete', f: 1, c: '#7fdcff', d: '#1d4fa8', z: 1.15, i: 1}, fantome: {g: 'rayon', f: 2, c: '#ff5a3c', d: '#6a0c1e', z: 1.3, i: 0},
+    panthere: {g: 'comete', f: 4, c: '#86e03c', d: '#1f5a14', z: 1, o: 1, i: 2}, axolotl: {g: 'comete', f: 4, c: '#8fdc4a', d: '#2a6418', z: 1, o: 1, i: 2}, lion: {g: 'comete', f: 4, c: '#46b4f5', d: '#123c8c', z: 1.1, o: 1, i: 1, l: 1}, tortue: {g: 'comete', f: 4, c: '#ffc93e', d: '#80440a', z: 1, o: 1, i: 0}, pegase: {g: 'comete', f: 4, c: '#cfc6e6', d: '#5a4a78', z: 0.9, o: 1, i: 2}, sanglier: {g: 'comete', f: 4, c: '#ff8a4a', d: '#6e2a10', z: 0.95, o: 1, i: 3}, ours: {g: 'pics', c: '#7ed94a', d: '#2c6a26', z: 1.15, i: 2},
     parasite: {g: 'comete', f: 4, c: '#b8ea3c', d: '#44660c', z: 1.05, o: 1, i: 2}, lutin: {g: 'comete', f: 4, c: '#e8d9b0', d: '#6a5530', z: 0.85, o: 1, i: 0}, herisson: {g: 'comete', f: 4, c: '#f09a36', d: '#7c3208', z: 1.1, o: 1, i: 2, l: 1}, chauve: {g: 'rayon', f: 1, c: '#ff8ad8', d: '#4a2a8c', z: 0.85, i: 3}, araignee: {g: 'comete', f: 4, c: '#ff86b4', d: '#8c2456', z: 1, o: 1, i: 2}, salamandre: {g: 'comete', f: 4, c: '#ff9a24', d: '#a02406', z: 1.05, o: 1, i: 0},
     corbeau: {g: 'comete', f: 4, c: '#7a5ce0', d: '#1a0f3c', z: 1.1, o: 1, i: 2}, souris: {g: 'comete', f: 4, c: '#ff8fd0', d: '#8a1f5c', z: 1.05, o: 1, i: 1}, grenouille: {g: 'comete', f: 4, c: '#ffe04a', d: '#94700a', z: 1, o: 1, i: 3}, lapin: {g: 'croissant', c: '#ff7a4a', d: '#8a1c1c', z: 1.15, i: 0, l: 1}, loutre: {g: 'comete', f: 4, c: '#f0c56a', d: '#80551c', z: 1, o: 1, i: 2}, chevre: {g: 'comete', f: 4, c: '#8ff0dc', d: '#1f7a80', z: 1.15, o: 1, i: 1}, raton: {g: 'comete', f: 4, c: '#8fa8ff', d: '#23307e', z: 1.05, o: 1, i: 1},
     ecureuil: {g: 'comete', f: 4, c: '#4ab8ff', d: '#10489c', z: 1.05, o: 1, i: 2}, ourson: {g: 'comete', f: 4, c: '#ffb04a', d: '#8c440c', z: 1.05, o: 1, i: 0}, phoque: {g: 'comete', f: 4, c: '#9fe4ff', d: '#2c6cc0', z: 1.1, o: 1, i: 1}, roux: {g: 'comete', f: 4, c: '#ff7a5c', d: '#8c1c28', z: 0.95, o: 1, i: 1}, serpent: {g: 'cercle', c: '#c07aff', d: '#4a1c94', z: 1.35, o: 1, i: 3}, abeille: {g: 'comete', f: 4, c: '#ffc02a', d: '#7a3e04', z: 0.95, o: 1, i: 1}, blaireau: {g: 'comete', f: 4, c: '#ff8a4e', d: '#6e2010', z: 1.5, o: 1, i: 0, l: 1},
@@ -74,7 +74,7 @@ const GardeTirs = (() => {
   const out = (a, b, q) => q <= a ? 0 : q >= b ? 1 : 1 - Math.pow(1 - (q - a) / (b - a), 3);
   /* 31 déc. 2026 : gestes grossis de moitié ; à la taille d'une case, on ne les voyait pas */
   /* 31 déc. 2026 : chaque geste finit par un recul net, à l'opposé du tir (on voyait le coup partir d'un corps immobile) */
-  function move(m, q) { const r = geste(m, q), rec = out(0.3, 0.4, q) * (1 - out(0.44, 0.9, q)), arm = out(0, 0.16, q) * (1 - out(0.2, 0.34, q)); r.x -= rec * 0.17; r.sx *= 1 + arm * 0.13 + rec * 0.1; r.sy *= 1 - arm * 0.15 - rec * 0.09 + out(0.24, 0.32, q) * (1 - out(0.33, 0.42, q)) * 0.14; r.r -= rec * 0.1; return r; }
+  function move(m, q) { const r = geste(m, q), rec = out(0.3, 0.4, q) * (1 - out(0.44, 0.9, q)), arm = out(0, 0.16, q) * (1 - out(0.2, 0.34, q)); r.x -= rec * 0.17; r.sx *= 1 + arm * 0.05 + rec * 0.1; r.sy *= 1 - arm * 0.06 - rec * 0.09 + out(0.24, 0.32, q) * (1 - out(0.33, 0.42, q)) * 0.14; r.r -= rec * 0.1; return r; }
   function geste(m, q) {
     const back = out(0, 0.22, q) * (1 - out(0.22, 0.42, q)) * 1.5, go = out(0.22, 0.42, q) * (1 - out(0.5, 1, q)) * 1.55;
     if (m === 'frappe') return {x: go * 0.12 - back * 0.08, y: -back * 0.06, r: go * 0.42 - back * 0.4, sx: 1 + go * 0.06, sy: 1 - go * 0.08};
@@ -163,7 +163,7 @@ onde(cx, s, p, k, c, im, t, z) { const d = Math.atan2(p.y - s.y, p.x - s.x), I =
   function hit(k, p, c, fx, cr, dir) {
     if (fx.gl && GardeGL.ok()) {
       const e = E[k], g = cr ? 1.4 : e.l ? 1.12 : 0.88, n0 = performance.now(), D = Math.random, plein = n0 - fort < 170;   /* plusieurs coups au même endroit : un seul grand éclat, les autres ne lancent que des étincelles */
-      if (!plein || cr) { fort = n0; fx.gl({t: 'gerbe', x: p.x, y: p.y, w: c * 0.62 * g, h: c * 0.62 * g, r: dir || 0, c: e.c, d: e.d, s: D()}, cr ? 0.34 : 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
+      if (!plein || cr) { fort = n0; fx.gl({t: 'gerbe', x: p.x, y: p.y, w: c * 0.48 * g, h: c * 0.48 * g, r: dir || 0, c: e.c, d: e.d, s: D()}, cr ? 0.34 : 0.26); if (e.l || cr) fx.gl({t: 'souffle', x: p.x, y: p.y + c * 0.1, w: c * 0.56 * g, h: c * 0.36 * g, c: e.c, d: e.d, s: D(), a: 0.85}, 0.3); if (e.l) fx.shake(k === 'blaireau' ? 5 : 2); }
       if (k === 'phoque' && !plein) fx.gl({t: 'pics', x: p.x, y: p.y, w: c * 0.55, h: c * 0.55, c: e.c, d: e.d, s: D()}, 0.45);   /* la boule de neige laisse ses cristaux */
       if (!plein || cr) fx.burst(p.x, p.y, e.c, cr ? 5 : 2, 140 * g, c * 0.06);   /* des morceaux qui retombent */
       fx.gl({t: 'lueur', x: p.x, y: p.y, w: c * 0.5, h: c * 0.5, c: e.c, a: plein ? 0.2 : 0.45}, 0.12); const b = D() * 6.28, n = cr ? 5 : 0; for (let j = 0; j < n; j++) fx.trait(p.x, p.y, b + j / n * 6.283 + D() * 0.6, (120 + D() * 130) * g, c * (0.055 + D() * 0.04), e.c); return; }
