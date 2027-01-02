@@ -55,3 +55,4 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Coups des monstres : projectiles peints (`p-*.webp`) qui voyagent jusqu'à la zone, fissures au sol dessinées sous les personnages (`V.traces`), chiffres décalés.
 - Mode nuit : fenêtre qui l'explique avant d'y entrer.
 - Un film ralenti 4 fois donne de bien meilleurs conseils de Gemini.
+- v75 à v78 : un effet peint par familier avancé (`v-*.webp`), zones rouges réunies (`union`), arrivée du boss en plein écran (`arrivee`), rage à la dernière vie, le boss éclate en morceaux de son image (`Fx.eclate`). Règle : le boss tombé, ses serviteurs s'enfuient et la salle est gagnée (`fini`).
