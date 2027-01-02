@@ -93,3 +93,8 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Chocs, deuxième tour (`Son.P`) : 7,5 à 8 côte à côte (jeu modèle : 9). Musique de boss un peu moins forte pour leur laisser la place. Monstres moins aplatis.
 - Combat complet rejugé : lisibilité 9, boss 8, stratégie 8, beauté 7,5, tir 7,5, pouvoirs 7, rejouer 7, super tir 6, musique 5,5, chocs 5,5, sons 4,5. Les notes de sons d'un combat complet restent basses même quand le côté à côté monte ; il affirme que la note ne monte pas alors qu'elle monte (mesuré).
 - Ses conseils appliqués : fanfare « casual » remplacée par des cuivres et un gros coup, écran du total raccourci (0,78 s).
+
+### v92 (2 janv. 2027, 0 h 25)
+- Trouvé en comptant les sons : la bille restait coincée entre un mur et un champignon et rebondissait des centaines de fois (bruit de mitraillette). Après quatre coups collés, elle passe au travers une demi-seconde (`b.coin`, `b.passe`).
+- Sons : les petits s'effacent quand il y en a déjà trop (`VOIX`), jusqu'à 48 en même temps avant.
+- Le propriétaire trouve que les boss « ressemblent beaucoup trop à juste des images AI ». Quatre styles montrés (`styles-boss.png`), en attente de son choix : ne pas remplacer les boss avant. `aplat.py` transforme une image en grands aplats avec un contour épais ; les images d'origine demandées avec trois familiers comme modèle.
