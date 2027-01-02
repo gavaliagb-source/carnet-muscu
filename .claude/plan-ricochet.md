@@ -81,3 +81,9 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Super tir (réglages `SUP`) : au premier super d'un niveau, gros plan sur les yeux du familier ; présentation en 0,7 s ; à la fin, le familier apparaît derrière son total qui grimpe (`apotheose`, un toucher passe). Gemini : 4,5 sans cette fin, 7,5 avec (jeu modèle : 9). Les yeux à chaque fois lassent, donc une seule fois par niveau.
 - Chocs (réglages `HIT`) : éclair clair sur le monstre, recul après un court arrêt, éclat plus gros, arrêt plus court quand la série s'allonge. Gemini : 4 à 7 (jeu modèle : 8,5). L'éclair répété fatiguait les yeux : adouci et espacé ensuite, pas encore rejugé.
 - Films comparés côte à côte : `/tmp/sup4.js` (super), `/tmp/hit.sh` (choc normal), hasard figé pour que le même tir se rejoue.
+
+### v90 (1er janv. 2027, 23 h 35)
+- Musique : `m-boss4.mp3` (même thème que `m-boss3`, gros tambours ajoutés, départ au passage le plus fort) et `m-boss5.mp3` (percussions doublées) pour la dernière vie du boss. Faites avec `/home/claude/gem/tambours.py`. Gemini : 8 contre 7 sans les tambours et 5 pour l'ancienne (jeu modèle : 9).
+- Pouvoirs (`POU`) : le buste du familier surgit, et l'effet grossit du premier au troisième ami. Gemini : 5 à 7,5 (jeu modèle : 8,5).
+- Tir : la corde claque et vibre (`V.lache`), la bille s'étire, poussière au départ, son `detente`. Le cri du familier part seul au début du super tir. Les chiffres s'effacent sous les bannières.
+- Un combat complet jugé avant ces ajouts restait dur : chocs 6, super tir 5,5, sons 4,5, musique 4 ; lisibilité 8,5 contre 6,5.
