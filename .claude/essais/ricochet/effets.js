@@ -1,6 +1,6 @@
 /* Éclats, fumée, traînées et poussière d'ambiance, dessinés sur une toile au-dessus du jeu */
 const Fx = (() => {
-  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = document.getElementById('fx'), x = cv.getContext('2d'); let suivi = null, barresM = null, P = [], der = 0, stop = 0; const IMG = {}, lis = n => IMG[n] || (IMG[n] = Object.assign(new Image(), {src: `img/${n}.webp`})); const R = Math.random;
+  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = document.getElementById('fx'), x = cv.getContext('2d'); let suivi = null, barresM = null, P = [], der = 0, stop = 0; const IMG = {}, lis = n => IMG[n] || (IMG[n] = Object.assign(new Image(), {src: `img/${COUL(n)}.webp`})); const R = Math.random;
   /* la fumée est une image peinte, teinte à la couleur de l'effet */
   const VOL = {}, volute = c => { if (VOL[c]) return VOL[c]; const i = lis('v-fumee'); if (!i.complete || !i.naturalWidth) return null; const o = document.createElement('canvas'); o.width = o.height = 128; const y = o.getContext('2d'); y.drawImage(i, 0, 0, 128, 128); y.globalCompositeOperation = 'multiply'; y.fillStyle = c; y.fillRect(0, 0, 128, 128); y.globalCompositeOperation = 'destination-in'; y.drawImage(i, 0, 0, 128, 128); return VOL[c] = o; };
   const pousse = p => { P.push({l: 1, v: 1.6, vx: 0, vy: 0, g: 0, r: 5, a: R() * 6.28, ...p}); if (!der) { der = performance.now(); requestAnimationFrame(peint); } };
