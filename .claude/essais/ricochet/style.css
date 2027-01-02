@@ -149,3 +149,5 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 @keyframes carte{from{opacity:0;transform:translateY(46px) scale(.86)}70%{opacity:1;transform:translateY(-5px) scale(1.02)}}#voile.don button{animation:carte .34s both ease-out}#voile.don button:nth-of-type(2){animation-delay:.11s}#voile.don button:nth-of-type(3){animation-delay:.22s}#voile.don button:nth-of-type(4){animation-delay:.33s}@media (prefers-reduced-motion:reduce){#voile.don button{animation:none}}
 
 #haut .hp em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,#ffe2b0 0 5px,#d2291a 5px 10px);animation:pret .5s infinite;z-index:1}
+
+.aspire{position:absolute;z-index:7;width:300px;height:300px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,transparent 0 11deg,#fff8e0cc 12deg 14deg,transparent 15deg 24deg);-webkit-mask:radial-gradient(circle,transparent 18%,#000 40%,transparent 70%);mask:radial-gradient(circle,transparent 18%,#000 40%,transparent 70%);filter:drop-shadow(0 0 8px var(--c))}
