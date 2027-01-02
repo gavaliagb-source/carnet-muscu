@@ -49,3 +49,9 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Arènes repeintes (glace, grotte, temple), musiques m-n2, m-o2, m-c2, m-danger.
 - Au premier tir, un seul monstre frappe. Attaques : coulée du monstre vers la zone.
 - Notes v65 : chocs 6, lisibilité 4,5, beauté 6, super tir 3,5, sons 5, musique 6,5, rejouer 6,5 (elles bougent d'environ un point d'un juge à l'autre). v66 répond à la lisibilité.
+
+## v67 à v74 (1er janvier 2027)
+- Difficulté calquée sur le jeu modèle : courbe relevée (`DUR`), boss 2-6 plus dur, mode Extrême après un boss battu (tirs comptés, puis souffle mortel, butin x2, flamme sur la carte). Mesures : `simprog.js` (joueur moyen), `expert.js` avec `EXT=1` (joueur presque parfait : environ 3 victoires sur 4).
+- Coups des monstres : projectiles peints (`p-*.webp`) qui voyagent jusqu'à la zone, fissures au sol dessinées sous les personnages (`V.traces`), chiffres décalés.
+- Mode nuit : fenêtre qui l'explique avant d'y entrer.
+- Un film ralenti 4 fois donne de bien meilleurs conseils de Gemini.
