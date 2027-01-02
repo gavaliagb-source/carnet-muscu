@@ -99,3 +99,8 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Sons : les petits s'effacent quand il y en a déjà trop (`VOIX`), jusqu'à 48 en même temps avant.
 - Le propriétaire trouve que les boss « ressemblent beaucoup trop à juste des images AI ». Quatre styles montrés (`styles-boss.png`), en attente de son choix : ne pas remplacer les boss avant. `aplat.py` transforme une image en grands aplats avec un contour épais ; les images d'origine demandées avec trois familiers comme modèle.
 - 2 janv., 0 h 14 : il a refusé les quatre styles (« Aucun »). Six autres montrés (`styles-boss-suite.png`, numéros 5 à 10), en attente.
+
+## v93 (2 janv. 2027) : monstres à l'encre
+- Le propriétaire a refusé les styles 1 à 4, choisi le style 8 (encre noire, corps crème, un accent mat) pour les boss ET les ennemis : 22 monstres, repos + attaque, dans `img/k/` (`COUL()` dans `donnees.js`). Découpe : `outils-ricochet/decoupe8.py`.
+- Version teintée par monstre essayée et rejetée (le modèle crème se lit mieux sur les cinq sols). Liseré crème autour des deux monstres noirs, sols un peu moins contrastés (`fond()`).
+- Musique `presse` quand le boss perd une vie sans être à la dernière, `rage` à la dernière.
