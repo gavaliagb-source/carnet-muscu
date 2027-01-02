@@ -65,6 +65,8 @@ const Fx = (() => {
   /* une image peinte qui jaillit puis s'efface */
   /* un monstre vaincu éclate en morceaux de sa propre image */
   const eclate = (n, X, Y, z, N) => { if (calme) return; for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const u = (a + .5) / N - .5, w = (b + .5) / N - .5, f = 2.4 + R() * 2.4; pousse({k: 'bout', n, N, c0: a, c1: b, x: X + u * z, y: Y + w * z, vx: u * z * f + (R() - .5) * 90, vy: w * z * f - 150 - R() * 130, g: 620, r: z / N, to: (R() - .5) * 9, v: .95 + R() * .35}); } };
-  const image = (n, X, Y, z, o = {}) => { if (!calme) pousse({k: 'img', n, x: X, y: Y, r: z, a: o.a ?? R() * 6.28, to: o.tourne ?? (R() - .5) * .5, att: o.att || 0, m: o.monte || 0, v: o.v || 2.6, al: o.al || 1}); };
+  /* ceux-ci ont un haut et un bas */
+  const DROIT = {'v-poison': 1, 'v-glace': 1, 'v-foudre': 1, 'v-feu': 1};
+  const image = (n, X, Y, z, o = {}) => { if (!calme) pousse({k: 'img', n, x: X, y: Y, r: z, a: o.a ?? (DROIT[n] ? (R() - .5) * .3 : R() * 6.28), to: o.tourne ?? (DROIT[n] ? 0 : (R() - .5) * .5), att: o.att || 0, m: o.monte || 0, v: o.v || 2.6, al: o.al || 1}); };
   return {suit: (f, h) => { suivi = f; barresM = h; }, fais, image, eclate, ambiance, calme, pause: ms => { stop = performance.now() + ms; }};
 })();
