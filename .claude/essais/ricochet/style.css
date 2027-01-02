@@ -166,3 +166,5 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 .fiche>.barre{width:100%;flex:1 0 100%}
 .contrats li{display:flex;align-items:center;gap:7px;text-align:left}.contrats li>span{margin-left:auto;display:flex;align-items:center;gap:3px;color:#ffd98a;white-space:nowrap}.contrats li>span img{width:18px;height:18px;filter:none;opacity:1}.contrats li:not(.oui)>img:first-child{filter:grayscale(1) brightness(.6)}
 .contrats li>img{width:22px!important;height:22px!important;flex:none}.contrats li>span img{flex:none;width:18px!important;height:18px!important}
+.so.eveil{border-color:#ffd24a;box-shadow:0 0 0 2px #1a1430,0 0 14px 3px #ffb02ecc}.eveille .so{width:150px;margin:0 auto}.tal .ic{vertical-align:-2px}
+[data-a=fete] img{width:28px;height:28px}
