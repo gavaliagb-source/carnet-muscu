@@ -63,3 +63,10 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - v83 (retour du propriétaire : « juste envoyer les trucs n'importe où et je gagne ») : nouveau test `hasard.js` (joueur qui tire au hasard) ; il battait le 1-3 70 à 95 % du temps. Colère du boss (`colere`, compteur de flamme en haut, -50 % des cœurs à 0), armure fermée x0,1, chocs hors du point faible x0,12 sur le 1-3. **Toujours vérifier hasard.js après un changement de règle : moins de 15 % contre un boss à niveau égal.**
 - Aussi : alerte avant le boss, thème qui éclate à l'atterrissage, sons de choc plus graves, première salle moins dure.
 - v84 (2e retour : « toujours tirer vers le haut à droite et je gagne » au 1-1) : choc hors du point faible x0,42 (`DUR.cote`), colère aussi pour le gros des niveaux sans boss, familiers ramenés à 1 niveau au-dessus du conseil sur la carte, aide après un échec limitée à +12 cœurs. `DIR=1 node hasard.js` tire toujours en haut à droite : 1-1 de 99 % à 18 %.
+
+### v85 à v87 (1er janv. 2027, soir)
+- Défi du jour, nuit adoucis (`DUR.defi`, `DUR.nuit`) : qui vise réussit le défi une fois sur deux et 1-1 de nuit deux fois sur trois ; au hasard, presque jamais. La Descente sans fin finit toujours par une défaite (environ 6 salles).
+- Alerte « Dernier tir! » quand la flamme est à 1, avec les cœurs menacés hachurés dans la barre (`rage()`). Petit chiffre gris quand le coup évite le point faible.
+- Sons : un cri par familier (`cri-*`), tonnerre, fouet, laser ; la moitié de l'énergie était sous 150 Hz (inaudible sur un téléphone) : graves baissés, présence montée, musique qui s'écarte à chaque choc (`creuse`), super tir (`etouffe`), armure fermée au coup mat (`sourd`).
+- Fin de course accélérée à l'écran seulement (`traine`, même trajet), zones rouges pâles pendant le tir, super tir présenté en 0,9 s.
+- Gemini contre le jeu modèle : boss 7,5 à 8,5 contre 8, lisibilité 6,5 à 8 contre 7 à 7,5 ; encore derrière : chocs 5,5 à 6,5 contre 9,5, sons 4 à 5,5 contre 9, super tir 4,5 à 7,5 contre 9. Ses notes varient de plus d'un point d'une conversation à l'autre.
