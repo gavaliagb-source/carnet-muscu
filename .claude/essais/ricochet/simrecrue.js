@@ -1,0 +1,4 @@
+/* force des boss recrutés : même niveau, même joueur, un recruté remplace le 4e de l'équipe */
+const R=require('./moteur.js'),K=+process.argv[2]||12,niv=+process.argv[3]||16,nv=R.conseil(niv,0);
+function joue(eq){let d=0,w=0;for(let i=0;i<K;i++){const run=R.neuf({niv,graine:i*77+5,eq,niveaux:Object.fromEntries(eq.map(k=>[k,nv])),cl:'g',arme:'heavy',armure:1,vil:{}});const g=R.combat(run);let t=0;while(t<5&&!R.fini(g)&&run.me>0){let b=null;for(let j=0;j<14;j++){const c=structuredClone({...g,E:[]}),a=(j*.6180339*6.283+i)%6.283;R.tire(c,a,1,0);let z=0;while(!R.pas(c)&&z++<2400);if(!b||c.tot>b.v)b={v:c.tot,a}}const a0=g.tot||0;R.tire(g,b.a,1,0);let z=0;while(!R.pas(g)&&z++<2400);d+=g.tot;g.E=[];t++;if(!R.fini(g))R.finTir(g)}w+=t}return (d/w).toFixed(1)}
+const b=R.BASE.slice(0,3);for(const k of R.TOUS.filter(k=>!b.includes(k)))console.log(k.padEnd(14),joue([...b,k]));

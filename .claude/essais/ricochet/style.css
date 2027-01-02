@@ -162,3 +162,5 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 #recolte{position:absolute;inset:0;z-index:20;touch-action:none}#recolte .cf{position:absolute;width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 5px #0008)}#recolte .bu{position:absolute;left:0;top:0;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 3px 2px #0009);pointer-events:none}#recolte b{position:absolute;left:0;right:0;bottom:17%;text-align:center;font:400 24px Lil,sans-serif;color:#fff1d4;-webkit-text-stroke:6px #1a0f1c;paint-order:stroke fill;transition:opacity .2s}
 #ordre span{cursor:pointer}#ordre .joue{opacity:.28;filter:grayscale(1)}
 #haut{min-height:62px}#bas{min-height:72px}@media (max-height:690px){#haut{min-height:56px}#bas{min-height:62px}}
+.aide li>img{width:44px;filter:none}@media (max-height:690px){.aide{gap:5px;font-size:13.5px}.aide .so{width:38px}.aide li{grid-template-columns:44px 1fr;gap:9px}.aide img{width:34px;height:34px}}
+.fiche>.barre{width:100%;flex:1 0 100%}
