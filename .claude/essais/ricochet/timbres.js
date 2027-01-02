@@ -50,7 +50,7 @@ const Timbres = (() => {
   };
   /* même force pour tous : pointe à 1, et corps à peu près égal */
   const NB = {punch: 3, 'choc-bois': 3, 'choc-pierre': 3, 'choc-metal': 3, 'choc-poil': 3, 'choc-glace': 3, 'mur-n': 3, 'mur-g': 2, 'mur-f': 2, 'mur-o': 2, 'mur-c': 2};
-  function rend(n, sr = 44100, k = 0) { SR = sr; gr = 7 + k * 977 + n.length * 131 + n.charCodeAt(0) * 17; const x = R[n](); let p = 0; for (const v of x) if (Math.abs(v) > p) p = Math.abs(v); const q = Math.min(x.length, Math.floor(sr * .01)), z = .9 / (p || 1); for (let i = 0; i < x.length; i++) x[i] *= z; for (let i = 0; i < q; i++) x[x.length - 1 - i] *= i / q; return x; }
+  function rend(n, sr = 44100, k = 0) { SR = sr; gr = 7 + k * 977 + n.length * 131 + n.charCodeAt(0) * 17; const x = R[n] ? R[n]() : Float32Array.from({length: 2400}, (_, i) => (i % 2 ? 1 : -1) * 1e-4); if (!R[n]) return x; let p = 0; for (const v of x) if (Math.abs(v) > p) p = Math.abs(v); const q = Math.min(x.length, Math.floor(sr * .01)), z = .9 / (p || 1); for (let i = 0; i < x.length; i++) x[i] *= z; for (let i = 0; i < q; i++) x[x.length - 1 - i] *= i / q; return x; }
   return {rend, noms: Object.keys(R), NB};
 })();
 if (typeof module !== 'undefined') module.exports = Timbres;
