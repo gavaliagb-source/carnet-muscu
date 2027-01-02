@@ -70,3 +70,9 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Sons : un cri par familier (`cri-*`), tonnerre, fouet, laser ; la moitié de l'énergie était sous 150 Hz (inaudible sur un téléphone) : graves baissés, présence montée, musique qui s'écarte à chaque choc (`creuse`), super tir (`etouffe`), armure fermée au coup mat (`sourd`).
 - Fin de course accélérée à l'écran seulement (`traine`, même trajet), zones rouges pâles pendant le tir, super tir présenté en 0,9 s.
 - Gemini contre le jeu modèle : boss 7,5 à 8,5 contre 8, lisibilité 6,5 à 8 contre 7 à 7,5 ; encore derrière : chocs 5,5 à 6,5 contre 9,5, sons 4 à 5,5 contre 9, super tir 4,5 à 7,5 contre 9. Ses notes varient de plus d'un point d'une conversation à l'autre.
+
+### v88 (1er janv. 2027, 22 h 55)
+- Mes films envoyés à Gemini avaient le son 0,3 s en retard : corrigé dans `/tmp/filme.sh` (décalage vérifié avec trois éclairs et trois claquements).
+- Pour les sons, comparer plusieurs versions côte à côte (A, B, C, D dans une même vidéo, réglages `Son.P`) : ses notes y sont bien plus utiles que celles d'un seul film. Les chocs sont passés de 3,5 à 7,5 (jeu modèle : 9) avec plus de métal, moins de bois, des notes plus fortes et un vrai gros coup (`gros`).
+- Super tir : aspiration puis explosion au ralenti (`implose`), cri du familier pendant sa présentation, grand coup de tonnerre qui arrive vraiment au bon moment. Armure brisée au ralenti. Coup final quand le total dépasse 15 chocs. Caméra poussée dans le sens du choc (`V.kx`).
+- Nouvelle musique de boss `m-boss3.mp3` (160 BPM, mineur, tambours et cordes graves).
