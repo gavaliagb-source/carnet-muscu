@@ -79,7 +79,7 @@ const Rico = (() => {
     if (k === 'miroitin' && b) for (let j = 0; j < (T10 ? 2 : 1); j++) if (g.boules.length < 5) { const c = Math.cos(j * .6), q = Math.sin(j * .6); g.boules.push({...b, vx: -b.vx * c - b.vy * q, vy: b.vy * c - b.vx * q, dbl: T5 ? 2 : 1, x: a.x, y: Math.max(MUR + RB, a.y - a.r - RB - 2), vu: {}}); }
     if (k === 'crochelet') { for (let j = 0; j < (T5 ? 2 : 1); j++) blesse(g, m, (T5 ? 5 : 7) * p, 'crochelet'); g.run.or += 2; if (T10) coeur(2); }
     if (k === 'taupelune') { const q = Math.round(15 * p * (T5 ? 1.5 : 1)); m.pi += q; if (T10 && autre) autre.pi += q; }
-    if (k === 'phalene') g.boules.forEach(o => { o.plus += (T10 ? 5 : 3) * p; if (T5) o.r = Math.min(46, o.r + 6); });
+    if (k === 'phalene') g.boules.forEach(o => { o.plus += (T10 ? 5 : 3) * p; o.ail = 1; if (T5) o.r = Math.min(46, o.r + 6); });
     if (k === 'epavine') { blesse(g, m, 15 * p, 'epavine'); if (T5) V.forEach(q => q !== m && Math.hypot(q.x - m.x, q.y - m.y) < 190 && blesse(g, q, 7 * p, 'epavine')); if (T10) blesse(g, pres(g, a), 15 * p, 'epavine'); } }
   const vite = (b, plus) => { const v = Math.hypot(b.vx, b.vy) || 1, c = Math.min(VMAX, v + plus) / v; b.vx *= c; b.vy *= c; };
   /* chaque région a son terrain : la glace glisse, les murs de la forge chauffent la bille, les cristaux de la grotte grossissent le point faible, les nuages relancent */
