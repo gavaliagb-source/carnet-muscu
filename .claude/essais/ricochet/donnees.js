@@ -1,3 +1,5 @@
+/* les monstres à l'encre sont rangés dans img/k */
+const COUL = n => /^[mf]-/.test(n) ? 'k/' + n : n;
 /* Textes et données d'affichage, en français et en anglais. */
 let LANGUE = (() => { try { const g = JSON.parse(localStorage.getItem('ricochet2') || '{}'); if (g.langue) return g.langue; } catch (e) {} return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'; })();
 const T = (fr, en) => LANGUE === 'en' ? en : fr, L = p => Array.isArray(p) ? T(p[0], p[1]) : p;
