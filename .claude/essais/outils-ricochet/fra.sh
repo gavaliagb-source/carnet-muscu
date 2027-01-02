@@ -1,0 +1,1 @@
+export NODE_PATH=$(npm root -g); rm -rf /tmp/z/su* /tmp/z/so*; timeout 200 node /tmp/fra4.js ${1:-5} 2>&1 | sort | uniq -c | head -12; python3 -I /tmp/sup4.py | tail -1; ffmpeg -v error -y -i /home/claude/gem/sup.mp4 -vf scale=312:-2 -c:v libx264 -crf 27 -c:a aac -b:a 112k /home/claude/gem/fra2.mp4; ls -l /home/claude/gem/fra2.mp4

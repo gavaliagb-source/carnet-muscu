@@ -87,3 +87,9 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Pouvoirs (`POU`) : le buste du familier surgit, et l'effet grossit du premier au troisième ami. Gemini : 5 à 7,5 (jeu modèle : 8,5).
 - Tir : la corde claque et vibre (`V.lache`), la bille s'étire, poussière au départ, son `detente`. Le cri du familier part seul au début du super tir. Les chiffres s'effacent sous les bannières.
 - Un combat complet jugé avant ces ajouts restait dur : chocs 6, super tir 5,5, sons 4,5, musique 4 ; lisibilité 8,5 contre 6,5.
+
+### v91 (1er janv. 2027, 23 h 55)
+- Frappe du boss (`FRA`) : il se charge, saute de tout son corps dans la zone (`ruee`, `m.rx/ry/rz`), arrêt à l'impact. Gemini : environ 5 à 7 (jeu modèle : 8,3).
+- Chocs, deuxième tour (`Son.P`) : 7,5 à 8 côte à côte (jeu modèle : 9). Musique de boss un peu moins forte pour leur laisser la place. Monstres moins aplatis.
+- Combat complet rejugé : lisibilité 9, boss 8, stratégie 8, beauté 7,5, tir 7,5, pouvoirs 7, rejouer 7, super tir 6, musique 5,5, chocs 5,5, sons 4,5. Les notes de sons d'un combat complet restent basses même quand le côté à côté monte ; il affirme que la note ne monte pas alors qu'elle monte (mesuré).
+- Ses conseils appliqués : fanfare « casual » remplacée par des cuivres et un gros coup, écran du total raccourci (0,78 s).
