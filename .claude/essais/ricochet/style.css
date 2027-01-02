@@ -169,3 +169,7 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 .so.eveil{border-color:#ffd24a;box-shadow:0 0 0 2px #1a1430,0 0 14px 3px #ffb02ecc}.eveille .so{width:150px;margin:0 auto}.tal .ic{vertical-align:-2px}
 [data-a=fete] img{width:28px;height:28px}
 .pop.arme{z-index:5}
+
+.sept{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.sept span{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:9px;background:#141c28;border:2px solid #2c3648;font-size:13px}.sept span b{font-size:12px;opacity:.75}.sept span img{width:26px;height:26px;object-fit:contain}.sept span em{font-style:normal;font-weight:800}.sept span.on{border-color:#ffc94d;background:#33290f}.sept span.pris img,.sept span.pris em{opacity:.35}.sept span.pris svg{position:absolute;top:24px;color:#8fe04a}
+.reserve .lig{display:flex;align-items:center;gap:12px}.reserve .lig img{width:64px;height:64px;object-fit:contain}.reserve .lig p{flex:1;margin:4px 0}.reserve .bois img{width:26px;height:26px;object-fit:contain}
+.visite>.bois,.reserve>.bois{display:flex;margin:8px auto 0}
