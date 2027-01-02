@@ -76,3 +76,8 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Pour les sons, comparer plusieurs versions côte à côte (A, B, C, D dans une même vidéo, réglages `Son.P`) : ses notes y sont bien plus utiles que celles d'un seul film. Les chocs sont passés de 3,5 à 7,5 (jeu modèle : 9) avec plus de métal, moins de bois, des notes plus fortes et un vrai gros coup (`gros`).
 - Super tir : aspiration puis explosion au ralenti (`implose`), cri du familier pendant sa présentation, grand coup de tonnerre qui arrive vraiment au bon moment. Armure brisée au ralenti. Coup final quand le total dépasse 15 chocs. Caméra poussée dans le sens du choc (`V.kx`).
 - Nouvelle musique de boss `m-boss3.mp3` (160 BPM, mineur, tambours et cordes graves).
+
+### v89 (1er janv. 2027, 23 h 20)
+- Super tir (réglages `SUP`) : au premier super d'un niveau, gros plan sur les yeux du familier ; présentation en 0,7 s ; à la fin, le familier apparaît derrière son total qui grimpe (`apotheose`, un toucher passe). Gemini : 4,5 sans cette fin, 7,5 avec (jeu modèle : 9). Les yeux à chaque fois lassent, donc une seule fois par niveau.
+- Chocs (réglages `HIT`) : éclair clair sur le monstre, recul après un court arrêt, éclat plus gros, arrêt plus court quand la série s'allonge. Gemini : 4 à 7 (jeu modèle : 8,5). L'éclair répété fatiguait les yeux : adouci et espacé ensuite, pas encore rejugé.
+- Films comparés côte à côte : `/tmp/sup4.js` (super), `/tmp/hit.sh` (choc normal), hasard figé pour que le même tir se rejoue.
