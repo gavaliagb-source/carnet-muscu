@@ -56,3 +56,4 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Mode nuit : fenêtre qui l'explique avant d'y entrer.
 - Un film ralenti 4 fois donne de bien meilleurs conseils de Gemini.
 - v75 à v78 : un effet peint par familier avancé (`v-*.webp`), zones rouges réunies (`union`), arrivée du boss en plein écran (`arrivee`), rage à la dernière vie, le boss éclate en morceaux de son image (`Fx.eclate`). Règle : le boss tombé, ses serviteurs s'enfuient et la salle est gagnée (`fini`).
+- v79 (après comparaison avec le jeu modèle) : chaque boss a sa règle (`REGLE`, `regle`, `compte`, `clos` dans `moteur.js`, textes `REGLES`) ; armure peinte `k-*.webp` tant que la règle n'est pas remplie (dégâts x0,2, puis x1,3) ; un super tir ouvre tout et lance aussi le pouvoir du tireur x2.
