@@ -1,5 +1,5 @@
 /* le joueur qui tire n'importe où : node hasard.js parties [nv en plus] ; il ne doit pas battre les boss */
-const R=require('./moteur.js');const K=+process.argv[2]||60,plus=+process.argv[3]||0;
+const R=require(process.env.M||'./moteur.js');const K=+process.argv[2]||60,plus=+process.argv[3]||0;
 const CAD=['double','echo','orage','bande','eclat','ailes'];
 const L=(process.argv[4]||'0,1,2,3,4,5,6,8,11,14,17').split(',').map(Number),out=[];
 for(const niv of L){let ok=0,pv=0,t=0,sal=[0,0,0];for(let i=0;i<K;i++){const nv=Math.min(10,Math.max(1,Math.round(1+niv*.2+plus)));
