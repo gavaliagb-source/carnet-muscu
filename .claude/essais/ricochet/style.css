@@ -143,3 +143,4 @@ h2,.t,.bois,#combo,.niv{font-family:Lil,system-ui,sans-serif;font-weight:400}h2{
 .mortel{display:flex;align-items:center;gap:2px;padding:2px 9px 2px 5px;border-radius:14px;background:#7a1c14;border:2px solid #ffb04a;color:#ffe2b0;font:400 20px Lil}
 .mortel.vite{background:#d2291a;animation:pret .6s infinite}
 .lune{margin:10px auto 14px;color:#ffe9b0;filter:drop-shadow(0 0 14px #ffe9b088)}
+#ruban{-webkit-text-stroke:7px #1a0f1c;paint-order:stroke fill;text-shadow:none;color:#fff3d6}#ruban:not(.v){filter:sepia(.5) saturate(2.6) hue-rotate(-38deg)}
