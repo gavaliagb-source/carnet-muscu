@@ -98,3 +98,4 @@ Musiques et images : faites avec Gemini cette nuit pour ce jeu.
 - Trouvé en comptant les sons : la bille restait coincée entre un mur et un champignon et rebondissait des centaines de fois (bruit de mitraillette). Après quatre coups collés, elle passe au travers une demi-seconde (`b.coin`, `b.passe`).
 - Sons : les petits s'effacent quand il y en a déjà trop (`VOIX`), jusqu'à 48 en même temps avant.
 - Le propriétaire trouve que les boss « ressemblent beaucoup trop à juste des images AI ». Quatre styles montrés (`styles-boss.png`), en attente de son choix : ne pas remplacer les boss avant. `aplat.py` transforme une image en grands aplats avec un contour épais ; les images d'origine demandées avec trois familiers comme modèle.
+- 2 janv., 0 h 14 : il a refusé les quatre styles (« Aucun »). Six autres montrés (`styles-boss-suite.png`, numéros 5 à 10), en attente.
